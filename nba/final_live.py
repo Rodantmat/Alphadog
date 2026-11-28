@@ -210,10 +210,21 @@ def predict(df, X, need):
     cat = ["prop", "kind"]; off = LM.lg(X["be"].values.astype(float))
     par = dict(objective="binary", learning_rate=0.05, num_leaves=31, min_data_in_leaf=400, feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5.0, verbose=-1, num_threads=LM.THREADS, seed=7,
                deterministic=(LM.SRC == "frame"), force_row_wise=(LM.SRC == "frame"))
-    if "gbm" in need:
+    stored = {}
+    if os.environ.get("FL_USE_MODELS") == "1":                    # predict with the model the replay stored for this month (nba_score.frame_models) instead of fitting a new one
+        import psycopg
+        with psycopg.connect(os.environ["DATABASE_URL"]) as c_:
+            for k_, t_ in c_.execute("SELECT kind, model FROM nba_score.frame_models WHERE app = %s AND month = %s", (APP, mth)).fetchall():
+                stored[k_] = lgb.Booster(model_str=t_)
+        log(f"FL|stored models for {mth}: {sorted(stored)}")
+    if "gbm" in need and "gbm" in stored:
+        out["gbm"][te] = 1 / (1 + np.exp(-(stored["gbm"].predict(X[te], raw_score=True) + off[te])))
+    elif "gbm" in need:
         m_ = lgb.train(par, lgb.Dataset(X[tr], label=y[tr], weight=w, categorical_feature=cat, free_raw_data=False, init_score=off[tr]), num_boost_round=LM.ROUNDS)
         out["gbm"][te] = 1 / (1 + np.exp(-(m_.predict(X[te], raw_score=True) + off[te])))
-    if "gbm_s" in need:
+    if "gbm_s" in need and "gbm_s" in stored:
+        out["gbm_s"][te] = 1 / (1 + np.exp(-(stored["gbm_s"].predict(X[te], raw_score=True) + off[te])))
+    elif "gbm_s" in need:
         par_s = dict(par, num_leaves=7, min_data_in_leaf=2000, lambda_l2=20.0)
         ms_ = lgb.train(par_s, lgb.Dataset(X[tr], label=y[tr], weight=w, categorical_feature=cat, init_score=off[tr]), num_boost_round=max(100, LM.ROUNDS // 2))
         out["gbm_s"][te] = 1 / (1 + np.exp(-(ms_.predict(X[te], raw_score=True) + off[te])))
