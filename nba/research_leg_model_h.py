@@ -173,7 +173,10 @@ def load(conn):
         ph["rest"] = (ph["_t"] - pd.to_datetime(ph["last_gd"])).dt.days
         ph["gp"] = ph["gp"].fillna(0)
         ph["home"] = (~ph["matchup"].fillna("").str.contains("@")).astype(float)
+        REAL_KEYS = set(zip(gl["player_id"].astype(str), gl["gd"]))
         gl = pd.concat([gl, ph.drop(columns=["_t", "last_gd"])], ignore_index=True).sort_values(["player_id", "gd"])
+    else:
+        REAL_KEYS = None
     INJ = CS.injury_context(conn, gl)
     df = df.merge(gl[["player_id", "gd", "gp", "rest", "mn_s", "mn_5", "home", "team_id", "game_id"] + [c + s for c in cols7 for s in ("_s", "_5", "_sd")]], on=["player_id", "gd"], how="left")
     avs = np.full(len(df), np.nan); av5 = np.full(len(df), np.nan); sds = np.full(len(df), np.nan)
@@ -220,6 +223,7 @@ def load(conn):
         st = df["own_status"].fillna("not listed").str.lower()
         X["own_status"] = np.where(has, np.select([st.str.contains("out"), st.str.contains("doubt"), st.str.contains("quest"), st.str.contains("prob")], [4, 3, 2, 1], 0), np.nan)
     df = df.reset_index(drop=True); X = X.reset_index(drop=True)
+    df["_dnp"] = False if REAL_KEYS is None else [(p_, g_) not in REAL_KEYS for p_, g_ in zip(df["player_id"].astype(str), df["gd"])]
     # TRAILING LAYERS (strictly earlier slates): how the player's own regular legs of this prop and side have resolved, and how the app's regular legs of
     # this prop and side have resolved lately (the documentation's "trailing" and "ranking" layers, rebuilt on honest results).
     reg = df[df["kindc"] == 0].drop_duplicates(["gd", "player_id", "prop", "under"])[["gd", "player_id", "prop", "under", "hit"]].sort_values("gd")
@@ -238,6 +242,20 @@ def load(conn):
             X[c] = t[c].values
     X = X.astype("float32")
     return df, X
+
+
+GL_COLS = ["avs_d", "av5_d", "hot", "avs_z", "gp", "mn_trend", "mn_s", "rest", "home", "min_out", "min_fresh", "min_q", "opp_out", "opp_fresh", "own_status"]
+
+
+def train_view(X, df):
+    """live trains on the real game log: a leg whose player did not play has NO game-log row there (features empty); the placeholder row exists only for the day being predicted"""
+    if "_dnp" not in df.columns or not df["_dnp"].any():
+        return X
+    Xt = X.copy(); k = df["_dnp"].values
+    for c in GL_COLS:
+        if c in Xt.columns:
+            Xt.loc[k, c] = np.nan
+    return Xt
 
 
 def logloss(p, y):
@@ -274,6 +292,7 @@ def main():
     log(f"features {len(feats)}: {feats}")
     log("coverage: " + ", ".join(f"{c} {100 * X[c].notna().mean():.0f}%" for c in ("ph", "pb", "bline_d", "oline_d", "avs_d", "min_out") if c in X))
     P = {k: np.full(len(df), np.nan) for k in ("blend", "gbm", "gbm_s", "placebo")}
+    Xt = train_view(X, df)
     months = sorted(set(ym)); imp = np.zeros(len(feats)); nfit = 0
     Zall = np.c_[lg(np.nan_to_num(X["ph"].values, nan=.5)), np.isnan(X["ph"].values), lg(np.nan_to_num(X["pb"].values, nan=.5)), np.isnan(X["pb"].values), lg(X["be"].values), X["under"].values]
     for mth in months:
@@ -287,14 +306,14 @@ def main():
         # the app's own price is the starting point (init score = log-odds of the break-even): the trees learn only the DEVIATION from the price, so a
         # multiplier never seen in training (this season's deeper demons) starts from its own break-even instead of an extrapolated guess.
         off = lg(X["be"].values.astype(float))
-        ds = lgb.Dataset(X[tr], label=y[tr], weight=w, categorical_feature=cat, free_raw_data=False, init_score=off[tr])
+        ds = lgb.Dataset(Xt[tr], label=y[tr], weight=w, categorical_feature=cat, free_raw_data=False, init_score=off[tr])
         m_ = lgb.train(par, ds, num_boost_round=ROUNDS); P["gbm"][te] = 1 / (1 + np.exp(-(m_.predict(X[te], raw_score=True) + off[te]))); imp += m_.feature_importance("gain"); nfit += 1
         # a small, heavily regularised version (7 leaves, 2,000 legs a leaf): less able to chase noise
         par_s = dict(par, num_leaves=7, min_data_in_leaf=2000, lambda_l2=20.0)
-        ms_ = lgb.train(par_s, lgb.Dataset(X[tr], label=y[tr], weight=w, categorical_feature=cat, init_score=off[tr]), num_boost_round=max(100, ROUNDS // 2))
+        ms_ = lgb.train(par_s, lgb.Dataset(Xt[tr], label=y[tr], weight=w, categorical_feature=cat, init_score=off[tr]), num_boost_round=max(100, ROUNDS // 2))
         P["gbm_s"][te] = 1 / (1 + np.exp(-(ms_.predict(X[te], raw_score=True) + off[te])))
         ysh = pd.Series(y[tr]).groupby(df["gd"].values[tr]).transform(lambda v: rng.permutation(v.values)).values
-        mp = lgb.train(par, lgb.Dataset(X[tr], label=ysh, weight=w, categorical_feature=cat, init_score=off[tr]), num_boost_round=ROUNDS)
+        mp = lgb.train(par, lgb.Dataset(Xt[tr], label=ysh, weight=w, categorical_feature=cat, init_score=off[tr]), num_boost_round=ROUNDS)
         P["placebo"][te] = 1 / (1 + np.exp(-(mp.predict(X[te], raw_score=True) + off[te])))
         log(f"month {mth}: train {int(tr.sum()):,} legs, test {int(te.sum()):,}; blend weights [const, ph, ph missing, book, book missing, price, under] = {np.round(b, 3).tolist()}")
         BW[str(mth)] = [float(v) for v in np.round(b, 4)]
