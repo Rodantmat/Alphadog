@@ -20,7 +20,7 @@ def main():
     y = dfr["hit"].values.astype(float); ym = dfr["gd"].str[:7].values; sidx = dfr["season"].map({s: i for i, s in enumerate(LM.SEAS)}).values
     tr = (ym < mth) & ~np.isnan(y); te = dfr["gd"].values == gd
     cur = sidx[te][0]; w = np.array([LM.SW.get(int(cur - s), 0.35) for s in sidx[tr]]); off = LM.lg(Xr["be"].values.astype(float))
-    par = dict(objective="binary", learning_rate=0.05, num_leaves=31, min_data_in_leaf=400, feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5.0, verbose=-1, num_threads=4, seed=7, deterministic=True, force_row_wise=True)
+    par = dict(objective="binary", learning_rate=0.05, num_leaves=31, min_data_in_leaf=400, feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5.0, verbose=-1, num_threads=LM.THREADS, seed=7, deterministic=True, force_row_wise=True)
     if nm == "gbm_s":
         par = dict(par, num_leaves=7, min_data_in_leaf=2000, lambda_l2=20.0); rounds = max(100, LM.ROUNDS // 2)
     else:

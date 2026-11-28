@@ -42,6 +42,7 @@ import research_cell_scan_honest as CS                      # noqa: E402  (injur
 WRITE = (os.environ.get("LM_WRITE") or "0") == "1"
 BW = {}
 ROUNDS = int(os.environ.get("LM_ROUNDS") or 300)
+THREADS = int(os.environ.get("LM_THREADS") or 4)          # 1 = bit-for-bit reproducible fits across machines
 TRAIL = (os.environ.get("LM_TRAIL") or "0") == "1"
 SEAS = ["2024-25", "2025-26", "2026-27"]
 SW = {0: 1.0, 1: 0.6, 2: 0.35}
@@ -301,7 +302,7 @@ def main():
             continue
         cur = sidx[te][0]; w = np.array([SW.get(int(cur - s), 0.35) for s in sidx[tr]])
         b = fit_blend(Zall[tr], y[tr], w); P["blend"][te] = 1 / (1 + np.exp(-(np.c_[np.ones(te.sum()), Zall[te]] @ b)))
-        par = dict(objective="binary", learning_rate=0.05, num_leaves=31, min_data_in_leaf=400, feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5.0, verbose=-1, num_threads=4, seed=7,
+        par = dict(objective="binary", learning_rate=0.05, num_leaves=31, min_data_in_leaf=400, feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=5.0, verbose=-1, num_threads=THREADS, seed=7,
                    deterministic=(SRC == "frame"), force_row_wise=(SRC == "frame"))
         # the app's own price is the starting point (init score = log-odds of the break-even): the trees learn only the DEVIATION from the price, so a
         # multiplier never seen in training (this season's deeper demons) starts from its own break-even instead of an extrapolated guess.
