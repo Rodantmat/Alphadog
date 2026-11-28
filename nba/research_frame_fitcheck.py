@@ -4,10 +4,11 @@ nba_score.frame_legs_p. Read-only. Env: FL_APP, FL_DATES (one date). Prefix FC|"
 import os
 os.environ["LM_SRC"] = "frame"; os.environ["FL_BS"] = "v2"
 import sys
-import numpy as np, pandas as pd, psycopg, lightgbm as lgb
+import numpy as np, pandas as pd, psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import final_live as FL
 import research_leg_model_h as LM
+import lightgbm as lgb
 from research_frame_xdiff import key
 
 def main():
