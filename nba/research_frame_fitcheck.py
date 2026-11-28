@@ -12,6 +12,7 @@ import lightgbm as lgb
 from research_frame_xdiff import key
 
 def main():
+    import re; ci = open("/proc/cpuinfo").read(); FL.log("FC|cpu " + re.findall(r"model name\s*: (.*)", ci)[0] + f" x{os.cpu_count()}")
     gd = os.environ["FL_DATES"].split(",")[0]; mth = gd[:7]; nm = "gbm" if FL.APP in ("prizepicks", "underdog") else "gbm_s"
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     LM.LIVE = None
