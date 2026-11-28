@@ -15,7 +15,7 @@ def main():
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     LM.LIVE = None
     dfr, Xr = LM.load(conn); dfr = dfr.reset_index(drop=True); Xr = Xr.reset_index(drop=True)
-    kr = key(dfr); Xr.index = kr.values
+    kr = key(dfr); Xr0 = Xr; Xr = LM.train_view(Xr, dfr); Xr.index = kr.values; Xr0.index = kr.values
     for gd in [d for d in (os.environ.get("FL_DATES") or "").split(",") if d]:
         legs = FL.set_live(conn, gd, "v2")
         dfl, Xl = LM.load(conn); dfl = dfl.reset_index(drop=True); Xl = Xl.reset_index(drop=True)
@@ -43,6 +43,13 @@ def main():
                 pl = {k.split('|')[1] for k in common[dd.values]}
                 mn = dfr[(dfr['gd'] == gd) & dfr['player_id'].astype(str).isin(pl)]
                 FL.log(f"XD|{len(pl)} differing players; hit values of their legs {mn['hit'].value_counts(dropna=False).to_dict()}")
+            if lab == "train-before-month":
+                ml = dfl.loc[mask_l]; kl2 = key(ml).values
+                tr_r = dfr[dfr["gd"].str[:7] < gd[:7]]; kr2 = key(tr_r).values
+                FL.log(f"XD|order: live train keys {len(kl2)}, replay train keys {len(kr2)}, same sequence {bool(len(kl2) == len(kr2) and (kl2 == kr2).all())}, same set {set(kl2) == set(kr2)}")
+                yl = ml.set_index(pd.Index(kl2))["hit"]; yr = tr_r.set_index(pd.Index(kr2))["hit"]
+                yl = yl[~yl.index.duplicated()]; yr = yr[~yr.index.duplicated()]; cc = yl.index.intersection(yr.index)
+                FL.log(f"XD|labels differing {int((yl.loc[cc].values != yr.loc[cc].values).sum())}; season differing {int((ml.set_index(pd.Index(kl2))['season'][~pd.Index(kl2).duplicated()].loc[cc].values != tr_r.set_index(pd.Index(kr2))['season'][~pd.Index(kr2).duplicated()].loc[cc].values).sum())}; dup keys live {int(pd.Index(kl2).duplicated().sum())} replay {int(pd.Index(kr2).duplicated().sum())}")
             FL.log(f"XD|{FL.APP} {gd} {lab}: differing columns {sorted(bad, key=lambda t: -t[1])[:14]}")
 
 if __name__ == "__main__":
