@@ -53,7 +53,7 @@ def rankers():
     r = cols + [a + "+" + b for a, b in itertools.combinations(cols, 2)]
     si = os.environ.get("SW_SHARD")
     if si:
-        i, n = map(int, si.split("/")); r = [x for j, x in enumerate(r) if j % n == i]
+        i, n = map(int, si.split("_")); r = [x for j, x in enumerate(r) if j % n == i]
     return r
 
 
