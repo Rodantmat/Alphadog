@@ -41,6 +41,7 @@ import research_cell_scan_honest as CS                      # noqa: E402  (injur
 
 WRITE = (os.environ.get("LM_WRITE") or "0") == "1"
 BW = {}
+MODELS = {}                                                  # (month, kind) -> model text; LM_SAVE=1 stores the recent months (the replay and the live engine then predict with the SAME fitted model)
 ROUNDS = int(os.environ.get("LM_ROUNDS") or 300)
 THREADS = int(os.environ.get("LM_THREADS") or 4)          # 1 = bit-for-bit reproducible fits across machines
 TRAIL = (os.environ.get("LM_TRAIL") or "0") == "1"
@@ -313,6 +314,8 @@ def main():
         par_s = dict(par, num_leaves=7, min_data_in_leaf=2000, lambda_l2=20.0)
         ms_ = lgb.train(par_s, lgb.Dataset(Xt[tr], label=y[tr], weight=w, categorical_feature=cat, init_score=off[tr]), num_boost_round=max(100, ROUNDS // 2))
         P["gbm_s"][te] = 1 / (1 + np.exp(-(ms_.predict(X[te], raw_score=True) + off[te])))
+        if os.environ.get("LM_SAVE") == "1" and mth >= os.environ.get("LM_SAVE_FROM", "2026-09"):
+            MODELS[(str(mth), "gbm")] = m_.model_to_string(); MODELS[(str(mth), "gbm_s")] = ms_.model_to_string()
         ysh = pd.Series(y[tr]).groupby(df["gd"].values[tr]).transform(lambda v: rng.permutation(v.values)).values
         mp = lgb.train(par, lgb.Dataset(Xt[tr], label=ysh, weight=w, categorical_feature=cat, init_score=off[tr]), num_boost_round=ROUNDS)
         P["placebo"][te] = 1 / (1 + np.exp(-(mp.predict(X[te], raw_score=True) + off[te])))
@@ -370,6 +373,11 @@ def main():
                     cp.write_row((APP, df["gd"].values[i], df["player_id"].values[i], df["prop"].values[i], df["side"].values[i], float(df["line"].values[i]), df["kind"].values[i],
                                   df["tier"].values[i], float(P["blend"][i]), float(P["gbm"][i]), float(P["gbm_s"][i])))
         conn.execute("CREATE INDEX IF NOT EXISTS frame_legs_p_i ON nba_score.frame_legs_p (app, game_date, player_id, prop)")
+        if MODELS:
+            conn.execute("CREATE TABLE IF NOT EXISTS nba_score.frame_models (app text, month text, kind text, model text, built_at timestamptz DEFAULT now(), PRIMARY KEY (app, month, kind))")
+            for (m__, k__), t__ in MODELS.items():
+                conn.execute("INSERT INTO nba_score.frame_models (app, month, kind, model) VALUES (%s, %s, %s, %s) ON CONFLICT (app, month, kind) DO UPDATE SET model = EXCLUDED.model, built_at = now()", (APP, m__, k__, t__))
+            log(f"saved {len(MODELS)} fitted models to nba_score.frame_models")
         conn.commit(); conn.close(); log(f"wrote {int(ok_all.sum()):,} rows to nba_score.frame_legs_p")
     elif WRITE:
         conn = psycopg.connect(os.environ["DATABASE_URL"])
