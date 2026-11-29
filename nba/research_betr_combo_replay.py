@@ -42,7 +42,7 @@ def pick_candidates(conn):
     cols = ["rk", "tier", "side", "gcap", "pdif", "st", "k", "start", "nsl", "altcap", "n24", "u24", "n25", "u25", "n26", "u26", "n26a", "u26a", "nn8", "un8", "dd26", "lrun26"]
     rows = conn.execute("SELECT " + ",".join(cols) + " FROM nba_score.frame_sweep WHERE app = 'betr' AND tag = %s", (TAG,)).fetchall()
     f = pd.DataFrame(rows, columns=cols)
-    ok = (f.n26a >= 25) & (f.u26a > 0) & (f.nn8 >= 12) & (f.un8 > 0) & ((f.n24 < 50) | (f.u24 > 0)) & ((f.n25 < 50) | (f.u25 > 0))   # derived seasons count where they have 50+ slips
+    ok = (f.n26a >= int(os.environ.get('CB_N26A', 25))) & (f.u26a > 0) & (f.nn8 >= int(os.environ.get('CB_NN8', 12))) & (f.un8 > 0) & ((f.n24 < 50) | (f.u24 > 0)) & ((f.n25 < 50) | (f.u25 > 0))   # derived seasons count where they have 50+ slips
     f = f[ok].copy()
     f["sig"] = list(zip(f.n24, f.u24.round(3), f.n25, f.u25.round(3), f.n26a, f.u26a.round(3), f.nn8, f.un8.round(3)))
     f = f.drop_duplicates("sig")
