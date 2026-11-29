@@ -15,6 +15,11 @@ latest (the Slips screen and the PrizePicks pick read it).
 """
 import datetime as dt
 import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import placed_grade as PG  # noqa: E402
 
 APPS = ("pp", "ud", "sleeper", "fliff", "betr")
 UI_NAME = {"pp": "prizepicks", "ud": "underdog", "sleeper": "sleeper", "fliff": "fliff", "betr": "betr"}
@@ -101,6 +106,10 @@ def update(conn, last):
         return {}
     conn.execute(DDL)
     conn.execute(PLAYED_DDL)
+    try:
+        PG.grade_pending(conn, last)          # grade the placed slips first (same mechanic as the research audit)
+    except Exception as e:  # noqa: BLE001
+        print(f"placed grade failed: {e}", flush=True)
     played = {(a, d): float(u) for a, d, u in conn.execute("SELECT app, game_date, unit_usd FROM nba_score.live_unit_played").fetchall()}
     f0 = dt.date.fromisoformat(str(pa["from"])[:10])
     conn.execute("DELETE FROM nba_score.live_unit_app WHERE game_date >= %s", (f0,))
@@ -149,7 +158,8 @@ def update(conn, last):
         conn.execute("DELETE FROM nba_score.live_unit_app WHERE game_date >= %s", (lf,))
         day_units = {}
         for app in APPS:
-            for d, x in conn.execute(f"SELECT game_date, sum(u) FROM ({PLAYED[app]}) p(game_date, u) WHERE game_date BETWEEN %s AND %s GROUP BY 1",
+            # 2026-11-28 owner: ONE mechanic - the slips he really PLACED (ui_saved_slips), graded by placed_grade with the app's own payouts; not the system slips
+            for d, x in conn.execute(f"SELECT game_date, sum(u) FROM ({PG.PLACED.format(ui=UI_NAME[app])}) p(game_date, u) WHERE game_date BETWEEN %s AND %s GROUP BY 1",
                                      (lf, last)).fetchall():
                 day_units.setdefault(d, {})[app] = float(x)
         cum_u = 0.0; u = start; dol = {a: 0.0 for a in APPS}
