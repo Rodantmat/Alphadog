@@ -7,7 +7,16 @@ HTML through the proxy (DataDome gates it), bundles direct from the CDN first. E
 import os
 import re
 
-from curl_cffi import requests
+import urllib.request
+class _R:
+    def __init__(s,c,t): s.status_code=c; s.text=t
+class requests:
+    @staticmethod
+    def get(u,headers=None,proxies=None,timeout=60,impersonate=None):
+        try:
+            r=urllib.request.urlopen(urllib.request.Request(u,headers=headers or {}),timeout=timeout); return _R(r.status,r.read().decode('utf-8','replace'))
+        except urllib.error.HTTPError as e: return _R(e.code,e.read().decode('utf-8','replace')[:200])
+
 
 PROXY = (os.getenv("PROXY_URL") or "").strip()
 PX = {"http": PROXY, "https": PROXY} if PROXY else None
