@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "AlphaDog Fill",
+  "version": "1.0.0",
+  "description": "Opens a board link with #ad=... and fills the picks on the slip. Never presses Play or Submit.",
+  "content_scripts": [{
+    "matches": ["https://app.underdogsports.com/*"],
+    "js": ["fill.js"],
+    "run_at": "document_idle"
+  }]
+}
