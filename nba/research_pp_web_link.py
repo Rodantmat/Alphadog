@@ -22,7 +22,7 @@ PROXY = (os.getenv("PROXY_URL") or "").strip()
 PX = {"http": PROXY, "https": PROXY} if PROXY else None
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Safari/537.36",
       "Accept-Language": "en-US,en;q=0.9"}
-KEYS = re.compile(r"Lineup copied|lineup copied|[Ll]ineup is not available|not available|projections=|\\?projections|shareEntry|share_entry|copyLineup|copy_lineup|[\"'`]projections[\"'`]\s*\)|get(?:All)?\(\s*[\"'`]projections|"
+KEYS = re.compile(r"Lineup copied|lineup copied|[Ll]ineup is not available|not available|projections=|searchParams\.get\(.projections|query\.projections|lineup[_ ]unavailable|LineupUnavailable|shared_entry|entryId=|shareEntry|share_entry|copyLineup|copy_lineup|[\"'`]projections[\"'`]\s*\)|get(?:All)?\(\s*[\"'`]projections|"
                   r"searchParams|URLSearchParams\([^)]{0,80}projections|entryId|prefill|deeplink|deepLink", re.I)
 
 
