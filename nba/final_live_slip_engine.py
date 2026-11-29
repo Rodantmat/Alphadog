@@ -46,6 +46,9 @@ def gate(conn):
 
 
 def leg_gone_rule(app, sg):
+    import final_live as _FL
+    if _FL.FINAL.get("leg_gone") in ("shrink", "sub", "drop"):   # a set may carry its own frozen policy (round-2 elected set: shrink on every app)
+        return _FL.FINAL["leg_gone"]
     if app in SHRINK_APPS or (app == "underdog" and sg["k"] == 5):
         return "shrink"
     return "sub"
