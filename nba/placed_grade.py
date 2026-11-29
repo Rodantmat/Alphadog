@@ -74,10 +74,10 @@ def slate_complete(conn, day):
     return n > 0 and h >= n
 
 
-def grade_pending(conn, last=None, verbose=True):
+def grade_pending(conn, last=None, verbose=True, since="2026-11-24"):
     """grade every saved_pending placed slip on slates <= last (default: yesterday PT) whose slate has complete stored finals"""
     last = last or (dt.datetime.now(dt.timezone(dt.timedelta(hours=-8))).date() - dt.timedelta(days=1))
-    days = [r[0] for r in conn.execute("SELECT DISTINCT slate_date FROM nba_score.ui_saved_slips WHERE status = 'saved_pending' AND slate_date <= %s ORDER BY 1", (last,)).fetchall()]
+    days = [r[0] for r in conn.execute("SELECT DISTINCT slate_date FROM nba_score.ui_saved_slips WHERE status = 'saved_pending' AND slate_date >= %s AND slate_date <= %s ORDER BY 1", (since, last)).fetchall()]
     done = 0
     for d in days:
         if not slate_complete(conn, d):
