@@ -6,7 +6,7 @@ Takes the strongest strategies of one app from nba_score.frame_sweep (the shared
 (final_live.build_frame, the sweep's ranked(), final_live.build_slips, research_frame_replay.grade_void), and stores every slip with its legs so combinations can be
 built, capped and graded without recomputing:
   nba_score.combo_cand        one row per candidate (spec, sweep numbers, parity with the sweep)
-  nba_score.combo_cand_slips  one row per slip: profit if a void leg SHRINKS the slip (ps), if the slip is DROPPED (pd, NULL), if the void leg is SUBBED by the next
+  nba_score.combo_cand_slips{SFX}  one row per slip: profit if a void leg SHRINKS the slip (ps), if the slip is DROPPED (pd, NULL), if the void leg is SUBBED by the next
                               unused ranked leg (pu); players and games of the slip
 PARITY CHECK: each candidate's replayed slips / units per period must equal its frame_sweep row to the cent (CCK| lines); a candidate that differs is flagged bad.
 Env: DATABASE_URL, FL_APP, CB_POOL_ROI (default 60), CB_POOL_CALM (default 30), SW_TO (default 2026-11-25).
@@ -29,6 +29,7 @@ import research_frame_sweep as SW                               # noqa: E402
 APP = FL.APP
 N8 = "2026-11-08"
 T0 = time.time()
+SFX = os.environ.get("CB_SFX", "")
 
 
 def log(m):
@@ -38,7 +39,14 @@ def log(m):
 def pick_candidates(conn):
     cols = ["rk", "tier", "side", "gcap", "pdif", "st", "k", "start", "nsl", "altcap", "n24", "u24", "n25", "u25", "n26", "u26", "n26a", "u26a", "nn8", "un8", "dd26", "lrun26"]
     rows = conn.execute("SELECT " + ",".join(cols) + " FROM nba_score.frame_sweep WHERE app = %s AND tag = 'grid'", (APP,)).fetchall()
-    f = pd.DataFrame(rows, columns=cols)
+    f0 = pd.DataFrame(rows, columns=cols)
+    f0["key"] = list(zip(f0.rk, f0.tier, f0.side, f0.gcap.astype(int), f0.pdif.astype(int), f0.st, f0.k.astype(int), f0.start.astype(int), f0.nsl.astype(str), f0.altcap.astype(int)))
+    lk = {(s["rk"], s["tier"], s["side"], int(s["gcap"]), int(s["pdif"]), s["st"], int(s["k"]), int(s["start"]), str(s["nsl"]), int(s["altcap"])): int(s["ord"]) for s in FL.SET}
+    f0["lord"] = pd.Series([lk.get(k_) for k_ in f0.key], index=f0.index, dtype="float64")
+    f = f0
+    if os.environ.get("CB_STRUCTS"):
+        allowed = set(os.environ["CB_STRUCTS"].split(","))
+        f = f[(f.st + "-" + f.k.astype(str)).isin(allowed)]
     if APP == "prizepicks":
         ok = (f.n24 >= 100) & (f.u24 > 0) & (f.n25 >= 100) & (f.u25 > 0) & (f.n26a >= 30) & (f.u26a > 0) & (f.nn8 >= 15) & (f.un8 > 0)
     else:
@@ -49,10 +57,16 @@ def pick_candidates(conn):
     nn = (f.n24 + f.n25 + f.n26).clip(lower=1)
     f["roi_all"] = (f.u24 + f.u25 + f.u26) / nn
     f["calm"] = f.u26 / (f.dd26 + 2.0) - 0.05 * f.lrun26
-    a = f.sort_values("roi_all", ascending=False).head(int(os.environ.get("CB_POOL_ROI", 60)))
+    if os.environ.get("CB_PER_STRUCT"):                          # top candidates inside every (structure, picks) class, so small and big slips are all in the pool
+        a = f.sort_values("roi_all", ascending=False).groupby(["st", "k"]).head(int(os.environ["CB_PER_STRUCT"]))
+    else:
+        a = f.sort_values("roi_all", ascending=False).head(int(os.environ.get("CB_POOL_ROI", 60)))
     b = f.sort_values("calm", ascending=False).head(int(os.environ.get("CB_POOL_CALM", 30)))
-    f = pd.concat([a, b]).drop_duplicates("sig").reset_index(drop=True)
-    log(f"{APP}: {len(rows):,} sweep rows -> {int(ok.sum()):,} pass the reliability rule -> pool of {len(f)} candidates")
+    f = pd.concat([a, b])
+    if os.environ.get("CB_INCLUDE_LIVE"):                        # the deployed strategies are always candidates (even when they fail the rule), keeping their live order
+        f = pd.concat([f, f0[f0.lord.notna()]])
+    f = f.sort_values("lord", na_position="last").drop_duplicates("key").reset_index(drop=True)
+    log(f"{APP}: {len(rows):,} sweep rows -> {int(ok.sum()):,} pass the reliability rule -> pool of {len(f)} candidates ({int(f.lord.notna().sum())} deployed)")
     return f
 
 
@@ -150,19 +164,19 @@ def main():
         ok.append(good)
     log(f"CCK|{APP}: {sum(ok)} of {len(ok)} candidates identical to their frame_sweep row to the cent")
     c = psycopg.connect(os.environ["DATABASE_URL"])
-    c.execute("""CREATE TABLE IF NOT EXISTS nba_score.combo_cand (app text, cid int, rk text, tier text, side text, gcap int, pdif int, st text, k int, start int, nsl text, altcap int,
-                 n24 int, u24 float8, n25 int, u25 float8, n26 int, u26 float8, n26a int, u26a float8, nn8 int, un8 float8, dd26 float8, lrun26 int, parity bool)""")
-    c.execute("""CREATE TABLE IF NOT EXISTS nba_score.combo_cand_slips (app text, cid int, game_date date, j int, st text, k int, ps float8, pd float8, pu float8, nvoid int, players text, games text)""")
-    c.execute("DELETE FROM nba_score.combo_cand WHERE app = %s", (APP,)); c.execute("DELETE FROM nba_score.combo_cand_slips WHERE app = %s", (APP,))
+    c.execute(f"""CREATE TABLE IF NOT EXISTS nba_score.combo_cand{SFX} (app text, cid int, rk text, tier text, side text, gcap int, pdif int, st text, k int, start int, nsl text, altcap int,
+                 n24 int, u24 float8, n25 int, u25 float8, n26 int, u26 float8, n26a int, u26a float8, nn8 int, un8 float8, dd26 float8, lrun26 int, parity bool{', lord int' if SFX else ''})""")
+    c.execute(f"""CREATE TABLE IF NOT EXISTS nba_score.combo_cand_slips{SFX} (app text, cid int, game_date date, j int, st text, k int, ps float8, pd float8, pu float8, nvoid int, players text, games text)""")
+    c.execute(f"DELETE FROM nba_score.combo_cand{SFX} WHERE app = %s", (APP,)); c.execute(f"DELETE FROM nba_score.combo_cand_slips{SFX} WHERE app = %s", (APP,))
     with c.cursor() as cur:
-        with cur.copy("COPY nba_score.combo_cand FROM STDIN") as cp:
+        with cur.copy(f"COPY nba_score.combo_cand{SFX} FROM STDIN") as cp:
             for cid, r in enumerate(cand.itertuples()):
                 cp.write_row((APP, cid, r.rk, r.tier, r.side, int(r.gcap), int(r.pdif), r.st, int(r.k), int(r.start), str(r.nsl), int(r.altcap), int(r.n24), float(r.u24), int(r.n25), float(r.u25),
-                              int(r.n26), float(r.u26), int(r.n26a), float(r.u26a), int(r.nn8), float(r.un8), float(r.dd26), int(r.lrun26), bool(ok[cid])))
-        with cur.copy("COPY nba_score.combo_cand_slips FROM STDIN") as cp:
+                              int(r.n26), float(r.u26), int(r.n26a), float(r.u26a), int(r.nn8), float(r.un8), float(r.dd26), int(r.lrun26), bool(ok[cid])) + ((None if r.lord is None or r.lord != r.lord else int(r.lord),) if SFX else ()))
+        with cur.copy(f"COPY nba_score.combo_cand_slips{SFX} FROM STDIN") as cp:
             for r in out:
                 cp.write_row(r)
-    c.execute("CREATE INDEX IF NOT EXISTS combo_cand_slips_i ON nba_score.combo_cand_slips (app, cid, game_date)")
+    c.execute(f"CREATE INDEX IF NOT EXISTS combo_cand_slips_i{SFX} ON nba_score.combo_cand_slips{SFX} (app, cid, game_date)")
     c.commit(); c.close()
     log(f"CB|DONE {APP} {len(cand)} candidates, {len(out):,} slips")
 
