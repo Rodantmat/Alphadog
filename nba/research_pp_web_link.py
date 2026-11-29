@@ -38,7 +38,7 @@ def main():
     print(f"proxy configured: {bool(PX)}", flush=True)
     st, html = get("https://app.prizepicks.com/", proxy=True)
     print(f"HTML {st} {len(html):,}", flush=True)
-    srcs = list(dict.fromkeys(re.findall(r'(?:src|href)=["\']([^"\']+\.js[^"\']*)["\']', html)))
+    srcs = list(dict.fromkeys(re.findall(r'(?:src|href)=["\']([^"\']+\.js[^"\']*)["\']', html))) or ["https://app.prizepicks.com/app.6dd126d4d167d5e4f325.js","https://app.prizepicks.com/vendor.761f832f71740fbcfb23.js"]
     print(f"{len(srcs)} js refs", flush=True)
     shown = 0
     for s in srcs:
