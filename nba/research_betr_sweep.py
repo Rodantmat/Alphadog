@@ -232,6 +232,7 @@ def main():
             vals += [int(N[i, m_].sum()), float(U[i, m_].sum())]
         vals += [int(UG[i].sum()), int(VD[i].sum()), float(ddv[i]), int(lrun[i]), int((N[i, msk["26"]] > 0).sum())]
         rows.append((OUT_APP, TAG, key[0], key[1], key[2], int(key[3]), int(key[4]), key[5], int(key[6]), int(key[7]), str(key[8]), int(key[9])) + tuple(vals))
+    c = psycopg.connect(os.environ["DATABASE_URL"], autocommit=False)
     c.execute("""CREATE TABLE IF NOT EXISTS nba_score.frame_sweep (app text, tag text, rk text, tier text, side text, gcap int, pdif int, st text, k int, start int, nsl text, altcap int,
                  n24 int, u24 float8, n25 int, u25 float8, n26 int, u26 float8, n26a int, u26a float8, nn8 int, un8 float8, ungraded int, nvoid int, dd26 float8, lrun26 int, days26 int)""")
     c.execute("DELETE FROM nba_score.frame_sweep WHERE app = %s AND tag = %s AND rk = ANY(%s)", (OUT_APP, TAG, sorted({m[0] for m in meta})))
