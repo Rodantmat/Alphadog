@@ -2,8 +2,8 @@
   "ok": true,
   "source": "underdog lobby content (match_grouped_lines -> per-match lines + pills -> lines_with_stats) + v3 alternate_projections ladders",
   "sport": "NBA",
-  "started_at": "2026-11-28T21:18:53Z",
-  "fetched_at": "2026-11-28T21:19:58Z",
+  "started_at": "2026-11-29T20:03:09Z",
+  "fetched_at": "2026-11-29T20:05:12Z",
   "categories": [
     "1H 3-Pointers Made",
     "1H Assists",
@@ -36,97 +36,97 @@
   "calls": [
     [
       "match_grouped_lines[core]",
-      32
+      45
     ],
     [
       "matches",
-      22,
+      25,
       "today",
-      5,
+      10,
       "other",
-      17,
+      15,
       "target",
-      "2026-11-28"
+      "2026-11-29"
     ],
     [
-      "lines[match=212173]",
+      "lines[match=212183]",
       20
     ],
     [
-      "pills[match=212173]",
-      113
+      "pills[match=212183]",
+      155
     ],
     [
-      "lines[match=212174]",
+      "lines[match=212178]",
       20
     ],
     [
-      "pills[match=212174]",
+      "pills[match=212178]",
+      127
+    ],
+    [
+      "lines[match=212179]",
+      20
+    ],
+    [
+      "pills[match=212179]",
       130
     ],
     [
-      "lines[match=212175]",
+      "lines[match=212180]",
       20
     ],
     [
-      "pills[match=212175]",
-      121
+      "pills[match=212180]",
+      135
     ],
     [
-      "lines[match=212176]",
+      "lines[match=212181]",
       20
     ],
     [
-      "pills[match=212176]",
+      "pills[match=212181]",
       117
     ],
     [
-      "lines[match=212177]",
+      "lines[match=212182]",
       20
     ],
     [
-      "pills[match=212177]",
-      125
+      "pills[match=212182]",
+      118
     ],
     [
-      "lines[match=212183,other-day]",
-      0
+      "lines[match=212184]",
+      20
     ],
     [
-      "lines[match=212178,other-day]",
-      0
+      "pills[match=212184]",
+      121
     ],
     [
-      "lines[match=212179,other-day]",
-      0
+      "lines[match=212185]",
+      20
     ],
     [
-      "lines[match=212180,other-day]",
-      0
+      "pills[match=212185]",
+      147
     ],
     [
-      "lines[match=212181,other-day]",
-      0
+      "lines[match=212186]",
+      20
     ],
     [
-      "lines[match=212182,other-day]",
-      0
+      "pills[match=212186]",
+      129
     ],
     [
-      "lines[match=212184,other-day]",
-      0
+      "lines[match=212187]",
+      20
     ],
     [
-      "lines[match=212185,other-day]",
-      0
-    ],
-    [
-      "lines[match=212186,other-day]",
-      0
-    ],
-    [
-      "lines[match=212187,other-day]",
-      0
+      "pills[match=212187]",
+      124
     ],
     [
       "lines[match=212188,other-day]",
@@ -157,16 +157,48 @@
       0
     ],
     [
+      "lines[match=212195,other-day]",
+      0
+    ],
+    [
+      "lines[match=212196,other-day]",
+      0
+    ],
+    [
+      "lines[match=212197,other-day]",
+      0
+    ],
+    [
+      "lines[match=212198,other-day]",
+      0
+    ],
+    [
+      "lines[match=212199,other-day]",
+      0
+    ],
+    [
+      "lines[match=212200,other-day]",
+      0
+    ],
+    [
+      "lines[match=212202,other-day]",
+      0
+    ],
+    [
+      "lines[match=212201,other-day]",
+      0
+    ],
+    [
       "lines_with_stats[players]",
-      9,
-      65
+      1,
+      142
     ],
     [
       "alternate_projections",
-      538,
-      2054,
+      1144,
+      4287,
       0,
-      "deduped 28"
+      "deduped 2"
     ],
     [
       "lines[mass=true]",
@@ -177,62 +209,62 @@
       0
     ]
   ],
-  "lines": 747,
-  "legs": 747,
-  "ladder_legs": 2054,
-  "ladder_lines_with_alternates": 538,
-  "players": 65,
-  "pregame_legs": 747,
+  "lines": 1549,
+  "legs": 1549,
+  "ladder_legs": 4287,
+  "ladder_lines_with_alternates": 1144,
+  "players": 142,
+  "pregame_legs": 1549,
   "live_legs": 0,
   "by_stat": {
-    "Points": 64,
-    "Pts + Rebs + Asts": 64,
-    "Steals": 64,
-    "Rebounds": 63,
-    "Points + Rebounds": 62,
-    "3-Pointers Made": 61,
-    "Points + Assists": 53,
-    "Rebounds + Assists": 49,
-    "Assists": 48,
-    "To Record a Double Double": 45,
-    "1Q Rebounds": 36,
-    "1Q Points": 36,
-    "Fantasy Points": 23,
-    "Moneyline": 22,
-    "Blocks": 12,
-    "To Record a Triple Double": 9,
-    "1H Pts + Rebs + Asts": 9,
-    "1H Points": 8,
-    "Blocks + Steals": 7,
-    "Margin of Victory": 5,
-    "Total Points": 5,
-    "1Q Assists": 2
+    "Points": 141,
+    "Steals": 141,
+    "Pts + Rebs + Asts": 137,
+    "Rebounds": 136,
+    "3-Pointers Made": 132,
+    "Points + Rebounds": 126,
+    "To Record a Double Double": 108,
+    "Points + Assists": 107,
+    "Rebounds + Assists": 99,
+    "Assists": 92,
+    "1Q Rebounds": 68,
+    "1Q Points": 60,
+    "Fantasy Points": 40,
+    "To Record a Triple Double": 28,
+    "Blocks": 26,
+    "Moneyline": 25,
+    "1H Pts + Rebs + Asts": 23,
+    "1H Points": 21,
+    "Blocks + Steals": 16,
+    "Margin of Victory": 10,
+    "Total Points": 10,
+    "1Q Assists": 3
   },
   "by_line_type": {
-    "balanced": 747
+    "balanced": 1549
   },
   "unresolved_player_names": 0,
   "multiplier_values": {
-    "1.0": 192,
-    "None": 27,
-    "1.05": 22,
-    "0.95": 20,
-    "1.07": 16,
-    "0.99": 14,
-    "0.97": 13,
-    "0.84": 12,
-    "1.09": 12,
-    "0.82": 11,
-    "0.66": 11,
-    "0.87": 11,
-    "1.12": 11,
-    "0.79": 10,
-    "1.83": 10
+    "1.0": 464,
+    "0.95": 48,
+    "None": 35,
+    "1.07": 33,
+    "1.05": 29,
+    "0.99": 28,
+    "1.09": 26,
+    "0.82": 25,
+    "0.84": 22,
+    "0.8": 21,
+    "0.85": 19,
+    "1.2": 18,
+    "0.87": 18,
+    "0.97": 17,
+    "1.14": 17
   },
-  "github_run_id": "46190729880",
-  "target_date_et": "2026-11-28",
+  "github_run_id": "46304121376",
+  "target_date_et": "2026-11-29",
   "budget_s": 240.0,
   "workers": 4,
   "partial": null,
-  "elapsed_s": 63.5
+  "elapsed_s": 122.7
 }
