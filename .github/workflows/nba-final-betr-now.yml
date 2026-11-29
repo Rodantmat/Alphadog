@@ -1,0 +1,29 @@
+name: NBA Final Betr Now
+# One-off: rebuild today's Betr slips from final_set.json (owner 2026-11-29: no legs on the board for Betr).
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "slate date YYYY-MM-DD"
+        required: true
+permissions:
+  contents: read
+jobs:
+  betr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip "psycopg[binary]" requests pandas numpy scipy curl_cffi lxml html5lib
+      - name: Final-set strategies (Betr)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+          FL_DATE: ${{ github.event.inputs.date }}
+          FL_APP: "betr"
+        run: python -u nba/final_live_slip_engine.py
