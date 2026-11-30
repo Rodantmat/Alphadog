@@ -232,6 +232,7 @@ def main():
         FL.HALF_ONLY = True
         if app == "betr":
             FL.log = log
+            FL.NEED = dict(FL.NEED, underdog={"gbm"})        # ph+gbm (NB103) ranks on the Underdog frame's gbm, as the research frame had it
         if app == "betr":
             import final_betr as FB
             d, ev = live_frame(conn, day, FL)                # Betr's set (small_div) runs on the Underdog frame, restricted to Betr's board
