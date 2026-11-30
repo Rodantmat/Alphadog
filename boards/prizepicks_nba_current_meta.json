@@ -3,9 +3,9 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-11-29T20:03:05Z",
+  "fetched_at": "2026-11-30T21:19:12Z",
   "egress": {
-    "ip": "172.56.242.180",
+    "ip": "172.56.244.181",
     "city": "San Diego",
     "region": "California",
     "country": "US",
@@ -16,10 +16,10 @@
     "readme": "https://ipinfo.io/missingauth"
   },
   "proxy_used": true,
-  "rows": 8924,
-  "row_count": 8924,
+  "rows": 5678,
+  "row_count": 5678,
   "total_pages": 1,
-  "future_pickable": 8924,
+  "future_pickable": 5678,
   "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
@@ -40,22 +40,22 @@
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 10191357,
+      "bytes": 6488875,
       "total_pages": 1,
       "ok": true,
-      "rows": 8924,
-      "future_pickable": 8924
+      "rows": 5678,
+      "future_pickable": 5678
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 10191335,
+      "bytes": 6487728,
       "total_pages": 1,
       "ok": true,
-      "rows": 8924,
-      "future_pickable": 8924
+      "rows": 5677,
+      "future_pickable": 5677
     }
   ],
-  "github_run_id": "46304121376"
+  "github_run_id": "46514969910"
 }
