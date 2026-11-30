@@ -143,6 +143,54 @@ def build(conn, day, gc=1, diff=0):
     return plan, notes
 
 
+def board_set(conn, day):
+    """(player_id, prop, line, is_under) on Betr's own board of the day: window snapshots, main lines (research_betr_sweep.betr_board)"""
+    import betr_live_slip_engine as BE
+    rows = conn.execute("""SELECT DISTINCT nm.player_id::text, b.market_key, b.line::float, lower(left(b.side, 1)) NOT IN ('o', 'm', 'h')
+                           FROM nba_market.board_snapshots b JOIN nba_ref.player_name_map nm ON nm.norm_name = nba_ref.norm_name(b.player)
+                           WHERE b.bookmaker IN ('betr', 'betr_us_dfs') AND b.game_date = %s AND b.market_key = ANY(%s)""", (day, list(BE.RSD.MK))).fetchall()
+    return {(pid, BE.RSD.MK[mk], float(ln), bool(und)) for pid, mk, ln, und in rows if not mk.endswith("_alternate") and mk in BE.RSD.MK}
+
+
+def build_ud(conn, day, d, notes):
+    """Betr's elected small_div set (round 2): the research ran it on the UNDERDOG frame (research_betr_combo_replay.py, SRC=underdog): every strategy ranks the whole Underdog day
+    (FL.ranker on the full frame), keeps only legs whose (player, prop, line, side) is on Betr's board and whose prop is a single stat, then ranked() / build_slips exactly as the research.
+    -> (per, merged) like final_live.day_slips"""
+    import numpy as np
+    import final_live as FL
+    bset = board_set(conn, day)
+    notes.append(f"{day}: Betr board main lines {len(bset)}; Underdog frame {len(d)} legs")
+    bmem = np.array([(p_, pr_, float(l_), bool(u_)) in bset for p_, pr_, l_, u_ in zip(d["player_id"], d["prop"], d["line"], d["under"])])
+    single = d["prop"].isin(SINGLE).values
+    o = d.sort_values(["player_id", "prop", "line"], kind="mergesort").index.values
+    tie = np.empty(len(d), int); tie[o] = np.arange(len(d))
+    under = d["under"].values; gid = d["gid"].values; prp = d["prop"].values; pid = d["player_id"].values; alt = d["alt"].values.astype(bool)
+    per = {}
+    for sg in [s for s in FL.FINAL["set"] if s["app"] == "betr"]:
+        v = FL.ranker(d, sg["rk"])
+        m = FL.tier_mask(d, sg["tier"]) & bmem & single & np.isfinite(v)
+        if sg["side"] == "Under":
+            m &= under
+        elif sg["side"] == "Over":
+            m &= ~under
+        idx = np.where(m)[0]
+        if not len(idx):
+            per[sg["code"]] = []; FL.LAST[sg["code"]] = []; notes.append(f"betr: {sg['code']} has no leg on Betr's board"); continue
+        idx = idx[np.lexsort((tie[idx], -v[idx]))]
+        _, first = np.unique(pid[idx], return_index=True); idx = idx[np.sort(first)]
+        ngames = len(set(gid[idx])); lst = []; ug = defaultdict(int); upr = set()
+        for i in idx:
+            if ug[gid[i]] >= sg["gcap"] or (sg["pdif"] and prp[i] in upr):
+                continue
+            lst.append(int(i)); ug[gid[i]] += 1; upr.add(prp[i])
+            if len(lst) >= 40:
+                break
+        nlab = str(sg["nsl"]); nsl = int(nlab) if nlab.isdigit() else max(1, round(ngames * int(nlab[1:]) / 100))
+        FL.LAST[sg["code"]] = lst
+        per[sg["code"]] = [[d.loc[i].to_dict() | {"_i": i} for i in s_] for s_ in FL.build_slips(lst, alt, sg["k"], nsl, sg["start"], None if sg["altcap"] == -1 else sg["altcap"])]
+    return per, FL.merge_set("betr", per, None, notes)
+
+
 def write(conn, day, plan):
     import betr_live_slip_engine as BE
     import next_legs_store as NL
@@ -153,7 +201,7 @@ def write(conn, day, plan):
     n = 0
     for name, k, st, rows, bank, sg in plan:
         structure = "perfect" if st == "power" else "dynamic"
-        lj = [{"player": r["leg"]["player"], "player_id": r["pid"], "prop": r["prop"], "side": "Under", "line": r["line"], "factor": 1.0, "p": round(float(r["leg"]["p"]), 4),
+        lj = [{"player": r["leg"]["player"], "player_id": r["pid"], "prop": r["prop"], "side": r.get("side") or "Under", "line": r["line"], "factor": 1.0, "p": round(float(r["leg"]["p"]), 4),
                "pf": round(float(r["leg"].get("pf") or .5), 4), "team": r["leg"].get("team"), "event_id": r["leg"].get("event_id"), "tier": "REGULAR"} for r in rows]
         mult = BE.top_multiplier(k, lj, rj, structure)
         conn.execute("""INSERT INTO nba_score.betr_live_slips (game_date, strategy, size, structure, k, legs_json, stake, status, model_multiplier, board_ts)

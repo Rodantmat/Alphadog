@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 PT = ZoneInfo("America/Los_Angeles")
 APPS = ("underdog", "prizepicks", "sleeper", "fliff", "betr")
-ORDER_APP = {"betr": "prizepicks"}                          # Betr's slips are ordered by the PrizePicks / Underdog lists of the day (stored by those runs)
+ORDER_APP = {"betr": "underdog"}                          # Betr's slips are ordered by the PrizePicks / Underdog lists of the day (stored by those runs)
 _app = (os.environ.get("FL_APP") or "underdog").lower()
 os.environ["FL_APP"] = ORDER_APP.get(_app, _app) if _app == "betr" else _app
 APP_RUN = _app
@@ -132,7 +132,7 @@ def to_plan(app, merged, per_rows, d, legd):
     """-> [(name, k, structure, [row dict with leg], [bank row dicts], sg)]"""
     import final_live as FL
     plan = []; per_count = defaultdict(int)
-    SG = {s["code"]: s for s in FL.SET}
+    SG = {s["code"]: s for s in FL.FINAL["set"] if s["app"] in (app, FL.APP)}
     for m in merged:
         sg = SG[m["code"]]; j = per_count[m["code"]]; per_count[m["code"]] += 1
         rows = []
@@ -234,7 +234,12 @@ def main():
             FL.log = log
         if app == "betr":
             import final_betr as FB
-            plan, notes = FB.build(conn, day)
+            d, ev = live_frame(conn, day, FL)                # Betr's set (small_div) runs on the Underdog frame, restricted to Betr's board
+            if d is None or not len(d):
+                log(f"FINAL|betr {day}: no Underdog legs - nothing built"); return
+            notes = []
+            per, merged = FB.build_ud(conn, day, d, notes)
+            plan = to_plan(app, merged, per, d, leg_dicts(conn, day, app, d, ev))
         else:
             d, ev = live_frame(conn, day, FL)
             if d is None or not len(d):
