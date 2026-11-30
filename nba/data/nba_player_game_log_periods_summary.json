@@ -4,19 +4,19 @@
   ],
   "summary": {
     "2026-27_Q1": {
-      "rows": 5314,
+      "rows": 5495,
       "sample_max_min_first2000": 12.0
     },
     "2026-27_Q2": {
-      "rows": 5474,
+      "rows": 5662,
       "sample_max_min_first2000": 12.0
     },
     "2026-27_Q3": {
-      "rows": 5247,
+      "rows": 5429,
       "sample_max_min_first2000": 12.0
     },
     "2026-27_Q4": {
-      "rows": 5457,
+      "rows": 5645,
       "sample_max_min_first2000": 12.0
     }
   }
