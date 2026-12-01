@@ -160,3 +160,6 @@ each cutoff after that seconds - so history runs as ~8 range jobs (each loads on
   landed; 2024-10-22 .. 2025-12-31 done, 2026-01-01 .. 2026-06-30 running. Gap pass for dates that landed late is needed (query: dates in baseline_history_v2
   without final_hp_v2).
 - final_hp_board_cal_v2 = copy of production's 427 sets (live state).
+- 2026-12-01 08:29 PT (16:29 UTC): 12 confidence fit jobs (run 46691826871) dispatched, ranges cover 2024-10-22..2026-06-30, seasons 2025-26,2024-25, store v2, write=1.
+  At 10:02 PT all 12 still loading the graded frame (~76 min load, then seconds per cutoff). Next: verify dated sets in confidence_model_v2 (undated rows deleted),
+  then pass 3 final_hp (dated confidence), step=board, ROI replay, certification, swap.
