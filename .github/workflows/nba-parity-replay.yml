@@ -11,6 +11,18 @@ on:
       dates:
         description: "JSON list of YYYY-MM-DD, e.g. [\"2026-11-29\"]"
         required: true
+      honest:
+        description: "BT_HONEST for the builders (0 = production today, 1 = the one-formula recipe)"
+        default: "0"
+        required: false
+      source:
+        description: "exact = nba/data as that day's P2B had it (BT_REPLAY=0); current = today's files, past-date replay (BT_REPLAY=1, as nba-replay-baseline)"
+        default: "exact"
+        required: false
+      compare:
+        description: "ladder = the ladder P2B committed that day; v2 = nba_score.baseline_history_v2 rows of the date"
+        default: "ladder"
+        required: false
 
 permissions:
   contents: read
@@ -26,7 +38,11 @@ jobs:
     env:
       BT_ASOF: ${{ matrix.date }}
       BT_CUTOFF: "baseline"
-      BT_REPLAY: "0"
+      BT_REPLAY: ${{ github.event.inputs.source == 'current' && '1' || '0' }}
+      BT_HONEST: ${{ github.event.inputs.honest }}
+      PR_SOURCE: ${{ github.event.inputs.source }}
+      PR_COMPARE: ${{ github.event.inputs.compare }}
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +58,11 @@ jobs:
         run: |
           set -euo pipefail
           D="$BT_ASOF"
+          if [ "$PR_SOURCE" = "current" ]; then
+            python nba/build_schedule_history.py
+            rm -f nba/data/nba_baseline_ladder_*.json nba/data/nba_baseline_ladder_*.json.gz
+            echo "source: current files (past-date replay, as nba-replay-baseline)"; exit 0
+          fi
           git fetch -q --shallow-since="$(date -d "$D -3 days" +%F)" origin main
           LAD=$(git log origin/main --format=%H -1 --fixed-strings --grep="NBA P2B baseline ladder $D ")
           INP=$(git log origin/main --format=%H -1 --fixed-strings --grep="NBA P2B inputs $D ")
@@ -88,11 +109,34 @@ jobs:
               k = K(r)
               if k in seen: continue
               seen.add(k); uniq.append(r)
-          live = json.load(gzip.open("/tmp/live.json.gz", "rt"))
+          if os.environ.get("PR_COMPARE") == "v2":
+              import psycopg
+              with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+                  cols = ["player_id", "game_id", "prop", "period", "line", "anchor", "offset", "p_more", "p_less", "p_raw", "role_tier", "var_band", "used_emp", "proj_min", "rate36"]
+                  rs = c.execute("""SELECT player_id, game_id, prop, period, line::float8, anchor::float8, ladder_offset, p_more::float8, p_less::float8, p_raw::float8,
+                                       role_tier, var_band, used_emp, proj_min::float8, rate36::float8 FROM nba_score.baseline_history_v2 WHERE game_date = %s""", (asof,)).fetchall()
+              live = {"meta": {}, "ladder": [dict(zip(cols, r)) for r in rs]}
+              # the store holds the board-pruned rungs (LOAD_PRUNE): compare those; numeric fields as floats (the loader casts to numeric)
+              def F(v):
+                  try: return None if v is None else round(float(v), 6)
+                  except (TypeError, ValueError): return v
+              for r in live["ladder"]:
+                  for f in list(r): r[f] = F(r[f]) if f not in ("player_id", "game_id", "prop", "period", "role_tier", "var_band", "used_emp") else r[f]
+              for r in uniq:
+                  for f in list(r): r[f] = F(r[f]) if f not in ("player_id", "game_id", "prop", "period", "role_tier", "var_band", "used_emp") else r[f]
+              keep = {K(r) for r in live["ladder"]}
+              n_pruned = sum(1 for r in uniq if K(r) not in keep)
+              print(f"PARITY|{asof}|replay rungs the store pruned away (not on any board): {n_pruned}")
+              uniq = [r for r in uniq if K(r) in keep]
+              print(f"PARITY|{asof}|fields compared: {cols}")
+          else:
+              live = json.load(gzip.open("/tmp/live.json.gz", "rt"))
           L = {K(r): r for r in live["ladder"]}; R = {K(r): r for r in uniq}
           common = set(L) & set(R)
           print(f"PARITY|{asof}|live_rungs={len(L)}|replay_rungs={len(R)}|common={len(common)}|only_live={len(set(L)-set(R))}|only_replay={len(set(R)-set(L))}")
           fields = sorted({f for r in live["ladder"][:2000] for f in r} | {f for r in uniq[:2000] for f in r})
+          if os.environ.get("PR_COMPARE") == "v2":
+              fields = ["anchor", "offset", "p_more", "p_less", "p_raw", "role_tier", "var_band", "used_emp", "proj_min", "rate36"]
           tot_rows_diff = 0; ex = []
           for f in fields:
               n = 0; mx = 0.0
