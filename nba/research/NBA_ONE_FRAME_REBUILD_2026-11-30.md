@@ -113,7 +113,7 @@ Facts that fix the order of the steps (read from the code, 2026-11-30):
 - nba-replay-downstream.yml exports BT_HONEST=1 by default: every downstream run of this rebuild passes env "BT_HONEST=0 BT_ROSTER=as20".
 - Board-centred tunables: live reads production final_hp_board_cal (427 sets 2024-11-09 .. 2026-10-23, latest set <= date). 22:40 PT: all 427
   copied into final_hp_board_cal_v2 unchanged (the live state; not refit).
-- Runner capacity: the account runs 40 jobs at once; the 40 baseline jobs filled it. 22:45 PT: the last baseline run (46589260762, dates
+- Runner capacity: the account runs a fixed number of jobs at once (other repos share it); the 40 baseline jobs filled it. 22:55 PT a second run (46589257731, dates 2024-12-01,2025-01-13,2025-02-27,2025-04-08,2025-05-23,2025-11-15,2025-12-28,2026-02-06,2026-03-24,2026-05-06) cancelled for the same reason; both chunks re-dispatched as soon as slots free. 22:45 PT: the last baseline run (46589260762, dates
   2024-12-02,2025-01-14,2025-02-28,2025-04-09,2025-05-24,2025-11-16,2025-12-29,2026-02-07,2026-03-25,2026-05-07) cancelled to free one slot for
   the validation / 2026-27 runs; those dates are re-dispatched (coverage is checked per date before every downstream step anyway).
 Runs:
