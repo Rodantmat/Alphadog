@@ -59,3 +59,19 @@ Final score arithmetic (score_and_edge) and grading: no issue (proven identical 
 | S6 | board_roi_v2 for every date (nba-replay-roi.yml); tool check first: store=prod 11-11..11-29 vs production board_roi | tool check DONE: 11-24..11-29 identical on every common leg; 11-14, 11-16, 11-19, 11-23 0-1 legs differ; 11-17, 11-18, 11-20..11-22 76-114 legs (0.5-1%) differ - inputs of those days not capturable as-of (the cap is the day's last ROI write; earlier reads saw fewer rows); 11-11..11-13 differ more (board code changed 11-18: PrizePicks kind flag) |
 | S7 | switch: confidence_fixed + final_hp_conf_cuts rows; honest_recipe DEFAULT 1; P2B daily board-cal fit step; swap tables (switch_formula_v2.py + board_roi); compatibility views <name>_v2 for research readers | waits S2-S6 |
 | S8 | validate after switch: next P2A / P2B / P3 on the one formula; replay that day = stored (zero drift) | waits S7 |
+
+## 5. CLEAN SLATE (owner 2026-11-30 21:34 PT: "the correct way is re run everything for every day again, fresh and reliable clean slate")
+- 21:45 PT: every store table renamed to <name>_v2bk1130 (kept, nothing deleted) and recreated EMPTY with the same structure: baseline_history_v2, final_hp_v2,
+  final_hp_derived_v2, board_scored_v2, ladder_calibration_asof_v2, final_hp_board_cal_v2, confidence_model_v2, availability_delta_v2, board_roi_v2;
+  view final_hp_all_v2 re-created on the new tables. confidence_model_v2 holds ONLY the fixed definition (10 factors x 2.9, base 99, floor 55).
+- Obsolete runs cancelled (stray board-cal 46583403841, replays 46580532055 / 46580539934); its orphan DB query terminated.
+- 21:50 PT: baseline for ALL 464 slate dates 2024-10-22 .. 2026-11-30 dispatched: nba-replay-baseline.yml honest=1, 40 runs of 11-12 dates
+  (date lists: nba/research/one_frame_baseline_chunks_2026-11-30.txt). The two NBA Cup semifinal days (2024-12-14, 2025-12-13) are included; the
+  first attempt produced 0 rows for 2024-12-14 (cause under investigation - see open items).
+- Then, each step ONE run over every date, in this order (none starts before the previous one is complete and checked):
+  1. board_cal  (nba-replay-downstream step board_cal, dates 2024-10-22:2026-11-30, BC_TRAIN_SRC=outcomes)
+  2. final_hp pass 1 (all dates, FE_CONF_CUTS=0.9069,0.9134,0.919) - gives the baseline_hp rows the as-of calibration learns from
+  3. asof_cal (all three seasons) - cells as of each date from legs graded before it
+  4. final_hp pass 2 (all dates) - the final numbers
+  5. delta (all dates), 6. board (all dates), 7. ROI (nba-replay-roi.yml, store v2, all dates)
+  8. checks: coverage per date and table; reproduction samples (FP_V2, parity replay) on fresh rows; calibration by fifth per season.
