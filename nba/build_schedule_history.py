@@ -11,6 +11,12 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parent / "data"
 
 
+# NEUTRAL-SITE GAMES (NBA Cup semifinals in Las Vegas, 2026-11-30 ONE FRAME I9): both box-score rows read "X @ Y", so no side was home and the
+# game was dropped - the slate had 0 games and those dates never got a baseline. The designated home team is the one the sportsbooks list as
+# home for the event (nba_market.prop_universe home_team): 2024-12-14 MIL vs ATL, OKC vs HOU; 2025-12-13 ORL vs NYK, OKC vs SAS.
+NEUTRAL_HOME = {"0022401229": "MIL", "0022401230": "OKC", "0022501229": "ORL", "0022501230": "OKC"}
+
+
 def main():
     have = {str(g.get("game_date", ""))[:10] for g in json.loads((DATA / "nba_schedule_current.json").read_text()).get("games", [])}
     games = {}
@@ -26,7 +32,7 @@ def main():
                 continue
             m = str(r.get("MATCHUP", "")); gid = str(r["GAME_ID"]); g = games.setdefault(gid, {"game_id": gid, "season": season, "game_date": d + "T00:00:00Z", "game_status": 3})
             tri = m.split(" ")[0]
-            if " vs. " in m:
+            if " vs. " in m or NEUTRAL_HOME.get(gid) == tri:
                 g["home_team_id"] = int(r["TEAM_ID"]); g["home_team_tricode"] = tri
             else:
                 g["away_team_id"] = int(r["TEAM_ID"]); g["away_team_tricode"] = tri
