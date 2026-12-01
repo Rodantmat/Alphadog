@@ -1,0 +1,58 @@
+# NBA ONE FRAME REBUILD (started 2026-11-30 21:01 PT) - the working document
+
+READ THIS FIRST before touching baseline, final HP, final score, confidence, leg ROI, hit rate or their back data. Update it after every step.
+Companion files (same folder): NBA_PARITY_AUDIT_2026-11-30.md (stored-table checks), NBA_PIPELINE_MAP_AND_REPLAY_TEST_2026-11-30.md
+(the daily pipeline, step by step; its section 4 sample used the honest recipe against production and is superseded by section 2 here).
+Older design record: nba/NBA_HONEST_REBUILD.md sections 8au / 8av (2026-11-20/21) and "ONE FRAME FOR RESEARCH AND PRODUCTION" (2026-11-27).
+
+## 0. Owner instructions (verbatim intent)
+- 2026-11-30 20:29 PT: the same pipeline must reproduce the stored numbers of recent live days with ZERO drift; check that back data exists for every day.
+- 2026-11-30 21:01 PT: first understand if there are issues with ROI, hit rate and final score logics; fix them; if live is fine keep it.
+  Then replicate the proper logic to every single day and re-run the full back data with the same formulas - one trustworthy set once and for all.
+  Document and read the documentation so nothing drifts. Do it now; done, validated and verified.
+- Standing (2026-11-20 20:58 PT): "run the same formula for every single day ... homogeneous throughout the whole dataset and back data".
+- Standing (2026-11-27): ONE FRAME for research and production - approved plan: production builders switch to the honest recipe so live = the replayed store.
+
+## 1. Facts proven on 2026-11-30 (production code, live days 11-24, 11-25, 11-27, 11-28, 11-29)
+| test | how | result |
+|---|---|---|
+| baseline ladder | nba-parity-replay.yml (source=exact: nba/data restored from that day's "NBA P2B inputs" commit; same env as P2B; honest=0) vs the ladder P2B committed | 11-24 30,283 / 11-27 106,563 / 11-28 52,502 rungs IDENTICAL (11-25, 11-29 running at the time of writing) |
+| final HP, score, edge, confidence, cal shift, chain, conf tier | audit_parity_final_hp.py: current build_final_hp.py, model state from model_params_history for the date, writes only nba_score._pf_final_hp | 128,518 legs, 5 days, IDENTICAL; final_hp_derived routed rows identical |
+| real hit rate (grading) | board_outcomes leg_result vs stat_actual / line | 131,401 graded legs, 0 wrong (double-double Yes/No stored as line -1, graded correctly) |
+| leg ROI, estimated hit rate, ROI-aware score | nba-parity-roi.yml: the worker's own roiSnapshot() (nba/main_ui/board.js) into nba_score._pf_board_roi | uncapped: differs 11-24..11-27 (inputs grew after P3); PF_ASOF=1 (inputs capped at the stored snapshot time): every common leg identical to 1e-9 on all 5 days |
+Last change to scoring code before these days: 2026-11-21 18:14 PT (score_board_legs one confidence). Code in use = code of those days.
+
+## 2. Issues found in the live logic (and the decision for each)
+| # | issue | evidence | decision |
+|---|---|---|---|
+| I1 | Production baseline is NOT the formula of the back data | back seasons were built by the batch harness (leaky month-end tier, NBA_HONEST_REBUILD 8/8e); live runs the day builder with BT_HONEST=0; the replayed store (_v2) runs the day builder with BT_HONEST=1 | switch live to BT_HONEST=1 (approved 2026-11-27); back data = the _v2 replay of the same builder |
+| I2 | Confidence model refit every morning and jumps | model_params_history: the factor carrying the ~9-point deduction flips role -> books/depth (10-23) -> time (11-05) -> completeness (11-19); scores move 5-8 points with no code change | fixed confidence definition (classification_config confidence_fixed, decided 2026-11-21, NBA_HONEST_REBUILD 8av); the _v2 store already uses it |
+| I3 | board_scored vs final_hp disagree on confidence / score for the same leg | live era: confidence lower by ~0.045, score ~8 pts on ~99% of legs; history 6-8 pts of probability (two calibration chains) | one store: board_scored takes final_hp's confidence under the honest recipe (score_board_legs, 2026-11-21) - turns on with I1 |
+| I4 | Back final_hp mixes calibration states | final_hp cal_chain: board / asof / NULL (1.1M unlabelled rows) | _v2 store: board-centred chain refit as of every date on every graded leg (BC_TRAIN_SRC=outcomes) |
+| I5 | Production board-centred tunables frozen at 2026-10-23 | final_hp_board_cal max as_of 2026-10-23 while _v2 has one set per date to 2026-11-27 | add a daily fit step (P2B, before final_hp) so live = the store's rule |
+| I6 | Leg ROI snapshot reads the LATEST row of growing tables | PP payout-map runs, app snapshots, UD flags, tier rows added after P3 change kinds / prices on replay | live behaviour kept (it reads at P3 time); every replay caps those reads at the live snapshot time (replay_board_roi.mjs) |
+| I7 | board_roi keeps rows of an earlier same-day snapshot | 11-28: 103 legs, 11-29: 24 legs written by the first P3 pass, not by the second (upsert, no delete) | keep: those are the legs' pre-tip values; documented |
+| I8 | No ROI / estimated hit rate on back data | board_roi starts 2026-11-11 | build board_roi_v2 for every date with the worker's own code |
+| I9 | Two days missing everywhere | 2024-12-14 and 2025-12-13 (NBA Cup semifinals, 2 games each): no baseline / final_hp / board_scored in production or _v2 | replay them into _v2 |
+| I10 | Live slip engine month models train on _v2 history but score live legs on production numbers | final_live.py / research_leg_model_h.py read _v2 for training; live_frame reads production board_scored | closed by I1 (one store) |
+| N1 | conf_tier in _v2 does not follow the confidence order (all tiers span 0.868..) | final_hp_v2 2025-01 | diagnostic only (no selection reads conf_tier per build_final_hp); check after FP_V2 audit |
+Final score arithmetic (score_and_edge) and grading: no issue (proven identical everywhere).
+
+## 3. The one formula (what every day, past and future, is computed with)
+- Baseline: nba/baseline/build_baseline_ladder.py + build_combos_ladder.py + build_periods_ladder.py (classification_ladder_v12 + production patches) with BT_HONEST=1 (honest_recipe.py: day-by-day tier, TRAIN-season league means and implied total, AS20 roster rule). Live: day-of inputs; past dates: BT_REPLAY=1 with the season backfill files.
+- Final HP: nba/build_final_hp.py: as-of ladder calibration (ladder_calibration_asof, refit each morning on legs before the date) + board-centred chain (final_hp_board_cal, one set per as-of date, BC_TRAIN_SRC=outcomes) + market term (rung_market) + FIXED confidence (confidence_fixed) + fixed tier cuts 0.9069 / 0.9134 / 0.919 (final_hp_conf_cuts) + score_and_edge (CONF_NEUTRAL 0.85, lift 0.50, drop 0.35, break-even 0.560).
+- Board: nba/score_board_legs.py: every app's leg takes final_hp's own number and confidence where final_hp holds the leg; the chain otherwise.
+- Leg ROI / estimated hit rate / ROI score: nba/main_ui/roi.js + board.js roiSnapshot (calibration nba_score._mf_study_fs, kappa / price weights ROI_DEFAULT, roiScore w 0.45). Note: _mf_study_fs was fitted on 2024-25 / 2025-26 PrizePicks legs, so on those seasons the hit-rate correction is in-sample (same formula, documented).
+- Real hit rate: nba_market.board_outcomes (P2A grader), unchanged.
+
+## 4. Execution plan and status (update every step)
+| step | what | status |
+|---|---|---|
+| S1 | prove live code reproduces live days (section 1) | DONE except baseline 11-25 / 11-29 (running) |
+| S2 | prove the _v2 store reproduces from the builders: baseline (nba-parity-replay source=current honest=1 compare=v2, 5 dates over 3 seasons); final_hp (audit_formula_parity FP_V2=1, 9 dates) | RUNNING |
+| S3 | live-vs-replay input gap for the one formula: day-of inputs honest=1 vs _v2 (nba-parity-replay source=exact honest=1 compare=v2, 11-24, 11-27) | RUNNING |
+| S4 | fill _v2 baseline 11-28, 11-29, 11-30, 2024-12-14, 2025-12-13 (nba-replay-baseline honest=1) | RUNNING |
+| S5 | _v2 downstream for those dates (nba-replay-downstream: board_cal, asof_cal, final_hp, delta, board) | waits S4 |
+| S6 | board_roi_v2 for every date (nba-replay-roi.yml); tool check first: store=prod 11-11..11-29 must equal production board_roi | tool check RUNNING |
+| S7 | switch: confidence_fixed + final_hp_conf_cuts rows; honest_recipe DEFAULT 1; P2B daily board-cal fit step; swap tables (switch_formula_v2.py + board_roi); compatibility views <name>_v2 for research readers | waits S2-S6 |
+| S8 | validate after switch: next P2A / P2B / P3 on the one formula; replay that day = stored (zero drift) | waits S7 |
