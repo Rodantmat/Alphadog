@@ -1,0 +1,120 @@
+name: NBA Parity Replay (baseline, exact day inputs)
+
+# Owner 2026-11-30 20:29 PT: "run the last 5 days, the numbers should be exactly the same, zero drifting".
+# For each date: restore nba/data exactly as the live P2B run had it (the tree of that day's "NBA P2B inputs <date>" commit),
+# run the CURRENT baseline builders with the live P2B environment (BT_REPLAY=0, BT_CUTOFF=baseline, honest recipe off),
+# merge exactly like P2B, and compare rung by rung with the ladder P2B committed that day ("NBA P2B baseline ladder <date>").
+# Read-only: never writes Postgres, never commits.
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "JSON list of YYYY-MM-DD, e.g. [\"2026-11-29\"]"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        date: ${{ fromJSON(github.event.inputs.dates) }}
+    env:
+      BT_ASOF: ${{ matrix.date }}
+      BT_CUTOFF: "baseline"
+      BT_REPLAY: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip "psycopg[binary]" requests pandas numpy scipy
+      - name: Versions
+        run: python -c "import pandas, numpy, scipy, sys; print('python', sys.version.split()[0], 'pandas', pandas.__version__, 'numpy', numpy.__version__, 'scipy', scipy.__version__)"
+      - name: Restore the day's live inputs (nba/data as P2B had it)
+        run: |
+          set -euo pipefail
+          D="$BT_ASOF"
+          git fetch -q --shallow-since="$(date -d "$D -3 days" +%F)" origin main
+          LAD=$(git log origin/main --format=%H -1 --fixed-strings --grep="NBA P2B baseline ladder $D ")
+          INP=$(git log origin/main --format=%H -1 --fixed-strings --grep="NBA P2B inputs $D ")
+          [ -n "$LAD" ] || { echo "no live ladder commit for $D"; exit 1; }
+          SRC="${INP:-$LAD^}"
+          echo "live ladder commit: $LAD"; echo "inputs commit: ${INP:-none (using ladder parent)}"
+          echo "LAD=$LAD" >> "$GITHUB_ENV"
+          rm -rf nba/data && git checkout -q "$SRC" -- nba/data
+          git show "$LAD:nba/data/nba_baseline_ladder_$D.json.gz" > /tmp/live.json.gz
+          rm -f nba/data/nba_baseline_ladder_*.json nba/data/nba_baseline_ladder_*.json.gz
+          echo "code in use (main):"; git log -1 --format='%h %ci %s' -- nba/baseline nba/backtest/classification_ladder_v12.py nba/nba_asof.py
+      - name: Build baseline ladder (all prop pairs) - as P2B
+        run: |
+          set -euo pipefail
+          python nba/ensure_season_files.py
+          for PAIR in "points,rebounds" "assists,threes_made" "fga,fg3a" "ftm,fta" "fgm,dreb" "steals,blocks" "turnovers,personal_fouls" "oreb"; do
+            echo "=== baseline pair: $PAIR"
+            BT_PROPS="$PAIR" python nba/baseline/build_baseline_ladder.py > "/tmp/b_${PAIR}.log" 2>&1 || { tail -40 "/tmp/b_${PAIR}.log"; exit 1; }
+            grep -hE "^slate |honest recipe|injury report at cutoff|current roster" "/tmp/b_${PAIR}.log" | head -5
+          done
+      - name: Components, combos and periods - as P2B
+        env:
+          BT_INJURY: "1"
+        run: |
+          set -euo pipefail
+          mkdir -p nba/backtest/reports
+          for pair in points,rebounds assists,steals blocks,turnovers; do
+            BT_SAVE_COMPONENTS=1 BT_PROPS=$pair python nba/baseline/build_baseline_ladder.py > "/tmp/c_$pair.log" 2>&1 || { tail -40 "/tmp/c_$pair.log"; exit 1; }
+          done
+          python nba/baseline/build_combos_ladder.py > /tmp/co.log 2>&1 || { tail -40 /tmp/co.log; exit 1; }
+          python nba/baseline/build_periods_ladder.py > /tmp/pe.log 2>&1 || { tail -40 /tmp/pe.log; exit 1; }
+      - name: Merge exactly as P2B and compare with the live ladder
+        run: |
+          set -euo pipefail
+          rm -f nba/backtest/reports/_comp_*.pkl nba/backtest/reports/_p10_*.pkl nba/backtest/reports/_rel_stage1.pkl
+          python - <<'EOF'
+          import json, glob, os, gzip, math
+          asof = os.environ["BT_ASOF"]; rows = []; meta = None
+          for f in sorted(glob.glob(f"nba/data/nba_baseline_ladder_{asof}_*.json")):
+              d = json.load(open(f)); rows += d["ladder"]; meta = meta or d["meta"]
+          seen, uniq = set(), []
+          K = lambda r: (str(r.get("player_id")), str(r.get("game_id")), r.get("prop"), r.get("period") or "FULL", r.get("line"))
+          for r in rows:
+              k = K(r)
+              if k in seen: continue
+              seen.add(k); uniq.append(r)
+          live = json.load(gzip.open("/tmp/live.json.gz", "rt"))
+          L = {K(r): r for r in live["ladder"]}; R = {K(r): r for r in uniq}
+          common = set(L) & set(R)
+          print(f"PARITY|{asof}|live_rungs={len(L)}|replay_rungs={len(R)}|common={len(common)}|only_live={len(set(L)-set(R))}|only_replay={len(set(R)-set(L))}")
+          fields = sorted({f for r in live["ladder"][:2000] for f in r} | {f for r in uniq[:2000] for f in r})
+          tot_rows_diff = 0; ex = []
+          for f in fields:
+              n = 0; mx = 0.0
+              for k in common:
+                  a, b = L[k].get(f), R[k].get(f)
+                  if a == b: continue
+                  if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+                      if (isinstance(a, float) and math.isnan(a)) and (isinstance(b, float) and math.isnan(b)): continue
+                      mx = max(mx, abs(a - b))
+                  n += 1
+                  if len(ex) < 8: ex.append((f, k, a, b))
+              if n: print(f"PARITY|{asof}|field={f}|rungs_differ={n}|max_abs={mx:.6g}")
+              tot_rows_diff += n
+          ndiff = sum(1 for k in common if L[k] != R[k])
+          print(f"PARITY|{asof}|rungs_with_any_difference={ndiff}|of={len(common)}")
+          for e in ex: print("PARITY_EXAMPLE|", asof, e)
+          for k in sorted(set(L) - set(R))[:5]: print("PARITY_ONLY_LIVE|", asof, k)
+          for k in sorted(set(R) - set(L))[:5]: print("PARITY_ONLY_REPLAY|", asof, k)
+          lm = {k: v for k, v in live["meta"].items() if k not in ("generated_at", "factor_fits")}
+          rm = {k: v for k, v in (meta or {}).items() if k not in ("generated_at", "factor_fits")}
+          for k in sorted(set(lm) | set(rm)):
+              if k in ("rows", "props", "players"): continue
+              if lm.get(k) != rm.get(k): print(f"PARITY_META|{asof}|{k}|live={str(lm.get(k))[:160]}|replay={str(rm.get(k))[:160]}")
+          print(f"PARITY_VERDICT|{asof}|" + ("IDENTICAL" if ndiff == 0 and len(L) == len(R) == len(common) else "DIFFERENT"))
+          EOF
