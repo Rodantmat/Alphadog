@@ -123,3 +123,15 @@ Runs:
 | 22:40 | nba-fit-confidence 46590117489 | VALIDATION: store=prod, seasons 2026-27,2025-26,2024-25, cutoffs 10-20,10-23,11-05,11-19,11-25,11-29,11-30 vs model_params_history | queued |
 | 22:41 | nba-replay-roi 46590147685 | 2026-27 board_roi for 10-23..11-10 (store=prod -> board_roi_v2, inputs capped at board_scored build time) | queued |
 | 22:42 | nba-research-run 46590209880 | 2026-27 final_hp 10-20..10-22 with that day's snapshots -> nba_score._pf_final_hp (audit_parity_final_hp.py) | queued |
+Swap rules (step 10), fixed now so nothing drifts:
+- Production rows of 2024-10-22 .. 2026-06-30 are replaced from the store for: baseline_history, final_hp, final_hp_derived, board_scored,
+  availability_delta; board_roi gets those dates added (it starts 2026-11-11 today). Old rows are kept in <name>_old1130 backups first.
+- confidence_model: the dated history sets are NOT copied into production. build_final_hp reads ONLY dated sets as soon as any dated row exists
+  (build_final_hp.py ~320), which would silently replace live's undated daily model. They stay in confidence_model_v2 (+ backup) as the record of
+  which model priced each past date.
+- ladder_calibration_asof: history as-of cells (as_of_date < 2026-10-20) replaced from the store; live cells untouched.
+- final_hp_board_cal: unchanged (the store used the production sets).
+- 2026-27: final_hp 10-20..10-22 from nba_score._pf_final_hp(_derived) then board_scored rescored for those dates (live code) and board_roi added
+  for 10-20..11-10.
+- nba/audit_one_frame_cert.py (nba-research-run): coverage per date x table, leg counts vs production, calibration by fifth per season (store vs
+  production), confidence tiers, ROI estimated vs real hit rate. Run before the swap; again on production after it.
