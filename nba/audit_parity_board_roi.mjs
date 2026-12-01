@@ -8,9 +8,21 @@ import { loadConfig, resolveSlate } from "./main_ui/common.js";
 import { roiSnapshot } from "./main_ui/board.js";
 
 const real = postgres(process.env.DATABASE_URL, { max: 5, fetch_types: false, prepare: false, connect_timeout: 30 });
+// AS-OF INPUTS (PF_ASOF=1): the snapshot's price / kind / flag lookups take the LATEST row of tables that keep growing after P3 (PrizePicks payout-map
+// runs, board snapshots, Underdog line flags, tier rows). With PF_ASOF=1 every such read is capped at the moment the stored snapshot was written
+// (max built_at of that day's board_roi rows), i.e. the replay sees only what existed when the live run read it.
+const ASOF = { cut: null };
+function asof(t) {
+  if (!ASOF.cut) return t;
+  const iso = ASOF.cut.toISOString(), rf = "pp_payout_map_" + iso.replace(/[-:]/g, "").slice(0, 15) + "Z";
+  return t.replace(/\bnba_market\.pp_board_row\b/g, `(SELECT * FROM nba_market.pp_board_row WHERE run_file < '${rf}')`)
+          .replace(/\bnba_market\.board_snapshots\b/g, `(SELECT * FROM nba_market.board_snapshots WHERE fetched_at <= '${iso}'::timestamptz)`)
+          .replace(/\bnba_market\.ud_line_flags\b/g, `(SELECT * FROM nba_market.ud_line_flags WHERE fetched_at <= '${iso}'::timestamptz)`)
+          .replace(/\bnba_market\.board_tiers_v2\b/g, `(SELECT * FROM nba_market.board_tiers_v2 WHERE built_at <= '${iso}'::timestamptz)`);
+}
 const sql = {
   unsafe(text, params, opts) {
-    const t = String(text).replace(/\bnba_score\.board_roi\b/g, "nba_score._pf_board_roi");
+    const t = asof(String(text)).replace(/\bnba_score\.board_roi\b/g, "nba_score._pf_board_roi");
     if (/\b(INSERT|UPDATE|DELETE)\b[\s\S]*\bnba_score\.board_roi\b/i.test(t)) throw new Error("refused: production write");
     return real.unsafe(t, params, opts);
   },
@@ -23,6 +35,8 @@ const cfg = await loadConfig(sql);
 const COLS = ["line_type", "hit_prob", "hit_rate_est", "roi", "roi_floor", "mult", "breakeven", "score_certified", "score_roi", "sample_n"];
 for (const d of dates) {
   await real.unsafe("DELETE FROM nba_score._pf_board_roi WHERE game_date = $1::date", [d]);
+  ASOF.cut = process.env.PF_ASOF === "1" ? (await real.unsafe("SELECT max(built_at) t FROM nba_score.board_roi WHERE game_date = $1::date", [d]))[0].t : null;
+  console.log(`PFR|${d}|inputs capped at ${ASOF.cut ? ASOF.cut.toISOString() : "none (latest rows)"}`);
   const slate = await resolveSlate(sql, cfg, new URL(`https://x/api?date=${d}`));
   const res = await roiSnapshot(sql, cfg, slate, "parity-audit");
   console.log(`PFR|${d}|snapshot|legs_read=${res.legs_read}|rows_written=${res.rows_written}`);
@@ -37,7 +51,15 @@ for (const d of dates) {
       ON p.app = s.app AND p.player_id = s.player_id AND p.prop = s.prop AND p.line = s.line AND p.side = s.side`, [d]))[0];
   console.log(`PFR|${d}|legs_both=${r.both_}|only_stored=${r.only_stored}|only_replay=${r.only_replay}`);
   let bad = r.only_stored + r.only_replay;
-  for (const c of COLS) if (r["n_" + c]) { console.log(`PFR|${d}|${c}|legs_differ=${r["n_" + c]}|max_abs=${r["mx_" + c] ?? ""}`); bad += r["n_" + c]; }
+  // floating-point summation order of the calibration aggregate moves the last bit (~1e-15); anything above 1e-9 counts as a difference
+  const tol = (await real.unsafe(`SELECT count(*)::int n FROM nba_score.board_roi s JOIN nba_score._pf_board_roi p ON p.game_date = s.game_date AND p.app = s.app
+      AND p.player_id = s.player_id AND p.prop = s.prop AND p.line = s.line AND p.side = s.side WHERE s.game_date = $1::date AND (abs(s.hit_rate_est - p.hit_rate_est) > 1e-9
+      OR abs(s.roi - p.roi) > 1e-9 OR abs(s.roi_floor - p.roi_floor) > 1e-9 OR abs(s.score_roi - p.score_roi) > 1e-9 OR s.hit_prob IS DISTINCT FROM p.hit_prob
+      OR s.mult IS DISTINCT FROM p.mult OR s.breakeven IS DISTINCT FROM p.breakeven OR s.score_certified IS DISTINCT FROM p.score_certified
+      OR s.sample_n IS DISTINCT FROM p.sample_n OR s.line_type IS DISTINCT FROM p.line_type)`, [d]))[0].n;
+  for (const c of COLS) if (r["n_" + c]) console.log(`PFR|${d}|${c}|legs_differ=${r["n_" + c]}|max_abs=${r["mx_" + c] ?? ""}`);
+  console.log(`PFR|${d}|legs_differing_beyond_1e-9=${tol}`);
+  bad += tol;
   if (bad) {
     const ex = await real.unsafe(`SELECT s.app, s.player_id, s.prop, s.line, s.side, s.hit_prob, p.hit_prob ph, s.hit_rate_est, p.hit_rate_est pe, s.roi, p.roi pr, s.score_roi, p.score_roi ps
       FROM nba_score.board_roi s FULL JOIN nba_score._pf_board_roi p ON p.game_date = s.game_date AND p.app = s.app AND p.player_id = s.player_id AND p.prop = s.prop AND p.line = s.line AND p.side = s.side

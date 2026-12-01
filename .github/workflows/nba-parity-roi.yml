@@ -8,6 +8,10 @@ on:
       dates:
         description: "comma-separated YYYY-MM-DD"
         required: true
+      asof:
+        description: "1 = cap growing inputs at the stored snapshot time"
+        default: "1"
+        required: false
 
 permissions:
   contents: read
@@ -29,6 +33,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           PF_DATES: ${{ github.event.inputs.dates }}
+          PF_ASOF: ${{ github.event.inputs.asof }}
         run: |
           set -euo pipefail
           echo '{"type":"module"}' > nba/main_ui/package.json
