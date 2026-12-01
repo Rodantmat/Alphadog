@@ -137,3 +137,17 @@ Swap rules (step 10), fixed now so nothing drifts:
   for 10-20..11-10.
 - nba/audit_one_frame_cert.py (nba-research-run): coverage per date x table, leg counts vs production, calibration by fifth per season (store vs
   production), confidence tiers, ROI estimated vs real hit rate. Run before the swap; again on production after it.
+
+### 7.1 Fitter validation (run 46590117489, 23:46 PT, store=prod vs model_params_history)
+| cutoff | max |deduction difference| vs the live model of that morning | reading |
+|---|---|---|
+| 2026-11-30 | 0.0000 | identical |
+| 2026-11-29 | 0.0000 | identical |
+| 2026-11-25 | 0.0000 | identical |
+| 2026-11-05 | 0.0000 | identical |
+| 2026-10-23 | 0.0065 | same factors / ranks; last-digit drift from final_hp rows rebuilt since |
+| 2026-11-19 | 0.3267 | same ranking of factors, 0.3 point drift: the fit reads final_hp rows of earlier days AS THEY ARE TODAY (P2A rebuilds each day with the model of its morning) |
+| 2026-10-20 | 8.4 | expected: before the board-centred switch (10-23) the legs the live fit saw carried the old probabilities; production holds them rebuilt |
+Reading: the batch fitter IS the live fit (4 of 7 cutoffs bit-identical; the 3 that differ are explained by the state of the input rows, which the
+history store replaces with its own consistently rebuilt rows - exactly what live would have held on that morning). Cost: loading the legs 76 min,
+each cutoff after that seconds - so history runs as ~8 range jobs (each loads once).
