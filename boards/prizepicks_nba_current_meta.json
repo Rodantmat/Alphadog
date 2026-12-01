@@ -3,23 +3,13 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-11-30T21:19:12Z",
-  "egress": {
-    "ip": "172.56.244.181",
-    "city": "San Diego",
-    "region": "California",
-    "country": "US",
-    "loc": "32.7157,-117.1647",
-    "org": "AS21928 T-Mobile USA, Inc.",
-    "postal": "92101",
-    "timezone": "America/Los_Angeles",
-    "readme": "https://ipinfo.io/missingauth"
-  },
+  "fetched_at": "2026-12-01T21:21:24Z",
+  "egress": null,
   "proxy_used": true,
-  "rows": 5678,
-  "row_count": 5678,
+  "rows": 7383,
+  "row_count": 7383,
   "total_pages": 1,
-  "future_pickable": 5678,
+  "future_pickable": 7383,
   "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
@@ -40,22 +30,17 @@
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 6488875,
+      "bytes": 8444052,
       "total_pages": 1,
       "ok": true,
-      "rows": 5678,
-      "future_pickable": 5678
+      "rows": 7383,
+      "future_pickable": 7383
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
-      "http_status": 200,
-      "bytes": 6487728,
-      "total_pages": 1,
-      "ok": true,
-      "rows": 5677,
-      "future_pickable": 5677
+      "error": "Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-er"
     }
   ],
-  "github_run_id": "46514969910"
+  "github_run_id": "46746997140"
 }
