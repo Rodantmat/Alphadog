@@ -151,3 +151,12 @@ Swap rules (step 10), fixed now so nothing drifts:
 Reading: the batch fitter IS the live fit (4 of 7 cutoffs bit-identical; the 3 that differ are explained by the state of the input rows, which the
 history store replaces with its own consistently rebuilt rows - exactly what live would have held on that morning). Cost: loading the legs 76 min,
 each cutoff after that seconds - so history runs as ~8 range jobs (each loads once).
+
+### 7.2 Progress log
+- 2026-12-01 04:00-05:00 PT: baseline 40 runs hit the workflow's 340-min job limit on 10 of them (10-11 dates/run take >5h40 on busy days); 27 dates not loaded
+  (2025-12-29, 2026-02-06/07, 03-11/15/17/18/24/25/31, 04-04/15/18/19/21/23/27/29/30, 05-06/07/13/19/30, 06-05/08/13). Re-dispatched ONE DATE PER RUN
+  (honest=0 roster=as20). Lesson: chunks of 10 are too big; later steps use <=3 dates/job where per-date cost is high.
+- final_hp pass 1 (nba-replay-downstream step=final_hp, env BT_HONEST=0 BT_ROSTER=as20, store via store_redirect): dispatched per 21-day range as baseline days
+  landed; 2024-10-22 .. 2025-12-31 done, 2026-01-01 .. 2026-06-30 running. Gap pass for dates that landed late is needed (query: dates in baseline_history_v2
+  without final_hp_v2).
+- final_hp_board_cal_v2 = copy of production's 427 sets (live state).
