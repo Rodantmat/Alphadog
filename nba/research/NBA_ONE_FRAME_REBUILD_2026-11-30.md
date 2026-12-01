@@ -163,3 +163,5 @@ each cutoff after that seconds - so history runs as ~8 range jobs (each loads on
 - 2026-12-01 08:29 PT (16:29 UTC): 12 confidence fit jobs (run 46691826871) dispatched, ranges cover 2024-10-22..2026-06-30, seasons 2025-26,2024-25, store v2, write=1.
   At 10:02 PT all 12 still loading the graded frame (~76 min load, then seconds per cutoff). Next: verify dated sets in confidence_model_v2 (undated rows deleted),
   then pass 3 final_hp (dated confidence), step=board, ROI replay, certification, swap.
+- 2026-12-01 12:30 PT: the 12 parallel fit jobs were still on the market temp table after 2h51 (12 jobs contend for the same DB CPU: each load ~12x slower than the
+  76 min solo). CANCELLED. Lesson: the load is the cost, cutoffs are seconds -> ONE job for the whole range 2024-10-22..2026-06-30 (write=1).
