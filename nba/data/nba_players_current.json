@@ -667,14 +667,14 @@
       "id": 1628396,
       "full_name": "Tony Bradley",
       "last_comma_first": "Bradley, Tony",
-      "roster_status": 1,
+      "roster_status": 0,
       "from_year": "2017",
       "to_year": "2026",
       "player_code": "tony_bradley",
-      "team_id": 1610612762,
-      "team_city": "Utah",
-      "team_name": "Jazz",
-      "team_abbreviation": "UTA"
+      "team_id": null,
+      "team_city": "",
+      "team_name": "",
+      "team_abbreviation": ""
     },
     {
       "id": 1631128,
@@ -5992,6 +5992,19 @@
       "team_city": "Los Angeles",
       "team_name": "Lakers",
       "team_abbreviation": "LAL"
+    },
+    {
+      "id": 1630560,
+      "full_name": "Cam Thomas",
+      "last_comma_first": "Thomas, Cam",
+      "roster_status": 1,
+      "from_year": "2021",
+      "to_year": "2026",
+      "player_code": "cam_thomas",
+      "team_id": 1610612762,
+      "team_city": "Utah",
+      "team_name": "Jazz",
+      "team_abbreviation": "UTA"
     },
     {
       "id": 1643509,
