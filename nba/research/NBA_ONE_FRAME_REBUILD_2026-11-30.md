@@ -75,3 +75,25 @@ Final score arithmetic (score_and_edge) and grading: no issue (proven identical 
   4. final_hp pass 2 (all dates) - the final numbers
   5. delta (all dates), 6. board (all dates), 7. ROI (nba-replay-roi.yml, store v2, all dates)
   8. checks: coverage per date and table; reproduction samples (FP_V2, parity replay) on fresh rows; calibration by fifth per season.
+
+## 6. SCOPE DECISION (owner 2026-11-30 22:13 PT) - SUPERSEDES sections 3 / 4 / 5 where they differ
+"Whatever is live pipeline ... is already proven to be working properly; your work now is fix the back data, past 2 seasons and the dates in this
+season that also need to be fixed." => THE LIVE PIPELINE IS THE REFERENCE. Live is not switched. The back data is rebuilt WITH THE LIVE FORMULA
+(BT_HONEST=0, live confidence refit rule, live board-centred tunable sets). The honest-recipe store is NOT the target (kept as <name>_v2bk1130).
+- 22:20 PT: the 41 honest-recipe baseline runs cancelled; 65 dates they had written truncated from baseline_history_v2.
+- Input reconstruction (the only non-live element, unavoidable): a past date has no daily roster file, so BT_ROSTER=as20 rebuilds that day's
+  roster with the as-of rule (last game for the team, within its last 20 games). Code: build_baseline_ladder.py / build_periods_ladder.py /
+  build_availability_delta.py honour BT_ROSTER=as20 only when set; live default unchanged.
+- 22:25 PT: baseline for all 424 dates of 2024-25 and 2025-26 dispatched (nba-replay-baseline.yml honest=0 roster=as20, 40 runs; lists in
+  one_frame_baseline_chunks_2026-11-30.txt).
+- 2026-27 (live season): baseline rows ARE live output with the current formula (no baseline code change all season except the 11-21 honest
+  module, off by default; replay of 5 days identical) - kept. final_hp: P2A rebuilds with current code + that day's model state (5 days
+  identical); 10-20 .. 10-22 were built before the board-centred switch (10-23) -> rebuilt with snapshots. board_roi exists from 11-11 ->
+  10-20 .. 11-10 built by the worker's own snapshot code with inputs capped at the day's P3 time.
+Plan for the two past seasons, each step one run over every date, in order:
+  1. baseline (running)          2. final_hp pass 1 (live code; as-of chain + board-centred production sets; confidence not final yet)
+  3. as-of calibration (live code, per season)     4. confidence model AS OF each date (C3_ASOF = the date; live refits every morning on
+     legs graded before the slate) - one model per date      5. final_hp pass 2 (each date reads its own dated confidence model)
+  6. availability delta (BT_ROSTER=as20)  7. board scoring  8. leg ROI / estimated hit rate / ROI score (worker code)  9. certification:
+     coverage, replays of sample dates = stored, calibration by fifth per season, comparison with the old back data.
+  10. swap the rebuilt past-season rows into production (2026-27 live rows untouched except the dates named above).
