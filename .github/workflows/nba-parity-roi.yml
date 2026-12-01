@@ -1,0 +1,35 @@
+name: NBA Parity ROI (leg ROI / hit rate / ROI score, past days)
+
+# Owner 2026-11-30: the same code must reproduce the stored numbers exactly. Runs the main UI worker's own roiSnapshot() (nba/main_ui/board.js,
+# unedited) for past dates, writing only to nba_score._pf_board_roi, and compares every leg with the stored nba_score.board_roi.
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "comma-separated YYYY-MM-DD"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  roi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install the worker's database client only
+        run: npm install --no-save --no-package-lock --ignore-scripts postgres
+      - name: Run
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PF_DATES: ${{ github.event.inputs.dates }}
+        run: |
+          set -euo pipefail
+          echo '{"type":"module"}' > nba/main_ui/package.json
+          node nba/audit_parity_board_roi.mjs
