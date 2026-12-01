@@ -80,11 +80,11 @@ Final score arithmetic (score_and_edge) and grading: no issue (proven identical 
 "Whatever is live pipeline ... is already proven to be working properly; your work now is fix the back data, past 2 seasons and the dates in this
 season that also need to be fixed." => THE LIVE PIPELINE IS THE REFERENCE. Live is not switched. The back data is rebuilt WITH THE LIVE FORMULA
 (BT_HONEST=0, live confidence refit rule, live board-centred tunable sets). The honest-recipe store is NOT the target (kept as <name>_v2bk1130).
-- 22:20 PT: the 41 honest-recipe baseline runs cancelled; 65 dates they had written truncated from baseline_history_v2.
+- 22:1x PT: the 41 honest-recipe baseline runs cancelled; 65 dates they had written truncated from baseline_history_v2.
 - Input reconstruction (the only non-live element, unavoidable): a past date has no daily roster file, so BT_ROSTER=as20 rebuilds that day's
   roster with the as-of rule (last game for the team, within its last 20 games). Code: build_baseline_ladder.py / build_periods_ladder.py /
   build_availability_delta.py honour BT_ROSTER=as20 only when set; live default unchanged.
-- 22:25 PT: baseline for all 424 dates of 2024-25 and 2025-26 dispatched (nba-replay-baseline.yml honest=0 roster=as20, 40 runs; lists in
+- 22:16 PT: baseline for all 424 dates of 2024-25 and 2025-26 dispatched (nba-replay-baseline.yml honest=0 roster=as20, 40 runs; lists in
   one_frame_baseline_chunks_2026-11-30.txt).
 - 2026-27 (live season): baseline rows ARE live output with the current formula (no baseline code change all season except the 11-21 honest
   module, off by default; replay of 5 days identical) - kept. final_hp: P2A rebuilds with current code + that day's model state (5 days
@@ -98,7 +98,7 @@ Plan for the two past seasons, each step one run over every date, in order:
      coverage, replays of sample dates = stored, calibration by fifth per season, comparison with the old back data.
   10. swap the rebuilt past-season rows into production (2026-27 live rows untouched except the dates named above).
 
-## 7. LIVE-FORMULA BACK DATA - execution log (from 2026-11-30 22:30 PT; read with section 6)
+## 7. LIVE-FORMULA BACK DATA - execution log (from 2026-11-30 22:16 PT; times are PT from the run records; read with section 6)
 Facts that fix the order of the steps (read from the code, 2026-11-30):
 - final_hp's probability does NOT depend on the confidence model (confidence feeds only confidence / score / conf_tier; build_final_hp.py 600-660).
   The as-of calibration learns from final_hp.baseline_hp (pre-calibration), so: pass 1 (rows) -> asof_cal -> pass 2 (final probabilities) ->
@@ -111,18 +111,20 @@ Facts that fix the order of the steps (read from the code, 2026-11-30):
 - Production has NO classification_config confidence_fixed and NO final_hp_conf_cuts: live refits confidence daily and takes tier cutpoints from
   the leg distribution. The replay reads the store's own legs for the cutpoints (conf_tier only; no selection reads conf_tier).
 - nba-replay-downstream.yml exports BT_HONEST=1 by default: every downstream run of this rebuild passes env "BT_HONEST=0 BT_ROSTER=as20".
-- Board-centred tunables: live reads production final_hp_board_cal (427 sets 2024-11-09 .. 2026-10-23, latest set <= date). 22:40 PT: all 427
+- Board-centred tunables: live reads production final_hp_board_cal (427 sets 2024-11-09 .. 2026-10-23, latest set <= date). 22:26 PT: all 427
   copied into final_hp_board_cal_v2 unchanged (the live state; not refit).
-- Runner capacity: the account runs a fixed number of jobs at once (other repos share it); the 40 baseline jobs filled it. 22:55 PT a second run (46589257731, dates 2024-12-01,2025-01-13,2025-02-27,2025-04-08,2025-05-23,2025-11-15,2025-12-28,2026-02-06,2026-03-24,2026-05-06) cancelled for the same reason; both chunks re-dispatched as soon as slots free. 22:45 PT: the last baseline run (46589260762, dates
-  2024-12-02,2025-01-14,2025-02-28,2025-04-09,2025-05-24,2025-11-16,2025-12-29,2026-02-07,2026-03-25,2026-05-07) cancelled to free one slot for
-  the validation / 2026-27 runs; those dates are re-dispatched (coverage is checked per date before every downstream step anyway).
+- Runner capacity: the account runs a fixed number of jobs at once (other repos share it); the 40 baseline jobs filled it. Two baseline runs
+  cancelled to free slots for the validation / 2026-27 runs, their dates re-dispatched when slots free (coverage is checked per date before every
+  downstream step anyway): 22:26 PT 46589260762 (2024-12-02,2025-01-14,2025-02-28,2025-04-09,2025-05-24,2025-11-16,2025-12-29,2026-02-07,
+  2026-03-25,2026-05-07) and 22:27 PT 46589257731 (2024-12-01,2025-01-13,2025-02-27,2025-04-08,2025-05-23,2025-11-15,2025-12-28,2026-02-06,
+  2026-03-24,2026-05-06).
 Runs:
 | time PT | run | what | result |
 |---|---|---|---|
-| 22:25 | nba-replay-baseline x40 | baseline 424 history dates, honest=0 roster=as20 | running |
-| 22:40 | nba-fit-confidence 46590117489 | VALIDATION: store=prod, seasons 2026-27,2025-26,2024-25, cutoffs 10-20,10-23,11-05,11-19,11-25,11-29,11-30 vs model_params_history | queued |
-| 22:41 | nba-replay-roi 46590147685 | 2026-27 board_roi for 10-23..11-10 (store=prod -> board_roi_v2, inputs capped at board_scored build time) | queued |
-| 22:42 | nba-research-run 46590209880 | 2026-27 final_hp 10-20..10-22 with that day's snapshots -> nba_score._pf_final_hp (audit_parity_final_hp.py) | queued |
+| 22:16 | nba-replay-baseline x40 | baseline 424 history dates, honest=0 roster=as20 | running |
+| 22:23 | nba-fit-confidence 46590117489 | VALIDATION: store=prod, seasons 2026-27,2025-26,2024-25, cutoffs 10-20,10-23,11-05,11-19,11-25,11-29,11-30 vs model_params_history | queued |
+| 22:24 | nba-replay-roi 46590147685 | 2026-27 board_roi for 10-23..11-10 (store=prod -> board_roi_v2, inputs capped at board_scored build time) | queued |
+| 22:24 | nba-research-run 46590209880 | 2026-27 final_hp 10-20..10-22 with that day's snapshots -> nba_score._pf_final_hp (audit_parity_final_hp.py) | queued |
 Swap rules (step 10), fixed now so nothing drifts:
 - Production rows of 2024-10-22 .. 2026-06-30 are replaced from the store for: baseline_history, final_hp, final_hp_derived, board_scored,
   availability_delta; board_roi gets those dates added (it starts 2026-11-11 today). Old rows are kept in <name>_old1130 backups first.
