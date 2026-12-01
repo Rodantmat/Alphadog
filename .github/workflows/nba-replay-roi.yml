@@ -1,0 +1,40 @@
+name: NBA Replay ROI (leg ROI / hit rate / ROI score on the one-formula store)
+
+# Owner 2026-11-30 21:01 PT: the same formulas for every single day. Runs the main UI worker's own roiSnapshot() (nba/main_ui/board.js, unedited)
+# for each date through nba/replay_board_roi.mjs: reads the _v2 store (or production), writes nba_score.board_roi_v2 only.
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: "comma list or FROM:TO"
+        required: true
+      store:
+        description: "v2 (one-formula store) or prod"
+        default: "v2"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  roi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install the worker's database client only
+        run: npm install --no-save --no-package-lock --ignore-scripts postgres
+      - name: Replay
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RR_DATES: ${{ github.event.inputs.dates }}
+          RR_STORE: ${{ github.event.inputs.store }}
+        run: |
+          set -euo pipefail
+          echo '{"type":"module"}' > nba/main_ui/package.json
+          node nba/replay_board_roi.mjs
