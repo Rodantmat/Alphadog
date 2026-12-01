@@ -464,6 +464,18 @@ jobs:
           SNAP_TABLES: "nba_score.blowout_model,nba_score.confidence_model,nba_score.confidence_verification,nba_score.ladder_calibration_asof|as_of_date=(SELECT max(as_of_date) FROM nba_score.ladder_calibration_asof WHERE as_of_date<='{d}')"
         run: python nba/snapshot_model_params.py
 
+      # 6a-ter) BOARD-CENTRED TUNABLES AS OF THE SLATE (ONE FRAME 2026-11-30, nba/research/NBA_ONE_FRAME_REBUILD_2026-11-30.md I5): the same
+      #   rule the one-formula store priced every past date with (final_hp_board_cal.py, BC_TRAIN_SRC=outcomes, fitted on every graded board leg
+      #   before the slate). Before final_hp (it reads the set). A failure stops the slate: final_hp must never price on a stale set silently.
+      - name: Board-centred tunables as of the slate
+        if: ${{ steps.d.outputs.has_games == '1' }}
+        timeout-minutes: 40
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BC_DATE: ${{ steps.d.outputs.asof }}
+          BC_WRITE: "1"
+        run: python -u nba/fit_board_cal_daily.py
+
       # 6b) FINAL_HP for the slate - AFTER both refits (it reads the calibration and the confidence model).
       - name: Build final_hp for the slate
         if: ${{ steps.d.outputs.has_games == '1' }}

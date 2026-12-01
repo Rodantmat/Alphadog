@@ -14,7 +14,8 @@ import re
 import psycopg
 
 TABLES = ("baseline_history", "final_hp", "final_hp_derived", "board_scored", "ladder_calibration_asof", "final_hp_board_cal", "confidence_model",
-          "availability_delta")
+          "availability_delta", "board_roi")   # board_roi added 2026-11-30 (ONE FRAME: leg ROI replayed on the store, nba/replay_board_roi.mjs)
+NODATE = ("final_hp_board_cal", "confidence_model", "ladder_calibration_asof")
 
 
 def main():
@@ -36,9 +37,9 @@ def main():
     for t in TABLES:
         if t in missing:
             continue
-        a = conn.execute(f"SELECT count(*), count(DISTINCT game_date) FROM nba_score.{t}" if t not in ("final_hp_board_cal", "confidence_model", "ladder_calibration_asof")
+        a = conn.execute(f"SELECT count(*), count(DISTINCT game_date) FROM nba_score.{t}" if t not in NODATE
                          else f"SELECT count(*), NULL FROM nba_score.{t}").fetchone()
-        b = conn.execute(f"SELECT count(*), count(DISTINCT game_date) FROM nba_score.{t}_v2" if t not in ("final_hp_board_cal", "confidence_model", "ladder_calibration_asof")
+        b = conn.execute(f"SELECT count(*), count(DISTINCT game_date) FROM nba_score.{t}_v2" if t not in NODATE
                          else f"SELECT count(*), NULL FROM nba_score.{t}_v2").fetchone()
         print(f"SW|{t:24s} production rows {a[0]:>11,} dates {a[1]} | v2 rows {b[0]:>11,} dates {b[1]}", flush=True)
     gap = conn.execute("""SELECT count(*) FROM (SELECT DISTINCT game_date FROM nba_score.baseline_history) p
@@ -67,6 +68,11 @@ def main():
                 if base != iname and conn.execute("SELECT to_regclass(%s)", ("nba_score." + base,)).fetchone()[0] is None:
                     conn.execute(f"ALTER INDEX nba_score.{iname} RENAME TO {base}")
         conn.execute(VIEW)
+        # READ-ONLY COMPATIBILITY NAMES (2026-11-30): research readers and the live month models still name <table>_v2. After the swap the
+        # store IS production, so <table>_v2 becomes a view of it. The UNION ALL makes it non-updatable: a replay tool can never write
+        # production through an old _v2 name (store_redirect fails loudly instead).
+        for t in TABLES:
+            conn.execute(f"CREATE VIEW nba_score.{t}_v2 AS SELECT * FROM nba_score.{t} UNION ALL SELECT * FROM nba_score.{t} WHERE false")
     print("SW|SWITCHED: production tables are now the one-formula store; the previous ones are kept as <name>_pre_v2", flush=True)
 
 
