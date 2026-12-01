@@ -115,7 +115,9 @@ if _cr_path.exists():
 print(f"current roster (§31r): {len(_cur_team)} rostered players" + ("" if _cur_team else " - FILE MISSING OR EMPTY: last-3-games rosters only (old behaviour)"))
 _hist_ids = set(players["PLAYER_ID"])
 _ros_added = _ros_dropped = _ros_nohist = 0
-_AS20 = os.environ.get("BT_HONEST", _HR.DEFAULT) == "1"
+# BT_ROSTER=as20 (2026-11-30, back-data rebuild with the LIVE formula): a past date has no daily roster file, so its roster is reconstructed
+# with the as-of rule AS20 (last game for this team, among the team's last 20 games) while every other number stays the live formula (BT_HONEST=0).
+_AS20 = os.environ.get("BT_HONEST", _HR.DEFAULT) == "1" or os.environ.get("BT_ROSTER", "") == "as20"
 _last_tg, _team_last20 = {}, {}
 if _AS20:
     _srt = players.sort_values("GAME_DATE")

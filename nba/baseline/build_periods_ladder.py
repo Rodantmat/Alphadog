@@ -68,7 +68,9 @@ if _cr_path.exists():
         if _p.get("team_id") and str(_p.get("roster_status")) in ("1", "1.0", "True", "true"):
             _cur_team[str(_p["id"])] = str(_p["team_id"])
 _hist_ids = set(full["PLAYER_ID"])
-_AS20 = os.environ.get("BT_HONEST", _HR.DEFAULT) == "1"
+# BT_ROSTER=as20 (2026-11-30, back-data rebuild with the LIVE formula): a past date has no daily roster file, so its roster is reconstructed
+# with the as-of rule AS20 (last game for this team, among the team's last 20 games) while every other number stays the live formula (BT_HONEST=0).
+_AS20 = os.environ.get("BT_HONEST", _HR.DEFAULT) == "1" or os.environ.get("BT_ROSTER", "") == "as20"
 _last_tg, _team_last20 = {}, {}
 if _AS20:
     _srt = full.sort_values("GAME_DATE")

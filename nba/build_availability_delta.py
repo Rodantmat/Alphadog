@@ -198,7 +198,7 @@ def main():
     # last game's team - the same rule the day builders use (nba/baseline/honest_recipe.py, AS20).
     sys.path.insert(0, "nba/baseline")
     import honest_recipe as _HR
-    if _HR.on():
+    if _HR.on() or os.environ.get("BT_ROSTER", "") == "as20":   # BT_ROSTER=as20: a past date replayed with the live formula (no roster table then)
         roster = roster.iloc[0:0]
         print("  team resolution: last game's team (honest recipe; roster table not used)", flush=True)
     n_roster_override = 0

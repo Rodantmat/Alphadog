@@ -13,6 +13,10 @@ on:
       honest:
         default: "1"
         required: false
+      roster:
+        description: "as20 = reconstruct a past date's roster with the as-of rule (back data with the live formula, honest=0); empty = builder default"
+        default: ""
+        required: false
 
 permissions:
   contents: read
@@ -24,6 +28,7 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       BT_HONEST: ${{ github.event.inputs.honest }}
+      BT_ROSTER: ${{ github.event.inputs.roster }}
       BT_REPLAY: "1"
       BT_CUTOFF: "baseline"
     steps:
