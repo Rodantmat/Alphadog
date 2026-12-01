@@ -165,3 +165,6 @@ each cutoff after that seconds - so history runs as ~8 range jobs (each loads on
   then pass 3 final_hp (dated confidence), step=board, ROI replay, certification, swap.
 - 2026-12-01 12:30 PT: the 12 parallel fit jobs were still on the market temp table after 2h51 (12 jobs contend for the same DB CPU: each load ~12x slower than the
   76 min solo). CANCELLED. Lesson: the load is the cost, cutoffs are seconds -> ONE job for the whole range 2024-10-22..2026-06-30 (write=1).
+- 2026-12-01 14:40 PT: single fit job 46726568221 SUCCESS: confidence_model_v2 holds 599 dated sets (2024-11-09 .. 2026-06-30), undated rows removed. Dates before 2024-11-09 have no
+  set (cell gate not met) -> build_final_hp uses the conformal fallback for them (its own rule for a slate older than every model).
+  PASS 3 final_hp dispatched (25 ranges of 21 days, BT_HONEST=0 BT_ROSTER=as20): each date now reads its own dated model. Next: step=board, ROI replay, certification, swap.
