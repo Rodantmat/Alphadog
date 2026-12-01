@@ -97,3 +97,29 @@ Plan for the two past seasons, each step one run over every date, in order:
   6. availability delta (BT_ROSTER=as20)  7. board scoring  8. leg ROI / estimated hit rate / ROI score (worker code)  9. certification:
      coverage, replays of sample dates = stored, calibration by fifth per season, comparison with the old back data.
   10. swap the rebuilt past-season rows into production (2026-27 live rows untouched except the dates named above).
+
+## 7. LIVE-FORMULA BACK DATA - execution log (from 2026-11-30 22:30 PT; read with section 6)
+Facts that fix the order of the steps (read from the code, 2026-11-30):
+- final_hp's probability does NOT depend on the confidence model (confidence feeds only confidence / score / conf_tier; build_final_hp.py 600-660).
+  The as-of calibration learns from final_hp.baseline_hp (pre-calibration), so: pass 1 (rows) -> asof_cal -> pass 2 (final probabilities) ->
+  confidence fit per date on pass-2 probabilities -> pass 3 (confidence / score with each date's own model). Pass 3 changes nothing but
+  confidence, score, edge, conf_tier.
+- Live P2B runs build_confidence_v3.py WITHOUT C3_ASOF on stats_seasons(3): every graded leg before the slate (P2A grades yesterday first).
+  For a past date D that is C3_ASOF = D. nba/fit_confidence_asof_batch.py (+ nba-fit-confidence.yml) runs the builder's own SQL and
+  confidence_of(), cut at game_date < D for every D, with the gate / separation / cap / floor / budget code copied line for line; writes
+  dated sets into confidence_model_v2. Where the cell gate is not met the builder writes nothing and the previous model stays: same here.
+- Production has NO classification_config confidence_fixed and NO final_hp_conf_cuts: live refits confidence daily and takes tier cutpoints from
+  the leg distribution. The replay reads the store's own legs for the cutpoints (conf_tier only; no selection reads conf_tier).
+- nba-replay-downstream.yml exports BT_HONEST=1 by default: every downstream run of this rebuild passes env "BT_HONEST=0 BT_ROSTER=as20".
+- Board-centred tunables: live reads production final_hp_board_cal (427 sets 2024-11-09 .. 2026-10-23, latest set <= date). 22:40 PT: all 427
+  copied into final_hp_board_cal_v2 unchanged (the live state; not refit).
+- Runner capacity: the account runs 40 jobs at once; the 40 baseline jobs filled it. 22:45 PT: the last baseline run (46589260762, dates
+  2024-12-02,2025-01-14,2025-02-28,2025-04-09,2025-05-24,2025-11-16,2025-12-29,2026-02-07,2026-03-25,2026-05-07) cancelled to free one slot for
+  the validation / 2026-27 runs; those dates are re-dispatched (coverage is checked per date before every downstream step anyway).
+Runs:
+| time PT | run | what | result |
+|---|---|---|---|
+| 22:25 | nba-replay-baseline x40 | baseline 424 history dates, honest=0 roster=as20 | running |
+| 22:40 | nba-fit-confidence 46590117489 | VALIDATION: store=prod, seasons 2026-27,2025-26,2024-25, cutoffs 10-20,10-23,11-05,11-19,11-25,11-29,11-30 vs model_params_history | queued |
+| 22:41 | nba-replay-roi 46590147685 | 2026-27 board_roi for 10-23..11-10 (store=prod -> board_roi_v2, inputs capped at board_scored build time) | queued |
+| 22:42 | nba-research-run 46590209880 | 2026-27 final_hp 10-20..10-22 with that day's snapshots -> nba_score._pf_final_hp (audit_parity_final_hp.py) | queued |
