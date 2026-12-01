@@ -35,6 +35,8 @@ Last change to scoring code before these days: 2026-11-21 18:14 PT (score_board_
 | I8 | No ROI / estimated hit rate on back data | board_roi starts 2026-11-11 | build board_roi_v2 for every date with the worker's own code |
 | I9 | Two days missing everywhere | 2024-12-14 and 2025-12-13 (NBA Cup semifinals, 2 games each): no baseline / final_hp / board_scored in production or _v2 | replay them into _v2 |
 | I10 | Live slip engine month models train on _v2 history but score live legs on production numbers | final_live.py / research_leg_model_h.py read _v2 for training; live_frame reads production board_scored | closed by I1 (one store) |
+| I11 | Five _v2 board-centred sets fitted on the WRONG training source | final_hp_board_cal_v2 rows built 2026-11-28 08:22 (as_of 11-22, 11-23, 11-24, 11-25, 11-27) have n_train 852,365 (tier_map default) vs 5.9M for the 11-21 batch (BC_TRAIN_SRC=outcomes); FP_V2 replay moves final_hp on 11-24 / 11-27 (median 0.85 / 0.67 pts) | refit every date in ONE run with BC_TRAIN_SRC=outcomes, then rebuild final_hp / board / ROI for every date |
+| I12 | _v2 confidence definition overwritten | confidence_model_v2 refit 2026-11-28 08:19 (deductions 0.9..9.06, separation > 0); the fixed definition (2.9 per missing item, base 99, floor 55; NBA_HONEST_REBUILD 8av) is what priced the stored _v2 rows: restored 2026-11-30 21:40 PT (backup nba_score._bk_confidence_model_v2_20261130) and the replay reproduces stored confidence and score exactly (FP_V2 on 2024-11-15, 2025-11-20, 2026-11-10: score median move 0.00, top-50 50/50) | keep the fixed definition; classification_config confidence_fixed at the switch so no refit can overwrite it again |
 | N1 | conf_tier in _v2 does not follow the confidence order (all tiers span 0.868..) | final_hp_v2 2025-01 | diagnostic only (no selection reads conf_tier per build_final_hp); check after FP_V2 audit |
 Final score arithmetic (score_and_edge) and grading: no issue (proven identical everywhere).
 
@@ -48,11 +50,12 @@ Final score arithmetic (score_and_edge) and grading: no issue (proven identical 
 ## 4. Execution plan and status (update every step)
 | step | what | status |
 |---|---|---|
-| S1 | prove live code reproduces live days (section 1) | DONE except baseline 11-25 / 11-29 (running) |
-| S2 | prove the _v2 store reproduces from the builders: baseline (nba-parity-replay source=current honest=1 compare=v2, 5 dates over 3 seasons); final_hp (audit_formula_parity FP_V2=1, 9 dates) | RUNNING |
+| S1 | prove live code reproduces live days (section 1) | DONE: baseline 11-24, 11-25, 11-27, 11-28 IDENTICAL (11-29 running) |
+| S2 | prove the _v2 store reproduces from the builders: baseline (nba-parity-replay source=current honest=1 compare=v2, 5 dates over 3 seasons); final_hp (audit_formula_parity FP_V2=1, 9 dates) | final_hp: final_hp identical on every history date (median 0.00, >1 pt 0%); score moved ~3 pts until I12 fixed, then 0.00; 11-24 / 11-27 moved (I11). Baseline: RUNNING |
+| S2b | full downstream rerun of the store, ONE run per step, every date 2024-10-22 .. 2026-11-30 (fixes I11, adds I9 days): board_cal (BC_TRAIN_SRC=outcomes) -> final_hp for the 5 new dates -> asof_cal (all seasons) -> final_hp all dates (FE_CONF_CUTS=0.9069,0.9134,0.919) -> delta -> board -> ROI | waits S4 |
 | S3 | live-vs-replay input gap for the one formula: day-of inputs honest=1 vs _v2 (nba-parity-replay source=exact honest=1 compare=v2, 11-24, 11-27) | RUNNING |
 | S4 | fill _v2 baseline 11-28, 11-29, 11-30, 2024-12-14, 2025-12-13 (nba-replay-baseline honest=1) | RUNNING |
 | S5 | _v2 downstream for those dates (nba-replay-downstream: board_cal, asof_cal, final_hp, delta, board) | waits S4 |
-| S6 | board_roi_v2 for every date (nba-replay-roi.yml); tool check first: store=prod 11-11..11-29 must equal production board_roi | tool check RUNNING |
+| S6 | board_roi_v2 for every date (nba-replay-roi.yml); tool check first: store=prod 11-11..11-29 vs production board_roi | tool check DONE: 11-24..11-29 identical on every common leg; 11-14, 11-16, 11-19, 11-23 0-1 legs differ; 11-17, 11-18, 11-20..11-22 76-114 legs (0.5-1%) differ - inputs of those days not capturable as-of (the cap is the day's last ROI write; earlier reads saw fewer rows); 11-11..11-13 differ more (board code changed 11-18: PrizePicks kind flag) |
 | S7 | switch: confidence_fixed + final_hp_conf_cuts rows; honest_recipe DEFAULT 1; P2B daily board-cal fit step; swap tables (switch_formula_v2.py + board_roi); compatibility views <name>_v2 for research readers | waits S2-S6 |
 | S8 | validate after switch: next P2A / P2B / P3 on the one formula; replay that day = stored (zero drift) | waits S7 |
