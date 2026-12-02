@@ -171,3 +171,17 @@ each cutoff after that seconds - so history runs as ~8 range jobs (each loads on
 - 2026-12-01 17:45 PT: PASS 3 final_hp done (25/25 success; final_hp_v2 424 days, 7,998,106 rows - same count, confidence/score/edge/tier now from each date's own model; avg confidence
   0.57 on 2024-10-30 = conformal fallback before the first model, 0.86-0.88 after). Dispatched step=board in 7-day ranges (BT_HONEST=0 BT_ROSTER=as20) -> board_scored_v2.
 - 2026-12-01 18:25 PT: BOARD scoring done (80/80 success): board_scored_v2 = 424 days, 13,991,766 rows, 0 slate dates missing. ROI replay (nba-replay-roi, store v2) dispatched in 25 ranges of 21 days.
+
+### 7.2 ROI, certification, calibration decision, swap, cleanup (12-01 PT)
+- ROI v2: 424 history days, 1,768,480 rows. Certification on the store (run 46795976567): coverage complete, 0 dates missing; estimated vs real hit rate
+  PP 24-25 .4627/.4634, 25-26 .4536/.4557; UD 24-25 .4961/.4995, 25-26 .5038/.4993. Two leg-count outliers (2025-10-21, 2026-01-18) were the old
+  production rows being different (old data), not the store; after the swap the leg-count check shows 0 outliers.
+- Calibration finding: store gaps by fifth (24-25 up to +-0.026, 25-26 up to +-0.012) are similar to LIVE 2026-27 production (10-23..11-29, 36 slates:
+  -0.0125 .. +0.030). Old production back data looked tighter (+-0.017) only because it was calibrated in-sample. Decision: the rebuilt data is the
+  honest as-of behaviour of the live pipeline -> accepted.
+- Swap (run 46801404614, nba-swap-backdata.yml / swap_one_frame_backdata.py): baseline_history 12,513,896; final_hp 7,998,106; final_hp_derived 1,214,854;
+  board_scored 13,991,766; availability_delta 2,179,928; board_roi +1,768,480; ladder_calibration_asof 42,137 (history cells). Backups <name>_old1130.
+- Production certification after swap (run 46806358978): 0 missing dates, 0 leg-count outliers, calibration by fifth identical to the store.
+- Cleanup (owner request 19:53 PT): dropped baseline_history_old1130, all *_v2bk1130 backups, and the _v2 shadow copies of baseline_history, final_hp,
+  final_hp_derived, board_scored, availability_delta (+ view final_hp_all_v2). Kept: confidence_model_v2 (dated sets = record), final_hp_board_cal_v2,
+  ladder_calibration_asof_v2, board_roi_v2 (needed for the 2026-27 step), final_hp/board_scored/final_hp_derived _old1130 (rollback), _pf_* tables.
