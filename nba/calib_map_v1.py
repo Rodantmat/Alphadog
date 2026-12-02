@@ -83,6 +83,13 @@ def fit_set(tr):
     return out
 
 
+def fit_asof(df, as_of_date):
+    """THE production entry point: the set for as_of_date uses labelled legs with game_date STRICTLY BEFORE as_of_date and nothing else."""
+    d = pd.Timestamp(as_of_date)
+    tr = df[pd.to_datetime(df["game_date"]) < d]
+    return fit_set(tr)
+
+
 def apply_set(cells, df):
     """df prepared (no labels needed). Deepest available cell wins; falls back up the hierarchy. Returns calibrated probability array."""
     X = basis(df.z.values, df.d.values)
