@@ -82,6 +82,9 @@ jobs:
               if r and r[0] == "success":
                   break
               time.sleep(120)
+          else:
+              # 2026-12-02: the wait used to fall through and build the friend/Jessi picks on a half-finished board (Jessi's text went out ~18 min before P3 ended)
+              raise SystemExit("P3 did not succeed within the wait - friend/Jessi picks NOT built (never build on an unfinished P3)")
           PY
           fi
           export FR_APP="$MATRIX_APP" FR_MODE="$IN_MODE"
