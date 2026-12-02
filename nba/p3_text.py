@@ -226,6 +226,9 @@ def main():
             if not ok:
                 print("friend text: no snapshot for today - skipped")
                 return
+            if not _p3_succeeded(c, day):
+                print("friend text: today's P3 has not succeeded yet - skipped (a text must never beat the pipeline)")
+                return
             who, addr, body = "friend", cfg.get("friend_addr"), "AlphaDog Slips are ready \U0001F525" + results_block(c, "friend", day)
         if not addr:
             print("text alert: no reply address for", who, "- skipped")
