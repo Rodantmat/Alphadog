@@ -21,6 +21,17 @@ JESSI_UPX = {"pp": 10.5, "sleeper": 7.0, "fliff": 7.0}    # same ladder as the J
 PAGE_KEY = {"prizepicks": "pp", "underdog": "ud", "sleeper": "sleeper", "betr": "betr", "fliff": "fliff"}
 
 
+def _p3_succeeded(c, day):
+    """True only when that slate's P3 run is recorded as success (the friend / Jessi texts are gated on it)."""
+    try:
+        r = c.execute("SELECT status FROM nba_control.pipeline_runs WHERE pipeline='P3' AND run_key=%s ORDER BY claimed_at DESC LIMIT 1",
+                      (f"{day}T00:00:00.000Z",)).fetchone()
+        return bool(r and r[0] == "success")
+    except Exception as e:
+        print("p3 check failed:", e)
+        return False
+
+
 def money(v):
     r = int(round(v))
     return ("+$%d" % r) if r > 0 else ("-$%d" % -r) if r < 0 else "$0"
