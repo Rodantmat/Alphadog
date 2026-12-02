@@ -92,20 +92,23 @@ def fit_asof(df, as_of_date):
     return fit_set(tr)
 
 
-Z_LO = -8.0
+Z_LO, Z_HI = -8.0, 8.0
 
 
 def mono_prob(th, z, d):
-    """Monotone-in-z map value: running maximum over z' <= z of the cell map g(z',d). g is piecewise linear in z' (breakpoints = KNOTS), so the
-    maximum over [Z_LO, z] is attained at Z_LO, at a knot <= z, or at z itself -> exact, vectorised, deterministic, identical for every cell/day.
-    th: (n,NPAR) per-row parameters; z,d: (n,). Returns probabilities."""
+    """Monotone-in-z map value = 0.5 * ( max_{z'<=z} g(z',d) + min_{z'>=z} g(z',d) ). Both terms are non-decreasing in z, so the average is too, and
+    the upward bias of a running max is cancelled by the downward bias of a running min (a violation is replaced by its midpoint). g is piecewise
+    linear in z' (breakpoints = KNOTS), so each extremum is attained at an end, a knot or z itself -> exact, vectorised, deterministic, identical for
+    every cell and every day. th: (n,NPAR) per-row parameters; z,d: (n,). Returns probabilities."""
     def g(zz):
         return np.einsum("ij,ij->i", basis(zz, d), th)
-    best = np.maximum(g(np.full_like(z, Z_LO)), g(z))
+    gz = g(z)
+    hi = np.maximum(g(np.full_like(z, Z_LO)), gz); lo = np.minimum(g(np.full_like(z, Z_HI)), gz)
     for kn in KNOTS:
         gk = g(np.full_like(z, kn))
-        best = np.where(kn <= z, np.maximum(best, gk), best)
-    return sig(best)
+        hi = np.where(kn <= z, np.maximum(hi, gk), hi)
+        lo = np.where(kn >= z, np.minimum(lo, gk), lo)
+    return sig(0.5 * (hi + lo))
 
 
 def apply_set(cells, df):
