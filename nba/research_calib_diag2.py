@@ -3,18 +3,10 @@ Per cell: gap, and a logistic recalibration fit logit(real) = a + b*logit(hp) (b
 import os, numpy as np, pandas as pd, psycopg
 A = os.environ.get("CD_FROM", "2024-10-22"); B = os.environ.get("CD_TO", "2026-06-30")
 conn = psycopg.connect(os.environ["DATABASE_URL"])
-SQL = """
-WITH g AS (
-  SELECT DISTINCT o.game_date, m.player_id, replace(replace(o.market_key,'player_',''),'_alternate','') k, o.line, o.side,
-         CASE WHEN o.side='Over' THEN (o.leg_result='over_win')::int ELSE (o.leg_result='under_win')::int END won
-  FROM nba_market.board_outcomes o JOIN nba_ref.player_name_map m ON m.norm_name = nba_ref.norm_name(o.player)
-  WHERE o.leg_result IN ('over_win','under_win') AND o.game_date BETWEEN %s AND %s)
-SELECT b.season, to_char(b.game_date,'YYYY-MM') mon, b.app, b.prop, b.side, b.kind, b.tier, b.final_hp::float8 hp, b.baseline_hp::float8 bhp, b.line::float8 line, g.won
-FROM nba_score.board_scored b JOIN g ON g.game_date=b.game_date AND g.player_id=b.player_id AND g.line=b.line AND g.side=b.side
- AND g.k = CASE b.prop WHEN 'threes_made' THEN 'threes' WHEN 'pra' THEN 'points_rebounds_assists' WHEN 'pts_reb' THEN 'points_rebounds'
-   WHEN 'pts_ast' THEN 'points_assists' WHEN 'reb_ast' THEN 'rebounds_assists' WHEN 'stocks' THEN 'blocks_steals' ELSE b.prop END
+SQL = """SELECT b.season, to_char(b.game_date,'YYYY-MM') mon, b.app, b.prop, b.side, b.kind, b.tier, b.final_hp::float8 hp, b.baseline_hp::float8 bhp, b.line::float8 line, t.won
+FROM nba_score.board_scored b JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
 WHERE b.game_date BETWEEN %s AND %s"""
-df = pd.read_sql(SQL, conn, params=(A, B, A, B))
+df = pd.read_sql(SQL, conn, params=(A, B))
 print(f"CAL2|rows|{len(df):,}|apps={df.app.nunique()}|kinds={sorted(df.kind.dropna().unique())[:12]}", flush=True)
 E = 1e-4
 df["hp"] = df.hp.clip(E, 1 - E); df["z"] = np.log(df.hp / (1 - df.hp))

@@ -4,18 +4,10 @@ Truth = nba_market.board_outcomes (deduped per game_date, player, prop, line, si
 import os, numpy as np, pandas as pd, psycopg
 A = os.environ.get("CD_FROM", "2024-10-22"); B = os.environ.get("CD_TO", "2026-06-30")
 conn = psycopg.connect(os.environ["DATABASE_URL"])
-SQL = """
-WITH g AS (
-  SELECT DISTINCT o.game_date, m.player_id, replace(replace(o.market_key,'player_',''),'_alternate','') k, o.line, o.side,
-         CASE WHEN o.side='Over' THEN (o.leg_result='over_win')::int ELSE (o.leg_result='under_win')::int END won
-  FROM nba_market.board_outcomes o JOIN nba_ref.player_name_map m ON m.norm_name = nba_ref.norm_name(o.player)
-  WHERE o.leg_result IN ('over_win','under_win') AND o.game_date BETWEEN %s AND %s)
-SELECT f.season, to_char(f.game_date,'YYYY-MM') mon, f.prop, f.side, f.cal_chain, f.final_hp::float8 hp, f.baseline_hp::float8 bhp, f.line::float8 line, g.won
-FROM nba_score.final_hp f JOIN g ON g.game_date=f.game_date AND g.player_id=f.player_id AND g.line=f.line AND g.side=f.side
- AND g.k = CASE f.prop WHEN 'threes_made' THEN 'threes' WHEN 'pra' THEN 'points_rebounds_assists' WHEN 'pts_reb' THEN 'points_rebounds'
-   WHEN 'pts_ast' THEN 'points_assists' WHEN 'reb_ast' THEN 'rebounds_assists' WHEN 'stocks' THEN 'blocks_steals' ELSE f.prop END
+SQL = """SELECT f.season, to_char(f.game_date,'YYYY-MM') mon, f.prop, f.side, f.cal_chain, f.final_hp::float8 hp, f.baseline_hp::float8 bhp, f.line::float8 line, t.won
+FROM nba_score.final_hp f JOIN nba_score.cal_truth t ON t.game_date=f.game_date AND t.player_id=f.player_id AND t.prop=f.prop AND t.line=f.line AND t.side=f.side
 WHERE f.game_date BETWEEN %s AND %s"""
-df = pd.read_sql(SQL, conn, params=(A, B, A, B))
+df = pd.read_sql(SQL, conn, params=(A, B))
 print(f"CALD|rows|{len(df):,}", flush=True)
 EPS = 1e-4
 df["hp"] = df["hp"].clip(EPS, 1 - EPS)
