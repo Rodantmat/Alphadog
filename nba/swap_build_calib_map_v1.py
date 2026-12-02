@@ -24,7 +24,8 @@ df = C.prepare(pd.concat(parts, ignore_index=True)); del parts
 df["gd"] = pd.to_datetime(df.game_date)
 cur.execute("SELECT DISTINCT as_of_date FROM nba_score.calib_map_v1 WHERE formula_version=%s", (C.FORMULA_VERSION,)); have = {r[0] for r in cur.fetchall()}
 d = C.asof_for(A) + dt.timedelta(days=7); end = dt.date.fromisoformat(B); made = 0
-while d <= end + dt.timedelta(days=7):
+# a set dated D may only exist once every label before D is known: never build a set for a future Monday
+while d <= end:
     n_tr = int((df.gd < pd.Timestamp(d)).sum())
     if n_tr >= C.MIN_TRAIN and (REDO or d not in have):
         cells = C.fit_asof(df, d)
