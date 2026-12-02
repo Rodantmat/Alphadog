@@ -63,3 +63,16 @@ confidence model cells of P and the props it pools with, then board_scored/board
   (game_date, player_id, prop[our names], line, side, won; PK) from board_outcomes with a precomputed player-name map (nba_score._cal_pmap, dropped when done).
   Monthly inserts are CPU heavy (~30 min/month); 4 parallel range workers (swap_build_cal_truth_range.py) since 23:0x PT. 2024-10..2025-01 done.
 - diag scripts research_calib_diag.py / research_calib_diag2.py now read cal_truth (fast). NEXT: run them when cal_truth is complete, then design (section 7).
+
+## 7. BOARD-POPULATION DIAGNOSIS (slice 2024-10-22..2025-01-31, run 46835864826; 2,934,490 board legs, 9 apps; cal_truth only has these months + 2025-05/06 + 2025-10 so far)
+Fit logit(real) = a + b*logit(final_hp)  (b < 1 = over-spread / overconfident).
+- Overall b=0.90 (a=-0.02). Over b=0.94, Under b=0.76: UNDERS are the over-spread side. Mean gap -0.0025 (Under -0.0069, Over -0.0004).
+- By app: standard-line boards are the worst: underdog b=0.31 (gap 0.000, ll .6993), betrivers b=0.49, prizepicks b=0.78, betmgm .81, bovada .84, draftkings .90, fanduel .91.
+  (b near 0.3-0.5 = our final_hp varies across these legs while reality is ~50/50: the spread carries almost no information beyond the line.)
+- By prop x side: rare props are nearly pure noise in their spread: stocks Over/Under b=.27/.29, turnovers .25/.26, steals .56/.60, blocks .74/.62.
+  Volume props: points .95/.78, assists .90/.64, rebounds 1.01/.70, threes_made 1.03/.80, pra .91/.81, pts_reb .88/.88, pts_ast .87/.82, reb_ast .92/.69.
+- WHAT HE BETS (final_hp >= .65): every prop x side is overconfident. Over -0.7..-2.4 pts; Under -2.0..-5.7 pts (assists U -7.1, rebounds U -5.7, reb_ast U -5.6, blocks U -5.2);
+  rare props -9..-18 pts (steals O -9.3, stocks O/U -15.6/-17.8, turnovers O/U -16.4/-17.6).
+- Caveat: early-season slice (as-of sets start 2024-11-09); the full 2 seasons (cal_truth completing) must confirm before any design is frozen.
+Design consequence: a second calibration layer in logit space with PER-(prop, side) slope+intercept (not a global map), shrunk hierarchically
+(side -> prop x side -> prop x side x line type / tier), fitted strictly as-of; rare props get strong compression by DATA (b~.3), not by a cap.
