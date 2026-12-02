@@ -170,3 +170,4 @@ each cutoff after that seconds - so history runs as ~8 range jobs (each loads on
   PASS 3 final_hp dispatched (25 ranges of 21 days, BT_HONEST=0 BT_ROSTER=as20): each date now reads its own dated model. Next: step=board, ROI replay, certification, swap.
 - 2026-12-01 17:45 PT: PASS 3 final_hp done (25/25 success; final_hp_v2 424 days, 7,998,106 rows - same count, confidence/score/edge/tier now from each date's own model; avg confidence
   0.57 on 2024-10-30 = conformal fallback before the first model, 0.86-0.88 after). Dispatched step=board in 7-day ranges (BT_HONEST=0 BT_ROSTER=as20) -> board_scored_v2.
+- 2026-12-01 18:25 PT: BOARD scoring done (80/80 success): board_scored_v2 = 424 days, 13,991,766 rows, 0 slate dates missing. ROI replay (nba-replay-roi, store v2) dispatched in 25 ranges of 21 days.
