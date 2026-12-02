@@ -185,3 +185,6 @@ each cutoff after that seconds - so history runs as ~8 range jobs (each loads on
 - Cleanup (owner request 19:53 PT): dropped baseline_history_old1130, all *_v2bk1130 backups, and the _v2 shadow copies of baseline_history, final_hp,
   final_hp_derived, board_scored, availability_delta (+ view final_hp_all_v2). Kept: confidence_model_v2 (dated sets = record), final_hp_board_cal_v2,
   ladder_calibration_asof_v2, board_roi_v2 (needed for the 2026-27 step), final_hp/board_scored/final_hp_derived _old1130 (rollback), _pf_* tables.
+- 2026-27 step (12-01 PT): production final_hp / board_scored 10-20..10-22 already matched _pf_final_hp counts (8168/26072/4464), so unchanged. board_roi
+  10-20..11-10 added to production (replay run 46809945183 for 10-20..10-22 + copy of 10-23..11-10); production board_roi now 10-20..12-01, 41 days.
+  board_roi_v2 dropped afterwards. DB size 95 GB -> ~70 GB. REBUILD COMPLETE AND CERTIFIED.
