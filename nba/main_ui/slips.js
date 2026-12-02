@@ -5,6 +5,13 @@ import { loadLegs } from "./board.js";
 import { nbaEv, nbaBreakeven, nbaModes, nbaTiers, nbaModeLabel } from "./pricing.js";
 import { overlayLive } from "./livecheck.js";
 
+// 2026-12-02: the retired PrizePicks twin-backtest tables (slip_engine_slips_wo / _wo_nosteals) were dropped with the old-strategy cleanup (owner 12-01);
+// the history lookups below are informational, so a missing table means "no history", never a failed Slips screen.
+async function qMissingOk(sql, text, params) {
+  try { return await q(sql, text, params); }
+  catch (e) { if (/does not exist/i.test(String((e && e.message) || e))) return []; throw e; }
+}
+
 export function pricingFrom(cfg) {
   return { pp: cfg.pp, ud: cfg.ui.ud_payout, sleeper: cfg.sleeper || {}, betr: (cfg.pp || {}).betr_payout_v1 || null };
 }
