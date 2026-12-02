@@ -68,3 +68,19 @@ Tests to pass before approval (each prints counts and a PASS/FAIL line):
  T6 ROI: board_roi hit-rate and ROI by tier/app before vs after on the same legs.
  T7 scoped recompute equivalence: recompute only changed props/dates on a shadow, diff against a full recompute of 10 sampled days -> zero differences.
  T8 simulation: draw outcomes from the calibrated probabilities, refit, recover the same map (no drift) on 200 simulated seasons.
+
+## 13. P6 round 2 + audit results (2026-12-02 ~19:00 UTC)
+
+Walk-forward, 2024-11..2026-06, n=5,078,928, baseline_hp input, no caps. Reference P5 (= base): ll_cal .53759.
+
+| config | chain / K | ll_cal | brier_cal |
+|---|---|---|---|
+| base (P5) | side/fam,side/prop,side/prop,side,lt  K 3000,1500,600,300,150 | .53759 | .18162 |
+| propk | prop-level K 1200 | .53759 | .18162 |
+| kx4 | all K x4 | .53763 | .18165 |
+| rolehi | + role level (K 1200/600) | .53770 | .18169 |
+| noprop | fam,side,lt only (no prop level) | .53896 | .18198 |
+
+Findings: the map is flat in K (x2, x4, prop-K identical); role cells add nothing; removing the prop level costs .0014 ll. DECISION: cmap1 chain/K stay as in calib_map_v1.py (global > side > fam,side > prop,side > prop,side,lt; K 3000,1500,600,300,150). One formula for every day, no per-day/range exceptions.
+
+Audit (audit_calib_map_v1, 12 as-of dates, 5.2M rows): T2 as-of leak PASS (0.0 diff, all dates). T1 determinism FAILED at float noise (theta diff 6e-15..3e-12 when rows arrive shuffled): cause = ties in the sort key ordering identical-feature rows differently. Fix: sort key now includes d and won (total order). Re-audit pending. T3 monotonicity in z: 213-333 violations per date, worst -0.4..-0.9 pts of probability: reported, design decision pending (candidate: monotone-constrained hinge terms / isotonic projection applied identically to all cells - a formula change, not a patch).
