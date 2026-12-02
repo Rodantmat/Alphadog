@@ -1,11 +1,15 @@
 {
-  "fetched_at": "2026-12-02T11:35:05Z",
+  "fetched_at": "2026-12-02T11:55:54Z",
   "season": "2026-27",
   "row_counts": {
     "player_game_log": 6888,
     "player_game_log_advanced": 6888,
-    "team_game_log": 622,
-    "team_game_log_advanced": 622
+    "team_game_log": 622
   },
-  "errors": []
+  "errors": [
+    {
+      "key": "team_game_log_advanced",
+      "error": "http 403"
+    }
+  ]
 }
