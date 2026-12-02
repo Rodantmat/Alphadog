@@ -9,9 +9,11 @@ KNOTS = np.array([-3.0, -1.5, -0.6, 0.0, 0.6, 1.5, 3.0])
 FAM = {"points": "vol", "rebounds": "vol", "assists": "vol", "threes_made": "vol", "pra": "combo", "pts_reb": "combo", "pts_ast": "combo",
        "reb_ast": "combo", "steals": "rare", "blocks": "rare", "turnovers": "rare", "stocks": "rare"}
 conn = psycopg.connect(os.environ["DATABASE_URL"])
-df = pd.read_sql("""SELECT DISTINCT ON (b.game_date, b.player_id, b.prop, b.line, b.side) b.game_date, b.prop, b.side, b.final_hp::float8 hp, t.won
+COL = os.environ.get("CP_COL", "final_hp")
+assert COL in ("final_hp", "baseline_hp")
+df = pd.read_sql("""SELECT DISTINCT ON (b.game_date, b.player_id, b.prop, b.line, b.side) b.game_date, b.prop, b.side, b.{COL}::float8 hp, t.won
 FROM nba_score.board_scored b JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
-WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b.player_id, b.prop, b.line, b.side""", conn, params=(A, B, list(FAM)))
+WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b.player_id, b.prop, b.line, b.side""".replace("{COL}", COL), conn, params=(A, B, list(FAM)))
 E = 1e-4; df["hp"] = df.hp.clip(E, 1 - E); df["z"] = np.log(df.hp / (1 - df.hp)); df["mon"] = pd.to_datetime(df.game_date).dt.to_period("M"); df["fam"] = df.prop.map(FAM)
 print(f"CP2|rows|{len(df):,}|K={KS}", flush=True)
 def basis(z): return np.c_[np.ones(len(z)), z, np.maximum(z[:, None] - KNOTS[None, :], 0)]
