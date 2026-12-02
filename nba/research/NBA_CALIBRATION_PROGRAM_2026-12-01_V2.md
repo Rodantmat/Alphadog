@@ -52,3 +52,19 @@ Workflow lesson: env values may only contain [A-Za-z0-9_.,:+-] (no ';' '/'), so 
 | rolevar | ... role > role,var > role,var,lt | 3000,1500,600,300,200,100,60 | .53992 (worse) | .18222 |
 Findings: (1) halving every K hurts a lot (.5484): thin cells overfit; doubling K changes nothing (.53759) -> P5's K sits on the flat part, direction of risk is too LITTLE shrinkage, never too much. (2) Adding role_tier / var_band as cell levels does NOT help log-loss (role .5411, rolevar .5399, roleonly .5379 vs .5376): player role is already priced inside baseline_hp, extra cells only add variance (worst in thin late months, e.g. 2026-06 .5449 vs .5361). (3) Pooling line type by family first (famlt) is equal on log-loss and moves rare props: steals O -1.7 pts (was -2.5), steals U -1.4 (was -1.6), stocks O +1.3 (was +2.0), blocks U -0.7, but stocks U -5.4 / turnovers U -7.5 / blocks O -3.1 stay thin (n_top 241-316 legs).
 Next: deeper-level K sweep (role with high K 1200/600), kx4, rare-family pooling with a SHARED rare map (fewer, fatter cells), app and minutes-tier as features inside the map (shifts, not cells), then daily refit.
+Note: baseline_history.proj_min is NULL on ~79% of rows (8,406 of 10,635 on 2025-12-10), so a projected-minutes feature is not usable as a global feature; configs 'pm'/'pmfamlt' are in the script but are NOT run.
+
+## 12. Production form of the winning design (to build after the K / pooling sweep) — DESIGN, nothing in production changed yet
+Integration point (read from nba/build_final_hp.py lines 557-584): today `cal_shift` comes from the as-of per (prop, phase, band, side) table, then for 12 props the board-centred chain overwrites final_hp (L1 re-centre + L2 logistic).
+Replacement = ONE function final_hp = sigmoid( map_cell( logit(baseline_hp), d ) ) where cell = deepest available of global > side > family,side > prop,side > prop,side,line-type and map_cell is the fitted hinge map (c0 + c1 z + 7 hinges + d + d z).
+Stored as a dated, versioned tunable set: nba_score.calib_map_v1(as_of_date, level, cell_key, theta[11], n_train, k) — one row per cell per as-of date, written by a daily as-of job (P2B step) from labels with game_date < as_of_date ONLY.
+Determinism rule (owner): build_final_hp for date D reads the set with the greatest as_of_date <= D and nothing else; the same date rerun reads the same rows -> identical numbers. If a number differs, the set (formula version) differs; every row carries formula_version.
+Tests to pass before approval (each prints counts and a PASS/FAIL line):
+ T1 determinism: refit set for 25 sampled dates twice -> theta identical to 1e-12; rebuild final_hp for those dates twice -> bit-identical.
+ T2 as-of leak: for every as_of_date the max label date used < as_of_date; shuffle-test: permute labels dated >= as_of -> theta unchanged.
+ T3 monotonicity: each cell map non-decreasing in z over [-6, 6] (report violations, never clip).
+ T4 walk-forward accuracy: monthly log-loss, Brier, smooth ECE per prop x side x line type x role x app x phase; every cell with n>=300 inside its binomial 99.9% band after multiplicity correction.
+ T5 bet-population: stated >= .65 gap by prop x side x app x tier within +-1.5 pts where n>=1000; rare props reported separately with their sample size.
+ T6 ROI: board_roi hit-rate and ROI by tier/app before vs after on the same legs.
+ T7 scoped recompute equivalence: recompute only changed props/dates on a shadow, diff against a full recompute of 10 sampled days -> zero differences.
+ T8 simulation: draw outcomes from the calibrated probabilities, refit, recover the same map (no drift) on 200 simulated seasons.
