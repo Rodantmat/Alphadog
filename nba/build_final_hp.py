@@ -576,7 +576,7 @@ def main():
                               for ph, bd, sd, gd in zip(d["phase"], d["band"], d["side"], d["game_date"])]
             d["final_hp"] = sigmoid(logit(d["baseline_hp"].values) + d["cal_shift"].values)
             d["cal_chain"] = "asof"
-            if BOARD_CENTRE and prop in BC.PROPS:
+            if BOARD_CENTRE and not CMAP and prop in BC.PROPS:
                 # the day's ladder per player = this prop's board rungs read above (the same board-scoped rungs history keeps)
                 rungs = defaultdict(list)
                 for gd, pid, ln, pm in zip(h["game_date"], h["player_id"].astype(str), h["line"].astype(float), h["p_more"].astype(float)):
