@@ -1,0 +1,37 @@
+"""Build nba_score.calib_map_v1 (formula cmap1): one set of hierarchical cells per Monday as-of date, fitted ONLY from cal_truth labels with
+game_date < as_of_date (nba/calib_map_v1.py fit_asof). Idempotent: an as_of_date already present is skipped (use CB_REDO=1 to refit+replace).
+Env: CB_FROM (default 2024-10-22), CB_TO (default today), CB_REDO. Row = (as_of_date, level, cell_key, theta float8[11], n_train, k, formula_version)."""
+import os, sys, json, datetime as dt, numpy as np, pandas as pd, psycopg
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import calib_map_v1 as C
+A = os.environ.get("CB_FROM", "2024-10-22"); B = os.environ.get("CB_TO", str(dt.date.today())); REDO = os.environ.get("CB_REDO", "") == "1"
+conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); cur = conn.cursor()
+cur.execute("""CREATE TABLE IF NOT EXISTS nba_score.calib_map_v1 (as_of_date date NOT NULL, level smallint NOT NULL, cell_key text NOT NULL, theta double precision[] NOT NULL,
+ n_train integer NOT NULL, k double precision NOT NULL, formula_version text NOT NULL, built_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (as_of_date, level, cell_key))""")
+SQL = """SELECT DISTINCT ON (b.game_date, b.player_id, b.prop, b.line, b.side) b.game_date, b.prop, b.side, b.baseline_hp::float8 hp, b.line::float8 line, sl.line::float8 l0, t.won
+FROM nba_score.board_scored b JOIN nba_score.board_std_line sl ON sl.game_date=b.game_date AND sl.player_id=b.player_id AND sl.prop=b.prop
+JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
+WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b.player_id, b.prop, b.line, b.side"""
+parts = []
+for per in pd.period_range(A, B, freq="M"):
+    lo = max(pd.Timestamp(A), per.start_time).date(); hi = min(pd.Timestamp(B), per.end_time).date()
+    p_ = pd.read_sql(SQL, conn, params=(lo, hi, list(C.FAM)))
+    if len(p_):
+        for c in ("hp", "line", "l0"): p_[c] = p_[c].astype("float32")
+        parts.append(p_)
+    print(f"CB|load|{per}|{len(p_):,}", flush=True)
+df = C.prepare(pd.concat(parts, ignore_index=True)); del parts
+df["gd"] = pd.to_datetime(df.game_date)
+cur.execute("SELECT DISTINCT as_of_date FROM nba_score.calib_map_v1 WHERE formula_version=%s", (C.FORMULA_VERSION,)); have = {r[0] for r in cur.fetchall()}
+d = C.asof_for(A) + dt.timedelta(days=7); end = dt.date.fromisoformat(B); made = 0
+while d <= end + dt.timedelta(days=7):
+    n_tr = int((df.gd < pd.Timestamp(d)).sum())
+    if n_tr >= C.MIN_TRAIN and (REDO or d not in have):
+        cells = C.fit_asof(df, d)
+        rows = [(d, lv, json.dumps(list(key)), [float(x) for x in th], int(n), float(C.KS[lv]), C.FORMULA_VERSION) for (lv, key), (th, n) in sorted(cells.items(), key=lambda kv: (kv[0][0], str(kv[0][1])))]
+        with conn.transaction():
+            cur.execute("DELETE FROM nba_score.calib_map_v1 WHERE as_of_date=%s AND formula_version=%s", (d, C.FORMULA_VERSION))
+            cur.executemany("INSERT INTO nba_score.calib_map_v1 (as_of_date, level, cell_key, theta, n_train, k, formula_version) VALUES (%s,%s,%s,%s,%s,%s,%s)", rows)
+        made += 1; print(f"CB|set|{d}|train={n_tr:,}|cells={len(cells)}", flush=True)
+    d += dt.timedelta(days=7)
+cur.execute("SELECT count(*), count(DISTINCT as_of_date), min(as_of_date), max(as_of_date) FROM nba_score.calib_map_v1"); print("CB|DONE|new_sets=", made, cur.fetchone())

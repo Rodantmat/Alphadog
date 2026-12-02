@@ -22,6 +22,8 @@ FAM = {"points": "vol", "rebounds": "vol", "assists": "vol", "threes_made": "vol
 CHAIN = [("side",), ("fam", "side"), ("prop", "side"), ("prop", "side", "lt")]
 KS = [3000.0, 1500.0, 600.0, 300.0, 150.0]          # global, then one per level of CHAIN
 E = 1e-4
+AS_OF_DOW = 0            # sets are fitted as-of every MONDAY; a day uses the set of the Monday on/before it (fixed rule, same for every day)
+MIN_TRAIN = 100000       # a set exists only when at least this many labelled legs precede its as_of date; earlier days have NO set -> identity map
 MAX_ITER = 40
 TOL = 1e-8
 
@@ -117,3 +119,9 @@ def apply_set(cells, df):
                 th[i] = c[0]
     # levels are nested (each level's columns contain the previous level's), so the deepest existing cell refines an existing parent
     return mono_prob(th, df.z.values, df.d.values)
+
+
+def asof_for(day):
+    """The as_of_date of the set a game_date uses: the Monday on or before it (deterministic, identical rule for back data and live)."""
+    d = pd.Timestamp(day).normalize()
+    return (d - pd.Timedelta(days=(d.dayofweek - AS_OF_DOW) % 7)).date()
