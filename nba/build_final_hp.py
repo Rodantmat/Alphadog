@@ -434,8 +434,25 @@ def main():
     BC_SETS = BC.TunableSets(conn) if BOARD_CENTRE else None
     if BOARD_CENTRE and not BC_SETS.dates:
         raise SystemExit("REFUSED: board-centred calibration is on but nba_score.final_hp_board_cal holds no tunable set")
+    # CALIBRATION MAP v1 (formula cmap1, owner directive 2026-12-01: ONE reliable formula, identical for any day, same code for back data and live).
+    # For the 12 calibrated props final_hp = calib_map_v1.apply_for_dates(): the hierarchical monotone map of the set fitted as-of the Monday on
+    # or before the game date from labels strictly before it (nba_score.calib_map_v1). A day with no set gets the identity map. It replaces the
+    # as-of shift AND the board-centred chain; rows carry cal_chain='cmap1' ('cmap1_nostd' = no standard line, d=0). FE_CMAP=0 -> old chain.
+    import calib_map_v1 as CM
+    CMAP = os.environ.get("FE_CMAP", "1").strip() != "0"
+    CMAP_SETS = {}
+    if CMAP:
+        _rows = conn.execute("SELECT as_of_date, level, cell_key, theta, n_train FROM nba_score.calib_map_v1 WHERE formula_version=%s ORDER BY as_of_date, level, cell_key",
+                             (CM.FORMULA_VERSION,)).fetchall()
+        _by = defaultdict(list)
+        for a_, lv_, ck_, th_, n_ in _rows:
+            _by[a_].append((lv_, ck_, th_, n_))
+        CMAP_SETS = {a_: CM.cells_from_rows(v_) for a_, v_ in _by.items()}
+        if not CMAP_SETS:
+            raise SystemExit("REFUSED: cmap1 is on but nba_score.calib_map_v1 holds no set")
+        print(f"cmap1 ON: {len(CMAP_SETS)} weekly as-of sets ({min(CMAP_SETS)} .. {max(CMAP_SETS)})", flush=True)
     STD = {}
-    if BOARD_CENTRE:
+    if BOARD_CENTRE or CMAP:
         if FE_DATE:
             STD = BC.std_lines(conn, date=FE_DATE)
         else:
