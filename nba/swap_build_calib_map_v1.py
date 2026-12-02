@@ -23,7 +23,8 @@ for per in pd.period_range(A, B, freq="M"):
 df = C.prepare(pd.concat(parts, ignore_index=True)); del parts
 df["gd"] = pd.to_datetime(df.game_date)
 cur.execute("SELECT DISTINCT as_of_date FROM nba_score.calib_map_v1 WHERE formula_version=%s", (C.FORMULA_VERSION,)); have = {r[0] for r in cur.fetchall()}
-d = C.asof_for(A) + dt.timedelta(days=7); end = dt.date.fromisoformat(B); made = 0
+SA = os.environ.get("CB_SET_FROM", A)   # first set date to (re)fit; the TRAINING data always loads from CB_FROM
+d = C.asof_for(SA) + dt.timedelta(days=7); end = dt.date.fromisoformat(B); made = 0
 # a set dated D may only exist once every label before D is known: never build a set for a future Monday
 while d <= end:
     n_tr = int((df.gd < pd.Timestamp(d)).sum())
