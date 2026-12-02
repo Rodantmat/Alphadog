@@ -35,4 +35,5 @@ while d <= end:
             cur.executemany("INSERT INTO nba_score.calib_map_v1 (as_of_date, level, cell_key, theta, n_train, k, formula_version) VALUES (%s,%s,%s,%s,%s,%s,%s)", rows)
         made += 1; print(f"CB|set|{d}|train={n_tr:,}|cells={len(cells)}", flush=True)
     d += dt.timedelta(days=7)
+cur.execute("DELETE FROM nba_score.calib_map_v1 WHERE formula_version=%s AND as_of_date > %s", (C.FORMULA_VERSION, end)); print("CB|dropped_future_sets|", cur.rowcount)
 cur.execute("SELECT count(*), count(DISTINCT as_of_date), min(as_of_date), max(as_of_date) FROM nba_score.calib_map_v1"); print("CB|DONE|new_sets=", made, cur.fetchone())
