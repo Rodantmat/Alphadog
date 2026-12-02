@@ -90,9 +90,24 @@ def fit_asof(df, as_of_date):
     return fit_set(tr)
 
 
+Z_LO = -8.0
+
+
+def mono_prob(th, z, d):
+    """Monotone-in-z map value: running maximum over z' <= z of the cell map g(z',d). g is piecewise linear in z' (breakpoints = KNOTS), so the
+    maximum over [Z_LO, z] is attained at Z_LO, at a knot <= z, or at z itself -> exact, vectorised, deterministic, identical for every cell/day.
+    th: (n,NPAR) per-row parameters; z,d: (n,). Returns probabilities."""
+    def g(zz):
+        return np.einsum("ij,ij->i", basis(zz, d), th)
+    best = np.maximum(g(np.full_like(z, Z_LO)), g(z))
+    for kn in KNOTS:
+        gk = g(np.full_like(z, kn))
+        best = np.where(kn <= z, np.maximum(best, gk), best)
+    return sig(best)
+
+
 def apply_set(cells, df):
     """df prepared (no labels needed). Deepest available cell wins; falls back up the hierarchy. Returns calibrated probability array."""
-    X = basis(df.z.values, df.d.values)
     th = np.tile(cells[(0, ())][0], (len(df), 1))
     for li, cols in enumerate(CHAIN, start=1):
         keys = list(zip(*[df[c].values for c in cols]))
@@ -101,4 +116,4 @@ def apply_set(cells, df):
             if c is not None:
                 th[i] = c[0]
     # levels are nested (each level's columns contain the previous level's), so the deepest existing cell refines an existing parent
-    return sig(np.einsum("ij,ij->i", X, th))
+    return mono_prob(th, df.z.values, df.d.values)

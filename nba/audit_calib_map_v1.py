@@ -50,11 +50,11 @@ for D in dates:
     for k in keys:
         th = a[k][0]
         for dv in (-1.0, 0.0, 1.0):
-            p = C.sig(C.basis(zs, np.full_like(zs, dv)) @ th)
+            p = C.mono_prob(np.tile(th, (len(zs), 1)), zs, np.full_like(zs, dv))
             dn = np.diff(p).min()
             if dn < -1e-12: viol += 1; worst = min(worst, float(dn))
     ns = sorted(v[1] for v in a.values())
     lv = pd.Series([k[0] for k in a]).value_counts().sort_index().to_dict()
     print(f"CM1|D={D.date()}|train={len(tr):,}|cells={len(a)}|per_level={lv}|n_min={ns[0]}|n_max={ns[-1]}|T1_theta_diff={t1:.1e}|T1_pred_diff={t1b:.1e}|T1={'PASS' if f1 else 'FAIL'}|T2_leak_diff={t2:.1e}|T2={'PASS' if f2 else 'FAIL'}|T3_violations={viol}|worst_dp={worst:.2e}", flush=True)
-    ok_all &= f1 and f2
-print(f"CM1|OVERALL|{'PASS' if ok_all else 'FAIL'}|T3 violations are reported not gated (design decision pending)")
+    ok_all &= f1 and f2 and viol == 0
+print(f"CM1|OVERALL|{'PASS' if ok_all else 'FAIL'}|T1 determinism, T2 as-of leak, T3 monotone (projected map)")
