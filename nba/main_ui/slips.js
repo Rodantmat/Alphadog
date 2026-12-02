@@ -309,7 +309,7 @@ async function replaySlips(sql, cfg, slate) {
   const ud = [];
   for (const spec of (cfg.ui.ud_portfolios || {})[cfg.ui.ud_portfolio] || []) {
     const table = String(cfg.ui.replay_backtest.ud_table).replace(/[^a-z0-9_.]/gi, "");
-    const rows = await q(sql, `SELECT k, legs_json, size, structure, hits, payout FROM ${table}
+    const rows = await qMissingOk(sql, `SELECT k, legs_json, size, structure, hits, payout FROM ${table}
                                WHERE game_date = $1::date AND composition = $2 AND size = $3 AND structure = $4 AND k <= $5 ORDER BY k`,
       [slate.date, spec.composition, spec.size, spec.structure, spec.cap]);
     for (const r of rows) ud.push({ ...r, app: "underdog", track: `UD ${cfg.ui.ud_portfolio} ${spec.composition} ${spec.size}${spec.structure === "flex" ? "F" : "S"}`, status: "replay_backtest" });
