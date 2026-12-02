@@ -47,10 +47,10 @@ for m in sorted(df.mon.unique())[1:]:
         idx = ((tr.prop == p) & (tr.side == s)).values; t3[(p, s)] = fit(Xtr[idx], y[idx], t2[(FAM[p], s)], KS[3])
     t4 = {}
     for (p, s_, l_), g in tr.groupby(["prop", "side", "lt"]):
-        idx = ((tr.prop == p) & (tr.side == s_) & (tr.lt == l_)).values
+        idx = ((tr.prop == p) & (tr.side == s_) & (tr["lt"] == l_)).values
         t4[(p, s_, l_)] = fit(Xtr[idx], y[idx], t3[(p, s_)], KS[4]) if idx.sum() > 0 else t3[(p, s_)]
     Xte = basis(te.z.values, te.d.values); pc = np.empty(len(te))
-    for i, (p, s, l_) in enumerate(zip(te.prop.values, te.side.values, te.lt.values)):
+    for i, (p, s, l_) in enumerate(zip(te.prop.values, te.side.values, te["lt"].values)):
         th = t4.get((p, s, l_), t3.get((p, s), t2.get((FAM[p], s), t1[s]))); pc[i] = sig(Xte[i] @ th)
     te["pc"] = pc; out.append(te)
     print(f"CP4|month={m}|train={len(tr):,}|test={len(te):,}|ll_raw={ll(te.hp.values, te.won.values):.5f}|ll_cal={ll(te.pc.values, te.won.values):.5f}", flush=True)
