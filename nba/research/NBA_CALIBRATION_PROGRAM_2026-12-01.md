@@ -1,0 +1,46 @@
+# NBA CALIBRATION PROGRAM (opened 2026-12-01 20:58 PT, owner directive)
+Goal: a calibration formula that is reliable for ANY given day: run it on any day and the numbers do not change (same formula => same numbers; a
+difference means that day was not run with the same formula). No caps - granularity (step, level, layer, tier, profile) is the solution.
+Approved only after an extremely high count of scrutiny tests pass. Published methods are REFERENCE ONLY.
+
+## 0. Rules (owner)
+- Own system, own formulas; use the data we have (2 seasons + 2026-27) to sharpen, test, simulate, adjust until reliable.
+- Understand how a calibration change propagates into back data; recompute SCOPED (only what depends on the changed layer), never everything.
+- Check whether each prop line needs its own calibration logic (per prop / per line type / per side / per tier / profile).
+- No caps. Granularity with evidence-weighted pooling instead.
+- Document every step; re-read this file before each step.
+
+## 1. Current chain (read from code 12-01)
+final_hp = sigmoid(logit(baseline_hp) + cal_shift).
+  - 12 props (points, rebounds, assists, threes_made, steals, blocks, turnovers, stocks, pra, pts_reb, pts_ast, reb_ast): BOARD-CENTRED (final_hp_board_cal.py)
+    L1 re-centre the ladder toward the board standard line (weight w per prop), L2 logistic per prop x line type (R,G1-3,D1-3) x side shrunk n/(n+K), K=400.
+  - every other prop and any leg without a standard line: as-of shift per (prop, phase, band, side) (build_asof_calibration.py), shift = w*(logit actual - logit pred), w=n/(n+K).
+  - confidence/score/edge sit on top (confidence model, dated sets) - they depend on the calibrated probability, so they must be recomputed after any calibration change.
+Inputs the tunables see: only graded legs strictly before the date (as-of). Sets: final_hp_board_cal (427 dated sets), ladder_calibration_asof (as-of cells).
+
+## 2. First diagnosis on the rebuilt back data (run 46813760198, 5,180,467 graded legs 2024-10-22..2026-06-30)
+- Mean is right (stated .4575 / real .4571) but the SHAPE is wrong: both sides are overconfident at the tails.
+  Under, stated .95 -> real .898 (-.068); .90 -> .878 (-.042); Under stated .05 -> real .193 (+.109), .10 -> .185 (+.053).
+  Over, stated .95 -> .9375 (-.026); mid .50-.70 Over overconfident (-.012..-.017); low .20-.40 Over underconfident (+.007..+.010).
+- By prop x side the signed gaps differ in SIGN: Over/Under gap  blocks +.023/-.012, steals +.019/-.015, stocks +.023/-.021, turnovers +.027/-.025,
+  threes_made -.009/+.013, rebounds -.009/+.005, pra -.004/+.007: rare-event props (blocks, steals, stocks, turnovers) are mis-spread (too wide
+  -> Over under-priced, Under over-priced), volume props mildly overconfident. => per-prop logic is needed; one global map is wrong.
+- Chain split: the as-of chain legs in 2025-26 are -0.0150 (z -6.0, n=37,593) vs board chain +0.0015.
+- Time: 2024-25 gap -0.003 flat; 2025-26 turns positive from Feb 2026 (+.004..+.006): a drift the dated sets do not follow.
+- In-sample ceiling (per prop x side x chain x bin recalibration): logloss gain only 0.0010 of 0.549 -> the remaining miscalibration is a
+  tail/shape issue worth fixing (it drives top-fifth picks) but is small in log-loss; the gain must be judged on the TOP legs, not on all rungs.
+- Caveat: this population is every ladder rung (5.2M) - the BOARD population (diag 2, board_scored) decides what is bet; running now.
+
+## 3. Reference research (online, 12-01; reference only)
+- Isotonic / Platt / beta: parametric maps are stable on small cells, isotonic needs ~1000+ per cell and overfits; beta calibration adds a third shape parameter.
+- Segmented / hierarchical calibration: shared base map + per-segment offsets shrunk by empirical Bayes (DerSimonian-Laird tau^2) - the idea behind our n/(n+K), but
+  with the shrink strength estimated from the data instead of fixed K.
+- Multicalibration (Hebert-Johnson 2018; MCGrad 2025): calibrate inside many overlapping subgroups; iterate until no group shows a violation.
+- Smooth ECE (Blasiok & Nakkiran 2024): kernel-smoothed calibration error, no bin hyper-parameter - use it as the scrutiny metric.
+- Walk-forward / as-of only (no random CV); freeze base + calibrator before opening the evaluation period.
+- Backfill: write a versioned shadow table, validate, swap; idempotent partition overwrite; recompute only partitions downstream of the changed layer.
+
+## 4. Scoped recompute map (what depends on calibration)
+calibration tunables -> final_hp(.final_hp, cal_shift) -> confidence refit input (graded legs' final_hp) -> confidence / score / edge / conf_tier -> board_scored -> board_roi.
+A change in the L2 map of prop P only changes final_hp rows of prop P (and only dates >= the change's first as-of date if the map is as-of dated);
+confidence model cells of P and the props it pools with, then board_scored/board_roi rows of P. Baseline (baseline_history) is upstream and never changes.
