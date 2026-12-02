@@ -6,7 +6,7 @@ Chain is configurable (granularity test):  CP_CHAIN = ';'-separated levels, each
 Default chain = P5 (side; fam,side; prop,side; prop,side,lt).  Prints CP6| lines incl. top-bin gaps by prop x side and by role tier."""
 import os, numpy as np, pandas as pd, psycopg
 A = os.environ.get("CP_FROM", "2024-10-22"); B = os.environ.get("CP_TO", "2026-06-30")
-CHAIN = [tuple(x.split(",")) for x in os.environ.get("CP_CHAIN", "side;fam,side;prop,side;prop,side,lt").split(";")]
+CHAIN = [tuple(x.split(",")) for x in os.environ.get("CP_CHAIN", "side/fam,side/prop,side/prop,side,lt").replace(";", "/").split("/")]
 KS = [float(x) for x in os.environ.get("CP_K", "3000,1500,600,300,150").split(",")]
 assert len(KS) == len(CHAIN) + 1, "CP_K needs global + one K per level"
 TAG = os.environ.get("CP_TAG", "p6")
