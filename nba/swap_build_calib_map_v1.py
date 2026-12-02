@@ -17,7 +17,7 @@ for per in pd.period_range(A, B, freq="M"):
     lo = max(pd.Timestamp(A), per.start_time).date(); hi = min(pd.Timestamp(B), per.end_time).date()
     p_ = pd.read_sql(SQL, conn, params=(lo, hi, list(C.FAM)))
     if len(p_):
-        for c in ("hp", "line", "l0"): p_[c] = p_[c].astype("float32")
+        # float64 end to end (same precision as the audit / walk-forward / equivalence test): the stored set must equal a fresh fit bit for bit
         parts.append(p_)
     print(f"CB|load|{per}|{len(p_):,}", flush=True)
 df = C.prepare(pd.concat(parts, ignore_index=True)); del parts
