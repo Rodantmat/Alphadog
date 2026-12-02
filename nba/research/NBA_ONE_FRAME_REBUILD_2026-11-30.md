@@ -168,3 +168,5 @@ each cutoff after that seconds - so history runs as ~8 range jobs (each loads on
 - 2026-12-01 14:40 PT: single fit job 46726568221 SUCCESS: confidence_model_v2 holds 599 dated sets (2024-11-09 .. 2026-06-30), undated rows removed. Dates before 2024-11-09 have no
   set (cell gate not met) -> build_final_hp uses the conformal fallback for them (its own rule for a slate older than every model).
   PASS 3 final_hp dispatched (25 ranges of 21 days, BT_HONEST=0 BT_ROSTER=as20): each date now reads its own dated model. Next: step=board, ROI replay, certification, swap.
+- 2026-12-01 17:45 PT: PASS 3 final_hp done (25/25 success; final_hp_v2 424 days, 7,998,106 rows - same count, confidence/score/edge/tier now from each date's own model; avg confidence
+  0.57 on 2024-10-30 = conformal fallback before the first model, 0.86-0.88 after). Dispatched step=board in 7-day ranges (BT_HONEST=0 BT_ROSTER=as20) -> board_scored_v2.
