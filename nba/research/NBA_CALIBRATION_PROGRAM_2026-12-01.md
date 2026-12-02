@@ -88,3 +88,14 @@ Design consequence: a second calibration layer in logit space with PER-(prop, si
   A second layer fitted on a moving first layer cannot converge. DESIGN PRINCIPLE: ONE calibration map, fitted on the STATIONARY input (baseline_hp, which never depends on calibration),
   with granular features (prop, side, line distance to the board standard line, tier/profile), as-of, hierarchical; no stack.
   P3 (running, CP_COL=baseline_hp) measures what a single map from baseline_hp reaches vs the current chain on the same months.
+- P3 (run 46838244739) same hinge hierarchy but INPUT = baseline_hp (stationary, never depends on calibration): ll raw .57946 -> .57191; top bins -0.8..-6.0 pts -> +0.2..+1.3 pts.
+  Confirms: calibrating the stationary input works; but baseline alone is worse than the current chain (.5544) because the chain also uses the board standard line.
+- P4 (run 46840046548) = P3 + board-line features d=(line-L0)/sqrt(max(L0,1)), d*z, and a line-type level (R/G/D x rung 1-3) under prop x side, hierarchy
+  global -> side -> family x side -> prop x side -> line type, K=3000/1500/600/300/150, monthly walk-forward on 2024-10..2025-02:
+    log-loss: raw baseline .57959 | CURRENT CHAIN (final_hp) .55439 | P4 single map .54744   (-0.0070 vs the current chain; Brier .1979 -> .1858)
+    month by month ll_cal: Nov .5499, Dec .5502, Jan .5442, Feb .5457 (every month incl. the 126k-leg cold start beats the chain's raw .5636/.5557/.5480/.5503)
+    top bins stated vs real (out-of-sample): .5-.6 +0.2 pts | .6-.65 +0.2 | .65-.7 +0.1 | .7-.8 -0.0 | .8+ +0.0   (current chain: -0.5..-1.6 pts)
+    props bet most (points O/U, assists O) within +-1.3 pts; rare props still -2..-3 pts in the top bin (thin cells) -> next: family-level pooling of the line-type level, more history.
+  => A SINGLE as-of map on the stationary baseline + board-line features replaces the stacked chain (L1 weight + L2 + as-of shift) and is better AND unbiased on the bets.
+  NEXT: (1) full two seasons with daily as-of refit once cal_truth completes (warm 2025-26 season, prior-season carry-over, cold-start rule); (2) add granularity: ladder centre c,
+  role_tier / var_band / minutes tier, app, phase; (3) per-cell determinism and as-of leak tests; (4) scoped recompute plan (final_hp rows of changed props / dates only).
