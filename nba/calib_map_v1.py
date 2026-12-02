@@ -92,7 +92,7 @@ def fit_asof(df, as_of_date):
     return fit_set(tr)
 
 
-Z_LO, Z_HI = -8.0, 8.0
+Z_LO, Z_HI = -4.0, 4.0   # the data-supported range of logit(baseline_hp) (p .018-.982); the projection never looks at the unobserved extrapolated tails
 
 
 def mono_prob(th, z, d):
@@ -103,11 +103,12 @@ def mono_prob(th, z, d):
     def g(zz):
         return np.einsum("ij,ij->i", basis(zz, d), th)
     gz = g(z)
-    hi = np.maximum(g(np.full_like(z, Z_LO)), gz); lo = np.minimum(g(np.full_like(z, Z_HI)), gz)
+    hi = np.where(z >= Z_LO, np.maximum(gz, g(np.full_like(z, Z_LO))), gz)
+    lo = np.where(z <= Z_HI, np.minimum(gz, g(np.full_like(z, Z_HI))), gz)
     for kn in KNOTS:
         gk = g(np.full_like(z, kn))
-        hi = np.where(kn <= z, np.maximum(hi, gk), hi)
-        lo = np.where(kn >= z, np.minimum(lo, gk), lo)
+        hi = np.where((kn <= z) & (kn >= Z_LO), np.maximum(hi, gk), hi)
+        lo = np.where((kn >= z) & (kn <= Z_HI), np.minimum(lo, gk), lo)
     return sig(0.5 * (hi + lo))
 
 

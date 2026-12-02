@@ -29,7 +29,7 @@ else:
     pick = np.linspace(len(days) * 0.12, len(days) - 3, 12).astype(int); dates = [pd.Timestamp(days[i]) for i in pick]
 print(f"CM1|rows|{len(df):,}|dates={[str(d.date()) for d in dates]}", flush=True)
 ok_all = True
-zs = np.linspace(-6, 6, 241)
+zs = np.linspace(-4, 4, 161)
 for D in dates:
     tr = df[df.gd < D]
     a = C.fit_set(tr)
