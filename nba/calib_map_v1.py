@@ -129,3 +129,23 @@ def asof_for(day):
     """The as_of_date of the set a game_date uses: the Monday on or before it (deterministic, identical rule for back data and live)."""
     d = pd.Timestamp(day).normalize()
     return (d - pd.Timedelta(days=(d.dayofweek - AS_OF_DOW) % 7)).date()
+
+
+def cells_from_rows(rows):
+    """rows: iterable of (level, cell_key_json, theta_list, n_train) of ONE as_of_date -> the {(level, key tuple): (theta ndarray, n)} dict apply_set expects."""
+    import json
+    return {(int(lv), tuple(json.loads(ck))): (np.asarray(th, dtype="float64"), int(n)) for lv, ck, th, n in rows}
+
+
+def apply_for_dates(sets_by_asof, df):
+    """THE production apply: df prepared (game_date, prop, side, line, l0, hp, z, d, fam, lt). Each row uses the set of asof_for(game_date); a day with no
+    set (fewer than MIN_TRAIN labelled legs before its Monday) gets the identity map. Returns probabilities in df order."""
+    out = sig(df.z.values.copy())
+    asof = np.array([asof_for(g) for g in df.game_date.values])
+    for a in sorted(set(asof)):
+        cells = sets_by_asof.get(a)
+        if cells is None:
+            continue
+        m = asof == a
+        out[m] = apply_set(cells, df[m])
+    return out
