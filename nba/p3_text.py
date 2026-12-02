@@ -216,6 +216,9 @@ def main():
             if not ok:
                 print("jessi text: no snapshot for today - skipped")
                 return
+            if not _p3_succeeded(c, day):
+                print("jessi text: today's P3 has not succeeded yet - skipped (a text must never beat the pipeline)")
+                return
             who, addr, body = "jessi", cfg.get("jessi_addr"), "AlphaDog Slips are ready \U0001F525" + results_block(c, "jessi", day)
         else:
             day = os.environ.get("DAY") or str(c.execute("SELECT max(game_date) FROM nba_friend.snapshot").fetchone()[0])
