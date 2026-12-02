@@ -38,3 +38,17 @@ Findings
 2. Daily refit (not monthly) + per-cell determinism test (same date rerun = identical numbers) + as-of leak test (no label with game_date >= target date in any fit).
 3. Scrutiny battery: smooth ECE, per-cell z, per-app/prop/tier ROI + hit-rate, simulations.
 4. Scoped recompute plan (calibration -> final_hp -> confidence refit -> confidence/score/edge/tier -> board_scored -> board_roi), shadow, validate, swap.
+
+## 11. P6 granularity round 1 (run 46902003403, same 5,078,928 out-of-sample legs; script nba/research_calib_proto6.py loads once, runs named configs)
+Workflow lesson: env values may only contain [A-Za-z0-9_.,:+-] (no ';' '/'), so configs are named inside the script (CP_RUNS=name,name).
+| config | chain (levels after global) | K (global,...) | log-loss cal | Brier cal |
+|---|---|---|---|---|
+| P5 base | side > fam,side > prop,side > prop,side,line-type | 3000,1500,600,300,150 | .53759 | .18162 |
+| kx2 | same | 6000,3000,1200,600,300 | .53759 | .18162 |
+| kh | same | 1500,750,300,150,75 | .54844 (worse) | .18261 |
+| famlt | side > fam,side > fam,side,lt > prop,side,lt | 3000,1500,600,300,150 | .53770 | .18168 |
+| roleonly | ... > prop,side > prop,side,role | 3000,1500,600,300,150 | .53793 | .18174 |
+| role | ... > prop,side,role > prop,side,role,lt | 3000,1500,600,300,200,100 | .54111 (worse) | .18209 |
+| rolevar | ... role > role,var > role,var,lt | 3000,1500,600,300,200,100,60 | .53992 (worse) | .18222 |
+Findings: (1) halving every K hurts a lot (.5484): thin cells overfit; doubling K changes nothing (.53759) -> P5's K sits on the flat part, direction of risk is too LITTLE shrinkage, never too much. (2) Adding role_tier / var_band as cell levels does NOT help log-loss (role .5411, rolevar .5399, roleonly .5379 vs .5376): player role is already priced inside baseline_hp, extra cells only add variance (worst in thin late months, e.g. 2026-06 .5449 vs .5361). (3) Pooling line type by family first (famlt) is equal on log-loss and moves rare props: steals O -1.7 pts (was -2.5), steals U -1.4 (was -1.6), stocks O +1.3 (was +2.0), blocks U -0.7, but stocks U -5.4 / turnovers U -7.5 / blocks O -3.1 stay thin (n_top 241-316 legs).
+Next: deeper-level K sweep (role with high K 1200/600), kx4, rare-family pooling with a SHARED rare map (fewer, fatter cells), app and minutes-tier as features inside the map (shifts, not cells), then daily refit.
