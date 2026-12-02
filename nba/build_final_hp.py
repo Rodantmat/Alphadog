@@ -600,6 +600,21 @@ def main():
                 d["cal_shift"] = logit(d["final_hp"].values) - logit(d["baseline_hp"].values)
                 print(f"    {prop}: board-centred {n_bc:,} of {len(d):,} legs (the rest: no standard line / no tunable set)", flush=True)
 
+            if CMAP and prop in CM.FAM:
+                _gd = d["game_date"].values
+                cm = pd.DataFrame({"game_date": _gd, "prop": prop, "side": d["side"].values, "line": d["line"].astype(float).values,
+                                   "hp": d["baseline_hp"].astype(float).values})
+                cm["l0"] = [STD[(g_, p_, prop)][0] if (g_, p_, prop) in STD else np.nan for g_, p_ in zip(_gd, d["player_id"].astype(str).values)]
+                _nostd = cm["l0"].isna().values
+                cm.loc[_nostd, "l0"] = cm.loc[_nostd, "line"]
+                cm = CM.prepare(cm)
+                _has = np.array([CM.asof_for(g_) in CMAP_SETS for g_ in _gd])
+                _p = CM.apply_for_dates(CMAP_SETS, cm)
+                d["final_hp"] = np.where(_has, _p, d["baseline_hp"].values.astype(float))
+                d["cal_chain"] = np.where(_has, np.where(_nostd, "cmap1_nostd", "cmap1"), "identity")
+                d["cal_shift"] = logit(np.clip(d["final_hp"].values, 1e-6, 1 - 1e-6)) - logit(np.clip(d["baseline_hp"].values.astype(float), 1e-6, 1 - 1e-6))
+                print(f"    {prop}: cmap1 {int(_has.sum()):,} of {len(d):,} legs ({int((_has & _nostd).sum()):,} without a standard line)", flush=True)
+
             # 6) CONFIDENCE - how much to trust THIS leg's number. Three independent pillars, each
             # measured, never inflating the probability:
             #   A. DATA EXISTENCE AND COMPLETION - were the inputs this leg needs actually present for
