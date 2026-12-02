@@ -460,8 +460,8 @@ def main():
                                 (seasons,)).fetchone()
             if _rng[0] is not None:
                 STD = BC.std_lines(conn, seasons_dates=_rng)
-        print(f"board-centred calibration ON: {len(BC_SETS.dates)} tunable sets ({BC_SETS.dates[0]} .. {BC_SETS.dates[-1]}), "
-              f"{len(STD):,} standard lines (PrizePicks {sum(v[1] == 'prizepicks' for v in STD.values()):,})", flush=True)
+        print(f"standard lines loaded: {len(STD):,} (PrizePicks {sum(v[1] == 'prizepicks' for v in STD.values()):,}); board-centred chain "
+              f"{'OFF (cmap1 replaces it)' if CMAP else 'ON'}", flush=True)
     else:
         print("board-centred calibration OFF (classification_config['final_hp_board_centre'] / FE_BOARD_CENTRE) - as-of shift only",
               flush=True)
