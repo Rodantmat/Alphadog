@@ -668,7 +668,7 @@ async function buildHighHit(sql, cfg, url, version) {
   if (!eng.pp.length && !eng.ud.length && slate.mode === "replay") {
     const sfx = String(eng.suffix || "").replace(/[^a-z0-9_]/gi, "");
     // the latest slate the live plan STAKES: the final 7 days of the regular season are never played (engine H6), so they are skipped
-    const last = (await q(sql, `SELECT max(game_date)::text d FROM nba_score.slip_engine_slips${sfx} WHERE game_date <= $1::date AND phase <> 'final7'`, [slate.date]))[0];
+    const last = (await qMissingOk(sql, `SELECT max(game_date)::text d FROM nba_score.slip_engine_slips${sfx} WHERE game_date <= $1::date AND phase <> 'final7'`, [slate.date]))[0];
     if (last && last.d && last.d !== slate.date) {
       slate = { ...slate, date: last.d, replay_of: boardSlate.date };
       eng = await replaySlips(sql, cfg, slate);
