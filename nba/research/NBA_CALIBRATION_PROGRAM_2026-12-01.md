@@ -76,3 +76,15 @@ Fit logit(real) = a + b*logit(final_hp)  (b < 1 = over-spread / overconfident).
 - Caveat: early-season slice (as-of sets start 2024-11-09); the full 2 seasons (cal_truth completing) must confirm before any design is frozen.
 Design consequence: a second calibration layer in logit space with PER-(prop, side) slope+intercept (not a global map), shrunk hierarchically
 (side -> prop x side -> prop x side x line type / tier), fitted strictly as-of; rare props get strong compression by DATA (b~.3), not by a cap.
+
+## 8. PROTOTYPES (walk-forward, monthly refit, slice 2024-10..2025-02; unique board legs)
+- P1 (run 46836577570) per prop x side slope+intercept on final_hp: overall ll .55555 raw -> .55672 (worse); top (>=.65) gap -1.35 pts -> +2.2 pts (over-corrected);
+  rare props improved (stocks ll .7106->.6928, turnovers .7227->.6983) but still -9..-12 pts. Lesson: a 2-parameter map is the wrong shape.
+- P2 (run 46837376762) hinge (7 knots) logit map, hierarchy global->side->family(vol/combo/rare) x side->prop x side: ll .55439 -> .55488 (flat/slightly worse);
+  Dec/Jan/Feb improve (-.0012 each) but Nov (126k training legs) worsens (+.0056). Top bins go from -1.4/-1.6 pts (raw) to +1.3..+2.0 pts (calibrated).
+  => out-of-sample, a second map fitted on earlier months OVER-corrects every bin by ~3 pts.
+- ROOT-CAUSE HYPOTHESIS (to test): stacked as-of layers. final_hp is already the output of an as-of calibration that keeps improving month to month (more sets),
+  so the miscalibration a later layer learns from last month's final_hp is not the miscalibration of next month's final_hp (feedback / non-stationary input).
+  A second layer fitted on a moving first layer cannot converge. DESIGN PRINCIPLE: ONE calibration map, fitted on the STATIONARY input (baseline_hp, which never depends on calibration),
+  with granular features (prop, side, line distance to the board standard line, tier/profile), as-of, hierarchical; no stack.
+  P3 (running, CP_COL=baseline_hp) measures what a single map from baseline_hp reaches vs the current chain on the same months.
