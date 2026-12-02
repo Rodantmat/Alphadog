@@ -63,7 +63,7 @@ def prepare(df):
 
 def fit_set(tr):
     """tr: prepared labelled legs (column 'won'), ALREADY restricted to game_date < as_of. Returns {(level, cell_key): (theta, n)}."""
-    tr = tr.sort_values(["game_date", "prop", "side", "line", "hp"], kind="mergesort").reset_index(drop=True)
+    tr = tr.sort_values(["game_date", "prop", "side", "line", "hp", "d", "won"], kind="mergesort").reset_index(drop=True)
     X = basis(tr.z.values, tr.d.values); y = tr.won.values.astype("float64")
     out = {(0, ()): (fit(X, y, IDENTITY, KS[0]), len(tr))}
     prev_cols, prev_map = None, None
