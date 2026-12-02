@@ -44,3 +44,22 @@ Inputs the tunables see: only graded legs strictly before the date (as-of). Sets
 calibration tunables -> final_hp(.final_hp, cal_shift) -> confidence refit input (graded legs' final_hp) -> confidence / score / edge / conf_tier -> board_scored -> board_roi.
 A change in the L2 map of prop P only changes final_hp rows of prop P (and only dates >= the change's first as-of date if the map is as-of dated);
 confidence model cells of P and the props it pools with, then board_scored/board_roi rows of P. Baseline (baseline_history) is upstream and never changes.
+
+## 5. OWNER REQUESTS LOG (verbatim intent, PT)
+- 12-01 19:53: DB too full - clean what is safely cleanable; after the new baseline back data is certified delete ALL old baseline data (done: 95 -> 67 GB).
+- 12-01 20:41: short answer - is all back data on the proper formula for every day and every internal number? (answered yes, 424 days + 2026-27).
+- 12-01 20:43: find out whether production still needs leg_card_v2, _lr_*, frame_legs_p, tier_map_legs*, slip_engine_slips_*; old slip strategies not needed (will be rerun).
+  Result: dropped unread tables (4 slip variants, tier_map_legs_post, frame_*, ua*_cells); KEPT slip_engine_slips(+mf/nosteals), tier_map_legs(+_sel*), ud_tier_map_legs_curr
+  (live slip engines read them) and _lr_* / leg_card_v2 (daily Honest Referee) - drop after the strategy rerun.
+- 12-01 20:58: CALIBRATION PROGRAM - understand what fails; own methods (published ones as reference only); enough data to calibrate our own system; tests and
+  simulations until reliable; understand how calibration changes propagate to back data, recompute SCOPED; research online; per-propline logic?; end product =
+  formula giving identical numbers for any day when rerun (a difference means a different formula); exhaustive scrutiny before approval; granularity on every step /
+  level / layer / tier / profile; NO CAPS - granularity is the solution.
+- 12-01 23:21: keep track of all requests and everything being done; keep documentation fresh; keep going, stop only when completed.
+
+## 6. ACTIVITY LEDGER (what was done, PT)
+- 20:58 mapped chain (section 1); 21:0x online research (section 3); diag 1 run 46813760198 (section 2).
+- diag 2 (board population) too slow joining names per leg (run 46814598098 cancelled after ~65 min) -> built permanent truth table nba_score.cal_truth
+  (game_date, player_id, prop[our names], line, side, won; PK) from board_outcomes with a precomputed player-name map (nba_score._cal_pmap, dropped when done).
+  Monthly inserts are CPU heavy (~30 min/month); 4 parallel range workers (swap_build_cal_truth_range.py) since 23:0x PT. 2024-10..2025-01 done.
+- diag scripts research_calib_diag.py / research_calib_diag2.py now read cal_truth (fast). NEXT: run them when cal_truth is complete, then design (section 7).
