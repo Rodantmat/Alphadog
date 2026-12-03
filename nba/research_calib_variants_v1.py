@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import calib_map_v1 as C
 ASOF = [d for d in os.environ.get("BV_ASOF", "2025-12-01,2026-02-02,2026-03-02,2026-11-02,2026-11-16").split(",") if d]
 WIN = int(os.environ.get("BV_WIN", "28"))
-VARS = os.environ.get("BV_VARIANTS", "V0,V9,V11,V12,V13").split(",")
+VARS = os.environ.get("BV_VARIANTS", "V9,V14,V15").split(",")
 conn = psycopg.connect(os.environ["DATABASE_URL"])
 BASE_K = list(C.KS); BASE_KN = C.KNOTS.copy(); BASE_CHAIN = list(C.CHAIN)
 TR_SQL = """SELECT DISTINCT ON (b.game_date, b.player_id, b.prop, b.line, b.side) b.game_date, b.prop, b.side, b.baseline_hp::float8 hp, b.line::float8 line, sl.line::float8 l0, t.won,
