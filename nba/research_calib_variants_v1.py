@@ -11,7 +11,8 @@ WIN = int(os.environ.get("BV_WIN", "28"))
 VARS = os.environ.get("BV_VARIANTS", "V0,V9,V11,V12,V13").split(",")
 conn = psycopg.connect(os.environ["DATABASE_URL"])
 BASE_K = list(C.KS); BASE_KN = C.KNOTS.copy(); BASE_CHAIN = list(C.CHAIN)
-TR_SQL = """SELECT DISTINCT ON (b.game_date, b.player_id, b.prop, b.line, b.side) b.game_date, b.prop, b.side, b.baseline_hp::float8 hp, b.line::float8 line, sl.line::float8 l0, t.won
+TR_SQL = """SELECT DISTINCT ON (b.game_date, b.player_id, b.prop, b.line, b.side) b.game_date, b.prop, b.side, b.baseline_hp::float8 hp, b.line::float8 line, sl.line::float8 l0, t.won,
+ (SELECT h.role_tier FROM nba_score.baseline_history h WHERE h.game_date=b.game_date AND h.player_id=b.player_id AND h.prop=b.prop AND h.line=b.line AND h.period='FULL' LIMIT 1) AS role
 FROM nba_score.board_scored b JOIN nba_score.board_std_line sl ON sl.game_date=b.game_date AND sl.player_id=b.player_id AND sl.prop=b.prop
 JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
 WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b.player_id, b.prop, b.line, b.side"""
