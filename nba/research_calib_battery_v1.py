@@ -14,7 +14,7 @@ FROM nba_score.board_scored b JOIN nba_score.board_std_line sl ON sl.game_date=b
 JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
 WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) AND b.baseline_hp IS NOT NULL
 ORDER BY b.game_date, b.app, b.player_id, b.prop, b.line, b.side"""
-rows = conn.execute("SELECT as_of_date, level, cell_key, theta, n_train FROM nba_score.calib_map_v1 WHERE formula_version=%s ORDER BY as_of_date, level, cell_key", (C.FORMULA_VERSION,)).fetchall()
+rows = conn.execute("SELECT as_of_date, level, cell_key, theta, n_train FROM nba_score." + os.environ.get("BT_TAB", "calib_map_v1") + " WHERE formula_version=%s ORDER BY as_of_date, level, cell_key", (C.FORMULA_VERSION,)).fetchall()
 by = defaultdict(list)
 for a, lv, ck, th, n in rows: by[a].append((lv, ck, th, n))
 sets = {a: C.cells_from_rows(v) for a, v in by.items()}
