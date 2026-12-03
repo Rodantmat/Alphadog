@@ -83,6 +83,30 @@ for a in ASOF:
     if ev[a] is not None: ev[a]["role"] = ev[a]["role"].fillna("NA").astype(str)
     if ev[a] is not None: ev[a]["lb"] = np.clip(np.floor(ev[a].l0.values), 0, 4).astype(int).astype(str)
     print(f"BV|eval|{a}|legs={0 if ev[a] is None else len(ev[a]):,}", flush=True)
+def fitw(X, y, w, prior, k):
+    th = prior.copy()
+    for _ in range(C.MAX_ITER):
+        p = C.sig(X @ th)
+        g = X.T @ (w * (y - p)) - k * (th - prior)
+        H = -(X.T * (w * p * (1 - p))) @ X - k * np.eye(X.shape[1])
+        s = np.linalg.solve(H, g); th = th - s
+        if np.abs(s).max() < C.TOL: break
+    return th
+def fit_set_w(tr, asof, hl):
+    """Same hierarchy/order as calib_map_v2.fit_set, each leg weighted 0.5**(age_days/hl) (age relative to the as-of date)."""
+    tr = tr.sort_values(["game_date", "prop", "side", "line", "hp", "d", "won"], kind="mergesort").reset_index(drop=True)
+    X = C.basis(tr.z.values, tr.d.values); y = tr.won.values.astype("float64")
+    w = 0.5 ** ((pd.Timestamp(asof) - pd.to_datetime(tr.game_date)).dt.days.values / float(hl))
+    out = {(0, ()): (fitw(X, y, w, C.IDENTITY, C.KS[0]), len(tr))}
+    prev_cols, prev_map = None, None
+    for li, cols in enumerate(C.CHAIN, start=1):
+        grp = tr.groupby(list(cols), sort=True).indices; cur = {}
+        for key, idx in grp.items():
+            key = key if isinstance(key, tuple) else (key,)
+            par = out[(0, ())][0] if prev_cols is None else prev_map.get(tuple(tr[c].values[idx[0]] for c in prev_cols), out[(0, ())][0])
+            cur[key] = fitw(X[idx], y[idx], w[idx], par, C.KS[li]); out[(li, key)] = (cur[key], len(idx))
+        prev_cols, prev_map = cols, cur
+    return out
 E = 1e-6
 def ll(p, y): p = np.clip(p, E, 1 - E); return -np.mean(y * np.log(p) + (1 - y) * np.log(1 - p))
 res = {v: [] for v in VARS}
