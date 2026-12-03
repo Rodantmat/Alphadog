@@ -15,7 +15,15 @@ WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b
 parts = []
 for per in pd.period_range(A, B, freq="M"):
     lo = max(pd.Timestamp(A), per.start_time).date(); hi = min(pd.Timestamp(B), per.end_time).date()
-    p_ = pd.read_sql(SQL, conn, params=(lo, hi, list(C.FAM)))
+    for _try in range(4):  # a DB-side "administrator command" (parallel worker terminated) is transient: reconnect and retry the month
+        try:
+            p_ = pd.read_sql(SQL, conn, params=(lo, hi, list(C.FAM))); break
+        except psycopg.errors.AdminShutdown as _e:
+            print(f"CB|retry|{per}|{_try}|{str(_e)[:80]}", flush=True)
+            import time; time.sleep(20 * (_try + 1))
+            conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); cur = conn.cursor()
+    else:
+        raise SystemExit(f"CB|FAILED load {per} after 4 tries")
     if len(p_):
         # float64 end to end (same precision as the audit / walk-forward / equivalence test): the stored set must equal a fresh fit bit for bit
         parts.append(p_)
