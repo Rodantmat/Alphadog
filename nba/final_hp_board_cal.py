@@ -239,6 +239,13 @@ def std_lines(conn, date=None, seasons_dates=None):
         scope, params = "b.game_date BETWEEN %(a)s AND %(b)s", {"a": seasons_dates[0], "b": seasons_dates[1]}
     params["mk"] = list(MARKETS)
     out = {}
+    # ONE standard line per (day, player, prop) for every consumer (2026-12-02 wiring check: the day recomputed from board_snapshots differed from the
+    # stored board_std_line - which the calibration was FITTED on - on ~0.6% of legs). A materialized day is read as stored, never recomputed;
+    # ensure_std_lines() materializes a day the first time it is priced, so a rerun / back-data rebuild / live build see the same L0.
+    if date is not None and conn.execute("SELECT to_regclass('nba_score.board_std_line')").fetchone()[0]:
+        _rows = conn.execute("SELECT game_date, player_id, prop, line::float8, src FROM nba_score.board_std_line WHERE game_date = %s", (date,)).fetchall()
+        if _rows:
+            return {(d, pid, pr): (float(line), src) for d, pid, pr, line, src in _rows}
     if date is None and conn.execute("SELECT to_regclass('nba_score.board_std_line')").fetchone()[0]:
         a, b = seasons_dates
         have = conn.execute("SELECT min(game_date), max(game_date) FROM nba_score.board_std_line").fetchone()
