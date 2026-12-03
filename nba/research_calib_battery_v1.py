@@ -5,7 +5,7 @@ Prints BT| lines: BT|month, BT|bin, BT|cell (worst z), BT|bet prop x side, BT|ap
 import os, sys, time as _time, datetime as _dt, numpy as np, pandas as pd, psycopg
 from collections import defaultdict
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import calib_map_v1 as C
+import importlib; C = importlib.import_module(os.environ.get("BT_MOD", "calib_map_v1"))
 A = os.environ.get("BT_FROM", "2024-11-04"); B = os.environ.get("BT_TO", "2026-11-30")
 conn = psycopg.connect(os.environ["DATABASE_URL"])
 SQL = """SELECT DISTINCT ON (b.game_date, b.app, b.player_id, b.prop, b.line, b.side) b.game_date, b.app, b.tier, b.prop, b.side, b.baseline_hp::float8 hp,
