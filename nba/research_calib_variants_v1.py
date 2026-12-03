@@ -70,6 +70,7 @@ ev = {}
 for a in ASOF:
     e = load(EV_SQL, a, str((pd.Timestamp(a) + pd.Timedelta(days=WIN - 1)).date()))
     ev[a] = C.prepare(e) if len(e) else None
+    if ev[a] is not None: ev[a]["lb"] = np.clip(np.floor(ev[a].l0.values), 0, 4).astype(int).astype(str)
     print(f"BV|eval|{a}|legs={0 if ev[a] is None else len(ev[a]):,}", flush=True)
 E = 1e-6
 def ll(p, y): p = np.clip(p, E, 1 - E); return -np.mean(y * np.log(p) + (1 - y) * np.log(1 - p))
