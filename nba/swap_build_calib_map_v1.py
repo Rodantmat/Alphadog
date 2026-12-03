@@ -13,8 +13,13 @@ FROM nba_score.board_scored b JOIN nba_score.board_std_line sl ON sl.game_date=b
 JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
 WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b.player_id, b.prop, b.line, b.side"""
 parts = []
-for per in pd.period_range(A, B, freq="M"):
-    lo = max(pd.Timestamp(A), per.start_time).date(); hi = min(pd.Timestamp(B), per.end_time).date()
+_chunks = []
+for _per in pd.period_range(A, B, freq="M"):  # 10-day windows: one monthly query ran ~3 min and the DB connection dropped mid-read (twice, same month)
+    _s = max(pd.Timestamp(A), _per.start_time).date(); _e = min(pd.Timestamp(B), _per.end_time).date()
+    while _s <= _e:
+        _chunks.append((_s, min(_e, _s + dt.timedelta(days=9)))); _s = _s + dt.timedelta(days=10)
+for per in _chunks:
+    lo, hi = per
     for _try in range(4):  # a DB-side "administrator command" (parallel worker terminated) is transient: reconnect and retry the month
         try:
             p_ = pd.read_sql(SQL, conn, params=(lo, hi, list(C.FAM))); break
