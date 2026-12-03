@@ -609,6 +609,10 @@ def main():
                 cm.loc[_nostd, "l0"] = cm.loc[_nostd, "line"]
                 cm = CM.prepare(cm)
                 _has = np.array([CM.asof_for(g_) in CMAP_SETS for g_ in _gd])
+                # fail LOUD, never silently price a day on the identity map: a day after the first fitted set must have its as-of Monday set
+                # (nba-calib-daily.yml builds it each morning; the P2B guard step builds it if that run did not)
+                if CMAP_SETS and (~_has).any() and min(_gd) >= min(CMAP_SETS):
+                    raise SystemExit(f"REFUSED: no cmap1 set for as-of {sorted({str(CM.asof_for(g_)) for g_, h_ in zip(_gd, _has) if not h_})} (run nba-calib-daily.yml / swap_build_calib_map_v1.py)")
                 _p = CM.apply_for_dates(CMAP_SETS, cm)
                 d["final_hp"] = np.where(_has, _p, d["baseline_hp"].values.astype(float))
                 d["cal_chain"] = np.where(_has, np.where(_nostd, "cmap1_nostd", "cmap1"), "identity")
