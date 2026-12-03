@@ -13,9 +13,21 @@ FROM nba_score.board_scored b JOIN nba_score.board_std_line sl ON sl.game_date=b
 JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
 WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b.player_id, b.prop, b.line, b.side"""
 parts = []
-for per in pd.period_range(A, B, freq="M"):
-    lo = max(pd.Timestamp(A), per.start_time).date(); hi = min(pd.Timestamp(B), per.end_time).date()
-    p_ = pd.read_sql(SQL, conn, params=(lo, hi, list(C.FAM)))
+import datetime as _dt, time as _time
+_chunks = []
+for _per in pd.period_range(A, B, freq="M"):  # 10-day windows + retry: a long monthly read dropped the DB connection (same as the builder)
+    _s = max(pd.Timestamp(A), _per.start_time).date(); _en = min(pd.Timestamp(B), _per.end_time).date()
+    while _s <= _en:
+        _chunks.append((_s, min(_en, _s + _dt.timedelta(days=9)))); _s = _s + _dt.timedelta(days=10)
+for lo, hi in _chunks:
+    for _try in range(4):
+        try:
+            p_ = pd.read_sql(SQL, conn, params=(lo, hi, list(C.FAM))); break
+        except (psycopg.errors.AdminShutdown, psycopg.OperationalError) as _e:
+            print(f"EQ|retry|{lo}|{_try}|{str(_e)[:80]}", flush=True); _time.sleep(20 * (_try + 1))
+            conn = psycopg.connect(os.environ["DATABASE_URL"])
+    else:
+        raise SystemExit(f"EQ|FAILED load {lo}")
     if len(p_): parts.append(p_)
 df = C.prepare(pd.concat(parts, ignore_index=True)); del parts
 rows = conn.execute("SELECT as_of_date, level, cell_key, theta, n_train FROM nba_score.calib_map_v1 WHERE formula_version=%s ORDER BY as_of_date, level, cell_key", (C.FORMULA_VERSION,)).fetchall()
