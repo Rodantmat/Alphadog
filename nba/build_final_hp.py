@@ -445,7 +445,7 @@ def main():
     CMAP = os.environ.get("FE_CMAP", "1").strip() != "0"
     CMAP_SETS = {}
     if CMAP:
-        _rows = conn.execute("SELECT as_of_date, level, cell_key, theta, n_train FROM nba_score.calib_map_v1 WHERE formula_version=%s ORDER BY as_of_date, level, cell_key",
+        _rows = conn.execute("SELECT as_of_date, level, cell_key, theta, n_train FROM nba_score." + CMTAB + " WHERE formula_version=%s ORDER BY as_of_date, level, cell_key",
                              (CM.FORMULA_VERSION,)).fetchall()
         _by = defaultdict(list)
         for a_, lv_, ck_, th_, n_ in _rows:
