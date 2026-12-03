@@ -464,6 +464,17 @@ jobs:
           SNAP_TABLES: "nba_score.blowout_model,nba_score.confidence_model,nba_score.confidence_verification,nba_score.ladder_calibration_asof|as_of_date=(SELECT max(as_of_date) FROM nba_score.ladder_calibration_asof WHERE as_of_date<='{d}')"
         run: python nba/snapshot_model_params.py
 
+      # 6a) cmap1 safety net: nba-calib-daily.yml builds the as-of Monday set at 06:00 PT; this exits at once when it exists and builds it when
+      # that run did not (build_final_hp refuses a day with no set). pandas/scipy are installed for it here.
+      - name: Ensure the cmap1 as-of set exists
+        if: ${{ steps.d.outputs.has_games == '1' }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CB_TO: ${{ steps.d.outputs.asof }}
+        run: |
+          python -m pip install --quiet scipy pandas numpy "psycopg[binary]"
+          python -u nba/swap_build_calib_map_v1.py
+
       # 6b) FINAL_HP for the slate - AFTER both refits (it reads the calibration and the confidence model).
       - name: Build final_hp for the slate
         if: ${{ steps.d.outputs.has_games == '1' }}
