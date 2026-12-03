@@ -454,6 +454,7 @@ def main():
     STD = {}
     if BOARD_CENTRE or CMAP:
         if FE_DATE:
+            BC.ensure_std_lines(conn, FE_DATE)
             STD = BC.std_lines(conn, date=FE_DATE)
         else:
             _rng = conn.execute("SELECT min(game_date), max(game_date) FROM nba_score.baseline_history WHERE season = ANY(%s)",
