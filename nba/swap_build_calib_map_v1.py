@@ -12,6 +12,10 @@ SQL = """SELECT DISTINCT ON (b.game_date, b.player_id, b.prop, b.line, b.side) b
 FROM nba_score.board_scored b JOIN nba_score.board_std_line sl ON sl.game_date=b.game_date AND sl.player_id=b.player_id AND sl.prop=b.prop
 JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
 WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b.player_id, b.prop, b.line, b.side"""
+if not REDO:  # daily use: when the set for the as-of Monday of CB_TO already exists there is nothing to build - exit before the heavy load
+    cur.execute("SELECT 1 FROM nba_score.calib_map_v1 WHERE as_of_date=%s AND formula_version=%s LIMIT 1", (C.asof_for(dt.date.fromisoformat(B)), C.FORMULA_VERSION))
+    if cur.fetchone():
+        print(f"CB|up_to_date|as_of={C.asof_for(dt.date.fromisoformat(B))} exists - nothing to build", flush=True); sys.exit(0)
 parts = []
 _chunks = []
 for _per in pd.period_range(A, B, freq="M"):  # 10-day windows: one monthly query ran ~3 min and the DB connection dropped mid-read (twice, same month)
