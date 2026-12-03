@@ -259,6 +259,18 @@ def std_lines(conn, date=None, seasons_dates=None):
     return out
 
 
+def ensure_std_lines(conn, day):
+    """freeze the day's standard lines into nba_score.board_std_line the first time the day is priced (no-op once the day has rows)"""
+    conn.execute("""CREATE TABLE IF NOT EXISTS nba_score.board_std_line (game_date date, player_id text, prop text, line numeric,
+                    src text, built_at timestamptz DEFAULT now(), PRIMARY KEY (game_date, player_id, prop))""")
+    conn.commit()
+    if conn.execute("SELECT 1 FROM nba_score.board_std_line WHERE game_date = %s LIMIT 1", (day,)).fetchone():
+        return 0
+    n = materialize_std_lines(conn, day, day)
+    print(f"standard lines frozen for {day}: {n:,}", flush=True)
+    return n
+
+
 def materialize_std_lines(conn, a, b):
     """nba_score.board_std_line for [a, b] - the same rule as std_lines(), computed once so a multi-job season rebuild does not
     rescan board_snapshots in every job (a season scan is ~17 minutes). Replaced as one set for the range."""
