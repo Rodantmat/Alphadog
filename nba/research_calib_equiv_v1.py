@@ -50,7 +50,10 @@ for day in pick:
     pn = C.apply_for_dates(stored, nb); m = (nb.game_date == day).values
     d2 = float(np.abs(pn[m] - p_store).max()) if int(m.sum()) == len(one) else 9.9
     d3 = float(np.abs(C.apply_for_dates(stored, one) - p_store).max())
-    f = d1 == 0.0 and d2 == 0.0 and d3 == 0.0
+    # stored_vs_fresh compares a stored set with an independent refit (Newton to TOL 1e-8): float64 round-off in a different process is ~1e-13
+    # (measured 2.2e-16..2.0e-13, 12-02), so the bar is 1e-9 - 4 orders under the 4-decimal stored precision. Scope and rerun are pure
+    # application of the SAME stored set and must be exactly 0.
+    f = d1 <= 1e-9 and d2 == 0.0 and d3 == 0.0
     ok &= f
     print(f"EQ|{day}|asof={a}|rows={len(one):,}|stored_vs_fresh={d1:.1e}|scope_diff={d2:.1e}|rerun_diff={d3:.1e}|{'PASS' if f else 'FAIL'}", flush=True)
 print(f"EQ|OVERALL|{'PASS' if ok else 'FAIL'}")
