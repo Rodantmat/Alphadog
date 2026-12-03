@@ -86,6 +86,7 @@ for v in VARS:
     ps = [(abs(gap(g)), k, len(g)) for k, g in bp.groupby(["prop", "side"]) if len(g) >= 1000]
     ap = [(gap(g), k, len(g)) for k, g in un.groupby("app") if len(g) >= 1000]
     worst = max(ps) if ps else (0, "-", 0)
+    print(f"BV|{v}|propside|" + ";".join(f"{k[0]}/{k[1]}:{gap(g):+.1f}(n={len(g):,})" for k, g in bp.groupby(["prop", "side"]) if len(g) >= 500 and (abs(gap(g)) > 2 or k[0] in ("steals", "blocks", "turnovers", "stocks"))), flush=True)
     print(f"BV|{v}|ll={ll(df.pc, df.y):.5f}|brier={np.mean((df.pc-df.y)**2):.5f}|Over_gap={gap(ov):+.2f}|Under_gap={gap(un):+.2f}|Under_pc>.9={gap(un[un.pc>.9]):+.2f}(n={int((un.pc>.9).sum()):,})"
           f"|Under_d>1={gap(un[un.d>1]):+.2f}|worst_prop_side={worst[0]:.2f}{worst[1]}n={worst[2]:,}|app_Under=" + ",".join(f"{k}:{g:+.1f}" for g, k, n in ap), flush=True)
 print("BV|done", flush=True)
