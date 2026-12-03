@@ -619,7 +619,7 @@ def main():
                     raise SystemExit(f"REFUSED: no cmap1 set for as-of {sorted({str(CM.asof_for(g_)) for g_, h_ in zip(_gd, _has) if not h_})} (run nba-calib-daily.yml / swap_build_calib_map_v1.py)")
                 _p = CM.apply_for_dates(CMAP_SETS, cm)
                 d["final_hp"] = np.where(_has, _p, d["baseline_hp"].values.astype(float))
-                d["cal_chain"] = np.where(_has, np.where(_nostd, "cmap1_nostd", "cmap1"), "identity")
+                d["cal_chain"] = np.where(_has, np.where(_nostd, CM.FORMULA_VERSION + "_nostd", CM.FORMULA_VERSION), "identity")
                 d["cal_shift"] = logit(np.clip(d["final_hp"].values, 1e-6, 1 - 1e-6)) - logit(np.clip(d["baseline_hp"].values.astype(float), 1e-6, 1 - 1e-6))
                 print(f"    {prop}: cmap1 {int(_has.sum()):,} of {len(d):,} legs ({int((_has & _nostd).sum()):,} without a standard line)", flush=True)
 
