@@ -18,7 +18,7 @@ for per in pd.period_range(A, B, freq="M"):
     for _try in range(4):  # a DB-side "administrator command" (parallel worker terminated) is transient: reconnect and retry the month
         try:
             p_ = pd.read_sql(SQL, conn, params=(lo, hi, list(C.FAM))); break
-        except psycopg.errors.AdminShutdown as _e:
+        except (psycopg.errors.AdminShutdown, psycopg.OperationalError) as _e:
             print(f"CB|retry|{per}|{_try}|{str(_e)[:80]}", flush=True)
             import time; time.sleep(20 * (_try + 1))
             conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); cur = conn.cursor()
