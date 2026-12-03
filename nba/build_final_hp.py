@@ -438,7 +438,10 @@ def main():
     # For the 12 calibrated props final_hp = calib_map_v1.apply_for_dates(): the hierarchical monotone map of the set fitted as-of the Monday on
     # or before the game date from labels strictly before it (nba_score.calib_map_v1). A day with no set gets the identity map. It replaces the
     # as-of shift AND the board-centred chain; rows carry cal_chain='cmap1' ('cmap1_nostd' = no standard line, d=0). FE_CMAP=0 -> old chain.
-    import calib_map_v1 as CM
+    import importlib as _il
+    _CMV = os.environ.get("FE_CMAP_VER", "1").strip()   # '1' = cmap1 (production default), '2' = cmap2 candidate (shadow replay / after certification)
+    CM = _il.import_module("calib_map_v2" if _CMV == "2" else "calib_map_v1")
+    CMTAB = "calib_map_v2" if _CMV == "2" else "calib_map_v1"
     CMAP = os.environ.get("FE_CMAP", "1").strip() != "0"
     CMAP_SETS = {}
     if CMAP:
