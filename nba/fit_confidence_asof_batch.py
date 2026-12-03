@@ -106,6 +106,7 @@ def main():
         raise SystemExit("REFUSED: CB_STORE=prod never writes")
     conn = psycopg.connect(os.environ["DATABASE_URL"], application_name="fit_confidence_asof_batch")
     conn.execute("SET statement_timeout = 0")
+    conn.execute("SET jit = off")   # same as build_confidence_v3.main(): JIT made the board_tiers_v2 aggregate run 50+ min instead of ~1
     t0 = time.time()
     last = ds[-1]
     with conn.cursor() as cur:
