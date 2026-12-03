@@ -38,7 +38,11 @@ def load(sql, a, b):
     return pd.concat(parts, ignore_index=True)
 def setup(v):
     C.KS = list(BASE_K); C.KNOTS = BASE_KN.copy(); C.CHAIN = list(BASE_CHAIN)
-    dh = v in ("V2", "V3")
+    dh = v in ("V2", "V3", "V7", "V8", "V9", "V10")
+    if v == "V7": C.KS[-1] = 600.0
+    if v == "V8": C.KS[3] = 600.0; C.KS[4] = 600.0
+    if v == "V9": C.KS = [k * 2 for k in C.KS]
+    if v == "V10": C.KS[-1] = 1200.0
     if v in ("V1", "V3"): C.KNOTS = np.array([-3.0, -2.25, -1.5, -0.6, 0.0, 0.6, 1.5, 2.25, 3.0])
     if v == "V4": C.KS[-1] = 75.0
     if v == "V5": C.KS[-1] = 600.0
