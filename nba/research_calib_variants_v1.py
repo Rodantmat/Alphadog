@@ -71,6 +71,7 @@ def setup(v):
     C.IDENTITY = np.zeros(C.NPAR); C.IDENTITY[1] = 1.0
 a0 = pd.Timestamp(min(ASOF)) - pd.Timedelta(days=1)
 tr_all = C.prepare(load(TR_SQL, "2024-10-22", max(ASOF)))
+tr_all["role"] = tr_all["role"].fillna("NA").astype(str)
 tr_all["lb"] = np.clip(np.floor(tr_all.l0.values), 0, 4).astype(int).astype(str)
 print(f"BV|train_rows={len(tr_all):,}", flush=True)
 tr_all["gd"] = pd.to_datetime(tr_all.game_date)
