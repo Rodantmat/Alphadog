@@ -115,7 +115,7 @@ for a in ASOF:
     tr = tr_all[tr_all.gd < pd.Timestamp(a)]
     for v in VARS:
         setup(v); t0 = _time.time()
-        cells = C.fit_set(tr)
+        cells = fit_set_w(tr, a, 180 if v == "V16" else 90) if v in ("V16", "V17") else C.fit_set(tr)
         e = ev[a].copy(); e["pc"] = C.apply_set(cells, e); e["y"] = e.won.astype(float); e["asof"] = a; e["v"] = v
         res[v].append(e[["asof", "app", "prop", "side", "pc", "hp", "y", "d", "lt"]])
         print(f"BV|fit|{a}|{v}|cells={len(cells)}|{_time.time()-t0:.0f}s", flush=True)
