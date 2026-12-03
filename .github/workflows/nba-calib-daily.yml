@@ -1,0 +1,44 @@
+name: NBA Calibration Daily
+
+# Keeps the calibration INPUTS and the weekly cmap1 set current, with the SAME code that built the history (no hand fixes):
+#   1) swap_extend_calib_inputs_v1.py - extends board_std_line and cal_truth to the latest graded day (idempotent, ~2-6 min)
+#   2) swap_build_calib_map_v1.py     - builds the as-of Monday set when it is missing (exits at once on every other day; a Monday build loads the
+#      whole label history, ~25 min, finished long before P2B). Without a set build_final_hp REFUSES (never a silent identity map).
+# Runs 06:00 PT daily (14:00 UTC), after the previous day is graded; also on demand.
+on:
+  schedule:
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+    inputs:
+      to_date:
+        description: "CB_TO (default today)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  calib:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip "psycopg[binary]" numpy scipy pandas
+      - name: Extend calibration inputs
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u nba/swap_extend_calib_inputs_v1.py
+      - name: Build the as-of Monday set when missing
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TO_DATE: ${{ github.event.inputs.to_date }}
+        run: |
+          set -euo pipefail
+          if [ -n "${TO_DATE:-}" ]; then export CB_TO="$TO_DATE"; fi
+          python -u nba/swap_build_calib_map_v1.py
