@@ -6,7 +6,7 @@ import os, sys, time, numpy as np, pandas as pd, psycopg
 A = os.environ.get("AP_FROM", "2024-11-01"); B = os.environ.get("AP_TO", "2026-12-01"); K1 = float(os.environ.get("AP_K1", "300")); K2 = float(os.environ.get("AP_K2", "300"))
 conn = psycopg.connect(os.environ["DATABASE_URL"])
 SQL = """SELECT b.game_date, b.app, b.prop, b.side, b.final_hp::float8 hp, t.won
-FROM nba_score.board_scored b JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
+FROM nba_score.board_scored_v2 b JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
 WHERE b.game_date BETWEEN %s AND %s AND b.final_hp IS NOT NULL"""
 parts = []
 for s in pd.date_range(A, B, freq="4D"):
