@@ -44,4 +44,9 @@ if os.environ.get("AH_COLS"):
             e = R(c) if c not in ("conf_tier", "cal_chain") else f"coalesce({c}::text,'~')"
             n, h = conn.execute(f"SELECT count(*), md5(coalesce(string_agg(({Q['final_hp'][1]})||'='||({e}), ';' ORDER BY ({Q['final_hp'][1]})),'')) FROM nba_score.final_hp_v2 WHERE game_date=%s", (d,)).fetchone()
             print(f"AH|{tag}|{d}|col:{c}|rows={n}|md5={h}", flush=True)
+for m, v in sorted(MONTH.items()):
+    print(f"AH|{tag}|month={m}|days={len(v)}|rows={sum(x[1] for x in v)}|md5={hashlib.md5(';'.join(f'{x[0]}:{x[1]}:{x[2]}' for x in v).encode()).hexdigest()}", flush=True)
+    if os.environ.get("AH_VERBOSE"):
+        for x in v:
+            print(f"AH|{tag}|day={x[0]}|rows={x[1]}|md5={x[2]}", flush=True)
 print("AH|DONE", flush=True)
