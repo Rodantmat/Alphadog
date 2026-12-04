@@ -70,8 +70,11 @@ for wi, W in enumerate(weeks):
         ll, br = ev(p, y); tot[v][0] += ll.sum(); tot[v][1] += br.sum(); tot[v][2] += len(y)
         pr = p * te.mult.values - 1.0; m = pr > 0
         roi_pos[v][0] += int(m.sum()); roi_pos[v][1] += ret[m].sum()
+        per = "P2627" if W >= pd.Timestamp("2026-10-01") else ("P2526" if W >= pd.Timestamp("2025-10-01") else "P2425")
+        e = ext.setdefault((per, v), [0.0, 0.0, 0, 0, 0.0, 0, 0.0]); e[0] += ll.sum(); e[1] += br.sum(); e[2] += len(y); e[3] += int(m.sum()); e[4] += ret[m].sum()
         if len(pr) >= 10:
             thr = np.quantile(pr, 0.9); mt = pr >= thr; roi_top[v][0] += int(mt.sum()); roi_top[v][1] += ret[mt].sum()
+            e[5] += int(mt.sum()); e[6] += ret[mt].sum()
         for (a, l), ix in pd.Series(np.arange(len(te))).groupby([te.app.values, te["lt"].values]).indices.items():
             r = grp.setdefault((a, l, v), [0.0, 0]); r[0] += ll[ix].sum(); r[1] += len(ix)
     if wi % 10 == 0: print(f"ROI|week|{W.date()}|{time.time()-t0:.0f}s", flush=True)
