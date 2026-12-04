@@ -82,6 +82,8 @@ for v in V: print(f"ROI|SUMMARY|{v}|n={tot[v][2]:,}|ll={tot[v][0]/tot[v][2]:.5f}
 for v in V:
     n, s = roi_pos[v]; n2, s2 = roi_top[v]
     print(f"ROI|REALISED|{v}|pred_roi>0 n={n:,} mean_return={100*s/max(n,1):+.2f}%|top_decile n={n2:,} mean_return={100*s2/max(n2,1):+.2f}%", flush=True)
+for (per, v), e in sorted(ext.items()):
+    print(f"ROI|PERIOD|{per}|{v}|n={e[2]:,}|ll={e[0]/e[2]:.5f}|brier={e[1]/e[2]:.5f}|pos n={e[3]:,} ret={100*e[4]/max(e[3],1):+.2f}%|top n={e[5]:,} ret={100*e[6]/max(e[5],1):+.2f}%", flush=True)
 keys = sorted({(a, l) for a, l, v in grp})
 for a, l in keys:
     n = grp[(a, l, "A")][1]
