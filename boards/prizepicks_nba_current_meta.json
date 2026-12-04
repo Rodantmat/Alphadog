@@ -3,24 +3,19 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-03T21:19:02Z",
+  "fetched_at": "2026-12-04T21:17:54Z",
   "egress": {
-    "ip": "23.114.201.37",
-    "hostname": "23-114-201-37.lightspeed.sndgca.sbcglobal.net",
-    "city": "San Diego",
-    "region": "California",
-    "country": "US",
-    "loc": "32.7969,-117.2405",
-    "org": "AS7018 AT&T Enterprises, LLC",
-    "postal": "92109",
-    "timezone": "America/Los_Angeles",
-    "readme": "https://ipinfo.io/missingauth"
+    "status": 429,
+    "error": {
+      "title": "Rate limit hit",
+      "message": "Sign up at ipinfo.io"
+    }
   },
   "proxy_used": true,
-  "rows": 4971,
-  "row_count": 4971,
+  "rows": 2918,
+  "row_count": 2918,
   "total_pages": 1,
-  "future_pickable": 4971,
+  "future_pickable": 2918,
   "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
@@ -41,22 +36,22 @@
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 5628080,
+      "bytes": 3316968,
       "total_pages": 1,
       "ok": true,
-      "rows": 4971,
-      "future_pickable": 4971
+      "rows": 2918,
+      "future_pickable": 2918
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 5628058,
+      "bytes": 3316946,
       "total_pages": 1,
       "ok": true,
-      "rows": 4971,
-      "future_pickable": 4971
+      "rows": 2918,
+      "future_pickable": 2918
     }
   ],
-  "github_run_id": "47204845370"
+  "github_run_id": "47426968809"
 }
