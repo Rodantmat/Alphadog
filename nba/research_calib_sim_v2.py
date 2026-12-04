@@ -51,8 +51,9 @@ for s in range(N):
     rng = np.random.default_rng(1000 + s)
     d2 = df.copy(); d2["won"] = (rng.random(len(df)) < pt).astype(int)
     cells = C.fit_set(d2)
-    ph = C.apply_set(cells, d2)
+    ph = _apply(cells, d2)
     err = ph - pt
+    ein = err[INR].mean(); eout = err[~INR].mean() if (~INR).any() else 0.0
     bet = pt >= .65
     bb = pd.cut(pt, bins, right=False)
     binbias = pd.Series(err).groupby(bb, observed=True).mean()
