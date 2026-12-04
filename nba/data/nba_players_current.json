@@ -2322,10 +2322,10 @@
       "from_year": "2021",
       "to_year": "2026",
       "player_code": "jalen_green",
-      "team_id": 1610612756,
-      "team_city": "Phoenix",
-      "team_name": "Suns",
-      "team_abbreviation": "PHX"
+      "team_id": 1610612740,
+      "team_city": "New Orleans",
+      "team_name": "Pelicans",
+      "team_abbreviation": "NOP"
     },
     {
       "id": 1629750,
@@ -4324,10 +4324,10 @@
       "from_year": "2016",
       "to_year": "2026",
       "player_code": "dejounte_murray",
-      "team_id": 1610612740,
-      "team_city": "New Orleans",
-      "team_name": "Pelicans",
-      "team_abbreviation": "NOP"
+      "team_id": 1610612756,
+      "team_city": "Phoenix",
+      "team_name": "Suns",
+      "team_abbreviation": "PHX"
     },
     {
       "id": 1627750,
