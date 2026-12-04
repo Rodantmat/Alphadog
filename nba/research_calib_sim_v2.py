@@ -59,7 +59,7 @@ for s in range(N):
     binbias = pd.Series(err).groupby(bb, observed=True).mean()
     ll_t = -np.mean(d2.won * np.log(pt) + (1 - d2.won) * np.log(1 - pt)); ll_h = -np.mean(d2.won * np.log(ph) + (1 - d2.won) * np.log(1 - ph))
     res.append((err.mean(), np.abs(err).mean(), np.abs(err).max(), err[bet].mean(), binbias.abs().max(), ll_h - ll_t))
-    print(f"SIM|{s}|bias={err.mean():+.5f}|mae={np.abs(err).mean():.5f}|maxabs={np.abs(err).max():.4f}|bet_bias={err[bet].mean():+.5f}|worst_bin_bias={binbias.abs().max():.5f}|ll_excess={ll_h-ll_t:+.6f}", flush=True)
+    print(f"SIM|{s}|bias={err.mean():+.5f}|mae={np.abs(err).mean():.5f}|maxabs={np.abs(err).max():.4f}|bet_bias={err[bet].mean():+.5f}|worst_bin_bias={binbias.abs().max():.5f}|ll_excess={ll_h-ll_t:+.6f}|bias_inrange={ein:+.5f}|bias_tail={eout:+.5f}", flush=True)
 r = np.array(res)
 print(f"SIM|SUMMARY|N={N}|bias mean={r[:,0].mean():+.5f} sd={r[:,0].std():.5f}|mae mean={r[:,1].mean():.5f}|bet_bias mean={r[:,3].mean():+.5f} sd={r[:,3].std():.5f} max|.|={np.abs(r[:,3]).max():.5f}|worst_bin_bias max={r[:,4].max():.5f}|ll_excess mean={r[:,5].mean():+.6f}")
 ok = abs(r[:,0].mean()) < 0.002 and abs(r[:,3].mean()) < 0.005 and r[:,4].max() < 0.02
