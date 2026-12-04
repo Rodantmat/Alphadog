@@ -1,11 +1,11 @@
 {
-  "fetched_at": "2026-12-03T11:34:02Z",
+  "fetched_at": "2026-12-04T11:33:08Z",
   "season": "2026-27",
   "row_counts": {
-    "player_game_log": 7117,
-    "player_game_log_advanced": 7117,
-    "team_game_log": 644,
-    "team_game_log_advanced": 644
+    "player_game_log": 7182,
+    "player_game_log_advanced": 7182,
+    "team_game_log": 650,
+    "team_game_log_advanced": 650
   },
   "errors": []
 }
