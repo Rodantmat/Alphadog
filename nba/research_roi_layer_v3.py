@@ -72,7 +72,7 @@ for wi, W in enumerate(weeks):
         roi_pos[v][0] += int(m.sum()); roi_pos[v][1] += ret[m].sum()
         if len(pr) >= 10:
             thr = np.quantile(pr, 0.9); mt = pr >= thr; roi_top[v][0] += int(mt.sum()); roi_top[v][1] += ret[mt].sum()
-        for (a, l), ix in pd.Series(np.arange(len(te))).groupby([te.app.values, te.lt.values]).indices.items():
+        for (a, l), ix in pd.Series(np.arange(len(te))).groupby([te.app.values, te["lt"].values]).indices.items():
             r = grp.setdefault((a, l, v), [0.0, 0]); r[0] += ll[ix].sum(); r[1] += len(ix)
     if wi % 10 == 0: print(f"ROI|week|{W.date()}|{time.time()-t0:.0f}s", flush=True)
 for v in V: print(f"ROI|SUMMARY|{v}|n={tot[v][2]:,}|ll={tot[v][0]/tot[v][2]:.5f}|brier={tot[v][1]/tot[v][2]:.5f}", flush=True)
