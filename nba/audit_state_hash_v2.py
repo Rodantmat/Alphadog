@@ -12,6 +12,12 @@ dates = [d for d in os.environ.get("AH_DATES", "").split(",") if d]
 tag = os.environ.get("AH_TAG", "snap")
 conn = psycopg.connect(os.environ["DATABASE_URL"])
 conn.execute("SET statement_timeout = 0")
+if os.environ.get("AH_ALL"):   # every day of final_hp_v2 (optionally AH_FROM / AH_TO), final_hp layer only, conf_tier excluded
+    lo, hi = os.environ.get("AH_FROM", "2000-01-01"), os.environ.get("AH_TO", "2999-01-01")
+    dates = [str(r[0]) for r in conn.execute("SELECT DISTINCT game_date FROM nba_score.final_hp_v2 WHERE game_date BETWEEN %s AND %s ORDER BY 1", (lo, hi)).fetchall()]
+    ONLY_CORE = True
+else:
+    ONLY_CORE = False
 R = lambda c: f"coalesce(round({c}::numeric,6)::text,'~')"
 Q = {
     "final_hp": ("nba_score.final_hp_v2", "player_id::text||'|'||prop||'|'||line::text||'|'||side",
