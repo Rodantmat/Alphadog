@@ -32,7 +32,7 @@ df = pd.concat(parts, ignore_index=True); del parts
 df["gd"] = pd.to_datetime(df.gd)
 for c in ("hp", "est", "be"): df[c] = df[c].astype("float64").clip(1e-4, 1 - 1e-4)
 df["z"] = np.log(df.hp / (1 - df.hp)); df["zb"] = np.log(df.be / (1 - df.be))
-df["lt"] = df.lt.fillna("na"); df["g"] = df.app.astype(str) + "|" + df.lt.astype(str) + "|" + df.side.astype(str)
+df["lt"] = df["lt"].fillna("na"); df["g"] = df.app.astype(str) + "|" + df["lt"].astype(str) + "|" + df.side.astype(str)
 df["wk"] = (df.gd - pd.to_timedelta(df.gd.dt.dayofweek, unit="D")).dt.normalize()
 print(f"ROI|data|{len(df):,}|groups={df.g.nunique()}", flush=True)
 sig = lambda x: 1 / (1 + np.exp(-np.clip(x, -30, 30)))
