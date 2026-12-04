@@ -40,7 +40,7 @@ def offsets(tr, keys, k, prior):
     g = tr.groupby(keys, observed=True)
     for key, idx in g.indices.items():
         z = tr.z.values[idx].astype("float64"); y = tr.won.values[idx].astype("float64")
-        par = prior.get(key[:-1] if (isinstance(key, tuple) and len(keys) == 3) else (key if len(keys) == 2 else key), 0.0) if prior else 0.0
+        par = prior.get((key[0], key[2]), 0.0) if (prior and len(keys) == 3) else 0.0
         a = par
         for _ in range(8):
             p = sig(z + a); gr = (y - p).sum() - k * (a - par); h = (p * (1 - p)).sum() + k; a = a + gr / h
