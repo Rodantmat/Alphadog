@@ -428,7 +428,7 @@ LEFT JOIN um ON um.bookmaker = c.app AND um.k = c.k`;
 export async function roiBoard(sql, cfg, slate) {
   const key = slate.date + "|" + slate.mode;
   if (ROI_BOARD.val && ROI_BOARD.key === key && Date.now() - ROI_BOARD.at < 90000) return ROI_BOARD.val;
-  const cal = await loadCal(sql);
+  const cal = await loadCal(sql, slate.date);
   const rc = (cfg.ui || {}).roi || {};
   const Q = { ...QUOTA_DEFAULT, ...(rc.quota || {}), kind: { ...QUOTA_DEFAULT.kind, ...((rc.quota || {}).kind || {}) } };
   const minScore = Number(rc.min_score ?? 80);
