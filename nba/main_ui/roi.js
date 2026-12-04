@@ -41,7 +41,22 @@ export function tierKey(kind, tier) {
   return "R";
 }
 
-export async function loadCal(sql) {
+// 2026-12-04 LAYER D (research_roi_layer_v3, 2026-27 out-of-sample: log loss .63188 vs .63351 old layer vs .63409 final_hp alone; best top-decile return):
+// p = sigmoid(a + b*logit(final_hp) + c*logit(break-even)) per (app, line_type, side), coefficients fitted weekly AS OF each Monday on legs graded
+// before it (nba_score.roi_coef, built by research_roi_coef_build.py). No study table, no kappa, no price weights. Group without coefficients = final_hp.
+export async function loadCal(sql, date) {
+  const d = date ? String(date).slice(0, 10) : null;
+  if (CAL.coef && CAL.coefFor === d && Date.now() - CAL.coefAt < 6 * 3600e3) return CAL;
+  try {
+    const rows = await q(sql, `SELECT app, lt, side, a, b, c, n FROM nba_score.roi_coef WHERE asof = (SELECT max(asof) FROM nba_score.roi_coef WHERE asof <= COALESCE($1::date, current_date)) ORDER BY app, lt, side`, [d], 60000);
+    const m = new Map();
+    for (const r of rows) m.set(`${r.app}|${r.lt}|${r.side}`, { a: Number(r.a), b: Number(r.b), c: Number(r.c), n: Number(r.n) });
+    CAL.coef = m; CAL.coefFor = d; CAL.coefAt = Date.now(); CAL.error = null; CAL.n = rows.length;
+  } catch (e) { CAL.error = String(e && e.message || e); if (!CAL.coef) CAL.coef = new Map(); }
+  return CAL;
+}
+
+async function loadCalLegacy(sql) {
   if (CAL.map && Date.now() - CAL.at < 6 * 3600e3) return CAL;
   if (CAL.inflight) return CAL.inflight;
   CAL.inflight = (async () => {
