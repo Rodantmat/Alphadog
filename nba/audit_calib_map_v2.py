@@ -15,8 +15,11 @@ JOIN nba_score.board_std_line sl ON sl.game_date=b.game_date AND sl.player_id=b.
 JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
 WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b.player_id, b.prop, b.line, b.side"""
 parts = []
-for per in pd.period_range(A, B, freq="M"):
-    lo = max(pd.Timestamp(A), per.start_time).date(); hi = min(pd.Timestamp(B), per.end_time).date()
+_wins = []
+for _s in pd.date_range(A, B, freq="5D"):
+    _wins.append((_s.date(), min(_s + pd.Timedelta(days=4), pd.Timestamp(B)).date()))
+for per in _wins:
+    lo, hi = per
     p_ = None
     for _try in range(6):
         try:
