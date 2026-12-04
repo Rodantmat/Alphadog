@@ -17,7 +17,16 @@ WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b
 parts = []
 for per in pd.period_range(A, B, freq="M"):
     lo = max(pd.Timestamp(A), per.start_time).date(); hi = min(pd.Timestamp(B), per.end_time).date()
-    p_ = pd.read_sql(SQL, conn, params=(lo, hi, list(C.FAM)))
+    p_ = None
+    for _try in range(6):
+        try:
+            p_ = pd.read_sql(SQL, conn, params=(lo, hi, list(C.FAM))); break
+        except Exception as e:
+            print(f"CM2|retry|{per}|{_try}|{type(e).__name__}", flush=True)
+            try: conn.close()
+            except Exception: pass
+            conn = psycopg.connect(os.environ["DATABASE_URL"])
+    if p_ is None: raise SystemExit("load failed")
     if len(p_): parts.append(p_)
     print(f"CM2|load|{per}|{len(p_):,}", flush=True)
 df = C.prepare(pd.concat(parts, ignore_index=True)); del parts
