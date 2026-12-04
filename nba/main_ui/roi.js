@@ -46,8 +46,8 @@ export async function loadCal(sql) {
   if (CAL.inflight) return CAL.inflight;
   CAL.inflight = (async () => {
     try {
-      const rows = await q(sql, `SELECT kind, tier, side, LEAST(19, GREATEST(0, FLOOR(hp * 20)))::int b, count(*)::int n, sum(hit::int)::float8 hits, sum(hp)::float8 sumhp
-                                 FROM nba_score._mf_study_fs WHERE hp IS NOT NULL AND hit IS NOT NULL GROUP BY 1, 2, 3, 4`, [], 60000);
+      const rows = await q(sql, `SELECT kind, tier, side, LEAST(19, GREATEST(0, FLOOR(hp * 20)))::int b, count(*)::int n, sum(hit::int)::float8 hits, sum(hp::numeric)::float8 sumhp
+                                 FROM nba_score._mf_study_fs WHERE hp IS NOT NULL AND hit IS NOT NULL GROUP BY 1, 2, 3, 4 ORDER BY 1, 2, 3, 4`, [], 60000);   // 2026-12-04: numeric sum + fixed row order = bit-identical calibration on every run (float8 sum order varied, 1e-16 noise)
       const m = new Map();
       const add = (k, b, r) => {
         let e = m.get(k); if (!e) { e = { n: new Array(20).fill(0), g: new Array(20).fill(0), h: new Array(20).fill(0) }; m.set(k, e); }
