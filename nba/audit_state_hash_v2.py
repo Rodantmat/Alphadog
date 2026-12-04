@@ -25,4 +25,10 @@ for d in dates:
     for layer, (tab, key, val) in Q.items():
         n, h = conn.execute(f"SELECT count(*), md5(coalesce(string_agg(({key})||'='||({val}), ';' ORDER BY ({key}), ({val})),'')) FROM {tab} WHERE game_date=%s", (d,)).fetchone()
         print(f"AH|{tag}|{d}|{layer}|rows={n}|md5={h}", flush=True)
+if os.environ.get("AH_COLS"):
+    for d in dates:
+        for c in ["final_hp", "cal_shift", "confidence", "score", "edge", "conf_tier", "cal_chain", "baseline_hp"]:
+            e = R(c) if c not in ("conf_tier", "cal_chain") else f"coalesce({c}::text,'~')"
+            n, h = conn.execute(f"SELECT count(*), md5(coalesce(string_agg(({Q['final_hp'][1]})||'='||({e}), ';' ORDER BY ({Q['final_hp'][1]})),'')) FROM nba_score.final_hp_v2 WHERE game_date=%s", (d,)).fetchone()
+            print(f"AH|{tag}|{d}|col:{c}|rows={n}|md5={h}", flush=True)
 print("AH|DONE", flush=True)
