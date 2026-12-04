@@ -440,8 +440,8 @@ def main():
     # as-of shift AND the board-centred chain; rows carry cal_chain='cmap1' ('cmap1_nostd' = no standard line, d=0). FE_CMAP=0 -> old chain.
     import importlib as _il
     _CMV = os.environ.get("FE_CMAP_VER", "1").strip()   # '1' = cmap1 (production default), '2' = cmap2 candidate (shadow replay / after certification)
-    CM = _il.import_module("calib_map_v2" if _CMV == "2" else "calib_map_v1")
-    CMTAB = "calib_map_v2" if _CMV == "2" else "calib_map_v1"
+    CM = _il.import_module({"2": "calib_map_v2", "3": "calib_map_v3"}.get(_CMV, "calib_map_v1"))   # '3' = cmap3 (all props, isotonic projection) candidate
+    CMTAB = {"2": "calib_map_v2", "3": "calib_map_v3"}.get(_CMV, "calib_map_v1")
     CMAP = os.environ.get("FE_CMAP", "1").strip() != "0"
     CMAP_SETS = {}
     if CMAP:
