@@ -491,6 +491,17 @@ export async function roiSnapshot(sql, cfg, slate, version) {
     if (!res || sc == null) continue;
     rows.push({ r, lt, res, breakeven, sc, sr: roiScore(sc, res.roi, res.roi_lo) });
   }
+  // 2026-12-04: the primary key has no line_type, so a leg the source lists under two PrizePicks flags (e.g. regular AND demon at the same line and
+  // price) was written twice and the survivor depended on arbitrary sort ties (5 rows a month flipped between identical reruns). One row per leg,
+  // chosen by a fixed rule: regular first, then the alphabetically smallest line type, then the lowest break-even.
+  {
+    const best = new Map(), rank = x => (x.lt === "regular" ? "0" : "1") + String(x.lt);
+    for (const x of rows) {
+      const k = [x.r.app, String(x.r.player_id), x.r.prop, String(x.r.line), x.r.side].join("|"), b = best.get(k);
+      if (!b || rank(x) < rank(b) || (rank(x) === rank(b) && x.breakeven < b.breakeven)) best.set(k, x);
+    }
+    if (best.size !== rows.length) { const keep = new Set(best.values()); for (let i = rows.length - 1; i >= 0; i--) if (!keep.has(rows[i])) rows.splice(i, 1); }
+  }
   await q(sql, `CREATE TABLE IF NOT EXISTS nba_score.board_roi (game_date date NOT NULL, app text NOT NULL, player_id text NOT NULL, prop text NOT NULL, line numeric NOT NULL, side text NOT NULL,
       line_type text, hit_prob float8, hit_rate_est float8, roi float8, roi_floor float8, mult float8, breakeven float8, score_certified float8, score_roi float8, sample_n int, built_at timestamptz DEFAULT now(),
       PRIMARY KEY (game_date, app, player_id, prop, line, side))`, [], 30000);
