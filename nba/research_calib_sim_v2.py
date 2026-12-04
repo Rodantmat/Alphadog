@@ -31,7 +31,19 @@ if FR < 1.0: df = df.sample(frac=FR, random_state=1).reset_index(drop=True)
 cur = conn.cursor()
 cur.execute("SELECT level, cell_key, theta, n_train FROM nba_score.calib_map_v2 WHERE as_of_date=(SELECT max(as_of_date) FROM nba_score.calib_map_v2)")
 truth_cells = C.cells_from_rows(cur.fetchall())
-pt = C.apply_set(truth_cells, df)
+RAW = os.environ.get("SIM_RAW", "0") == "1"   # 1 = no monotone projection in truth AND estimate (pure estimator check, realizable truth)
+def _apply(cells, d_):
+    if not RAW: return C.apply_set(cells, d_)
+    th = np.tile(cells[(0, ())][0], (len(d_), 1))
+    for li, cols in enumerate(C.CHAIN, start=1):
+        keys = list(zip(*[d_[c].values for c in cols]))
+        for i, k in enumerate(keys):
+            c = cells.get((li, k))
+            if c is not None: th[i] = c[0]
+    return C.sig(np.einsum("ij,ij->i", C.basis(d_.z.values, d_.d.values), th))
+pt = _apply(truth_cells, df)
+INR = (np.abs(df.z.values) <= 4.0)
+print(f"SIM|mode|raw={RAW}|share_in_range={INR.mean():.4f}", flush=True)
 print(f"SIM|data|legs={len(df):,}|truth_cells={len(truth_cells)}|mean_p={pt.mean():.4f}|bet_legs={(pt>=.65).sum():,}", flush=True)
 bins = [0, .4, .5, .6, .65, .7, .8, 1.0001]
 res = []
