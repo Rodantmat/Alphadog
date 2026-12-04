@@ -62,7 +62,7 @@ pbr AS MATERIALIZED (SELECT DISTINCT ON (p.player, s.prop, p.line) p.player, s.p
        WHERE p.run_file >= 'pp_payout_map_' || to_char($1::date - 3, 'YYYYMMDD') AND p.run_file < 'pp_payout_map_' || to_char($1::date + 3, 'YYYYMMDD')
          AND (p.start_time::timestamptz AT TIME ZONE 'America/Los_Angeles')::date = $1::date AND p.odds IN ('standard', 'goblin', 'demon')
          AND p.player IN (SELECT DISTINCT player FROM ${src} WHERE app = 'prizepicks')
-       ORDER BY p.player, s.prop, p.line, p.run_file DESC),
+       ORDER BY p.player, s.prop, p.line, p.run_file DESC, CASE p.odds WHEN 'standard' THEN 0 WHEN 'goblin' THEN 1 ELSE 2 END),
 pk AS (SELECT x.player, x.prop, x.side, x.line, x.kind, x.tier, x.anchor_line, concat_ws('|', x.player, x.prop, x.side, (x.line::float8)::text) k
        FROM (SELECT t.player, t.prop, t.side, t.line, COALESCE(b.odds, t.kind) kind, t.tier, t.anchor_line
              FROM pkt t LEFT JOIN pbr b ON b.player = t.player AND b.prop = t.prop AND b.line = t.line
