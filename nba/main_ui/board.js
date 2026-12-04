@@ -49,7 +49,7 @@ function lookupCtes(src, udBooks) {
        WHERE t.game_date = $1::date AND t.bookmaker = 'prizepicks' AND t.player IN (SELECT DISTINCT player FROM ${src} WHERE app = 'prizepicks')),
 pkt AS (SELECT DISTINCT ON (t.player, mk.prop, t.side, t.line) t.player, mk.prop, t.side, t.line, t.kind, t.tier, t.anchor_line
        FROM pk0 t JOIN mk ON mk.market_key = t.bm
-       ORDER BY t.player, mk.prop, t.side, t.line, array_position($5::text[], t.snapshot_label) NULLS LAST, t.built_at DESC),
+       ORDER BY t.player, mk.prop, t.side, t.line, array_position($5::text[], t.snapshot_label) NULLS LAST, t.built_at DESC, t.kind, t.tier, t.anchor_line),
 -- PRIZEPICKS' OWN FLAG IS THE TRUTH (2026-11-12, owner: "labeling and parsing error can't be happening"): board_tiers_v2.kind is inferred from the
 -- ladder position and disagreed with PP's own board on ~15% of rungs (and said 'unknown' for 200+). The latest PP board of the slate day
 -- (nba_market.pp_board_row.odds = standard / goblin / demon) overrides the tier kind; the tier / anchor still come from board_tiers_v2.
