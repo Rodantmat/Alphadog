@@ -84,6 +84,10 @@ SCORE_DROP = 0.35     # up to 35% off when the data is thin
 
 def score_and_edge(final_hp, confidence):
     hp100 = final_hp * 100.0
+    if os.environ.get("FE_SCORE_MODE") == "pure":
+        # cmap3 certification (2026-12-04): confidence carries no directional information beyond calibrated final_hp (signed residual
+        # unpredictable out of sample, calibration within about 1 pt per p bin) - the score is final_hp itself, confidence stays diagnostic.
+        return np.round(np.clip(hp100, 0, 100), 2), np.round((final_hp - BREAKEVEN["standard"]) * 100.0, 2)
     cdev = (confidence - CONF_NEUTRAL) / (1.0 - CONF_NEUTRAL)   # +1 at 1.0, -ve below
     lift = np.clip(cdev, 0, 1) * SCORE_LIFT
     drop = np.clip(-cdev, 0, 1) * SCORE_DROP
