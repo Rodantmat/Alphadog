@@ -33,8 +33,7 @@ for d in dates:
     for layer, (tab, key, val) in Q.items():
         n, h = conn.execute(f"SELECT count(*), md5(coalesce(string_agg(({key})||'='||({val}), ';' ORDER BY ({key}), ({val})),'')) FROM {tab} WHERE game_date=%s", (d,)).fetchone()
         if ONLY_CORE:
-            conn.execute("INSERT INTO nba_score._ah_snap (tag,game_date,layer,n,md5) VALUES (%s,%s,%s,%s,%s) ON CONFLICT (tag,game_date,layer) DO UPDATE SET n=EXCLUDED.n, md5=EXCLUDED.md5, at=now()", (tag, d, layer, n, h))
-            conn.commit()
+            MONTH.setdefault(d[:7], []).append((d, n, h))
         else:
             print(f"AH|{tag}|{d}|{layer}|rows={n}|md5={h}", flush=True)
 if os.environ.get("AH_COLS"):
