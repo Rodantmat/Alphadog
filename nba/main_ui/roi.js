@@ -101,6 +101,19 @@ export function calKind(app, lineType) { return app === "prizepicks" ? (lineType
 export function estimateHit(o, cfg = ROI_DEFAULT) {
   const hp = o.hp;
   if (hp == null || !Number.isFinite(hp)) return null;
+  if (CAL.coef) {   // layer D
+    const cl = (x) => Math.min(1 - 1e-4, Math.max(1e-4, x));
+    const k = CAL.coef.get(`${o.app}|${o.lt == null ? "na" : o.lt}|${o.side}`);
+    let p = hp, n = 0;
+    if (k && o.be != null && Number.isFinite(o.be) && o.be > 0 && o.be < 1) {
+      const h = cl(hp), b = cl(o.be);
+      p = 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, k.a + k.b * Math.log(h / (1 - h)) + k.c * Math.log(b / (1 - b))))));
+      n = k.n;
+    }
+    p = Math.min(0.995, Math.max(0.005, p));
+    const se = Math.sqrt(p * (1 - p) / (n + 30) + cfg.model_sd * cfg.model_sd * 0.4);   // floor term: binomial + model spread (confidence is diagnostic only)
+    return { p, p_model: hp, p_cal: p, gap: p - hp, n, se, priced: !!k };
+  }
   const s = sideKey(o.side), kc = o.kc;
   const keys = kc === "all" ? [`all|${s}`]
     : [`all|${s}`, `${kc}|${s}`, `${kc}|${o.tier}|${s}`];
