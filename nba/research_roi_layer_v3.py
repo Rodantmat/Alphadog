@@ -51,7 +51,7 @@ def ev(p, y):
 
 
 V = ["A", "B", "C", "D"]; tot = {v: [0.0, 0.0, 0] for v in V}; grp = {}; roi_pos = {v: [0, 0.0] for v in V}; roi_top = {v: [0, 0.0] for v in V}
-weeks = sorted(df.wk.unique()); t0 = time.time()
+ext = {}; weeks = sorted(df.wk.unique()); t0 = time.time()
 for wi, W in enumerate(weeks):
     te = df[df.wk == W]; tr = df[df.gd < W]
     if len(tr) < 150000 or len(te) == 0: continue
