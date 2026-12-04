@@ -478,7 +478,7 @@ export async function roiBoard(sql, cfg, slate) {
 // floor, the estimated real hit rate and the ROI-aware score stored in nba_score.board_roi (one row per leg and day; the certified score and
 // final_hp in board_scored are untouched). The board reads the same numbers live from the same code (roi.js), so the two always agree.
 export async function roiSnapshot(sql, cfg, slate, version) {
-  await loadCal(sql);
+  await loadCal(sql, slate.date);
   const raw = await q(sql, roiCandSql(), legParams(cfg, slate.date), 90000);
   const rows = [];
   for (const r of raw) {
