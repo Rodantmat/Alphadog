@@ -36,6 +36,20 @@ d = pd.concat(keep, ignore_index=True); del keep
 d["r"] = (d.y - d.p).astype("float32")
 
 
+def reliab(mask, name):
+    x = d[mask]; b = pd.cut(x.p.astype(float), [0, .2, .3, .4, .45, .5, .55, .6, .7, .8, 1.0])
+    for s in ("Over", "Under"):
+        xs = x[x.side == s]
+        for k, g in xs.groupby(b[xs.index], observed=True):
+            print(f"PR|REL|{name}|{s}|p_bin={k}|n={len(g):,}|mean_p={g.p.mean():.4f}|hit={g.y.mean():.4f}|gap={g.r.mean():+.4f}|se={g.r.std()/np.sqrt(len(g)):.4f}", flush=True)
+
+
+reliab((d.season != seasons[0]).values, "2025-26+")
+reliab((d.gd >= "2026-04-01").values, "post-2026-04")
+if os.environ.get("PR_RELIAB_ONLY") == "1":
+    print("PR|DONE", flush=True); sys.exit(0)
+
+
 def pit(keys, name):
     global d
     g = d.groupby(keys + ["gd"], sort=True).agg(n=("r", "size"), s=("r", "sum")).reset_index().sort_values(keys + ["gd"])
