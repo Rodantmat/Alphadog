@@ -70,7 +70,9 @@ for wi, W in enumerate(weeks):
         p = np.clip(sig(z + sh), 1e-6, 1 - 1e-6)
         tot[v][0] += -(y * np.log(p) + (1 - y) * np.log(1 - p)).sum(); tot[v][1] += ((p - y) ** 2).sum(); tot[v][2] += len(y)
         if v in ("V0", "V1", "V3"):
-            for (a, s), m in pd.Series(np.arange(len(te))).groupby(list(zip(te.app.astype(str).values, te.side.astype(str).values))).indices.items():
+            _kk = (te.app.astype(str) + "|" + te.side.astype(str)).values
+            for _k, m in pd.Series(np.arange(len(te))).groupby(_kk).indices.items():
+                a, s = _k.split("|")
                 mb = m[bet[m]]
                 if len(mb):
                     r = agg.setdefault((v, a, s), [0, 0.0, 0.0]); r[0] += len(mb); r[1] += (y[mb] - p[mb]).sum(); r[2] += (y[mb] - te.hp.values[mb]).sum()
