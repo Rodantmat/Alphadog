@@ -32,7 +32,38 @@ cur = conn.cursor()
 cur.execute("SELECT level, cell_key, theta, n_train FROM nba_score.calib_map_v2 WHERE as_of_date=(SELECT max(as_of_date) FROM nba_score.calib_map_v2)")
 truth_cells = C.cells_from_rows(cur.fetchall())
 RAW = os.environ.get("SIM_RAW", "0") == "1"   # 1 = no monotone projection in truth AND estimate (pure estimator check, realizable truth)
+PAV = os.environ.get("SIM_PAV", "0") == "1"   # 1 = isotonic (pool-adjacent-violators) projection of the fitted curve on a z grid, d bucketed to .25
+ZG = np.round(np.arange(-4, 4.0001, 0.05), 4)
+def _pav(y):
+    v = list(y); w = [1.0] * len(v); out_v = []; out_w = []
+    for a, b in zip(v, w):
+        out_v.append(a); out_w.append(b)
+        while len(out_v) > 1 and out_v[-2] > out_v[-1]:
+            tw = out_w[-2] + out_w[-1]; tv = (out_v[-2] * out_w[-2] + out_v[-1] * out_w[-1]) / tw
+            out_v[-2:] = [tv]; out_w[-2:] = [tw]
+    res = []
+    for a, b in zip(out_v, out_w): res += [a] * int(round(b))
+    return np.array(res)
+def _apply_pav(cells, d_):
+    th = np.tile(cells[(0, ())][0], (len(d_), 1))
+    for li, cols in enumerate(C.CHAIN, start=1):
+        keys = list(zip(*[d_[c].values for c in cols]))
+        for i, k in enumerate(keys):
+            c = cells.get((li, k))
+            if c is not None: th[i] = c[0]
+    z = d_.z.values; db = np.round(d_.d.values * 4) / 4
+    out = C.sig(np.einsum("ij,ij->i", C.basis(z, db), th))      # raw (tails stay as fitted)
+    ids = pd.Series(list(map(tuple, np.round(th, 12)))).factorize()[0]
+    inr = np.abs(z) <= 4.0
+    keyf = pd.Series(ids * 1000 + (db * 4).astype(int) + 500)
+    for kk, idx in keyf[inr].groupby(keyf[inr]).indices.items():
+        ii = np.flatnonzero(inr)[idx]
+        g = np.einsum("ij,ij->i", C.basis(ZG, np.full_like(ZG, db[ii[0]])), np.tile(th[ii[0]], (len(ZG), 1)))
+        gp = _pav(g)
+        out[ii] = C.sig(np.interp(z[ii], ZG, gp))
+    return out
 def _apply(cells, d_):
+    if PAV: return _apply_pav(cells, d_)
     if not RAW: return C.apply_set(cells, d_)
     th = np.tile(cells[(0, ())][0], (len(d_), 1))
     for li, cols in enumerate(C.CHAIN, start=1):
