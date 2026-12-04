@@ -5,6 +5,8 @@ Outputs (CF| lines): per-factor decile table (mean e, mean r, SE), pooled OLS of
 and the thermometer check: realised Brier excess by predicted-reliability quintile. Env: CF_SEASONS (default 2024-25,2025-26,2026-27)."""
 import os, sys, time, numpy as np, pandas as pd, psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if os.environ.get("CF_STORE", "") == "v2":      # read the shadow store (final_hp_v2 / baseline_history_v2), same as the replay
+    import store_redirect; store_redirect.activate(); print("CF|store|v2 (shadow)", flush=True)
 import build_confidence_v3 as BC
 seasons = [s.strip() for s in os.environ.get("CF_SEASONS", "2024-25,2025-26,2026-27").split(",")]
 conn = psycopg.connect(os.environ["DATABASE_URL"], application_name="research_confidence_recal_v3")
