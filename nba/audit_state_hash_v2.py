@@ -27,10 +27,16 @@ Q = {
     "board_roi": ("nba_score.board_roi_v2", "app||'|'||player_id::text||'|'||prop||'|'||line::text||'|'||side",
                   "||'|'||".join(R(c) for c in ["hit_prob", "hit_rate_est", "roi", "roi_floor", "mult", "breakeven", "score_certified", "score_roi", "sample_n"])),
 }
+if ONLY_CORE:   # core columns only: conf_tier excluded (its cutpoints are a separate, fixed input)
+    Q = {"final_hp": (Q["final_hp"][0], Q["final_hp"][1], "||'|'||".join(R(c) for c in ["final_hp", "cal_shift", "confidence", "score", "edge"]) + "||'|'||coalesce(cal_chain,'~')")}
 for d in dates:
     for layer, (tab, key, val) in Q.items():
         n, h = conn.execute(f"SELECT count(*), md5(coalesce(string_agg(({key})||'='||({val}), ';' ORDER BY ({key}), ({val})),'')) FROM {tab} WHERE game_date=%s", (d,)).fetchone()
-        print(f"AH|{tag}|{d}|{layer}|rows={n}|md5={h}", flush=True)
+        if ONLY_CORE:
+            conn.execute("INSERT INTO nba_score._ah_snap (tag,game_date,layer,n,md5) VALUES (%s,%s,%s,%s,%s) ON CONFLICT (tag,game_date,layer) DO UPDATE SET n=EXCLUDED.n, md5=EXCLUDED.md5, at=now()", (tag, d, layer, n, h))
+            conn.commit()
+        else:
+            print(f"AH|{tag}|{d}|{layer}|rows={n}|md5={h}", flush=True)
 if os.environ.get("AH_COLS"):
     for d in dates:
         for c in ["final_hp", "cal_shift", "confidence", "score", "edge", "conf_tier", "cal_chain", "baseline_hp"]:
