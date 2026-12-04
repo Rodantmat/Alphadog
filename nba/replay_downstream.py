@@ -57,7 +57,13 @@ def main():
                 if e.code not in (0, None):
                     print(f"RD|delta {d} stopped: {e}", flush=True)
     elif step == "board":
+        import psycopg
+        conn = psycopg.connect(os.environ["DATABASE_URL"])
+        have = {str(r[0]) for r in conn.execute("SELECT DISTINCT game_date FROM nba_score.final_hp")}   # redirected to _v2
+        conn.close()
         for d in dates():
+            if d not in have:     # no final_hp on that date = no board to score (an empty board crashed score_board_legs on 2026-12-04)
+                continue
             os.environ.update({"BS_ASOF": d, "BS_FORCE_RESCORE": "1"})
             print(f"RD|board {d}", flush=True)
             try:
@@ -65,6 +71,8 @@ def main():
             except SystemExit as e:
                 if e.code not in (0, None):
                     print(f"RD|board {d} stopped: {e}", flush=True)
+            except Exception as e:   # one bad date must not end the chunk; the 453-day check catches any gap
+                print(f"RD|board {d} FAILED: {type(e).__name__}: {e}", flush=True)
     elif step == "board_cal":
         ds = dates()
         os.environ.update({"BC_DATES": f"{ds[0]}:{ds[-1]}", "BC_WRITE": "1"})
