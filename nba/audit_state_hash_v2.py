@@ -27,6 +27,8 @@ Q = {
     "board_roi": ("nba_score.board_roi_v2", "app||'|'||player_id::text||'|'||prop||'|'||line::text||'|'||side",
                   "||'|'||".join(R(c) for c in ["hit_prob", "hit_rate_est", "roi", "roi_floor", "mult", "breakeven", "score_certified", "score_roi", "sample_n"])),
 }
+import hashlib
+MONTH = {}
 if ONLY_CORE:   # core columns only: conf_tier excluded (its cutpoints are a separate, fixed input)
     Q = {"final_hp": (Q["final_hp"][0], Q["final_hp"][1], "||'|'||".join(R(c) for c in ["final_hp", "cal_shift", "confidence", "score", "edge"]) + "||'|'||coalesce(cal_chain,'~')")}
 for d in dates:
