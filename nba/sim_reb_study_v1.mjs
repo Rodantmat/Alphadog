@@ -14,7 +14,7 @@ const byPlayer = new Map(), gameTeams = new Map(), teamGame = new Map();
 for (const r of logs) {
   if (!byPlayer.has(r.pid)) byPlayer.set(r.pid, []); byPlayer.get(r.pid).push(r);
   const k = r.gid + "|" + r.tid; let t = teamGame.get(k);
-  if (!t) { t = { gid: r.gid, tid: r.tid, d: r.d, v: 0, miss: 0 }; teamGame.set(k, t); if (!gameTeams.has(r.gid)) gameTeams.set(r.gid, []); gameTeams.get(r.gid).push(r.tid); }
+  if (!t) { t = { gid: r.gid, tid: r.tid, d: r.d, v: 0, miss: 0, fga: 0, fg3a: 0 }; teamGame.set(k, t); if (!gameTeams.has(r.gid)) gameTeams.set(r.gid, []); gameTeams.get(r.gid).push(r.tid); }
   t.v += r.v || 0; t.miss += r.miss || 0;
 }
 const gamePool = new Map();
