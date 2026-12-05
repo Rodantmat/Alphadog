@@ -129,10 +129,9 @@ def apply(conn, prop, d):
     P = PARAMS.get(prop)
     if not enabled() or P is None or d.empty:
         return out, 0
-    st = _STORES.get(P["col"])
-    if st is None:
-        import datetime as _dt
-        st = _STORES[P["col"]] = _Store(conn, P["col"], _dt.date(2100, 1, 1))   # whole history; the as-of cuts below are by date
+    if P.get("kind") == "dd":
+        return _apply_dd(conn, P, d, out)
+    st = _store(conn, P["col"])
     cal = _calendar(conn)
     n_chg = 0
     cache = {}
