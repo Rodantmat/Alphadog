@@ -66,7 +66,17 @@ function feats(r) {
   const pP = clip(pois_over(Math.max(muEW, 0.05), r.line), 0.01, 0.99);
   const pP10 = clip(pois_over(Math.max(mu10, 0.05), r.line), 0.01, 0.99);
   const pP30 = clip(pois_over(Math.max(mu30, 0.05), r.line), 0.01, 0.99);
+  const rateAt = (hl, k0, lgr = 0.0385) => { let a = 0, b = 0; for (let j = 0; j < n; j++) { const w = Math.pow(0.5, (n - 1 - j) / hl); a += w * h[j].v; b += w * h[j].mn; } return (a + lgr * k0) / (b + k0); };
+  const pv = (mu) => lg(clip(pois_over(Math.max(mu, 0.05), r.line), 0.01, 0.99));
+  const mn5 = last(5, x => x.mn), mn20 = last(20, x => x.mn);
+  // negative-binomial style overdispersion: mix Poisson over a Gamma(k) rate (k=8 ~ 12% extra variance)
+  const nbOver = (mu, k) => { const kk = Math.floor(r.line); const p = k / (k + mu); let c = 0, pr = Math.pow(p, k); for (let i = 0; i <= kk; i++) { c += pr; pr *= (i + k) / (i + 1) * (1 - p); } return 1 - c; };
+  const pvn = (mu, k) => lg(clip(nbOver(Math.max(mu, 0.05), k), 0.01, 0.99));
   return {
+    fPh10: pv(rateAt(10, 100) * mn10), fPh40: pv(rateAt(40, 100) * mn10), fPh80: pv(rateAt(80, 100) * mn10),
+    fPk50: pv(rateAt(20, 50) * mn10), fPk200: pv(rateAt(20, 200) * mn10),
+    fPm5: pv(rate * mn5), fPm20: pv(rate * mn20), fPm30: pv(rate * mn30),
+    fNB8: pvn(muEW, 8), fNB20: pvn(muEW, 20), fNB40: pvn(muEW, 40),
     fP: lg(pP), fP10: lg(pP10), fP30: lg(pP30),
     fform: (v5 - v30) / Math.sqrt(mu30 + 0.3), fform10: (v10 - v30) / Math.sqrt(mu30 + 0.3),
     fopp, fown, fmin: (mn3 - mn10) / 8, fmin30: (mn10 - mn30) / 8,
