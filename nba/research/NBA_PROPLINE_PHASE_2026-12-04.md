@@ -98,3 +98,7 @@ Also seen on boards: 17 books (DK, FD, BetMGM, Caesars/WH, BetRivers, Bovada, Be
 
 ### Study log
 - Study 1 = turnovers (best-ROI prop by inventory 1). Research round 1 started 2026-12-05.
+- 2026-12-05 owner 23:57 PT addendum: ALL props (catalog above is the full list); multiple research rounds per prop until little new appears; then test/simulate layers, factors, formulas, techniques gradually on back data; winners replicated to full back data and wired live in both pipelines.
+- Study 1 research rounds 1-2 (done): minutes x EW per-minute rate (half-life ~20 appearances, ~100-minute prior), Poisson/NB discrete tails (turnovers ~Poisson), opponent forced-turnover rate, own team turnover rate, pace, minutes trend, usage/ball-handler role, form windows L5/L10/L30, home/B2B, sharp-book devig (thin coverage), per-market logit slope calibration.
+- Study 1 current baseline (read from code): classification_ladder_v12 negbin, alpha 0.12, k_stab 95, zero_adjust, replacement mode (shift lambda 0.5/0.25 tested worse); factors f_pace, f_opp_forced, f_impl_own, is_home, is_b2b; role tiers LOW/MID/HIGH/ELITE at 1.5/2.5/3.5; ladder +/-10.
+- Study 1 test harness v1: nba/sim_tov_study_v1.mjs (workflow nba-sim-run.yml). Monthly walk-forward logistic layers on logit(final_hp), 26 candidate feature sets; metrics log-loss gain and top-decile hit. First run 47497137805 dispatched 2026-12-05 08:03Z.
