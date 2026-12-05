@@ -505,6 +505,7 @@ export async function roiSnapshot(sql, cfg, slate, version) {
   await q(sql, `CREATE TABLE IF NOT EXISTS nba_score.board_roi (game_date date NOT NULL, app text NOT NULL, player_id text NOT NULL, prop text NOT NULL, line numeric NOT NULL, side text NOT NULL,
       line_type text, hit_prob float8, hit_rate_est float8, roi float8, roi_floor float8, mult float8, breakeven float8, score_certified float8, score_roi float8, sample_n int, built_at timestamptz DEFAULT now(),
       PRIMARY KEY (game_date, app, player_id, prop, line, side))`, [], 30000);
+  await q(sql, `ALTER TABLE nba_score.board_roi ADD COLUMN IF NOT EXISTS hit_rate_d float8`, [], 30000);   // 2026-12-05 layer F: the estimate BEFORE the margin map (what the weekly map trains on)
   let written = 0;
   for (let i = 0; i < rows.length; i += 400) {
     const c = rows.slice(i, i + 400);
