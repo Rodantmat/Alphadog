@@ -167,5 +167,19 @@ if (process.env.ST_GRID !== "0") {
   }
   gridRows.sort((x, y) => y.tot - x.tot).slice(0, 25).forEach(r => console.log(r.line));
 }
+// ---------- v4: granularity of the fixed layer: best (a,b) per segment, scored per season (a segment is only worth a layer if it beats the global one in every season) ----------
+if (process.env.ST_GRID2 === "1") {
+  const seg = { all: d => true, over: d => d.s === 1, under: d => d.s === -1, line_le1p5: d => d.line <= 1.5, line_2p5: d => d.line === 2.5, line_3p5: d => d.line === 3.5, line_ge4p5: d => d.line >= 4.5,
+    fav_pm: d => d.fhp > 0.55, dog_pm: d => d.fhp < 0.45, mid: d => d.fhp >= 0.45 && d.fhp <= 0.55 };
+  for (const [sn, f] of Object.entries(seg)) {
+    const sub = data.filter(d => d.m >= "2025-01" && f(d)); if (sub.length < 400) continue;
+    let best = null;
+    for (const a of [0, 0.05, 0.1, 0.15, 0.2, 0.3]) for (const b of [0, 0.25, 0.5, 0.75, 1, 1.5]) {
+      const per = {}; for (const d of sub) { const p = sg(d.z0 + d.s * (a * d.f.fPh40 + b * d.f.fopp)); const x = per[d.season] || (per[d.season] = { n: 0, g: 0 }); x.n++; x.g += ll(clip(d.fhp), d.y) - ll(p, d.y); }
+      const tot = Object.values(per).reduce((s, v) => s + v.g, 0) / sub.length; if (!best || tot > best.tot) best = { a, b, tot, per };
+    }
+    console.log(`TOV|SEG|${sn}|n=${sub.length}|best_a=${best.a}|best_b=${best.b}|gain_x1e4=${(1e4 * best.tot).toFixed(1)}|per_season=${Object.entries(best.per).map(([k, v]) => k + ":" + (1e4 * v.g / v.n).toFixed(1)).join(",")}`);
+  }
+}
 console.log("TOV|DONE");
 await sql.end({ timeout: 5 });
