@@ -50,7 +50,8 @@ function feats(r) {
   let tv = 0, tm = 0; for (const x of h) { tv += x.v; tm += x.mn; }
   const lgR = tm > 0 ? tv / tm : 0.2;
   const rate = (sw + lgR * K0) / (sm + K0);
-  const last10 = h.slice(-10); const mn10 = last10.reduce((s, x) => s + x.mn, 0) / last10.length;
+  const last10 = h.slice(-10); const mn10raw = last10.reduce((s, x) => s + x.mn, 0) / last10.length;
+  const mn10 = mn10raw * (+(process.env.ST_SHARE || 1)) * (mn10raw >= +(process.env.ST_SHTH || 26) ? 1 : +(process.env.ST_SHB || 1));
   const mu = rate * mn10;
   let mu3 = mu;
   { // T1 two-stage (threes): EW attempts per minute x L10 minutes x accuracy padded with PAD attempts at the league rate
