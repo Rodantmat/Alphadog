@@ -72,7 +72,9 @@ function feats(r) {
   // negative-binomial style overdispersion: mix Poisson over a Gamma(k) rate (k=8 ~ 12% extra variance)
   const nbOver = (mu, k) => { const kk = Math.floor(r.line); const p = k / (k + mu); let c = 0, pr = Math.pow(p, k); for (let i = 0; i <= kk; i++) { c += pr; pr *= (i + k) / (i + 1) * (1 - p); } return 1 - c; };
   const pvn = (mu, k) => lg(clip(nbOver(Math.max(mu, 0.05), k), 0.01, 0.99));
+  const KD = +(process.env.ST_K || 40);
   return {
+    fK40: pvn(rateAt(40, 100, LGR) * mn10, KD), fK80: pvn(rateAt(80, 100, LGR) * mn10, KD), fK20: pvn(rateAt(20, 100, LGR) * mn10, KD),
     fPh10: pv(rateAt(10, 100) * mn10), fPh40: pv(rateAt(40, 100) * mn10), fPh80: pv(rateAt(80, 100) * mn10),
     fPk50: pv(rateAt(20, 50) * mn10), fPk200: pv(rateAt(20, 200) * mn10),
     fPm5: pv(rate * mn5), fPm20: pv(rate * mn20), fPm30: pv(rate * mn30),
