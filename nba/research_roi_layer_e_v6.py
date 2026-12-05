@@ -75,10 +75,18 @@ for wi, mon in enumerate(mondays):
         if mp is not None: amaps[aid[a]] = mp
     ev = (D >= o0) & (D < o1)
     idx = np.where(ev)[0]
-    for i in idx:
-        mp = maps.get(K[i]) or amaps.get(A[i])
-        if mp is not None:
-            ESTE[i] = np.interp(EST[i], centre, mp); done[i] = True
+    if len(idx):
+        kk = K[idx]; aa = A[idx]
+        for g in np.unique(kk):
+            sel = idx[kk == g]
+            mp = maps.get(int(g))
+            if mp is None:
+                for a_ in np.unique(A[sel]):
+                    s2 = sel[A[sel] == a_]; mp2 = amaps.get(int(a_))
+                    if mp2 is not None:
+                        ESTE[s2] = np.interp(EST[s2], centre, mp2); done[s2] = True
+            else:
+                ESTE[sel] = np.interp(EST[sel], centre, mp); done[sel] = True
     if wi % 10 == 0: print(f"RE6|week|{mon}|mapped={int(done.sum()):,}", flush=True)
 ok = done
 eps = 1e-4
