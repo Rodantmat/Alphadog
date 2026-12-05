@@ -22,7 +22,7 @@ for s in pd.date_range(A, B, freq="14D"):
     else: raise SystemExit("load failed")
 df = pd.concat(parts, ignore_index=True); del parts
 df["gd"] = pd.to_datetime(df.gd); df["won"] = df.won.astype("float64"); df["ret"] = df.won * df.mult - 1.0
-df["lt"] = df.lt.fillna("na").astype(str)
+df["lt"] = df["lt"].fillna("na").astype(str)
 df = df.sort_values(["gd", "app", "lt", "side", "hp", "est", "roi"], kind="mergesort").reset_index(drop=True)
 df["wk"] = df.gd - pd.to_timedelta(df.gd.dt.weekday, unit="D")
 print(f"RS4|data|{len(df):,}|{df.gd.min().date()}..{df.gd.max().date()}", flush=True)
