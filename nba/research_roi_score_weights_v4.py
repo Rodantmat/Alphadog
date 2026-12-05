@@ -50,7 +50,7 @@ for wi, w in enumerate(weeks):
         for k in keys_grp:
             ci = cur[(df.app.values[cur] == k[0]) & (df["lt"].values[cur] == k[1]) & (df.side.values[cur] == k[2])]
             if not len(ci): continue
-            ip = past[(df.app.values[past] == k[0]) & (df.lt.values[past] == k[1]) & (df.side.values[past] == k[2])]
+            ip = past[(df.app.values[past] == k[0]) & (df["lt"].values[past] == k[1]) & (df.side.values[past] == k[2])]
             b = solve(*stat(ip)[:2], lam, bapp[k[0]]) if len(ip) else bapp[k[0]]
             res[lam][ci] = X[ci] @ b
     if wi % 10 == 0: print(f"RS4|week|{w.date()}", flush=True)
