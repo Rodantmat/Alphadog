@@ -517,7 +517,7 @@ export async function roiSnapshot(sql, cfg, slate, version) {
         roi = EXCLUDED.roi, roi_floor = EXCLUDED.roi_floor, mult = EXCLUDED.mult, breakeven = EXCLUDED.breakeven, score_certified = EXCLUDED.score_certified,
         score_roi = EXCLUDED.score_roi, sample_n = EXCLUDED.sample_n, hit_rate_d = EXCLUDED.hit_rate_d, built_at = now()`,
       [slate.date, A(x => x.r.app), A(x => String(x.r.player_id)), A(x => x.r.prop), A(x => String(x.r.line)), A(x => x.r.side), A(x => x.lt), A(x => String(num(x.r.final_hp))),
-       A(x => String(x.res.p)), A(x => String(x.res.roi)), A(x => String(x.res.roi_lo)), A(x => String(x.res.mult)), A(x => String(x.breakeven)), A(x => String(x.sc)), A(x => String(x.sr)), A(x => String(x.res.n))], 60000);
+       A(x => String(x.res.p)), A(x => String(x.res.roi)), A(x => String(x.res.roi_lo)), A(x => String(x.res.mult)), A(x => String(x.breakeven)), A(x => String(x.sc)), A(x => String(x.sr)), A(x => String(x.res.n)), A(x => String(x.res.p_d ?? x.res.p))], 60000);
     written += c.length;
   }
   return { ok: true, version, route: "/api/main-board/roi-snapshot", slate: slate.date, legs_read: raw.length, rows_written: written,
