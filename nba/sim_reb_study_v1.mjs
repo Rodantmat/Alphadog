@@ -63,7 +63,7 @@ function feats(r) {
     if (pc >= 5) poolRatio = poolExp / (ps / pc);
     fpool = Math.log(poolExp / (2 * lgMiss(r.d)));
   }
-  const out = { fopp, fpool };
+  const out = { fopp, fpool, f3, fb2b };
   for (const pw of PW) out["fR1_" + pw] = lg(nbOver(mu * Math.pow(poolRatio, pw), K, r.line));
   out.fP = lg(nbOver(mu, K, r.line));
   return out;
