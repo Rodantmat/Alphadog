@@ -42,3 +42,16 @@ jobs:
           set -euo pipefail
           if [ -n "${TO_DATE:-}" ]; then export CB_TO="$TO_DATE"; fi
           python -u nba/swap_build_calib_map_v1.py
+      - name: Weekly ROI-layer coefficients (Mondays, as-of, incremental - earlier weeks never change)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RC_INCR: "1"
+          RC_SRC: "board_roi_v2"   # switches to board_roi at the production swap (the v2 store becomes production)
+        run: |
+          set -euo pipefail
+          if [ "$(date -u +%u)" = "1" ]; then
+            export RC_TO="$(date -u +%F)"
+            python -u nba/research_roi_coef_build.py
+          else
+            echo "not a Monday: roi_coef unchanged"
+          fi
