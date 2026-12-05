@@ -510,9 +510,9 @@ export async function roiSnapshot(sql, cfg, slate, version) {
   for (let i = 0; i < rows.length; i += 400) {
     const c = rows.slice(i, i + 400);
     const A = f => pgArr(c.map(f));
-    await q(sql, `INSERT INTO nba_score.board_roi (game_date, app, player_id, prop, line, side, line_type, hit_prob, hit_rate_est, roi, roi_floor, mult, breakeven, score_certified, score_roi, sample_n, built_at)
-      SELECT $1::date, a, b, c, d::numeric, e, f, g::float8, h::float8, i::float8, j::float8, k::float8, l::float8, m::float8, n::float8, o::int, now()
-      FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $14::text[], $15::text[], $16::text[]) AS t(a, b, c, d, e, f, g, h, i, j, k, l, m, n, o)
+    await q(sql, `INSERT INTO nba_score.board_roi (game_date, app, player_id, prop, line, side, line_type, hit_prob, hit_rate_est, roi, roi_floor, mult, breakeven, score_certified, score_roi, sample_n, hit_rate_d, built_at)
+      SELECT $1::date, a, b, c, d::numeric, e, f, g::float8, h::float8, i::float8, j::float8, k::float8, l::float8, m::float8, n::float8, o::int, pd::float8, now()
+      FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $14::text[], $15::text[], $16::text[], $17::text[]) AS t(a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, pd)
       ON CONFLICT (game_date, app, player_id, prop, line, side) DO UPDATE SET line_type = EXCLUDED.line_type, hit_prob = EXCLUDED.hit_prob, hit_rate_est = EXCLUDED.hit_rate_est,
         roi = EXCLUDED.roi, roi_floor = EXCLUDED.roi_floor, mult = EXCLUDED.mult, breakeven = EXCLUDED.breakeven, score_certified = EXCLUDED.score_certified,
         score_roi = EXCLUDED.score_roi, sample_n = EXCLUDED.sample_n, built_at = now()`,
