@@ -60,7 +60,7 @@ function feats(r) {
   const ast36 = last(30, x => x.ast) / Math.max(mn30, 5) * 36, use36 = last(30, x => x.fga + 0.44 * x.fta + x.v) / Math.max(mn30, 5) * 36;
   let fopp = 0, fown = 0, fhome = 0, fb2b = 0;
   if (me) {
-    const ts = gameTeams.get(r.gid) || []; const opp = ts.find(x => x !== me.tid);
+    const opp = me.oppTid;
     const L = lgAvg(r.d);
     if (opp && teamHist.has(opp)) { const a = teamHist.get(opp); const k = upto(a, r.d); const w = a.slice(Math.max(0, k - 15), k).map(x => x.forced).filter(x => x != null); if (w.length >= 5) fopp = Math.log((w.reduce((s, x) => s + x, 0) / w.length) / L); }
     if (teamHist.has(me.tid)) { const a = teamHist.get(me.tid); const k = upto(a, r.d); const w = a.slice(Math.max(0, k - 15), k); if (w.length >= 5) fown = Math.log((w.reduce((s, x) => s + x.own, 0) / w.length) / L);
