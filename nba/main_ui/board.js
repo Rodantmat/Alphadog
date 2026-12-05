@@ -515,7 +515,7 @@ export async function roiSnapshot(sql, cfg, slate, version) {
       FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::text[], $11::text[], $12::text[], $13::text[], $14::text[], $15::text[], $16::text[], $17::text[]) AS t(a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, pd)
       ON CONFLICT (game_date, app, player_id, prop, line, side) DO UPDATE SET line_type = EXCLUDED.line_type, hit_prob = EXCLUDED.hit_prob, hit_rate_est = EXCLUDED.hit_rate_est,
         roi = EXCLUDED.roi, roi_floor = EXCLUDED.roi_floor, mult = EXCLUDED.mult, breakeven = EXCLUDED.breakeven, score_certified = EXCLUDED.score_certified,
-        score_roi = EXCLUDED.score_roi, sample_n = EXCLUDED.sample_n, built_at = now()`,
+        score_roi = EXCLUDED.score_roi, sample_n = EXCLUDED.sample_n, hit_rate_d = EXCLUDED.hit_rate_d, built_at = now()`,
       [slate.date, A(x => x.r.app), A(x => String(x.r.player_id)), A(x => x.r.prop), A(x => String(x.r.line)), A(x => x.r.side), A(x => x.lt), A(x => String(num(x.r.final_hp))),
        A(x => String(x.res.p)), A(x => String(x.res.roi)), A(x => String(x.res.roi_lo)), A(x => String(x.res.mult)), A(x => String(x.breakeven)), A(x => String(x.sc)), A(x => String(x.sr)), A(x => String(x.res.n))], 60000);
     written += c.length;
