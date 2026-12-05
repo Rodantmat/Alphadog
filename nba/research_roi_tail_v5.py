@@ -26,7 +26,9 @@ BUCK = [(-1, -0.05, "a<-5"), (-0.05, 0.0, "b-5..0"), (0.0, 0.02, "c0..2"), (0.02
 M = collections.defaultdict(lambda: [0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
 T = collections.defaultdict(lambda: [0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, set()])
 for mo in months:
-    lo, hi = f"{mo}-01", f"{mo}-31"
+    import calendar
+    _y, _m = int(mo[:4]), int(mo[5:7])
+    lo, hi = f"{mo}-01", f"{mo}-{calendar.monthrange(_y, _m)[1]:02d}"
     rows = q("""SELECT r.game_date, r.app, COALESCE(r.line_type,'na'), r.hit_rate_est::float8, r.breakeven::float8, r.mult::float8, r.roi::float8, t.won::int
                 FROM nba_score.board_roi_v2 r JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
                 WHERE r.game_date BETWEEN %s AND %s AND r.game_date BETWEEN %s AND %s AND r.hit_rate_est IS NOT NULL AND r.mult IS NOT NULL AND r.breakeven IS NOT NULL""", (lo, hi, A, B))
