@@ -48,7 +48,7 @@ for wi, w in enumerate(weeks):
             ia = past[df.app.values[past] == a]
             bapp[a] = solve(*stat(ia)[:2], lam, b0) if len(ia) else b0
         for k in keys_grp:
-            ci = cur[(df.app.values[cur] == k[0]) & (df.lt.values[cur] == k[1]) & (df.side.values[cur] == k[2])]
+            ci = cur[(df.app.values[cur] == k[0]) & (df["lt"].values[cur] == k[1]) & (df.side.values[cur] == k[2])]
             if not len(ci): continue
             ip = past[(df.app.values[past] == k[0]) & (df.lt.values[past] == k[1]) & (df.side.values[past] == k[2])]
             b = solve(*stat(ip)[:2], lam, bapp[k[0]]) if len(ip) else bapp[k[0]]
