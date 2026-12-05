@@ -176,8 +176,26 @@ export function legRoi(o, legFactor, breakeven, cfg = ROI_DEFAULT) {
 // keeps its weight (hit probability + confidence) and a profit component joins it: profit = 60 + 300 x blended ROI, clamped 0-100
 // (ROI 0 = 60, +13.3% or better = 100, -20% or worse = 0), where the blended ROI is 70% expected + 30% conservative floor so a thin
 // sample cannot reach the top. score_roi = (1 - w) x certified + w x profit, w = 0.45 (tunable nba_main_ui.roi.score).
-export function roiScore(score, roi, roiLo, cfg = ROI_DEFAULT) {
+// 2026-12-04 FITTED SCORE (research_roi_score_weights_v4, owner: no hand constants, granularity, no caps): predicted return = x . b with
+// x = [1, est - .5, roi, floor, certified / 100] and b fitted AS OF each Monday per (app, line_type, side) on realised return (ridge hierarchy
+// global -> app -> group, nba_score.roi_score_coef); score_roi = the percentile (0-100) of that prediction in the app's as-of distribution
+// (nba_score.roi_score_cdf, permille grid). Days before the first as-of week, or a leg without a set: the certified score unchanged.
+function fittedScore(score, roi, roiLo, ctx) {
+  if (!CAL.sc || !CAL.sc.size || !CAL.cdf) return score;
+  const b = CAL.sc.get(`${ctx.app}|${ctx.lt == null ? "na" : ctx.lt}|${ctx.side}`) || CAL.sc.get(`${ctx.app}|*|*`);
+  const v = CAL.cdf.get(ctx.app);
+  if (!b || !v) return score;
+  const fl = roiLo == null || !Number.isFinite(roiLo) ? roi : roiLo;
+  const pred = b[0] + b[1] * (ctx.est - 0.5) + b[2] * roi + b[3] * fl + b[4] * (score / 100);
+  if (!(pred > v[0])) return 0;
+  if (!(pred < v[1000])) return 100;
+  let lo = 0, hi = 1000;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (v[mid] <= pred) lo = mid; else hi = mid; }
+  return (lo + (v[hi] > v[lo] ? (pred - v[lo]) / (v[hi] - v[lo]) : 0)) / 10;
+}
+export function roiScore(score, roi, roiLo, cfg = ROI_DEFAULT, ctx = null) {
   if (score == null || roi == null || !Number.isFinite(roi)) return null;
+  if (SCORE_FIT && ctx) return fittedScore(score, roi, roiLo, ctx);
   const sc = cfg.score || { w: 0.45, base: 60, slope: 300, floor_share: 0.3 };
   const blend = (1 - sc.floor_share) * roi + sc.floor_share * (roiLo == null || !Number.isFinite(roiLo) ? roi : roiLo);
   const profit = Math.min(100, Math.max(0, sc.base + sc.slope * blend));
