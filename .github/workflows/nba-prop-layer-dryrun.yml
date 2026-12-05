@@ -1,0 +1,49 @@
+name: NBA prop layer PL1 dry-run (build_final_hp, never writes)
+
+# Owner main guide 2026-12-04: prop-line phase. Runs nba/build_final_hp.py with FE_PROP_LAYER=1 and FE_WRITE=0 for one slate and
+# a short prop list, to validate nba/prop_layer_v1.py inside the real pipeline (dtypes, team ids, calendar join, cal_chain).
+on:
+  workflow_dispatch:
+    inputs:
+      season:
+        description: "e.g. 2026-27"
+        default: "2026-27"
+        required: true
+      date:
+        description: "one slate date YYYY-MM-DD"
+        default: "2026-12-03"
+        required: true
+      props:
+        description: "comma list"
+        default: "turnovers,steals"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  dry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip "psycopg[binary]" requests pandas numpy scipy
+      - name: final_hp dry run
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          FE_SEASONS: ${{ github.event.inputs.season }}
+          FE_DATE: ${{ github.event.inputs.date }}
+          FE_PROPS: ${{ github.event.inputs.props }}
+          FE_WRITE: "0"
+          FE_PROP_LAYER: "1"
+        run: |
+          set -euo pipefail
+          [[ "$FE_SEASONS" =~ ^20[0-9]{2}-[0-9]{2}$ ]] || { echo "refused season"; exit 1; }
+          [[ "$FE_DATE" =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}$ ]] || { echo "refused date"; exit 1; }
+          [[ "$FE_PROPS" =~ ^[a-z_,]+$ ]] || { echo "refused props"; exit 1; }
+          python -u nba/build_final_hp.py
