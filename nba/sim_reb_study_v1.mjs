@@ -29,6 +29,9 @@ for (const a of teamHist.values()) a.sort((x, y) => x.d < y.d ? -1 : 1);
 function upto(arr, d) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].d < d) lo = m + 1; else hi = m; } return lo; }
 const allTG = [...teamGame.values()].sort((a, b) => a.d < b.d ? -1 : 1);
 const cumV = [], cumM = [], cum3 = []; { let s = 0, m = 0, f = 0, a3 = 0; for (let i = 0; i < allTG.length; i++) { s += allTG[i].v; m += allTG[i].miss; f += allTG[i].fga; a3 += allTG[i].fg3a; cumV.push(s / (i + 1)); cumM.push(m / (i + 1)); cum3.push(a3 / Math.max(f, 1)); } }
+const POOLF = process.env.ST_POOL === "fgm";
+const cumG = []; { let g = 0; for (let i = 0; i < allTG.length; i++) { g += allTG[i].fgm; cumG.push(g / (i + 1)); } }
+const lgFgm = d => { const i = upto(allTG, d); return i > 50 ? cumG[i - 1] : 40; };
 const lg3 = d => { const i = upto(allTG, d); return i > 50 ? cum3[i - 1] : 0.38; };
 const lgAvg = d => { const i = upto(allTG, d); return i > 50 ? cumV[i - 1] : 44; };
 const lgMiss = d => { const i = upto(allTG, d); return i > 50 ? cumM[i - 1] : 50; };
