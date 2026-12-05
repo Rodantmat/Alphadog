@@ -87,7 +87,7 @@ for (const key of KEYS) for (const a of AS) for (const b of BS) for (const e of 
   grid.push({ key, a, b, e, h3, gb, gain: 1e4 * tot / n, per: Object.entries(per).sort().map(([s, v]) => `${s}:${(1e4 * v[0] / v[1]).toFixed(1)}`).join(","), hit, minseason: Math.min(...Object.values(per).map(v => v[0] / v[1])) * 1e4 });
 }
 grid.sort((x, y) => y.gain - x.gain);
-for (const g of grid.slice(0, 40)) console.log(`TOV|GRID|${g.key}|a=${g.a}|b=${g.b}|e=${g.e}|gain_x1e4=${g.gain.toFixed(1)}|per_season=${g.per}|top10=${g.hit.toFixed(4)}`);
+for (const g of grid.slice(0, 40)) console.log(`TOV|GRID|${g.key}|a=${g.a}|b=${g.b}|e=${g.e}|h3=${g.h3}|gb=${g.gb}|gain_x1e4=${g.gain.toFixed(1)}|per_season=${g.per}|top10=${g.hit.toFixed(4)}`);
 const robust = grid.filter(g => g.minseason > 0).slice(0, 15);
 for (const g of robust) console.log(`TOV|ROBUST|${g.key}|a=${g.a}|b=${g.b}|e=${g.e}|gain_x1e4=${g.gain.toFixed(1)}|per_season=${g.per}|top10=${g.hit.toFixed(4)}`);
 console.log("TOV|DONE");
