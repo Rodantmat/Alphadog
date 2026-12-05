@@ -2,8 +2,8 @@
   "ok": true,
   "source": "underdog lobby content (match_grouped_lines -> per-match lines + pills -> lines_with_stats) + v3 alternate_projections ladders",
   "sport": "NBA",
-  "started_at": "2026-12-04T21:17:57Z",
-  "fetched_at": "2026-12-04T21:19:25Z",
+  "started_at": "2026-12-05T21:18:23Z",
+  "fetched_at": "2026-12-05T21:19:13Z",
   "categories": [
     "1H 3-Pointers Made",
     "1H Assists",
@@ -36,45 +36,37 @@
   "calls": [
     [
       "match_grouped_lines[core]",
-      19
+      31
     ],
     [
       "matches",
-      11,
+      13,
       "today",
       2,
       "other",
-      9,
+      11,
       "target",
-      "2026-12-04"
+      "2026-12-05"
     ],
     [
-      "lines[match=289619]",
+      "lines[match=289621]",
       20
     ],
     [
-      "pills[match=289619]",
-      150
+      "pills[match=289621]",
+      138
     ],
     [
-      "lines[match=289620]",
+      "lines[match=289622]",
       20
     ],
     [
-      "pills[match=289620]",
-      150
-    ],
-    [
-      "lines[match=289621,other-day]",
-      20
-    ],
-    [
-      "lines[match=289622,other-day]",
-      20
+      "pills[match=289622]",
+      123
     ],
     [
       "lines[match=289623,other-day]",
-      0
+      20
     ],
     [
       "lines[match=289624,other-day]",
@@ -101,14 +93,30 @@
       0
     ],
     [
+      "lines[match=289631,other-day]",
+      0
+    ],
+    [
+      "lines[match=289632,other-day]",
+      0
+    ],
+    [
+      "lines[match=289633,other-day]",
+      0
+    ],
+    [
+      "lines[match=289634,other-day]",
+      0
+    ],
+    [
       "lines_with_stats[players]",
-      127,
-      46
+      69,
+      37
     ],
     [
       "alternate_projections",
-      392,
-      1570,
+      324,
+      1582,
       0,
       "deduped 0"
     ],
@@ -121,61 +129,62 @@
       0
     ]
   ],
-  "lines": 526,
-  "legs": 526,
-  "ladder_legs": 1570,
-  "ladder_lines_with_alternates": 392,
-  "players": 46,
-  "pregame_legs": 526,
+  "lines": 421,
+  "legs": 421,
+  "ladder_legs": 1582,
+  "ladder_lines_with_alternates": 324,
+  "players": 37,
+  "pregame_legs": 421,
   "live_legs": 0,
   "by_stat": {
-    "Points": 46,
-    "Steals": 46,
-    "Rebounds": 44,
-    "Pts + Rebs + Asts": 44,
-    "3-Pointers Made": 43,
-    "Points + Rebounds": 42,
-    "Points + Assists": 37,
-    "Assists": 36,
-    "To Record a Double Double": 34,
-    "Rebounds + Assists": 32,
-    "1Q Rebounds": 24,
-    "1Q Points": 20,
-    "Blocks + Steals": 14,
-    "Fantasy Points": 12,
-    "Moneyline": 11,
-    "To Record a Triple Double": 10,
-    "Blocks": 9,
-    "1H Points": 7,
-    "1H Pts + Rebs + Asts": 7,
-    "Margin of Victory": 4,
-    "Total Points": 4
+    "Rebounds": 37,
+    "Steals": 37,
+    "Points": 36,
+    "Pts + Rebs + Asts": 36,
+    "Points + Rebounds": 35,
+    "3-Pointers Made": 33,
+    "Rebounds + Assists": 29,
+    "Points + Assists": 29,
+    "Assists": 28,
+    "To Record a Double Double": 28,
+    "1Q Rebounds": 17,
+    "1Q Points": 14,
+    "Moneyline": 13,
+    "Margin of Victory": 9,
+    "Total Points": 9,
+    "Blocks + Steals": 9,
+    "Fantasy Points": 7,
+    "Blocks": 5,
+    "To Record a Triple Double": 4,
+    "1H Points": 3,
+    "1H Pts + Rebs + Asts": 2,
+    "1Q Assists": 1
   },
   "by_line_type": {
-    "balanced": 526
+    "balanced": 421
   },
   "unresolved_player_names": 0,
   "multiplier_values": {
-    "1.0": 149,
-    "0.93": 16,
-    "0.95": 16,
-    "1.08": 16,
-    "None": 15,
-    "0.84": 11,
-    "1.05": 9,
-    "0.81": 9,
-    "0.88": 8,
-    "0.83": 8,
-    "1.1": 8,
-    "1.03": 7,
-    "1.07": 7,
+    "1.0": 118,
+    "None": 22,
+    "0.84": 14,
+    "0.97": 13,
+    "0.93": 12,
+    "0.95": 12,
+    "0.79": 8,
+    "0.81": 8,
+    "0.74": 7,
     "0.8": 7,
-    "1.01": 6
+    "1.08": 7,
+    "1.46": 7,
+    "0.87": 6,
+    "0.83": 6,
+    "1.05": 6
   },
-  "github_run_id": "47426968809",
-  "target_date_et": "2026-12-04",
+  "github_run_id": "47570218828",
+  "target_date_et": "2026-12-05",
   "budget_s": 240.0,
   "workers": 4,
   "partial": null,
-  "elapsed_s": 87.9
+  "elapsed_s": 49.3
 }
