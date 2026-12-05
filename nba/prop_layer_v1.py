@@ -224,6 +224,8 @@ def _features(st, cal, P, gd, gid, pid):
     lgr = st.lg_rate(gd)
     rate = (float((w * hv).sum()) + lgr * P["k0"]) / (float((w * hm).sum()) + P["k0"])
     mn10 = float(hm[-10:].mean())
+    if P.get("share"):   # period props (q1/h1): expected period minutes = share x L10 minutes, bench factor when L10 minutes < sth
+        mn10 = mn10 * P["share"] * (1.0 if mn10 >= P.get("sth", 26) else P.get("shb", 1.0))
     mu = rate * mn10
     fopp = 0.0
     g = cal.get(gid)
