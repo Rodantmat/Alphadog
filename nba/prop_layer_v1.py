@@ -44,6 +44,11 @@ PARAMS = {
     "personal_fouls": dict(col="pf", hl=40, k0=100, k=20, a=0.15, b=0.50),             # +40.5e-4, 2026-27 only
     # double_double: 2026-12-05 dd study (2026-27 only, thin) best a=0.2 d=-0.2 +76.9e-4; owner rule: thin-data props get wired with the best-gain technique
     "double_double": dict(kind="dd", hl=40, k0=100, kp=15, kr=15, ka=10, a=0.20, d=-0.20),
+    # period props 2026-12-05 (no per-quarter box score exists; full-game EW rate x L10 minutes x period share; 2026-27 data only)
+    "rebounds_q1": dict(col="reb", hl=40, k0=100, k=6, a=0.10, b=0.0, share=0.25, sth=26, shb=0.7),    # +18.6e-4 (a=.2: +19.3)
+    "assists_q1":  dict(col="ast", hl=40, k0=100, k=4, a=0.10, b=0.5, share=0.25, sth=26, shb=0.7),    # +13.0e-4 (n~800)
+    "points_h1":   dict(col="pts", hl=40, k0=100, k=8, a=0.0,  b=0.5, share=0.5,  sth=26, shb=0.7),    # +3.4e-4 (opp term only)
+    "points_q1":   dict(col="pts", hl=40, k0=100, k=10, a=0.05, b=0.0, share=0.22, sth=26, shb=0.8),   # +0.3e-4 (thin; share/k sweep running)
 }
 MIN_APPEARANCES = 8
 WINDOW = 60
