@@ -26,7 +26,7 @@ df["lt"] = df["lt"].fillna("na").astype(str)
 df = df.sort_values(["gd", "app", "lt", "side", "hp", "est", "roi"], kind="mergesort").reset_index(drop=True)
 df["wk"] = df.gd - pd.to_timedelta(df.gd.dt.weekday, unit="D")
 print(f"RS4|data|{len(df):,}|{df.gd.min().date()}..{df.gd.max().date()}", flush=True)
-X = np.column_stack([np.ones(len(df)), df.est.values - 0.5, df.roi.values, df.fl.values, df.cert.values / 100.0]); y = df.ret.values; P = X.shape[1]
+X = np.column_stack([np.ones(len(df)), df.est.values - 0.5, df.roi.values, df.fl.values, df.cert.values / 100.0]).astype("float64"); y = df.ret.values.astype("float64"); P = X.shape[1]
 weeks = sorted(df.wk.unique()); wk_idx = {w: np.where(df.wk.values == w)[0] for w in weeks}
 def stat(ix):
     return X[ix].T @ X[ix], X[ix].T @ y[ix], len(ix)
