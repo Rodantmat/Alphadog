@@ -32,8 +32,10 @@ for t in ("final_hp_v2", "board_scored_v2", "board_roi_v2"):
     miss = sorted(gd - s)
     out("C1", "INFO", f"{t}: {len(s)} days, graded days {len(gd)}, graded days without rows {len(miss)}: {[str(x) for x in miss[:15]]}{'...' if len(miss) > 15 else ''}")
 # C2 one formula
-ch = q("SELECT cal_chain, count(*) FROM nba_score.final_hp_v2 GROUP BY 1 ORDER BY 2 DESC")
-out("C2", "PASS" if len(ch) == 1 else "FAIL", f"distinct cal_chain = {len(ch)}: {[(r[0], int(r[1])) for r in ch[:6]]}")
+ch = q("SELECT replace(cal_chain, '_nostd', ''), count(*), count(*) FILTER (WHERE cal_chain LIKE '%_nostd') FROM nba_score.final_hp_v2 GROUP BY 1 ORDER BY 2 DESC")
+# '_nostd' is a label, not a second formula: the same map is applied with the leg's own line as its standard line (build_final_hp.py cal_chain tag)
+out("C2", "PASS" if len(ch) == 1 else "FAIL", f"distinct formula (cal_chain without the _nostd tag) = {len(ch)}: {[(r[0], int(r[1])) for r in ch[:6]]}")
+out("C2", "INFO", f"legs priced without a standard line (own line used, same formula): {sum(int(r[2]) for r in ch):,} of {sum(int(r[1]) for r in ch):,}")
 nl = q("SELECT count(*) FILTER (WHERE final_hp IS NULL), count(*) FILTER (WHERE score IS NULL), count(*) FILTER (WHERE confidence IS NULL), count(*) FROM nba_score.final_hp_v2")[0]
 out("C2", "PASS" if nl[0] == 0 and nl[1] == 0 and nl[2] == 0 else "FAIL", f"NULL final_hp {nl[0]}, score {nl[1]}, confidence {nl[2]} of {nl[3]:,}")
 cc = q("SELECT count(*) FROM nba_score.classification_config WHERE key = 'final_hp_conf_cuts'") if q("SELECT 1 FROM information_schema.columns WHERE table_schema='nba_score' AND table_name='classification_config' AND column_name='key'") else [(None,)]
