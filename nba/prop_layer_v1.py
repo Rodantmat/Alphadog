@@ -41,7 +41,8 @@ PARAMS = {
     "fga":            dict(col="fga", hl=40, k0=100, k=30, a=0.05, b=0.25),
     "fg3a":           dict(col="fg3a", hl=40, k0=100, k=15, a=0.10, b=0.25),           # +12.4e-4, 2026-27 only
     "ftm":            dict(col="ftm", hl=40, k0=100, k=10, a=0.10, b=0.0),             # +8.1e-4, 2026-27 only
-    "fta":            dict(col="fta", hl=40, k0=100, k=15, a=0.0, b=0.25),             # +2.0e-4, 2026-27 only
+    "fta":            dict(col="fta", hl=40, k0=100, k=15, a=0.05, b=0.0),
+    "dreb":           dict(col="dreb", hl=40, k0=100, k=15, a=0.10, b=0.0),
     "oreb":           dict(col="oreb", hl=40, k0=100, k=10, a=0.15, b=0.50),           # +50.4e-4, 2026-27 only
     "personal_fouls": dict(col="pf", hl=40, k0=100, k=20, a=0.15, b=0.50),             # +40.5e-4, 2026-27 only
     # double_double: 2026-12-05 dd study (2026-27 only, thin) best a=0.2 d=-0.2 +76.9e-4; owner rule: thin-data props get wired with the best-gain technique
