@@ -14,8 +14,14 @@ const ll = (p, y) => { p = Math.min(1 - 1e-4, Math.max(1e-4, p)); return -(y * M
 const HE = [0.45, 0.5, 0.55, 0.6, 0.7];
 const hpbin = p => { let i = 0; while (i < HE.length && p >= HE[i]) i++; return i; };
 for (const PROP of PROPS) {
-  const rows = await sql.unsafe(`SELECT h.game_date::text d, h.player_id::text pid, h.line::float line, h.side, h.final_hp::float fhp, t.won::int won
-    FROM nba_score.final_hp_v2 h JOIN nba_score.cal_truth t ON t.game_date=h.game_date AND t.player_id=h.player_id AND t.prop=h.prop AND t.line=h.line AND t.side=h.side
+  const EXPR = { points: "pts", pra: "pts+reb+ast", pts_reb: "pts+reb", pts_ast: "pts+ast", fgm: "fgm", dreb: "dreb", reb_ast: "reb+ast", fantasy_score: "(pts+1.2*reb+1.5*ast+3*stl+3*blk-tov)" };
+  const BASE = process.env.ST_BASE || "nba_score.final_hp_v2";
+  const rows = process.env.ST_TRUTH === "log" ? await sql.unsafe(`SELECT h.game_date::text d, h.player_id::text pid, h.line::float line, h.side, h.final_hp::float fhp,
+      (CASE WHEN h.side='Over' THEN (${EXPR[PROP]}) > h.line ELSE (${EXPR[PROP]}) < h.line END)::int won
+    FROM ${BASE} h JOIN nba_stats.player_game_log g ON g.nba_player_id::text=h.player_id::text AND g.game_date=h.game_date AND g."min" IS NOT NULL
+    WHERE h.prop='${PROP}' AND h.game_date BETWEEN '${FROM}' AND '${TO}' AND h.final_hp IS NOT NULL AND (${EXPR[PROP]}) <> h.line ORDER BY h.game_date`)
+    : await sql.unsafe(`SELECT h.game_date::text d, h.player_id::text pid, h.line::float line, h.side, h.final_hp::float fhp, t.won::int won
+    FROM ${BASE} h JOIN nba_score.cal_truth t ON t.game_date=h.game_date AND t.player_id=h.player_id AND t.prop=h.prop AND t.line=h.line AND t.side=h.side
     WHERE h.prop='${PROP}' AND h.game_date BETWEEN '${FROM}' AND '${TO}' AND h.final_hp IS NOT NULL ORDER BY h.game_date`);
   const n = rows.length; console.log(`REC|${PROP}|rows=${n}`);
   if (n < 2000) { console.log(`REC|${PROP}|skip thin`); continue; }
