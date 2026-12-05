@@ -108,7 +108,17 @@ function fit(X, y, lam) {
 }
 const ll = (p, y) => -(y * Math.log(clip(p, 1e-4, 1 - 1e-4)) + (1 - y) * Math.log(1 - clip(p, 1e-4, 1 - 1e-4)));
 const months = [...new Set(data.map(d => d.m))].sort();
-const CANDS = {
+const V = process.env.ST_SET || "v2";
+const CANDS = V === "v2" ? {
+  ctrl: [], P: ["fP"], P_opp: ["fP", "fopp"],
+  Ph10: ["fPh10", "fopp"], Ph40: ["fPh40", "fopp"], Ph80: ["fPh80", "fopp"], Pk50: ["fPk50", "fopp"], Pk200: ["fPk200", "fopp"],
+  Pm5: ["fPm5", "fopp"], Pm20: ["fPm20", "fopp"], Pm30: ["fPm30", "fopp"],
+  NB8: ["fNB8", "fopp"], NB20: ["fNB20", "fopp"], NB40: ["fNB40", "fopp"],
+  P_opp_o_u: ["fP:o", "fP:u", "fopp:o", "fopp:u"],
+  P_opp_gap: ["fP", "fopp", "fgap"], P_opp_ph: ["fP", "fPh10", "fPh80", "fopp"], P_opp_pm: ["fP", "fPm5", "fPm30", "fopp"],
+  noz_P_opp: ["fP", "fopp"], noz_Ph40_opp_own: ["fPh40", "fopp", "fown"], noz_NB20_opp: ["fNB20", "fopp"],
+  P_opp_own_form_min: ["fP", "fopp", "fown", "fform", "fmin"],
+} : {
   base: [],
   P: ["fP"], P10: ["fP10"], P30: ["fP30"], form5: ["fform"], form10: ["fform10"], opp: ["fopp"], own: ["fown"], min3: ["fmin"], min30: ["fmin30"],
   gap: ["fgap"], home: ["fhome"], b2b: ["fb2b"], ast: ["fast"], use: ["fuse"],
