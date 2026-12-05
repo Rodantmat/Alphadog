@@ -9,7 +9,7 @@ Env: CT_FROM (2024-10-22), CT_TO (2026-12-02), CT_MIN (200).
 """
 import os, math, time, collections, psycopg
 import pandas as pd, numpy as np
-A = os.environ.get("CT_FROM", "2024-10-22"); B = os.environ.get("CT_TO", "2026-12-02"); MINN = int(os.environ.get("CT_MIN", "200"))
+A = os.environ.get("CT_FROM", "2024-10-22"); B = os.environ.get("CT_TO", "2026-12-03"); MINN = int(os.environ.get("CT_MIN", "200"))
 conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 def q(sql, args=None):
     for t in range(6):
