@@ -287,7 +287,7 @@ export function rowToApi(r, i, slate, games, insightCtx) {
     tier_n: r.app === "prizepicks" ? (lt === "regular" ? 0 : (Number.isFinite(Math.abs(Number(r.pp_tier))) ? Math.abs(Number(r.pp_tier)) : null)) : null,
     tier_label: r.app === "prizepicks" ? (lt === "unverified" ? "Kind unverified" : lt === "regular" ? "Regular T0" : (lt === "goblin" ? "Goblin" : "Demon") + " T" + (r.pp_tier == null ? "?" : Math.abs(Number(r.pp_tier)))) : null,
     score_certified_0_100: score,
-    score_roi_0_100: roiR && score != null ? r1(roiScore(Number(score), roiR.roi, roiR.roi_lo)) : null,
+    score_roi_0_100: roiR && score != null ? r1(roiScore(Number(score), roiR.roi, roiR.roi_lo, undefined, { est: roiR.p, app: r.app, lt, side: r.side })) : null,
     roi_tags: [],
     interpolated: !!r.interpolated,
     line_type: lt,
