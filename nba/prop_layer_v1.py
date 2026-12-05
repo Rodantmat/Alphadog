@@ -27,6 +27,8 @@ FORMULA_VERSION = "pl1"
 PARAMS = {
     "turnovers": dict(col="tov", hl=40, k0=100, k=40, a=0.10, b=0.50),
     "steals":    dict(col="stl", hl=20, k0=100, k=40, a=0.10, b=0.50),
+    # stocks (steals + blocks): 2026-12-05 S1/S2 - +34e-4 log-loss, positive in all 3 seasons, plateau flat in K and hl
+    "stocks":    dict(col="(stl + blk)", hl=40, k0=100, k=40, a=0.10, b=1.00),
 }
 MIN_APPEARANCES = 8
 WINDOW = 60
