@@ -103,7 +103,8 @@ const grid = [];
 for (const key of KEYS) for (const a of AS) for (const b of BS) for (const e of ES) for (const h3 of HS) for (const gb of GS) for (const sl of SLS) {
   const per = {}; const dec = []; let tot = 0, n = 0;
   for (const d of data) {
-    const z = d.z0 * sl + d.s * (a * d.f[key] + b * d.f.fopp + e * d.f.fpool + h3 * d.f.f3 + gb * d.f.fb2b);
+    const msk = process.env.ST_SIDE === "under" ? (d.s < 0 ? 1 : 0) : process.env.ST_SIDE === "over" ? (d.s > 0 ? 1 : 0) : 1;
+    const z = d.z0 * sl + msk * d.s * (a * d.f[key] + b * d.f.fopp + e * d.f.fpool + h3 * d.f.f3 + gb * d.f.fb2b);
     const g = ll(sg(d.z0), d.y) - ll(sg(z), d.y);
     const p = sg(z); dec.push([p, d.y]); (per[d.season] = per[d.season] || [0, 0]); per[d.season][0] += g; per[d.season][1]++; tot += g; n++;
   }
