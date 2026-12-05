@@ -61,10 +61,10 @@ function feats(r) {
   if (teamHist.has(me.tid)) { const a = teamHist.get(me.tid); const k = upto(a, r.d); const w = a.slice(Math.max(0, k - 15), k); if (w.length >= 5) ownM = w.reduce((s, x) => s + (POOLF ? x.fgm : x.miss), 0) / w.length; }
   let poolRatio = 1;
   if (ownM != null && oppM != null) {
-    const poolExp = ownM + oppM;
-    let ps = 0, pc = 0; for (const x of last10) { const g = gamePool.get(x.gid); if (g) { ps += g; pc++; } }
+    const poolExp = POOLF ? (ownM + oppM) / 2 : ownM + oppM;
+    let ps = 0, pc = 0; for (const x of last10) { const g = POOLF ? (teamGame.get(x.gid + "|" + x.tid) || {}).fgm : gamePool.get(x.gid); if (g) { ps += g; pc++; } }
     if (pc >= 5) poolRatio = poolExp / (ps / pc);
-    fpool = Math.log(poolExp / (2 * lgMiss(r.d)));
+    fpool = Math.log(poolExp / (POOLF ? lgFgm(r.d) : 2 * lgMiss(r.d)));
   }
   const out = { fopp, fpool, f3, fb2b };
   for (const pw of PW) out["fR1_" + pw] = lg(nbOver(mu * Math.pow(poolRatio, pw), K, r.line));
