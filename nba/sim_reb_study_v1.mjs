@@ -8,7 +8,7 @@ const FROM = process.env.ST_FROM || "2025-01-01", TO = process.env.ST_TO || "202
 const K = +(process.env.ST_K || 15), HL = +(process.env.ST_HL || 40), K0 = 100;
 const lg = x => Math.log(x / (1 - x)), sg = z => 1 / (1 + Math.exp(-z));
 const clip = (p, a = 0.02, b = 0.98) => Math.min(b, Math.max(a, p));
-const logs = await sql.unsafe(`SELECT nba_player_id::text pid, game_id::text gid, game_date::text d, team_id::text tid, "min"::float mn, ${COL}::float v, (fga-fgm)::float miss, fga::float fga, fgm::float fgm, fg3a::float fg3a, fg3m::float fg3m, fta::float fta, ftm::float ftm FROM nba_stats.player_game_log WHERE game_date >= '2023-10-01' AND "min" IS NOT NULL ORDER BY game_date, game_id`);
+const logs = await sql.unsafe(`SELECT nba_player_id::text pid, game_id::text gid, game_date::text d, team_id::text tid, "min"::float mn, ${COL === "PPFANTASY" ? "(pts+1.2*reb+1.5*ast+3*stl+3*blk-tov)" : COL === "NBAFANTASY" ? "nba_fantasy_pts" : COL}::float v, (fga-fgm)::float miss, fga::float fga, fgm::float fgm, fg3a::float fg3a, fg3m::float fg3m, fta::float fta, ftm::float ftm FROM nba_stats.player_game_log WHERE game_date >= '2023-10-01' AND "min" IS NOT NULL ORDER BY game_date, game_id`);
 console.log(`TOV|load|logs=${logs.length}|prop=${PROP}`);
 const byPlayer = new Map(), gameTeams = new Map(), teamGame = new Map();
 for (const r of logs) {
