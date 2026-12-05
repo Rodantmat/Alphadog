@@ -31,6 +31,17 @@ PARAMS = {
     "blocks":    dict(col="blk", hl=40, k0=100, k=40, a=0.03, b=0.50),
     # stocks (steals + blocks): 2026-12-05 S1/S2 - +34e-4 log-loss, positive in all 3 seasons, plateau flat in K and hl
     "stocks":    dict(col="(stl + blk)", hl=40, k0=100, k=40, a=0.10, b=1.00),
+    # 2026-12-05 batch grid (fP, fixed coefficients, positive in every season with data); owner rule: wire the best-gain technique per prop
+    "rebounds":       dict(col="reb", hl=40, k0=100, k=15, a=0.03, b=0.50),            # +1.8e-4, all 3 seasons
+    "assists":        dict(col="ast", hl=40, k0=100, k=15, a=0.03, b=0.50),            # +7.5e-4, all 3 seasons
+    "threes_made":    dict(col="fg3m", hl=40, k0=100, k=15, a=0.03, b=0.25),           # +6.1e-4, all 3 seasons
+    "reb_ast":        dict(col="(COALESCE(reb,0)+COALESCE(ast,0))", hl=40, k0=100, k=20, a=0.0, b=0.25),   # +0.4e-4, all 3 seasons
+    "fga":            dict(col="fga", hl=40, k0=100, k=30, a=0.05, b=0.0),             # +1.2e-4, 2026-27 only
+    "fg3a":           dict(col="fg3a", hl=40, k0=100, k=15, a=0.10, b=0.25),           # +12.4e-4, 2026-27 only
+    "ftm":            dict(col="ftm", hl=40, k0=100, k=10, a=0.10, b=0.0),             # +8.1e-4, 2026-27 only
+    "fta":            dict(col="fta", hl=40, k0=100, k=15, a=0.0, b=0.25),             # +2.0e-4, 2026-27 only
+    "oreb":           dict(col="oreb", hl=40, k0=100, k=10, a=0.15, b=0.50),           # +50.4e-4, 2026-27 only
+    "personal_fouls": dict(col="pf", hl=40, k0=100, k=20, a=0.15, b=0.50),             # +40.5e-4, 2026-27 only
     # double_double: 2026-12-05 dd study (2026-27 only, thin) best a=0.2 d=-0.2 +76.9e-4; owner rule: thin-data props get wired with the best-gain technique
     "double_double": dict(kind="dd", hl=40, k0=100, kp=15, kr=15, ka=10, a=0.20, d=-0.20),
 }
