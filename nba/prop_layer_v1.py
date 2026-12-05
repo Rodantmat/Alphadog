@@ -36,7 +36,9 @@ PARAMS = {
     "assists":        dict(col="ast", hl=40, k0=100, k=15, a=0.03, b=0.50),            # +7.5e-4, all 3 seasons
     "threes_made":    dict(col="fg3m", hl=40, k0=100, k=15, a=0.03, b=0.25),           # +6.1e-4, all 3 seasons
     "reb_ast":        dict(col="(COALESCE(reb,0)+COALESCE(ast,0))", hl=40, k0=100, k=20, a=0.0, b=0.25),   # +0.4e-4, all 3 seasons
-    "fga":            dict(col="fga", hl=40, k0=100, k=30, a=0.05, b=0.0),             # +1.2e-4, 2026-27 only
+    # 2026-12-05 20:05Z re-validation on box-score truth (ST_TRUTH=log, base prepl1, 3 seasons): fga +75.9e-4 (69.6/87.7/2.5), fg3a +134.3 (128.9/148.7/17.9),
+    #   oreb +222.5 (233.1/243.5/70.2), fta +77.8 (80.4/88.3/2.3), ftm +82.6 (87.3/93.3/9.1), dreb +84.7 (77.6/93.5/1.7) - earlier cal_truth tests were thin (2-7% coverage)
+    "fga":            dict(col="fga", hl=40, k0=100, k=30, a=0.05, b=0.25),
     "fg3a":           dict(col="fg3a", hl=40, k0=100, k=15, a=0.10, b=0.25),           # +12.4e-4, 2026-27 only
     "ftm":            dict(col="ftm", hl=40, k0=100, k=10, a=0.10, b=0.0),             # +8.1e-4, 2026-27 only
     "fta":            dict(col="fta", hl=40, k0=100, k=15, a=0.0, b=0.25),             # +2.0e-4, 2026-27 only
