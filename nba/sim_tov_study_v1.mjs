@@ -171,6 +171,18 @@ if (process.env.ST_GRID !== "0") {
   }
   gridRows.sort((x, y) => y.tot - x.tot).slice(0, 25).forEach(r => console.log(r.line));
 }
+// ---------- v5: reliability + top-k of ONE chosen fixed layer (ST_FINAL="key,a,b") ----------
+if (process.env.ST_FINAL) {
+  const [fk, fa, fb] = process.env.ST_FINAL.split(","); const A = +fa, B = +fb;
+  const rowsF = data.filter(d => d.m >= "2025-01").map(d => ({ p: sg(d.z0 + d.s * (A * d.f[fk] + B * d.f.fopp)), pb: clip(d.fhp), y: d.y, season: d.season, s: d.s }));
+  for (const [nm, key] of [["new", "p"], ["live", "pb"]]) {
+    const bins = Array.from({ length: 10 }, () => ({ n: 0, p: 0, y: 0 }));
+    for (const r of rowsF) { const i = Math.min(9, Math.floor(r[key] * 10)); bins[i].n++; bins[i].p += r[key]; bins[i].y += r.y; }
+    console.log(`TOV|REL|${nm}|` + bins.map((b, i) => b.n ? `${i}:n${b.n}:p${(b.p / b.n).toFixed(3)}:y${(b.y / b.n).toFixed(3)}` : `${i}:-`).join("|"));
+    for (const q of [0.02, 0.05, 0.10, 0.20]) { const t = [...rowsF].sort((x, y) => y[key] - x[key]).slice(0, Math.floor(rowsF.length * q)); console.log(`TOV|TOPK|${nm}|top${q * 100}%|n=${t.length}|hit=${(t.reduce((s, x) => s + x.y, 0) / t.length).toFixed(4)}|avg_p=${(t.reduce((s, x) => s + x[key], 0) / t.length).toFixed(4)}`); }
+    for (const sd of [1, -1]) { const sub = rowsF.filter(r => r.s === sd); const t = [...sub].sort((x, y) => y[key] - x[key]).slice(0, Math.floor(sub.length * 0.1)); console.log(`TOV|TOPK|${nm}|${sd === 1 ? "over" : "under"}|top10%|n=${t.length}|hit=${(t.reduce((s, x) => s + x.y, 0) / t.length).toFixed(4)}`); }
+  }
+}
 // ---------- v4: granularity of the fixed layer: best (a,b) per segment, scored per season (a segment is only worth a layer if it beats the global one in every season) ----------
 if (process.env.ST_GRID2 === "1") {
   const seg = { all: d => true, over: d => d.s === 1, under: d => d.s === -1, line_le1p5: d => d.line <= 1.5, line_2p5: d => d.line === 2.5, line_3p5: d => d.line === 3.5, line_ge4p5: d => d.line >= 4.5,
