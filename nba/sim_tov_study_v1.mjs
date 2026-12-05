@@ -42,6 +42,8 @@ console.log(`TOV|load|eval_rows=${rows.length}`);
 // ---------- features ----------
 const pois_over = (mu, line) => { const k = Math.floor(line); let c = 0, p = Math.exp(-mu); for (let i = 0; i <= k; i++) { c += p; p *= mu / (i + 1); } return 1 - c; };
 const HL = 20, K0 = 100;
+const LGR = (() => { let a = 0, b = 0; for (const r of logs) if (r.mn > 0) { a += r.v || 0; b += r.mn; } return a / b; })();
+console.log(`TOV|load|league_rate_per_min=${LGR.toFixed(4)}|prop=${PROP}`);
 function feats(r) {
   const H = byPlayer.get(r.pid); if (!H) return null;
   const i = upto(H, r.d); const h = H.slice(Math.max(0, i - 60), i).filter(x => x.mn > 0); if (h.length < 8) return null;
