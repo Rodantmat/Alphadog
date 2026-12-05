@@ -35,7 +35,12 @@ const lgFgm = d => { const i = upto(allTG, d); return i > 50 ? cumG[i - 1] : 40;
 const lg3 = d => { const i = upto(allTG, d); return i > 50 ? cum3[i - 1] : 0.38; };
 const lgAvg = d => { const i = upto(allTG, d); return i > 50 ? cumV[i - 1] : 44; };
 const lgMiss = d => { const i = upto(allTG, d); return i > 50 ? cumM[i - 1] : 50; };
-const rows = await sql.unsafe(`SELECT h.game_date::text d, h.player_id pid, h.game_id gid, h.line::float line, h.side, h.final_hp::float fhp, t.won::int won
+const TEXPR = { dreb: "g.dreb", fgm: "g.fgm", points: "g.pts", pra: "g.pts+g.reb+g.ast", pts_reb: "g.pts+g.reb", pts_ast: "g.pts+g.ast", fantasy_score: "(g.pts+1.2*g.reb+1.5*g.ast+3*g.stl+3*g.blk-g.tov)" };
+const rows = process.env.ST_TRUTH === "log" ? await sql.unsafe(`SELECT h.game_date::text d, h.player_id pid, h.game_id gid, h.line::float line, h.side, h.final_hp::float fhp,
+    (CASE WHEN h.side='Over' THEN (${TEXPR[PROP]}) > h.line ELSE (${TEXPR[PROP]}) < h.line END)::int won
+  FROM nba_score.final_hp_v2 h JOIN nba_stats.player_game_log g ON g.nba_player_id::text=h.player_id::text AND g.game_date=h.game_date AND g."min" IS NOT NULL
+  WHERE h.prop='${PROP}' AND h.game_date BETWEEN '${FROM}' AND '${TO}' AND h.final_hp IS NOT NULL AND (${TEXPR[PROP]}) <> h.line ORDER BY h.game_date`)
+  : await sql.unsafe(`SELECT h.game_date::text d, h.player_id pid, h.game_id gid, h.line::float line, h.side, h.final_hp::float fhp, t.won::int won
   FROM nba_score.final_hp_v2 h JOIN nba_score.cal_truth t ON t.game_date=h.game_date AND t.player_id=h.player_id AND t.prop=h.prop AND t.line=h.line AND t.side=h.side
   WHERE h.prop='${PROP}' AND h.game_date BETWEEN '${FROM}' AND '${TO}' AND h.final_hp IS NOT NULL ORDER BY h.game_date`);
 console.log(`TOV|load|eval_rows=${rows.length}`);
