@@ -98,6 +98,7 @@ const ll = (p, y) => { p = clip(p, 1e-4, 1 - 1e-4); return -(y * Math.log(p) + (
 const AS = (process.env.ST_AS || "0,0.05,0.1,0.15,0.2,0.3").split(",").map(Number), BS = (process.env.ST_BS || "0,0.5,1").split(",").map(Number), ES = (process.env.ST_ES || "0,0.25,0.5,1").split(",").map(Number);
 const KEYS = (process.env.ST_KEYS || "fP,fR1_0.5,fR1_1").split(",");
 const HS = (process.env.ST_HS || "0").split(",").map(Number), GS = (process.env.ST_GS || "0").split(",").map(Number);
+const SLS = (process.env.ST_SLS || "1").split(",").map(Number);
 const grid = [];
 for (const key of KEYS) for (const a of AS) for (const b of BS) for (const e of ES) for (const h3 of HS) for (const gb of GS) for (const sl of SLS) {
   const per = {}; const dec = []; let tot = 0, n = 0;
