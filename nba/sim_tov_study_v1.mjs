@@ -47,7 +47,9 @@ console.log(`TOV|load|league_rate_per_min=${LGR.toFixed(4)}|prop=${PROP}`);
 function feats(r) {
   const H = byPlayer.get(r.pid); if (!H) return null;
   const i = upto(H, r.d); const h = H.slice(Math.max(0, i - 60), i).filter(x => x.mn > 0); if (h.length < 8) return null;
-  const me = H.find(x => x.gid === r.gid);
+  // SAME RULE LIVE AND BACK: team = the team of the player's latest game before the date; opponent from the calendar (works for tonight's games, which have no box score yet)
+  const cg = CAL.get(r.gid); const lastTid = h[h.length - 1].tid;
+  const me = cg && (cg.home === lastTid || cg.away === lastTid) ? { tid: lastTid, matchup: cg.home === lastTid ? "vs." : "@", oppTid: cg.home === lastTid ? cg.away : cg.home } : null;
   const n = h.length; let sw = 0, sm = 0;
   for (let j = 0; j < n; j++) { const w = Math.pow(0.5, (n - 1 - j) / HL); sw += w * h[j].v; sm += w * h[j].mn; }
   const lgR = 0.0385; const rate = (sw + lgR * K0) / (sm + K0);
