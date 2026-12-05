@@ -31,7 +31,7 @@ weeks = sorted(df.wk.unique()); wk_idx = {w: np.where(df.wk.values == w)[0] for 
 def stat(ix):
     return X[ix].T @ X[ix], X[ix].T @ y[ix], len(ix)
 keys_grp = list(df.groupby(["app", "lt", "side"]).groups.keys())
-grp_ix = {k: np.where((df.app.values == k[0]) & (df.lt.values == k[1]) & (df.side.values == k[2]))[0] for k in keys_grp}
+
 apps = sorted(df.app.unique())
 def solve(M, v, lam, prior):
     return np.linalg.solve(M + lam * np.eye(P), v + lam * prior)
