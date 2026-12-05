@@ -28,4 +28,25 @@ F. Log each study below (formula set, numbers, decision).
 - Undocumented earlier items to add here: CT_TO default 2026-12-03; fhp 2026-12 identity baseline re-taken (n=76,098); layer F adopted (see V2 doc); sim workflow nba-sim-run.yml.
 
 ## Prop-line studies (ordered best ROI first; filled as the studies run)
-(table to be filled by the inventory run)
+### Inventory 1 (2026-12-05 UTC, Underdog regular lines, 2025-10-20..2026-12-02, board_roi_v2 x cal_truth; est>=0.53 = legs the model leans on)
+Order = realised return of est>=0.53 legs at their own multiplier (best first). hit53 vs est53 shows skill/over-claim. Overall logloss ~0.693 = no skill; sd of est is only 0.02-0.05.
+| prop | legs | logloss | n est>=.53 | hit | est | return |
+|---|---|---|---|---|---|---|
+| turnovers | 2,329 | .68759 | 317 | .618 | .547 | +10.4% |
+| steals | 1,481 | .68793 | 225 | .596 | .545 | +6.4% |
+| blocks | 441 | .68609 | 199 | .583 | .552 | +4.1% |
+| stocks | 1,040 | .69006 | 154 | .558 | .551 | -0.3% |
+| rebounds | 9,554 | .69120 | 1,131 | .549 | .542 | -2.0% |
+| threes_made | 4,538 | .69100 | 973 | .549 | .547 | -2.0% |
+| reb_ast | 8,895 | .69172 | 669 | .543 | .542 | -3.1% |
+| pts_ast | 14,520 | .69313 | 995 | .527 | .544 | -6.0% |
+| points | 30,852 | .69333 | 1,777 | .516 | .547 | -8.0% |
+| pts_reb | 17,271 | .69313 | 1,011 | .513 | .546 | -8.3% |
+| pra | 39,617 | .69306 | 2,516 | .509 | .547 | -9.1% |
+| assists | 5,829 | .69170 | 347 | .507 | .544 | -9.4% |
+| fantasy_score | 2,514 | .69255 | 647 | .505 | .540 | -9.8% |
+| rebounds_q1 / points_h1 / points_q1 / rebounds_h1 / assists_q1 / threes_h1 / assists_h1 | 591 or fewer | thin | few | - | - | thin-data studies (still all get a study) |
+Reading: low-count defensive/event props (turnovers, steals, blocks) have real skill and the model UNDER-claims them; points, combos, assists, fantasy have ~no discrimination (est>=.53 legs hit 50.5-51.6% vs est 54%) = largest accuracy upside for prop-specific formulas. Study order: turnovers, steals, blocks, stocks, rebounds, threes_made, reb_ast, pts_ast, points, pts_reb, pra, assists, fantasy_score, then period/half props. PP and other apps' inventories and per-side/line-bucket splits come inside each study.
+
+### Study log
+(none finished yet; study 1 = turnovers)
