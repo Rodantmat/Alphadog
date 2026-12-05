@@ -26891,8 +26891,8 @@
       "away_team_tricode": "PHI",
       "arena_name": "State Farm Arena",
       "arena_city": "Atlanta",
-      "game_status": 1,
-      "game_status_text": "7:00 pm ET",
+      "game_status": 3,
+      "game_status_text": "Final",
       "game_label": "Emirates NBA Cup"
     },
     {
@@ -26906,8 +26906,8 @@
       "away_team_tricode": "SAS",
       "arena_name": "American Airlines Center",
       "arena_city": "Dallas",
-      "game_status": 1,
-      "game_status_text": "9:30 pm ET",
+      "game_status": 3,
+      "game_status_text": "Final",
       "game_label": "Emirates NBA Cup"
     },
     {

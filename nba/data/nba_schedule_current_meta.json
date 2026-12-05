@@ -1,5 +1,5 @@
 {
-  "fetched_at": "2026-12-04T11:35:03Z",
+  "fetched_at": "2026-12-05T11:34:13Z",
   "seasons_attempted": [
     "2025-26",
     "2026-27"
@@ -13,7 +13,7 @@
     },
     "2026-27": {
       "http_status": 200,
-      "raw_count": 1296,
+      "raw_count": 1297,
       "real_count": 1293,
       "error": null
     }
