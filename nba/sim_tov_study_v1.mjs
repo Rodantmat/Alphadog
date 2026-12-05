@@ -161,7 +161,7 @@ for (const [name, ks] of Object.entries(CANDS)) {
 if (process.env.ST_GRID !== "0") {
   const keys = process.env.ST_KEYS ? process.env.ST_KEYS.split(",") : ["fP", "fPh40", "fPh80", "fNB20"];
   const gridRows = [];
-  for (const pk of keys) for (const a of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.7]) for (const b of [0, 0.5, 1, 2, 3]) for (const c of [0, 1]) {
+  for (const pk of keys) for (const a of (process.env.ST_AS ? process.env.ST_AS.split(",").map(Number) : [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.7])) for (const b of (process.env.ST_BS ? process.env.ST_BS.split(",").map(Number) : [0, 0.5, 1, 2, 3])) for (const c of (process.env.ST_CS ? process.env.ST_CS.split(",").map(Number) : [0, 1])) {
     const per = {}; const dec = [];
     for (const d of data) {
       if (d.m < "2025-01") continue;
