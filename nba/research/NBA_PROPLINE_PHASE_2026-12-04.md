@@ -48,5 +48,53 @@ Order = realised return of est>=0.53 legs at their own multiplier (best first). 
 | rebounds_q1 / points_h1 / points_q1 / rebounds_h1 / assists_q1 / threes_h1 / assists_h1 | 591 or fewer | thin | few | - | - | thin-data studies (still all get a study) |
 Reading: low-count defensive/event props (turnovers, steals, blocks) have real skill and the model UNDER-claims them; points, combos, assists, fantasy have ~no discrimination (est>=.53 legs hit 50.5-51.6% vs est 54%) = largest accuracy upside for prop-specific formulas. Study order: turnovers, steals, blocks, stocks, rebounds, threes_made, reb_ast, pts_ast, points, pts_reb, pra, assists, fantasy_score, then period/half props. PP and other apps' inventories and per-side/line-bucket splits come inside each study.
 
+### FULL PROP CATALOG (owner 23:57 PT: "there are many props not on your list, I need all of them") — found 2026-12-05 UTC in nba_score.cal_truth (51 raw names, alias-merged)
+Raw name -> canonical; truth rows; days; from. ALL of these get a study. Coverage = whether a scored board exists today (board_scored_v2) — props with truth but no board must also get a baseline/hp formula so they can be scored.
+| canonical (aliases) | truth rows | days | from | scored board today |
+|---|---|---|---|---|
+| points | 1,320,318 | 466 | 2024-10-22 | yes (all apps) |
+| pra | 1,224,442 | 466 | 2024-10-22 | yes |
+| pts_reb | 1,032,617 | 466 | 2024-10-22 | yes |
+| pts_ast | 752,473 | 466 | 2024-10-22 | yes |
+| rebounds | 638,343 | 466 | 2024-10-22 | yes |
+| reb_ast | 548,691 | 466 | 2024-10-22 | yes |
+| assists | 409,007 | 466 | 2024-10-22 | yes |
+| threes_made | 343,254 | 466 | 2024-10-22 | yes |
+| blocks | 82,066 | 466 | 2024-10-22 | yes |
+| steals | 74,191 | 466 | 2024-10-22 | yes |
+| stocks | 63,613 | 466 | 2024-10-22 | yes |
+| double_double (to_record_a_double_double) | 52,237 + 3,137 | 467 | 2024-10-22 | PP/Fliff/Sleeper |
+| turnovers | 37,593 | 466 | 2024-10-22 | yes |
+| fantasy_score (fantasy_points) | 37,392 + 36,390 | 42 | 2026-10-20 | PP/UD/Sleeper |
+| fga (field_goals_attempted) | 8,724 + 246 | 43 | 2026-10-20 | PP |
+| points_q1 | 7,878 | 43 | 2026-10-20 | UD/Fliff/Sleeper |
+| fg3a (threes_attempted) | 7,234 + 7,092 | 42 | 2026-10-20 | PP |
+| two_pointers_attempted (two_pointers_attempts) | 6,990 + 3,207 | 42 | 2026-10-20 | truth only |
+| fgm | 6,807 | 43 | 2026-10-20 | PP |
+| two_pointers_made | 6,430 | 42 | 2026-10-20 | truth only |
+| fta (free_throws_attempted) | 6,384 + 128 | 43 | 2026-10-20 | PP |
+| ftm | 5,792 | 43 | 2026-10-20 | PP |
+| personal_fouls (fouls) | 4,957 + 171 | 41 | 2026-10-20 | PP |
+| points_h1 | 4,526 | 38 | 2026-10-20 | UD |
+| pra_h1 | 4,290 | 37 | 2026-10-20 | truth only |
+| rebounds_q1 (reb_q1) | 4,149 + 190 | 42 | 2026-10-20 | UD/Fliff/Sleeper |
+| oreb | 3,824 | 43 | 2026-10-20 | PP |
+| triple_double (to_record_a_triple_double) | 916 + 778 | 42 | 2026-10-20 | truth only |
+| dreb | 2,030 | 43 | 2026-10-20 | PP |
+| quarters_with_3+_points | 1,537 | 39 | 2026-10-20 | truth only |
+| quarters_with_5+_points | 859 | 39 | 2026-10-20 | truth only |
+| assists_q1 | 912 | 40 | 2026-10-20 | UD/Fliff/Sleeper |
+| threes_made_h1 (threes_h1) | 128 + 128 | 5 | 2026-11-01 | UD |
+| rebounds_h1 | 58 | 4 | 2026-11-01 | UD |
+| threes_made_q1 (threes_q1) | 46 + 46 | 3 | 2026-11-01 | UD |
+| assists_h1 | 12 | 4 | 2026-11-01 | UD |
+| promo variants (points_promo, points_rebounds_assists_promo, threes_promo, double_double_promo, prizepicks_promo app) | 66 / 48 / 22 / 2 | 1-27 | 2026-10-23 | PP promo — handle as their base prop with the promo pricing |
+Also seen on boards: 17 books (DK, FD, BetMGM, Caesars/WH, BetRivers, Bovada, BetOnline, Fanatics, MyBookie, Novig, Pinnacle, ProphetX, Circa, Pick6, PP, UD, Sleeper, Fliff). Sharp-book lines exist mainly for the 8 core props (points, rebounds, assists, threes, pra, pts_reb, pts_ast, reb_ast); thinner for steals/blocks/stocks/turnovers.
+
+### Per-prop procedure (owner 23:57 PT)
+1. MULTIPLE ROUNDS OF RESEARCH first (online: papers, sharp users, projection models; our own docs). Keep researching until a round adds nothing new.
+2. Then testing and simulation: layers, factors, many formulas and techniques, everything found — gradually on back data.
+3. If it improves: replicate to the FULL back data, then wire LIVE in the pipelines (baseline/classification and final scoring) accordingly, identity-checked and certified, then next prop.
+
 ### Study log
-(none finished yet; study 1 = turnovers)
+- Study 1 = turnovers (best-ROI prop by inventory 1). Research round 1 started 2026-12-05.
