@@ -627,6 +627,20 @@ def main():
                 d["cal_shift"] = logit(np.clip(d["final_hp"].values, 1e-6, 1 - 1e-6)) - logit(np.clip(d["baseline_hp"].values.astype(float), 1e-6, 1 - 1e-6))
                 print(f"    {prop}: cmap1 {int(_has.sum()):,} of {len(d):,} legs ({int((_has & _nostd).sum()):,} without a standard line)", flush=True)
 
+            # PROP-LINE LAYER pl1 (owner main guide 2026-12-04: prop-line-focused formulas, one formula for back data and live).
+            # nba/prop_layer_v1.py: per-prop projection layer on the calibrated final_hp, strictly as-of; identity for a prop with no
+            # parameters, a row without history or a game that cannot be resolved. FE_PROP_LAYER=1 turns it on (default OFF until certified).
+            if os.environ.get("FE_PROP_LAYER", "0") == "1":
+                import prop_layer_v1 as _PL
+                if prop in _PL.PARAMS:
+                    _old = d["final_hp"].to_numpy(dtype=float)
+                    _new, _nc = _PL.apply(conn, prop, d)
+                    _chg = np.abs(_new - _old) > 1e-12
+                    d["final_hp"] = _new
+                    d["cal_chain"] = np.where(_chg, d["cal_chain"].astype(str) + "+" + _PL.FORMULA_VERSION, d["cal_chain"].astype(str))
+                    d["cal_shift"] = logit(np.clip(d["final_hp"].values, 1e-6, 1 - 1e-6)) - logit(np.clip(d["baseline_hp"].values.astype(float), 1e-6, 1 - 1e-6))
+                    print(f"    {prop}: prop layer {_PL.FORMULA_VERSION} moved {int(_chg.sum()):,} of {len(d):,} legs", flush=True)
+
             # 6) CONFIDENCE - how much to trust THIS leg's number. Three independent pillars, each
             # measured, never inflating the probability:
             #   A. DATA EXISTENCE AND COMPLETION - were the inputs this leg needs actually present for
