@@ -21,7 +21,7 @@ for (const r of logs) {
 }
 const tgList = new Map(); for (const [t, m] of teamGames) tgList.set(t, [...m.entries()].map(([gid, d]) => ({ gid, d })).sort((a, b) => a.d < b.d ? -1 : 1));
 function upto(arr, d) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].d < d) lo = m + 1; else hi = m; } return lo; }
-const nm = await sql.unsafe(`SELECT p.nba_player_id::text pid, n.display_name, n.norm_name FROM nba_ref.player_name_map n JOIN nba_ref.players p ON p.player_id=n.player_id WHERE p.nba_player_id IS NOT NULL`);
+const nm = await sql.unsafe(`SELECT nba_player_id::text pid, full_name display_name, '' norm_name FROM nba_ref.players WHERE nba_player_id IS NOT NULL UNION SELECT nba_player_id::text, alias_value, '' FROM nba_ref.player_aliases WHERE nba_player_id IS NOT NULL AND alias_value IS NOT NULL`);
 const nameIdx = new Map(); for (const r of nm) { for (const k of [norm(r.display_name || ""), norm(r.norm_name || "")]) if (k) nameIdx.set(k, r.pid); }
 console.log(`TOV|load|names=${nameIdx.size}`);
 const inj = await sql.unsafe(`SELECT game_date::text d, team, snapshot_ts::text ts, player_name, status FROM nba_daily.injury_report_snapshots WHERE game_date >= '2024-10-01' AND status IN ('Out','Doubtful','Questionable','Probable','Available') ORDER BY game_date, team, snapshot_ts`);
