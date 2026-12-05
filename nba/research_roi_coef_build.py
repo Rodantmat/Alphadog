@@ -39,8 +39,10 @@ def fit(X, y, prior, k, it=10):
 
 with conn.cursor() as c:
     c.execute("CREATE TABLE IF NOT EXISTS nba_score.roi_coef (asof date, app text, lt text, side text, a float8, b float8, c float8, n int, PRIMARY KEY (asof, app, lt, side))")
-    c.execute("DELETE FROM nba_score.roi_coef")
+    if not INCR: c.execute("DELETE FROM nba_score.roi_coef")
+    c.execute("SELECT max(asof) FROM nba_score.roi_coef"); _mx = c.fetchone()[0]
 mondays = [d for d in pd.date_range(pd.Timestamp(A), pd.Timestamp(B)) if d.dayofweek == 0]
+if INCR and _mx is not None: mondays = [d for d in mondays if d.date() > _mx]   # weekly refresh: only Mondays after the last stored set (earlier rows never change: as-of)
 rows_total = 0
 for W in mondays:
     tr = df[df.gd < W]
