@@ -79,6 +79,7 @@ function feats(r) {
   const out = { fopp, fpool, f3, fb2b };
   for (const pw of PW) out["fR1_" + pw] = lg(nbOver(mu * Math.pow(poolRatio, pw), K, r.line));
   out.fP = lg(nbOver(mu, K, r.line));
+  out.fT1 = lg(nbOver(mu3, K, r.line));
   return out;
 }
 const data = []; let miss = 0;
