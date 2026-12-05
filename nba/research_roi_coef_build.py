@@ -5,9 +5,11 @@ Training source: nba_score.board_roi_v2 (hit_prob = final_hp and breakeven = app
 Env: RC_FROM (first training day, default 2024-10-22), RC_TO (last Monday written, default 2026-12-07), RC_K (default 300), RC_MIN (min training legs, default 150000)."""
 import os, time, numpy as np, pandas as pd, psycopg
 A = os.environ.get("RC_FROM", "2024-10-22"); B = os.environ.get("RC_TO", "2026-12-07"); RK = float(os.environ.get("RC_K", "300")); MINTR = int(os.environ.get("RC_MIN", "150000"))
+INCR = os.environ.get("RC_INCR") == "1"; SRC = os.environ.get("RC_SRC", "board_roi_v2")
+assert SRC in ("board_roi_v2", "board_roi")
 conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-SQL = """SELECT r.game_date, r.app, r.line_type, r.side, r.hit_prob::float8, r.breakeven::float8, t.won
-FROM nba_score.board_roi_v2 r JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
+SQL = f"""SELECT r.game_date, r.app, r.line_type, r.side, r.hit_prob::float8, r.breakeven::float8, t.won
+FROM nba_score.{SRC} r JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
 WHERE r.game_date BETWEEN %s AND %s AND r.hit_prob IS NOT NULL AND r.breakeven > 0 AND r.breakeven < 1"""
 parts = []
 for s in pd.date_range(A, B, freq="14D"):
