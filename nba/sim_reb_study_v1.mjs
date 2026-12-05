@@ -57,7 +57,7 @@ function feats(r) {
   let fopp = 0, fpool = 0, ownM = null, oppM = null, f3 = 0, fb2b = 0;
   if (teamHist.has(me.tid)) { const a = teamHist.get(me.tid); const k = upto(a, r.d); if (k > 0) fb2b = ((new Date(r.d) - new Date(a[k - 1].d)) / 864e5) <= 1.01 ? 1 : 0; }
   if (opp && teamHist.has(opp)) { const a = teamHist.get(opp); const k = upto(a, r.d); const w = a.slice(Math.max(0, k - 15), k);
-    if (w.length >= 5) { const sf = w.reduce((s, x) => s + x.fga, 0), s3 = w.reduce((s, x) => s + x.fg3a, 0); if (sf > 0) f3 = (s3 / sf - lg3(r.d)) * 10; } const wf = w.map(x => x.forced).filter(x => x != null); if (wf.length >= 5) fopp = Math.log(wf.reduce((s, x) => s + x, 0) / wf.length / L); if (w.length >= 5) oppM = w.reduce((s, x) => s + x.miss, 0) / w.length; }
+    if (w.length >= 5) { const sf = w.reduce((s, x) => s + x.fga, 0), s3 = w.reduce((s, x) => s + x.fg3a, 0); if (sf > 0) f3 = (s3 / sf - lg3(r.d)) * 10; } const wf = w.map(x => x.forced).filter(x => x != null); if (wf.length >= 5) fopp = Math.log(wf.reduce((s, x) => s + x, 0) / wf.length / L); if (w.length >= 5) oppM = w.reduce((s, x) => s + (POOLF ? (x.ffgm || 0) : x.miss), 0) / w.length; }
   if (teamHist.has(me.tid)) { const a = teamHist.get(me.tid); const k = upto(a, r.d); const w = a.slice(Math.max(0, k - 15), k); if (w.length >= 5) ownM = w.reduce((s, x) => s + x.miss, 0) / w.length; }
   let poolRatio = 1;
   if (ownM != null && oppM != null) {
