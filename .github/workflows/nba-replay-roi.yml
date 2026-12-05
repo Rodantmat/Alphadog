@@ -34,6 +34,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RR_DATES: ${{ github.event.inputs.dates }}
           RR_STORE: ${{ github.event.inputs.store }}
+          ROI_SCORE_FIT: "1"
         run: |
           set -euo pipefail
           echo '{"type":"module"}' > nba/main_ui/package.json
