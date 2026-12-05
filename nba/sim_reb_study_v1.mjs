@@ -84,7 +84,7 @@ for (const key of KEYS) for (const a of AS) for (const b of BS) for (const e of 
     const p = sg(z); dec.push([p, d.y]); (per[d.season] = per[d.season] || [0, 0]); per[d.season][0] += g; per[d.season][1]++; tot += g; n++;
   }
   dec.sort((x, y) => y[0] - x[0]); const top = dec.slice(0, Math.floor(dec.length * 0.1)); const hit = top.reduce((s, x) => s + x[1], 0) / top.length;
-  grid.push({ key, a, b, e, gain: 1e4 * tot / n, per: Object.entries(per).sort().map(([s, v]) => `${s}:${(1e4 * v[0] / v[1]).toFixed(1)}`).join(","), hit, minseason: Math.min(...Object.values(per).map(v => v[0] / v[1])) * 1e4 });
+  grid.push({ key, a, b, e, h3, gb, gain: 1e4 * tot / n, per: Object.entries(per).sort().map(([s, v]) => `${s}:${(1e4 * v[0] / v[1]).toFixed(1)}`).join(","), hit, minseason: Math.min(...Object.values(per).map(v => v[0] / v[1])) * 1e4 });
 }
 grid.sort((x, y) => y.gain - x.gain);
 for (const g of grid.slice(0, 40)) console.log(`TOV|GRID|${g.key}|a=${g.a}|b=${g.b}|e=${g.e}|gain_x1e4=${g.gain.toFixed(1)}|per_season=${g.per}|top10=${g.hit.toFixed(4)}`);
