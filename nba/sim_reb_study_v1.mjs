@@ -23,7 +23,7 @@ const teamHist = new Map();
 for (const t of teamGame.values()) {
   const ts = gameTeams.get(t.gid); const opp = ts.find(x => x !== t.tid); const o = opp ? teamGame.get(t.gid + "|" + opp) : null;
   if (!teamHist.has(t.tid)) teamHist.set(t.tid, []);
-  teamHist.get(t.tid).push({ d: t.d, own: t.v, forced: o ? o.v : null, miss: t.miss });
+  teamHist.get(t.tid).push({ d: t.d, own: t.v, forced: o ? o.v : null, miss: t.miss, fga: t.fga, fg3a: t.fg3a });
 }
 for (const a of teamHist.values()) a.sort((x, y) => x.d < y.d ? -1 : 1);
 function upto(arr, d) { let lo = 0, hi = arr.length; while (lo < hi) { const m = (lo + hi) >> 1; if (arr[m].d < d) lo = m + 1; else hi = m; } return lo; }
