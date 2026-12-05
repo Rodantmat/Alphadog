@@ -489,7 +489,7 @@ export async function roiSnapshot(sql, cfg, slate, version) {
     const res = legRoi({ app: r.app, lt, side: r.side, hp: num(r.final_hp), tier: r.app === "prizepicks" ? tierKey(lt, r.pp_tier) : null, conf: num(r.confidence) }, legFactor, breakeven);
     const sc = num(r.score);
     if (!res || sc == null) continue;
-    rows.push({ r, lt, res, breakeven, sc, sr: roiScore(sc, res.roi, res.roi_lo) });
+    rows.push({ r, lt, res, breakeven, sc, sr: roiScore(sc, res.roi, res.roi_lo, undefined, { est: res.p, app: r.app, lt, side: r.side }) });
   }
   // 2026-12-04: the primary key has no line_type, so a leg the source lists under two PrizePicks flags (e.g. regular AND demon at the same line and
   // price) was written twice and the survivor depended on arbitrary sort ties (5 rows a month flipped between identical reruns). One row per leg,
