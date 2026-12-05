@@ -52,6 +52,15 @@ export async function loadCal(sql, date) {
     const m = new Map();
     for (const r of rows) m.set(`${r.app}|${r.lt}|${r.side}`, { a: Number(r.a), b: Number(r.b), c: Number(r.c), n: Number(r.n) });
     CAL.coef = m; CAL.coefFor = d; CAL.coefAt = Date.now(); CAL.error = null; CAL.n = rows.length;
+    if (SCORE_FIT) {   // fitted score_roi (replay and, at the production swap, live): coefficients + permille distribution of the as-of week
+      const asof = `(SELECT max(asof) FROM nba_score.roi_score_coef WHERE asof <= COALESCE($1::date, current_date))`;
+      const sr = await q(sql, `SELECT app, lt, side, b0, b1, b2, b3, b4 FROM nba_score.roi_score_coef WHERE asof = ${asof} ORDER BY app, lt, side`, [d], 60000);
+      const cr = await q(sql, `SELECT app, pm, v FROM nba_score.roi_score_cdf WHERE asof = ${asof} ORDER BY app, pm`, [d], 60000);
+      const sc = new Map(), cdf = new Map();
+      for (const r of sr) sc.set(`${r.app}|${r.lt}|${r.side}`, [Number(r.b0), Number(r.b1), Number(r.b2), Number(r.b3), Number(r.b4)]);
+      for (const r of cr) { let a = cdf.get(r.app); if (!a) { a = new Float64Array(1001); cdf.set(r.app, a); } a[Number(r.pm)] = Number(r.v); }
+      CAL.sc = sc; CAL.cdf = cdf;
+    }
   } catch (e) { CAL.error = String(e && e.message || e); if (!CAL.coef) CAL.coef = new Map(); }
   return CAL;
 }
