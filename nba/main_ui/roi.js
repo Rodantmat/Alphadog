@@ -68,6 +68,12 @@ export async function loadCal(sql, date) {
     const m = new Map();
     for (const r of rows) m.set(`${r.app}|${r.lt}|${r.side}`, { a: Number(r.a), b: Number(r.b), c: Number(r.c), n: Number(r.n) });
     CAL.coef = m; CAL.coefFor = d; CAL.coefAt = Date.now(); CAL.error = null; CAL.n = rows.length;
+    if (F_FIT) {   // layer F maps of the as-of week
+      const fr = await q(sql, `SELECT app, lt, side, bin, v FROM nba_score.roi_f_map WHERE asof = (SELECT max(asof) FROM nba_score.roi_f_map WHERE asof <= COALESCE($1::date, current_date)) ORDER BY app, lt, side, bin`, [d], 60000);
+      const fm = new Map();
+      for (const r of fr) { const k = `${r.app}|${r.lt}|${r.side}`; let a = fm.get(k); if (!a) { a = new Float64Array(F_NB); fm.set(k, a); } a[Number(r.bin)] = Number(r.v); }
+      CAL.fm = fm;
+    }
     if (SCORE_FIT) {   // fitted score_roi (replay and, at the production swap, live): coefficients + permille distribution of the as-of week
       const asof = `(SELECT max(asof) FROM nba_score.roi_score_coef WHERE asof <= COALESCE($1::date, current_date))`;
       const sr = await q(sql, `SELECT app, lt, side, b0, b1, b2, b3, b4 FROM nba_score.roi_score_coef WHERE asof = ${asof} ORDER BY app, lt, side`, [d], 60000);
