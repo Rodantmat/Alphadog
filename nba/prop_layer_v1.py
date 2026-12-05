@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""
+NBA PROP-LINE PHASE (owner main guide 2026-12-04): per-prop projection layer, formula PL1.
+
+ONE formula, identical for back data and live (same code path, every feature strictly as-of the game date):
+
+    z   = logit(final_hp) + s * ( a * logit( P_NB(stat > line | mu, k) ) + b * ln( opp_allowed_15g / league_avg ) )
+    s   = +1 Over / -1 Under
+    mu  = EW per-minute rate (half-life HL appearances, K0-minute prior at the league rate) x mean minutes of the last 10 appearances
+    P_NB = negative-binomial survival at floor(line) (k = dispersion; k large -> Poisson)
+    opp_allowed_15g = mean of the stat accumulated by the opponent's opponents in the opponent's last 15 games (team level)
+
+Team / opponent rule (same live and back): the player's team = team of his latest game before the date; the opponent comes from
+nba_calendar.games for that game_id (works for tonight's games, which have no box score yet). If the game does not involve that
+team, or the player has < 8 appearances, the layer is the identity for that row (never a guess).
+
+Parameters per prop are fixed constants chosen on the walk-forward study (nba/research/NBA_PROPLINE_PHASE_2026-12-04.md); a prop that
+is not in PARAMS is untouched. FE_PROP_LAYER=0 turns the whole layer off (default OFF until certified).
+"""
+import os
+from bisect import bisect_left
+from collections import defaultdict
+import numpy as np
+
+FORMULA_VERSION = "pl1"
+# prop -> (stat column, half-life, prior minutes, dispersion k, a, b)   [studies: turnovers 2026-12-05; others added as they win]
+PARAMS = {
+    "turnovers": dict(col="tov", hl=40, k0=100, k=40, a=0.10, b=0.50),
+    "steals":    dict(col="stl", hl=20, k0=100, k=40, a=0.10, b=0.50),
+}
+MIN_APPEARANCES = 8
+WINDOW = 60
+
+
+def enabled():
+    return os.environ.get("FE_PROP_LAYER", "0") == "1"
+
+
+def _logit(p):
+    p = np.clip(p, 1e-4, 1 - 1e-4)
+    return np.log(p / (1 - p))
+
+
+def _sigmoid(z):
+    return 1.0 / (1.0 + np.exp(-np.clip(z, -20, 20)))
+
+
+def _nb_over(mu, k, line):
+    """P(X > line), X ~ NB(mean mu, size k); the board line is x.5 (or whole: win only above)."""
+    kk = int(np.floor(line))
+    mu = max(mu, 0.05)
+    p = k / (k + mu)
+    c, pr = 0.0, p ** k
+    for i in range(kk + 1):
+        c += pr
+        pr *= (i + k) / (i + 1) * (1 - p)
+    return min(0.99, max(0.01, 1.0 - c))
+
+
+class _Store:
+    """box-score history loaded once per process, per stat column"""
+    def __init__(self, conn, col, upto_date):
+        import pandas as pd
+        df = pd.read_sql(f"""SELECT nba_player_id::text AS pid, game_id::text AS gid, game_date AS d, team_id::text AS tid,
+                                    "min"::float AS mn, {col}::float AS v
+                             FROM nba_stats.player_game_log
+                             WHERE game_date >= '2023-10-01' AND game_date < %s AND "min" IS NOT NULL
+                             ORDER BY game_date, game_id""", conn, params=(upto_date,))
+        df["d"] = pd.to_datetime(df["d"]).dt.date
+        df["v"] = df["v"].fillna(0.0)
+        self.by_player = {}
+        for pid, g in df.groupby("pid", sort=False):
+            self.by_player[pid] = (list(g["d"]), g["tid"].tolist(), g["mn"].to_numpy(), g["v"].to_numpy())
+        # team-game totals and the opponent's value in the same game
+        tg = df.groupby(["gid", "tid", "d"], as_index=False)["v"].sum()
+        by_gid = defaultdict(list)
+        for r in tg.itertuples(index=False):
+            by_gid[r.gid].append((r.tid, r.d, r.v))
+        team = defaultdict(list)
+        for gid, lst in by_gid.items():
+            for (tid, d, v) in lst:
+                opp = [x for x in lst if x[0] != tid]
+                team[tid].append((d, v, opp[0][2] if opp else None))
+        self.team_dates, self.team_own, self.team_forced = {}, {}, {}
+        for tid, lst in team.items():
+            lst.sort(key=lambda x: x[0])
+            self.team_dates[tid] = [x[0] for x in lst]
+            self.team_own[tid] = [x[1] for x in lst]
+            self.team_forced[tid] = [x[2] for x in lst]
+        allv = sorted((d, v) for lst in by_gid.values() for (_, d, v) in lst)
+        self.lg_dates = [x[0] for x in allv]
+        cs = np.cumsum([x[1] for x in allv]) if allv else np.array([])
+        self.lg_cum = cs / np.arange(1, len(cs) + 1) if len(cs) else cs
+        # league per-minute rate as-of (cumulative stat / cumulative minutes before the date)
+        srt = df.sort_values("d")
+        self.rm_dates = srt["d"].tolist()
+        self.rm_cum_v = np.cumsum(srt["v"].to_numpy())
+        self.rm_cum_m = np.cumsum(srt["mn"].clip(lower=0).to_numpy())
+
+    def lg_avg(self, d):
+        i = bisect_left(self.lg_dates, d)
+        return float(self.lg_cum[i - 1]) if i > 50 else 13.5
+
+    def lg_rate(self, d):
+        i = bisect_left(self.rm_dates, d)
+        return float(self.rm_cum_v[i - 1] / max(self.rm_cum_m[i - 1], 1.0)) if i > 500 else 0.0385
+
+
+_STORES = {}
+_CAL = {}
+
+
+def _calendar(conn):
+    if not _CAL:
+        cur = conn.cursor()
+        cur.execute("SELECT game_id, home_team_id, away_team_id FROM nba_calendar.games")
+        for gid, h, a in cur.fetchall():
+            _CAL[str(gid)] = (str(h), str(a))
+    return _CAL
+
+
+def apply(conn, prop, d):
+    """d: DataFrame with game_date (date), game_id, player_id, side, line, final_hp. Returns (new final_hp array, n_changed)."""
+    out = d["final_hp"].to_numpy(dtype=float).copy()
+    P = PARAMS.get(prop)
+    if not enabled() or P is None or d.empty:
+        return out, 0
+    st = _STORES.get(P["col"])
+    if st is None:
+        import datetime as _dt
+        st = _STORES[P["col"]] = _Store(conn, P["col"], _dt.date(2100, 1, 1))   # whole history; the as-of cuts below are by date
+    cal = _calendar(conn)
+    n_chg = 0
+    cache = {}
+    for i, (gd, gid, pid, side, line) in enumerate(zip(d["game_date"], d["game_id"].astype(str), d["player_id"].astype(str), d["side"], d["line"].astype(float))):
+        ck = (gd, gid, pid)
+        f = cache.get(ck)
+        if f is None:
+            f = cache[ck] = _features(st, cal, P, gd, gid, pid)
+        if f is None:
+            continue
+        mu, fopp = f
+        s = 1.0 if side == "Over" else -1.0
+        pn = _nb_over(mu, P["k"], line)
+        z = float(_logit(out[i])) + s * (P["a"] * float(_logit(pn)) + P["b"] * fopp)
+        out[i] = float(_sigmoid(z)); n_chg += 1
+    return out, n_chg
+
+
+def _features(st, cal, P, gd, gid, pid):
+    H = st.by_player.get(pid)
+    if H is None:
+        return None
+    dates, tids, mn, v = H
+    i = bisect_left(dates, gd)
+    lo = max(0, i - WINDOW)
+    idx = [j for j in range(lo, i) if mn[j] > 0]
+    if len(idx) < MIN_APPEARANCES:
+        return None
+    n = len(idx)
+    hv = v[idx]; hm = mn[idx]
+    w = np.power(0.5, (n - 1 - np.arange(n)) / P["hl"])
+    lgr = st.lg_rate(gd)
+    rate = (float((w * hv).sum()) + lgr * P["k0"]) / (float((w * hm).sum()) + P["k0"])
+    mn10 = float(hm[-10:].mean())
+    mu = rate * mn10
+    fopp = 0.0
+    g = cal.get(gid)
+    last_tid = tids[idx[-1]]
+    if g and last_tid in g:
+        opp = g[1] if g[0] == last_tid else g[0]
+        td = st.team_dates.get(opp)
+        if td:
+            k = bisect_left(td, gd)
+            w15 = [x for x in st.team_forced[opp][max(0, k - 15):k] if x is not None]
+            if len(w15) >= 5:
+                fopp = float(np.log((sum(w15) / len(w15)) / st.lg_avg(gd)))
+    return mu, fopp
