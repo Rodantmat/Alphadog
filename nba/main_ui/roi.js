@@ -30,6 +30,20 @@ import { q } from "./common.js";
 const CAL = { map: null, at: 0, n: 0, inflight: null, error: null };
 // 2026-12-04 fitted score_roi is ON only where ROI_SCORE_FIT=1 (the replay); the live worker keeps the old display score until the production swap
 const SCORE_FIT = typeof process !== "undefined" && !!process.env && process.env.ROI_SCORE_FIT === "1";
+// 2026-12-05 LAYER F (research_roi_layer_f_v7, out of sample 1.69M legs: log loss better in every app, ALL .62976 -> .62924; PrizePicks top-20/day est-real gap .07 -> .01):
+// after layer D, p_F = breakeven + f(p_D - breakeven), f = weekly AS-OF monotone (isotonic) map of realised-minus-breakeven on the margin, per (app, line_type, side)
+// (nba_score.roi_f_map, built by research_roi_f_build.py). ON only where ROI_F_FIT=1 (replay; live at the production swap). No map for the group = layer D unchanged.
+const F_FIT = typeof process !== "undefined" && !!process.env && process.env.ROI_F_FIT === "1";
+const F_LO = -0.6, F_HI = 0.6, F_NB = 200;
+function fMap(app, lt, side, be, pD) {
+  if (!CAL.fm) return pD;
+  const v = CAL.fm.get(`${app}|${lt == null ? "na" : lt}|${side}`) || CAL.fm.get(`${app}|*|*`);
+  if (!v) return pD;
+  const t = (pD - be - F_LO) / ((F_HI - F_LO) / F_NB) - 0.5;
+  let f;
+  if (t <= 0) f = v[0]; else if (t >= F_NB - 1) f = v[F_NB - 1]; else { const i = Math.floor(t); f = v[i] + (t - i) * (v[i + 1] - v[i]); }
+  return Math.min(0.999, Math.max(0.001, be + f));
+}
 export const QUOTA_DEFAULT = { kind: { goblin: 20, regular: 20, demon: 20 }, app: { prizepicks: 60, underdog: 50, sleeper: 50, betr: 35, fliff: 35 }, prop: 5, side: 30, total_cap: 500 };
 export const ROI_DEFAULT = { kappa: { standard: 0.89, goblin: 0.85, demon: 0.76, all: 0.88 }, price_w: { standard: 0.2, goblin: 0.6, demon: 0.6, all: 0.4 }, model_sd: 0.02, z: 1.28 };
 const KS = [0, 300, 200];            // how many legs a more specific group needs to count as much as the broader one
