@@ -55,3 +55,16 @@ jobs:
           else
             echo "not a Monday: roi_coef unchanged"
           fi
+      - name: Weekly fitted score_roi sets (Mondays, as-of, incremental - earlier weeks never change)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RS_INCR: "1"
+          RS_SRC: "board_roi_v2"   # switches to board_roi at the production swap
+        run: |
+          set -euo pipefail
+          if [ "$(date -u +%u)" = "1" ]; then
+            export RS_TO="$(date -u +%F)"
+            python -u nba/research_roi_score_build.py
+          else
+            echo "not a Monday: roi_score sets unchanged"
+          fi
