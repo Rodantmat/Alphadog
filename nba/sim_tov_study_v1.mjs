@@ -134,7 +134,9 @@ for (const [name, ks] of Object.entries(CANDS)) {
   for (const m of months) {
     const tr = data.filter(d => d.m < m), te = data.filter(d => d.m === m);
     if (tr.length < 3000 || !te.length) continue;
-    const mk = d => [d.s, d.z0, ...ks.map(k => d.s * d.f[k])];
+    const noz = name.startsWith("noz_");
+    const val = (d, k) => { if (k.endsWith(":o")) return d.s === 1 ? d.f[k.slice(0, -2)] : 0; if (k.endsWith(":u")) return d.s === -1 ? -d.f[k.slice(0, -2)] : 0; return d.s * d.f[k]; };
+    const mk = d => [d.s, noz ? 0 : d.z0, ...ks.map(k => val(d, k))];
     const w = fit(tr.map(mk), tr.map(d => d.y), LAM);
     for (const d of te) {
       const x = mk(d); let z = 0; for (let j = 0; j < x.length; j++) z += w[j] * x[j]; const p = sg(z), pb = clip(d.fhp);
