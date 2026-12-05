@@ -62,6 +62,14 @@ function feats(r) {
     const lgA = tm2 > 0 ? ta / tm2 : 0.1; const rate3 = (sa + lgA * K0) / (sm2 + K0);
     mu3 = rate3 * mn10 * acc;
   }
+  let muP = mu;
+  if (process.env.ST_POINTS === "1") { // P1 component model: 2*FGA*FG%pad + 3PA*3P%pad + FTA*FT%pad, each rate EW per minute, x L10 minutes
+    const PADFG = +(process.env.ST_PADFG || 200), PADFT = +(process.env.ST_PADFT || 150), PAD3 = +(process.env.ST_PAD3 || 240);
+    const hh = H.slice(Math.max(0, i - 150), i).filter(x => x.mn > 0); const S = f => hh.reduce((s, x) => s + (x[f] || 0), 0);
+    const accFG = (S("fgm") + PADFG * 0.46) / (S("fga") + PADFG), acc3 = (S("fg3m") + PAD3 * 0.36) / (S("fg3a") + PAD3), accFT = (S("ftm") + PADFT * 0.78) / (S("fta") + PADFT);
+    const ew = f => { let s = 0, m = 0; for (let j = 0; j < n; j++) { const w = Math.pow(0.5, (n - 1 - j) / HL); s += w * (h[j][f] || 0); m += w * h[j].mn; } let t = 0, tm = 0; for (const x of h) { t += x[f] || 0; tm += x.mn; } const lgr = tm > 0 ? t / tm : 0; return (s + lgr * K0) / (m + K0); };
+    muP = mn10 * (2 * ew("fga") * accFG + ew("fg3a") * acc3 + ew("fta") * accFT);
+  }
   const L = lgAvg(r.d);
   const ts = gameTeams.get(r.gid) || []; const opp = ts.find(x => x !== me.tid);
   let fopp = 0, fpool = 0, ownM = null, oppM = null, f3 = 0, fb2b = 0;
