@@ -149,5 +149,23 @@ for (const [name, ks] of Object.entries(CANDS)) {
   const per = Object.entries(acc.per).map(([k, v]) => `${k}:${(1e4 * (v.b - v.c) / v.n).toFixed(1)}`).join(",");
   console.log(`TOV|${name}|n=${acc.n}|ll_base=${(acc.llb / acc.n).toFixed(5)}|ll_cand=${(acc.llc / acc.n).toFixed(5)}|gain_x1e4=${(1e4 * (acc.llb - acc.llc) / acc.n).toFixed(1)}|per_season_gain_x1e4=${per}|top10_hit_cand=${pick("p").toFixed(4)}|top10_hit_base=${pick("pb").toFixed(4)}`);
 }
+// ---------- v3: FIXED-coefficient grid (no refit; one formula) z = z0 + s*(a*fPx + b*fopp + c*fown) ; scored per season out-of-sample ----------
+if (process.env.ST_GRID !== "0") {
+  const keys = ["fP", "fPh40", "fPh80", "fNB20"];
+  const gridRows = [];
+  for (const pk of keys) for (const a of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.7]) for (const b of [0, 0.5, 1, 2, 3]) for (const c of [0, 1]) {
+    const per = {}; const dec = [];
+    for (const d of data) {
+      if (d.m < "2025-01") continue;
+      const z = d.z0 + d.s * (a * d.f[pk] + b * d.f.fopp + c * d.f.fown); const p = sg(z), pb = clip(d.fhp);
+      const x = per[d.season] || (per[d.season] = { n: 0, b: 0, c: 0 }); x.n++; x.b += ll(pb, d.y); x.c += ll(p, d.y); dec.push({ p, y: d.y });
+    }
+    const top = [...dec].sort((x, y) => y.p - x.p).slice(0, Math.floor(dec.length / 10)); const hit = top.reduce((s, x) => s + x.y, 0) / top.length;
+    const g = Object.entries(per).map(([k, v]) => `${k}:${(1e4 * (v.b - v.c) / v.n).toFixed(1)}`).join(",");
+    const tot = Object.values(per).reduce((s, v) => s + (v.b - v.c), 0) / Object.values(per).reduce((s, v) => s + v.n, 0);
+    gridRows.push({ line: `TOV|GRID|${pk}|a=${a}|b=${b}|c=${c}|gain_x1e4=${(1e4 * tot).toFixed(1)}|per_season=${g}|top10=${hit.toFixed(4)}`, tot });
+  }
+  gridRows.sort((x, y) => y.tot - x.tot).slice(0, 25).forEach(r => console.log(r.line));
+}
 console.log("TOV|DONE");
 await sql.end({ timeout: 5 });
