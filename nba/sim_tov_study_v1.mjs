@@ -33,6 +33,8 @@ const allTG = [...teamGame.values()].sort((a, b) => a.d < b.d ? -1 : 1);
 const cum = []; { let s = 0; for (let i = 0; i < allTG.length; i++) { s += allTG[i].v; cum.push(s / (i + 1)); } }
 function lgAvg(d) { const i = upto(allTG, d); return i > 50 ? cum[i - 1] : 13.5; }
 
+const CAL = new Map((await sql.unsafe(`SELECT game_id gid, home_team_id home, away_team_id away FROM nba_calendar.games`)).map(g => [g.gid, g]));
+console.log(`TOV|load|calendar_games=${CAL.size}`);
 const rows = await sql.unsafe(`SELECT h.game_date::text d, h.player_id pid, h.game_id gid, h.line::float line, h.side, h.final_hp::float fhp, h.baseline_hp::float bhp, t.won::int won
   FROM nba_score.final_hp_v2 h JOIN nba_score.cal_truth t ON t.game_date=h.game_date AND t.player_id=h.player_id AND t.prop=h.prop AND t.line=h.line AND t.side=h.side
   WHERE h.prop='${PROP}' AND h.game_date BETWEEN '${FROM}' AND '${TO}' AND h.final_hp IS NOT NULL AND h.baseline_hp IS NOT NULL ORDER BY h.game_date`);
