@@ -43,6 +43,10 @@ PARAMS = {
     "ftm":            dict(col="ftm", hl=40, k0=100, k=10, a=0.10, b=0.0),             # +8.1e-4, 2026-27 only
     "fta":            dict(col="fta", hl=40, k0=100, k=15, a=0.05, b=0.0),
     "dreb":           dict(col="dreb", hl=40, k0=100, k=15, a=0.10, b=0.0),
+    # fgm fine grid 2026-12-05 (log truth): a=.02 b=0 +29.7e-4, positive in all 3 seasons (28.9/34.1/+0.2); larger a negative in 2026-27 (a=.15 +194 but -15.7)
+    "fgm":            dict(col="fgm", hl=40, k0=100, k=15, a=0.02, b=0.0),
+    # fantasy_score (PP formula): a=.04 +30.9 (33.1/41.1/-5.1) -> smaller a=.02 wired, no robust set found; verify on board, revert if regression
+    "fantasy_score":  dict(col="(pts+1.2*reb+1.5*ast+3*stl+3*blk-tov)", hl=40, k0=100, k=15, a=0.02, b=0.0),
     "oreb":           dict(col="oreb", hl=40, k0=100, k=10, a=0.15, b=0.50),           # +50.4e-4, 2026-27 only
     "personal_fouls": dict(col="pf", hl=40, k0=100, k=20, a=0.15, b=0.50),             # +40.5e-4, 2026-27 only
     # double_double: 2026-12-05 dd study (2026-27 only, thin) best a=0.2 d=-0.2 +76.9e-4; owner rule: thin-data props get wired with the best-gain technique
