@@ -123,6 +123,51 @@ def _calendar(conn):
     return _CAL
 
 
+def _store(conn, col):
+    st = _STORES.get(col)
+    if st is None:
+        import datetime as _dt
+        st = _STORES[col] = _Store(conn, col, _dt.date(2100, 1, 1))   # whole history; the as-of cuts are by date
+    return st
+
+
+def _nb_ge10(mu, k):
+    mu = max(mu, 0.05)
+    p = k / (k + mu)
+    c, pr = 0.0, p ** k
+    for i in range(10):
+        c += pr
+        pr *= (i + k) / (i + 1) * (1 - p)
+    return min(0.995, max(0.001, 1.0 - c))
+
+
+def _apply_dd(conn, P, d, out):
+    """double_double: P(>=2 of pts/reb/ast >= 10) from independent NB; z = logit(final_hp) + s*(a*logit(pdd) + dshift)"""
+    cal = _calendar(conn)
+    comps = [(_store(conn, c), dict(hl=P["hl"], k0=P["k0"]), kk) for c, kk in (("pts", P["kp"]), ("reb", P["kr"]), ("ast", P["ka"]))]
+    n_chg = 0
+    cache = {}
+    for i, (gd, gid, pid, side) in enumerate(zip(d["game_date"], d["game_id"].astype(str), d["player_id"].astype(str), d["side"])):
+        ck = (gd, gid, pid)
+        pdd = cache.get(ck, -1)
+        if pdd == -1:
+            ps = []
+            for st, PP, kk in comps:
+                f = _features(st, cal, PP, gd, gid, pid)
+                if f is None:
+                    ps = None
+                    break
+                ps.append(_nb_ge10(f[0], kk))
+            pdd = None if ps is None else ps[0] * ps[1] + ps[0] * ps[2] + ps[1] * ps[2] - 2 * ps[0] * ps[1] * ps[2]
+            cache[ck] = pdd
+        if pdd is None:
+            continue
+        s = 1.0 if side == "Over" else -1.0
+        z = float(_logit(out[i])) + s * (P["a"] * float(_logit(min(0.995, max(0.005, pdd)))) + P["d"])
+        out[i] = float(_sigmoid(z)); n_chg += 1
+    return out, n_chg
+
+
 def apply(conn, prop, d):
     """d: DataFrame with game_date (date), game_id, player_id, side, line, final_hp. Returns (new final_hp array, n_changed)."""
     out = d["final_hp"].to_numpy(dtype=float).copy()
