@@ -155,7 +155,7 @@ for (const [name, ks] of Object.entries(CANDS)) {
 }
 // ---------- v3: FIXED-coefficient grid (no refit; one formula) z = z0 + s*(a*fPx + b*fopp + c*fown) ; scored per season out-of-sample ----------
 if (process.env.ST_GRID !== "0") {
-  const keys = ["fP", "fPh40", "fPh80", "fNB20"];
+  const keys = process.env.ST_KEYS ? process.env.ST_KEYS.split(",") : ["fP", "fPh40", "fPh80", "fNB20"];
   const gridRows = [];
   for (const pk of keys) for (const a of [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.7]) for (const b of [0, 0.5, 1, 2, 3]) for (const c of [0, 1]) {
     const per = {}; const dec = [];
