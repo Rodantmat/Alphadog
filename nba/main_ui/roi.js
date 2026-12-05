@@ -142,8 +142,10 @@ export function estimateHit(o, cfg = ROI_DEFAULT) {
       n = k.n;
     }
     p = Math.min(0.995, Math.max(0.005, p));
+    const pD = p;
+    if (F_FIT && o.be != null && Number.isFinite(o.be) && o.be > 0 && o.be < 1) p = Math.min(0.995, Math.max(0.005, fMap(o.app, o.lt, o.side, o.be, pD)));
     const se = Math.sqrt(p * (1 - p) / (n + 30) + cfg.model_sd * cfg.model_sd * 0.4);   // floor term: binomial + model spread (confidence is diagnostic only)
-    return { p, p_model: hp, p_cal: p, gap: p - hp, n, se, priced: !!k };
+    return { p, p_d: pD, p_model: hp, p_cal: p, gap: p - hp, n, se, priced: !!k };
   }
   const s = sideKey(o.side), kc = o.kc;
   const keys = kc === "all" ? [`all|${s}`]
