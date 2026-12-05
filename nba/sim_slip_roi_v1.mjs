@@ -30,7 +30,7 @@ let nd = 0;
 for (const d of days) {
   const rows = await sql.unsafe(`SELECT r.app, r.player_id, r.prop, r.line::float line, r.side, r.line_type lt, r.hit_rate_est::float est, r.roi::float roi, r.mult::float mult, r.breakeven::float be, r.score_roi::float score, s.game_id, t.won::int won
       FROM nba_score.board_roi_v2 r JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
-      LEFT JOIN nba_score.board_scored_v2 s ON s.game_date=r.game_date AND s.app=r.app AND s.player_id=r.player_id AND s.prop=r.prop AND s.line=r.line AND s.side=r.side
+      LEFT JOIN (SELECT DISTINCT ON (game_date, player_id) game_date, player_id, game_id FROM nba_score.final_hp_v2 ORDER BY game_date, player_id, game_id) s ON s.game_date=r.game_date AND s.player_id=r.player_id
       WHERE r.game_date = $1::date AND r.app = ANY(string_to_array($2,',')) AND r.roi IS NOT NULL AND s.game_id IS NOT NULL`, [d, APPS.join(",")]);
   if (nd === 0) console.log(`SIM|probe|first_day=${d}|rows=${rows.length}`);
   if (!rows.length) continue;
