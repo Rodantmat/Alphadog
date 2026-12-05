@@ -109,7 +109,7 @@ function fit(X, y, lam) {
 const ll = (p, y) => -(y * Math.log(clip(p, 1e-4, 1 - 1e-4)) + (1 - y) * Math.log(1 - clip(p, 1e-4, 1 - 1e-4)));
 const months = [...new Set(data.map(d => d.m))].sort();
 const V = process.env.ST_SET || "v2";
-const CANDS = V === "v2" ? {
+const CANDS = V === "skip" ? {} : V === "v2" ? {
   ctrl: [], P: ["fP"], P_opp: ["fP", "fopp"],
   Ph10: ["fPh10", "fopp"], Ph40: ["fPh40", "fopp"], Ph80: ["fPh80", "fopp"], Pk50: ["fPk50", "fopp"], Pk200: ["fPk200", "fopp"],
   Pm5: ["fPm5", "fopp"], Pm20: ["fPm20", "fopp"], Pm30: ["fPm30", "fopp"],
