@@ -52,6 +52,16 @@ function feats(r) {
   const rate = (sw + lgR * K0) / (sm + K0);
   const last10 = h.slice(-10); const mn10 = last10.reduce((s, x) => s + x.mn, 0) / last10.length;
   const mu = rate * mn10;
+  let mu3 = mu;
+  { // T1 two-stage (threes): EW attempts per minute x L10 minutes x accuracy padded with PAD attempts at the league rate
+    const hh = H.slice(Math.max(0, i - 150), i).filter(x => x.mn > 0); let att = 0, mk = 0; for (const x of hh) { att += x.fg3a || 0; mk += x.v || 0; }
+    const PAD = +(process.env.ST_PAD || 240), LGA = +(process.env.ST_LGACC || 0.36);
+    const acc = (mk + PAD * LGA) / (att + PAD);
+    let sa = 0, sm2 = 0; for (let j = 0; j < n; j++) { const w = Math.pow(0.5, (n - 1 - j) / HL); sa += w * (h[j].fg3a || 0); sm2 += w * h[j].mn; }
+    let ta = 0, tm2 = 0; for (const x of h) { ta += x.fg3a || 0; tm2 += x.mn; }
+    const lgA = tm2 > 0 ? ta / tm2 : 0.1; const rate3 = (sa + lgA * K0) / (sm2 + K0);
+    mu3 = rate3 * mn10 * acc;
+  }
   const L = lgAvg(r.d);
   const ts = gameTeams.get(r.gid) || []; const opp = ts.find(x => x !== me.tid);
   let fopp = 0, fpool = 0, ownM = null, oppM = null, f3 = 0, fb2b = 0;
