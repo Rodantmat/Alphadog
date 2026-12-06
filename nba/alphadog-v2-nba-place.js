@@ -9,7 +9,7 @@
 import { withPg, q } from "./main_ui/common.js";
 import LOGO_B64 from "./main_ui/client/logo.png.b64.txt";
 
-const VERSION = "alphadog-v2-nba-place-v1.0.2";   // v1.0.2: Betr placed by the AlphaDog Filler (search -> player -> More/Less).   // v1.0.1: the Underdog Prediction flag no longer knocks out Betr / Fliff legs
+const VERSION = "alphadog-v2-nba-place-v1.0.2";   // v1.0.2: Betr placed by the AlphaDog Filler (search -> player -> More/Less). v1.0.1: the Underdog Prediction flag no longer knocks out Betr / Fliff legs
 const APP_ORDER = ["prizepicks", "betr", "underdog", "sleeper", "fliff"];
 const APP_LABEL = { prizepicks: "PrizePicks", underdog: "Underdog", sleeper: "Sleeper", fliff: "Fliff", betr: "Betr" };
 // leg-gone rule per honest strategy, exactly as the owner's Slips screen (nba/main_ui/client/slips.js.txt LEG_GONE_RULE); every other strategy subs
@@ -181,6 +181,7 @@ const FILLER = `// ==UserScript==
     stocks:['blks + stls','blocks + steals','stl + blk'],turnovers:['turnovers'],fantasy_score:['fantasy points','fantasy score']};
   const FLIFF_CHIP={points:'Points',rebounds:'Rebounds',assists:'Assists',threes_made:'3pt Made',pra:'Pts + Reb + Ast',reb_ast:'Reb + Ast',pts_reb:'Pts + Reb',pts_ast:'Pts + Ast',steals:'Steals',blocks:'Blocked Shots',stocks:'Stl + Blk'};
   const lineStr=v=>String(Number(v));
+  const USD=v=>String.fromCharCode(36)+Number(v).toFixed(2);
   async function waitFor(fn,ms){const t0=Date.now();while(Date.now()-t0<ms){try{const v=fn();if(v)return v}catch(e){}await sleep(400)}return null}
 
   async function underdog(){
@@ -199,7 +200,7 @@ const FILLER = `// ==UserScript==
     }
     setv.call(inp,'');inp.dispatchEvent(new Event('input',{bubbles:true}));
     const miss=res.filter(x=>x!=='ok');
-    toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not found:\\n'+miss.map(x=>x.slice(5)).join('\\n')):('All '+res.length+' picks added. Choose '+(job.mode==='flex'?'FLEX':'POWER')+', enter $'+Number(job.amt||1).toFixed(2)+', submit.'),!miss.length);
+    toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not found:\\n'+miss.map(x=>x.slice(5)).join('\\n')):('All '+res.length+' picks added. Choose '+(job.mode==='flex'?'FLEX':'POWER')+', enter '+USD(job.amt||1)+', submit.'),!miss.length);
   }
   async function fliff(){
     toast('loading Fliff…');
@@ -219,7 +220,7 @@ const FILLER = `// ==UserScript==
       tap(btn);res.push('ok');await sleep(900);
     }
     const miss=res.filter(x=>x!=='ok');
-    toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not added:\\n'+miss.map(x=>x.slice(5)).join('\\n')):('All '+res.length+' picks added. Open the cart, enter $'+Number(job.amt||5).toFixed(2)+', submit.'),!miss.length);
+    toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not added:\\n'+miss.map(x=>x.slice(5)).join('\\n')):('All '+res.length+' picks added. Open the cart, enter '+USD(job.amt||5)+', submit.'),!miss.length);
   }
   async function betr(){
     toast('loading Betr…');
@@ -247,40 +248,7 @@ const FILLER = `// ==UserScript==
       if(!btn){res.push('MISS '+L.p+' '+ln+' '+label+' (Less not offered)');history.back();await sleep(1500);continue}
       tap(btn);res.push('ok');await sleep(900);history.back();await sleep(1500);
     }
-    const miss=res.filter(x=>x!=='ok');toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not added:\\n'+miss.map(x=>x.slice(5)).join('\\n')):('All '+res.length+' picks added. Open the lineup, enter 
-  }
-  const run=()=>{const h=location.hostname;(h.includes('underdog')?underdog():h.includes('fliff')?fliff():h.includes('betr')?betr():Promise.resolve()).catch(e=>toast('error: '+e.message,false))};
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
-})();
-`;
-
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    const path = url.pathname.replace(/\/+$/, "") || "/";
-    try {
-      if (path === "/icon.png") { const bin = Uint8Array.from(atob(String(LOGO_B64).trim()), c => c.charCodeAt(0)); return new Response(bin, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }); }
-      if (path === "/health") return json({ ok: true, worker: "alphadog-v2-nba-place", version: VERSION, hyperdrive: !!env.HYPERDRIVE, mainui: !!env.MAINUI });
-      if (path === "/filler.user.js") return new Response(FILLER.replaceAll("{{ORIGIN}}", url.origin), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" } });
-      const m = path.match(/^\/([A-Za-z0-9_-]{8,64})(\/test)?(\/data|\/manifest\.webmanifest)?$/);
-      if (!m) return notFound();
-      const token = m[1], test = !!m[2], sub = m[3] || "";
-      const ok = await withPg(env, sql => tokenOk(sql, token));
-      if (!ok) return notFound();
-      const base = "/" + token + (test ? "/test" : "");
-      const title = test ? "AlphaDog TEST slips" : "AlphaDog slips";
-      if (sub === "/manifest.webmanifest") return new Response(JSON.stringify({ name: title, short_name: test ? "AD test" : "AD slips", start_url: base, scope: "/", display: "standalone",
-        background_color: "#0e1116", theme_color: "#0e1116", icons: [{ src: "/icon.png", sizes: "192x192", type: "image/png", purpose: "any" }] }), { headers: { "content-type": "application/manifest+json", "cache-control": "no-store" } });
-      if (sub === "/data") {
-        if (test) return json(await withPg(env, sql => testSlips(sql)));
-        try { return json(await productionSlips(env)); } catch (e) { return json({ ok: false, error: String(e && e.message || e).slice(0, 200) }, 502); }
-      }
-      return new Response(PAGE.replaceAll("{{TITLE}}", title).replaceAll("{{KIND}}", test ? "test" : "live").replaceAll("{{BASE}}", base),
-        { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
-    } catch (err) { return json({ ok: false, error: String(err && err.message || err).slice(0, 200) }, 500); }
-  }
-};
-+Number(job.amt||1).toFixed(2)+', submit.'),!miss.length);
+    const miss=res.filter(x=>x!=='ok');toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not added:\\n'+miss.map(x=>x.slice(5)).join('\\n')):('All '+res.length+' picks added. Open the lineup, enter '+USD(job.amt||1)+', submit.'),!miss.length);
   }
   const run=()=>{const h=location.hostname;(h.includes('underdog')?underdog():h.includes('fliff')?fliff():h.includes('betr')?betr():Promise.resolve()).catch(e=>toast('error: '+e.message,false))};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
