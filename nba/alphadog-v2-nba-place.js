@@ -85,7 +85,7 @@ const CSS = `:root{--bg:#0e1116;--card:#171c24;--ink:#e8edf3;--mut:#8b97a6;--ok:
 .meta{color:var(--mut);font-size:12.5px;margin:0 0 8px}.meta.warn{color:var(--warn)}.test{background:#3a2a07;color:var(--warn);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13px}
 details.app{margin:10px 0}details.app>summary{cursor:pointer;font-weight:900;font-size:17px;padding:8px 2px;list-style-position:inside}.cnt{color:var(--mut);font-weight:600;font-size:13px}
 .slip{background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0;border:1px solid var(--line)}.slip.uns{opacity:.55}.slip.off{opacity:.6}
-.hd{display:flex;align-items:center;gap:10px}.hd input{width:22px;height:22px;flex:none}.hd .t{font-weight:800;flex:1;font-size:16px}a.lk{color:var(--acc);text-decoration:underline}
+.appsv{width:20px;height:20px;vertical-align:-4px;margin-right:4px}.hd{display:flex;align-items:center;gap:10px}.hd input{width:22px;height:22px;flex:none}.hd .t{font-weight:800;flex:1;font-size:16px}a.lk{color:var(--acc);text-decoration:underline}
 .stake{background:#1f2a1f;color:var(--ok);border-radius:999px;padding:3px 10px;font-weight:800;font-size:14px;white-space:nowrap}
 .meta2{font-size:13px;margin:6px 0 2px}.pos{color:var(--ok)}.neg{color:var(--bad)}
 .leg{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.leg .w{flex:1}.leg b{font-weight:650}.leg.gone .w{text-decoration:line-through;opacity:.5}.leg.subrow{background:rgba(255,200,0,.08)}
