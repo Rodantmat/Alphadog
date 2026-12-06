@@ -288,7 +288,7 @@ function pageHtml(title, kind, base) {
     + `<div id="app"><div class="spin"><div class="dot"></div><span>Checking every leg on each app's board…</span></div></div><script>${js}</script></body></html>`;
 }
 
-const FILLER = `// ==UserScript==
+const FILLER_OLD = `// ==UserScript==
 // @name         AlphaDog Filler
 // @namespace    alphadog
 // @version      1.0.2
