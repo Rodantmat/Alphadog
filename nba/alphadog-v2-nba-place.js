@@ -56,6 +56,23 @@ async function testData(env, sql) {
     slips: out.generated_slips, pool: out.backup_pool, pricing, max_per_game: mpg || p.max_per_game || null, pp_live: out.pp_live || null,
     note: r.length ? (p.note || null) : "No test slips built yet.", board_notes: p.board_notes || null };
 }
+// FILL JOBS (owner 2026-12-05 22:27 PT: "it needs to use an already open tab"): the page queues the slip for an app; the AlphaDog Filler in his open app
+// tab takes the newest one while he looks at that tab (it asks every 2 s only while the tab is visible). Only the newest job per app counts; jobs expire after 15 min.
+async function jobRoute(env, request, url) {
+  return withPg(env, async sql => {
+    if (request.method === "POST") {
+      const b = await request.json().catch(() => null);
+      const app = String(b && b.app || "");
+      if (!["betr", "underdog", "fliff"].includes(app) || !b.fill || !Array.isArray(b.fill.legs)) return { ok: false, error: "bad job" };
+      await q(sql, "UPDATE nba_place.jobs SET taken_at = now() WHERE app = $1 AND taken_at IS NULL", [app], 6000);
+      const r = await q(sql, "INSERT INTO nba_place.jobs (app, kind, fill) VALUES ($1, $2, $3::text::jsonb) RETURNING id", [app, String(b.fill.k || ""), JSON.stringify(b.fill)], 6000);
+      return { ok: true, id: Number(r[0].id) };
+    }
+    const app = String(url.searchParams.get("app") || "");
+    const r = await q(sql, "UPDATE nba_place.jobs SET taken_at = now() WHERE id = (SELECT id FROM nba_place.jobs WHERE app = $1 AND taken_at IS NULL AND created_at > now() - interval '15 minutes' ORDER BY id DESC LIMIT 1) RETURNING fill", [app], 6000);
+    return { ok: true, job: r.length ? (typeof r[0].fill === "string" ? JSON.parse(r[0].fill) : r[0].fill) : null };
+  });
+}
 // SAVE: live -> the main UI's own save route (the exact body his Slips screen sends); test -> this page's own table only
 async function saveSlips(env, test, body) {
   const slips = Array.isArray(body && body.slips) ? body.slips.slice(0, 50) : [];
