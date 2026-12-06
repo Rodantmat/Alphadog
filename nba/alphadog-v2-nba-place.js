@@ -191,7 +191,6 @@ function priceOf(s,L){if(!PR||L.length<2)return {mult:null,tiers:null,roi:null};
   return {mult,tiers,roi}}
 const modeLabel=s=>{try{return nbaModeLabel(s.source_key,modeOf(s))}catch(e){return s.entry_mode==='flex'?'Flex':'Power'}};
 // ===== deep link (title) =====
-function b64u(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 const sd=l=>sideOf(l)==='U'?'u':'o';
 function linkOf(s,L){const now=Date.now();const U=L.filter(l=>!(LIVE&&legStarted(l,now)));if(U.length<2)return null;const app=s.source_key;
   const ids=l=>l.link&&l.link.ids;const ln=l=>(l.link&&l.link.line!=null)?l.link.line:l.line_value;
