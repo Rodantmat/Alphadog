@@ -196,11 +196,14 @@ function linkOf(s,L){const now=Date.now();const U=L.filter(l=>!(LIVE&&legStarted
   const ids=l=>l.link&&l.link.ids;const ln=l=>(l.link&&l.link.line!=null)?l.link.line:l.line_value;
   if(app==='prizepicks'){if(U.some(l=>!(ids(l)&&ids(l).projection_id)))return null;return 'https://app.prizepicks.com/board?projections='+U.map(l=>ids(l).projection_id+'-'+sd(l)+'-'+ln(l)).join(',')}
   if(app==='sleeper'){if(U.some(l=>!(ids(l)&&ids(l).line_id)))return null;return 'https://sleeper.onelink.me/GF91?deep_link_value=entry_prefill&af_dp=sleeper://&deep_link_sub1='+U.map(l=>ids(l).line_id).join(',')}
-  const fill={a:app,k:KIND,n:s.structure_label,amt:s.play_usd,mode:s.entry_mode,legs:U.map(l=>({p:l.player_name,pr:l.canonical_prop_key,l:Number(l.line_value),d:sd(l),t:l.team_abbr}))};
-  if(app==='betr')return 'https://picks.betr.app/picks/home/lobby#adfill='+b64u(fill);
-  if(app==='underdog')return 'https://app.underdogsports.com/pick-em/higher-lower/all/NBA#adfill='+b64u(fill);
-  if(app==='fliff')return 'https://sports.getfliff.com/#adfill='+b64u(fill);
+  if(app==='betr'||app==='underdog'||app==='fliff')return 'job';   // filled in your OPEN app tab by the AlphaDog Filler (no new tab)
   return null}
+function fillOf(s,L){const now=Date.now();const U=L.filter(l=>!(LIVE&&legStarted(l,now)));
+  return {a:s.source_key,k:KIND,n:LABEL[s.source_key]+' '+U.length+'-pick '+modeLabel(s),amt:s.play_usd,mode:s.entry_mode,legs:U.map(l=>({p:l.player_name,pr:l.canonical_prop_key,l:Number(l.line_value),d:sd(l),t:l.team_abbr}))}}
+const SENT=new Map();
+async function sendJob(i){const s=SL[i];const f=fillOf(s,kept(i));SENT.set(i,'sending');draw();
+  try{const j=await (await fetch(BASE+'/job',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({app:s.source_key,fill:f})})).json();
+    SENT.set(i,j.ok?'sent':'failed: '+(j.error||'?'))}catch(e){SENT.set(i,'failed: '+(e.message||e))}draw()}
 // ===== screen =====
 function shown(i){const s=SL[i];if((s._drop||kept(i).length<2)&&!s._manual)return false;return true}   // as the main screen: a slip the logic drops (or left under 2 legs) is not shown; one you broke by hand stays, to restore
 function legHtml(i,li,l,un){const gone=un&&un.has(li);const now=Date.now();
