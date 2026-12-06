@@ -518,7 +518,7 @@ const FILLER = String.raw`// ==UserScript==
     const setv=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;const res=[];
     for(const L of job.legs){
       toast('adding '+L.p+'…');
-      const label=BL[L.pr]||T(L.pr),ln=lineStr(L.l),want=L.d==='u'?'less':'more';
+      const label=BL[L.pr]||T(L.pr),ln=Number(L.l)%1===0?Number(L.l).toFixed(1):lineStr(L.l),want=L.d==='u'?'less':'more';   // Betr writes whole lines as "5.0"
       const inp=await goSearch();if(!inp){res.push('MISS '+L.p+' (search did not open)');continue}
       const parts=N(L.p).replace(/\b(jr|sr|ii|iii|iv)\.?$/,'').trim().split(' ');const last=parts[parts.length-1],fi=parts[0].charAt(0);
       inp.focus();setv.call(inp,last);inp.dispatchEvent(new Event('input',{bubbles:true}));await sleep(2200);
