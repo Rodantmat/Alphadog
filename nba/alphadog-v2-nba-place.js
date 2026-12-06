@@ -402,6 +402,154 @@ const FILLER_OLD = `// ==UserScript==
 })();
 `;
 
+const FILLER = String.raw`// ==UserScript==
+// @name         AlphaDog Filler
+// @namespace    alphadog
+// @version      2.0.0
+// @description  Fills an AlphaDog slip into your OPEN Underdog / Fliff / Betr tab: tap the slip on your AlphaDog page, switch to the app tab, it clears what is there and taps the legs in. Never submits - you enter the stake and submit.
+// @match        https://app.underdogsports.com/*
+// @match        https://app.underdogfantasy.com/*
+// @match        https://sports.getfliff.com/*
+// @match        https://picks.betr.app/*
+// @run-at       document-idle
+// @noframes
+// @grant        GM_xmlhttpRequest
+// @connect      {{HOST}}
+// @updateURL    {{ORIGIN}}/{{TOKEN}}/filler.user.js
+// @downloadURL  {{ORIGIN}}/{{TOKEN}}/filler.user.js
+// ==/UserScript==
+(function(){
+  const API='{{ORIGIN}}/{{TOKEN}}';
+  const H=location.hostname,APP=H.includes('underdog')?'underdog':H.includes('fliff')?'fliff':H.includes('betr')?'betr':null;if(!APP)return;
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+  const N=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9.+ ]/g,' ').replace(/\s+/g,' ').trim();
+  const T=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+  function toast(msg,ok){let t=document.getElementById('adf_t');if(!t){t=document.createElement('div');t.id='adf_t';t.style.cssText='position:fixed;z-index:2147483647;left:50%;top:14px;transform:translateX(-50%);max-width:92vw;padding:12px 16px;border-radius:12px;font:600 14px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.4);white-space:pre-line;cursor:pointer';t.onclick=()=>t.remove();document.body.appendChild(t)}
+    t.style.background=ok===false?'#5a1d1d':(ok?'#1d4a2c':'#1c2633');t.style.color='#fff';t.textContent='AlphaDog · '+msg}
+  function tap(el){const W=el.ownerDocument.defaultView;const r=el.getBoundingClientRect(),o={bubbles:true,cancelable:true,view:W,clientX:r.x+r.width/2,clientY:r.y+r.height/2,pointerId:1,pointerType:'mouse',isPrimary:true,button:0};
+    ['pointerdown','mousedown','pointerup','mouseup','click'].forEach(t=>el.dispatchEvent(new (t.startsWith('pointer')?W.PointerEvent:W.MouseEvent)(t,o)))}
+  const vis=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0};
+  const leaves=(doc,txt)=>[...doc.querySelectorAll('body *')].filter(e=>e.children.length===0&&N(e.textContent)===N(txt)&&vis(e));
+  const leafRe=(doc,re)=>[...doc.querySelectorAll('body *')].filter(e=>e.children.length===0&&re.test(String(e.textContent||'').trim())&&vis(e));
+  async function waitFor(fn,ms){const t0=Date.now();while(Date.now()-t0<ms){try{const v=fn();if(v)return v}catch(e){}await sleep(300)}return null}
+  const ALIAS={points:['points'],rebounds:['rebounds'],assists:['assists'],threes_made:['3 pointers made','3pt made','3 pointers','threes'],pra:['pts + rebs + asts','points + rebounds + assists','pts + reb + ast','pra'],
+    pts_reb:['pts + rebs','points + rebounds','pts + reb'],pts_ast:['pts + asts','points + assists','pts + ast'],reb_ast:['rebs + asts','rebounds + assists','reb + ast'],steals:['steals'],blocks:['blocks','blocked shots'],
+    stocks:['blks + stls','blocks + steals','stl + blk'],turnovers:['turnovers'],fantasy_score:['fantasy points','fantasy score']};
+  const lineStr=v=>String(Number(v));
+  const USD=v=>String.fromCharCode(36)+Number(v).toFixed(2);
+  const done=(res,amt,what)=>{const miss=res.filter(x=>x!=='ok');toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not added:\n'+miss.map(x=>x.slice(5)).join('\n')):('All '+res.length+' picks added. '+what+', enter '+USD(amt)+', submit.'),!miss.length)};
+
+  // ---------------- Underdog
+  async function underdog(job){
+    const findInp=()=>document.querySelector('input[placeholder*="Find" i],input[placeholder*="Search" i]');
+    if(!(await waitFor(findInp,30000))){toast('Underdog did not load - switch away and back to this tab',false);return}
+    // CLEAR what is already in "Your picks"
+    const rm=leafRe(document,/^Remove all$/i)[0];
+    if(rm){toast('clearing the old picks…');tap(rm.closest('button')||rm);const yes=await waitFor(()=>leafRe(document,/^Yes, remove all$/i)[0],4000);if(yes){tap(yes.closest('button')||yes)}await waitFor(()=>!leafRe(document,/^Remove all$/i).length,5000);await sleep(600)}
+    else{const one=document.querySelectorAll('[class*="remove" i] button,button[aria-label*="remove" i]');for(const b of one){if(vis(b)){tap(b);await sleep(500)}}}
+    const setv=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;const res=[];
+    for(const L of job.legs){
+      toast('adding '+L.p+'…');
+      const inp=findInp();setv.call(inp,'');inp.dispatchEvent(new Event('input',{bubbles:true}));await sleep(300);
+      setv.call(inp,L.p);inp.dispatchEvent(new Event('input',{bubbles:true}));
+      const hitBtn=await waitFor(()=>leaves(document,L.p).map(e=>e.closest('button')).find(Boolean),8000);
+      if(!hitBtn){res.push('MISS '+L.p+' (not on Underdog)');continue}
+      hitBtn.click();
+      const ready=()=>{const B=N(document.body.innerText),k=B.indexOf('all search results');return k>=0&&B.slice(k+19).startsWith(N(L.p))};
+      if(!(await waitFor(ready,9000))){res.push('MISS '+L.p+' (player page did not open)');continue}
+      await sleep(500);
+      // open the collapsed card: "More picks (N)" holds the other prop lines
+      const more=leafRe(document,/^More picks/i)[0];if(more){tap(more.closest('button')||more);await waitFor(()=>leafRe(document,/^Fewer picks/i)[0],4000);await sleep(400)}
+      const al=ALIAS[L.pr]||[N(L.pr)],ln=lineStr(L.l),words=L.d==='u'?['under','lower']:['over','higher'];
+      const find=()=>{for(const w of words)for(const lf of leaves(document,w)){let a=lf;for(let i=0;i<12&&a.parentElement;i++){a=a.parentElement;const t=N(a.innerText);
+          if((t.match(new RegExp('\\b'+w+'\\b','g'))||[]).length>1)break;if(al.some(x=>t.startsWith(ln+' '+N(x)+' ')))return lf}}return null};
+      const hit=await waitFor(find,5000);
+      if(hit){tap(hit.closest('button')||hit);res.push('ok');await sleep(900)}else res.push('MISS '+L.p+' '+(L.d==='u'?'Under':'Over')+' '+L.l+' '+L.pr+' (line not offered)');
+    }
+    const inp=findInp();if(inp){setv.call(inp,'');inp.dispatchEvent(new Event('input',{bubbles:true}))}
+    done(res,job.amt||1,'Choose '+(job.mode==='flex'?'FLEX':'POWER / MAX'));
+  }
+
+  // ---------------- Fliff (the app may sit in a same-origin iframe, or in the page itself in phone mode)
+  const FLIFF_CHIP={points:'Points',rebounds:'Rebounds',assists:'Assists',threes_made:'3pt Made',pra:'Pts + Reb + Ast',reb_ast:'Reb + Ast',pts_reb:'Pts + Reb',pts_ast:'Pts + Ast',steals:'Steals',blocks:'Blocked Shots',stocks:'Stl + Blk'};
+  function fliffDoc(){const docs=[document];for(const f of document.querySelectorAll('iframe')){try{if(f.contentDocument)docs.push(f.contentDocument)}catch(e){}}
+    return docs.find(d=>d.body&&(d.querySelector('.cart-mini__btn,.swipeable-market-card')||leaves(d,'In play').length))||null}
+  async function fliff(job){
+    const d=await waitFor(fliffDoc,40000);
+    if(!d){toast('Fliff did not load - switch away and back to this tab',false);return}
+    const click=async(t,ms)=>{const e=await waitFor(()=>leaves(d,t)[0],ms||6000);if(e){tap(e);await sleep(900);return true}return false};
+    // CLEAR the cart
+    const cart=d.querySelector('.cart-mini__btn');
+    if(cart&&vis(cart)){toast('clearing the old picks…');tap(cart);if(await click('Clear cart',5000)){await click('Yes',4000)}await sleep(800);
+      const x=leafRe(d,/^(Close|Back)$/i)[0];if(x)tap(x);await sleep(500)}
+    if(d.querySelector('.cart-mini__btn')&&vis(d.querySelector('.cart-mini__btn'))){toast('Could not empty the Fliff cart - clear it, then switch tabs and back',false);return}
+    if(!(await click('NBA',10000))){toast('NBA board not found on Fliff',false);return}
+    const res=[];
+    for(const L of job.legs){
+      toast('adding '+L.p+'…');
+      const chip=FLIFF_CHIP[L.pr];if(!chip||!(await click(chip,8000))){res.push('MISS '+L.p+' (no '+L.pr+' tab)');continue}
+      const card=await waitFor(()=>[...d.querySelectorAll('.swipeable-market-card')].find(c=>{const nm=c.querySelector('.market-card__player-name');return nm&&N(nm.textContent)===N(L.p)}),8000);
+      if(!card){res.push('MISS '+L.p+' '+L.pr+' (not on the board)');continue}
+      const ln=card.querySelector('.market-line__text');const cur=ln?parseFloat(ln.textContent):NaN;
+      if(!(Math.abs(cur-Number(L.l))<1e-9)){res.push('MISS '+L.p+' line is '+(isNaN(cur)?'?':cur)+' not '+L.l);continue}
+      const btn=card.querySelectorAll('.market-card__proposal-btn')[L.d==='u'?1:0];if(!btn){res.push('MISS '+L.p+' (side not offered)');continue}
+      card.scrollIntoView({block:'center'});await sleep(200);tap(btn);res.push('ok');await sleep(900);
+    }
+    done(res,job.amt||5,'Open the cart');
+  }
+
+  // ---------------- Betr
+  async function betr(job){
+    const BL={points:'points',rebounds:'rebounds',assists:'assists',threes_made:'3pt made',pra:'pts+reb+ast',pts_reb:'pts+reb',pts_ast:'pts+ast',reb_ast:'reb+ast',steals:'steals',blocks:'blocks',stocks:'stl+blk',turnovers:'turnovers',fantasy_score:'fantasy points'};
+    await waitFor(()=>document.body&&document.body.innerText.length>200,40000);await sleep(800);
+    // CLEAR the lineup: the "Wins up to" bar opens the pick slip; its trash icon (top right) empties it
+    const bar=()=>leafRe(document,/^Wins up to/i)[0];
+    if(bar()){toast('clearing the old picks…');tap(bar());
+      await waitFor(()=>location.pathname.indexOf('pick-slip')>=0,6000);await sleep(1200);
+      const ch=leafRe(document,/^Remove$/i)[0];if(ch){tap(ch);await sleep(800)}   // "Projection types have changed" box
+      const top=()=>[...document.querySelectorAll('svg')].filter(s=>{const r=s.getBoundingClientRect();return r.width>0&&r.y<90}).sort((a,b)=>b.getBoundingClientRect().x-a.getBoundingClientRect().x);
+      const trash=top()[0];if(trash){tap(trash.parentElement||trash);await sleep(900);
+        const yes=await waitFor(()=>leafRe(document,/^(Yes|Remove all|Clear|Clear all|Delete|Confirm|Remove)$/i)[0],3000);if(yes){tap(yes);await sleep(900)}}
+      if(location.pathname.indexOf('pick-slip')>=0){history.back();await sleep(1500)}
+      await waitFor(()=>!bar(),4000);
+      if(bar()){toast('Could not empty the Betr lineup - clear it, then switch tabs and back',false);return}}
+    const goSearch=async()=>{if(location.pathname.indexOf('FantasySearch')<0){const s=leaves(document,'Search')[0];if(s){tap(s);await sleep(1500)}}return await waitFor(()=>document.querySelector('input[placeholder="Search"]'),15000)};
+    const blocks=()=>{const out=[];for(const e of leaves(document,'More')){let a=e;for(let i=0;i<10&&a.parentElement;i++){a=a.parentElement;const t=T(a.innerText);if(!/^more( less)?$/.test(t)){out.push({t,el:a,more:e});break}}}return out};
+    const setv=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;const res=[];
+    for(const L of job.legs){
+      toast('adding '+L.p+'…');
+      const label=BL[L.pr]||T(L.pr),ln=lineStr(L.l),want=L.d==='u'?'less':'more';
+      const inp=await goSearch();if(!inp){res.push('MISS '+L.p+' (search did not open)');continue}
+      const parts=N(L.p).replace(/\b(jr|sr|ii|iii|iv)\.?$/,'').trim().split(' ');const last=parts[parts.length-1],fi=parts[0].charAt(0);
+      inp.focus();setv.call(inp,last);inp.dispatchEvent(new Event('input',{bubbles:true}));await sleep(2200);
+      const row=[...document.querySelectorAll('body *')].find(e=>e.children.length===0&&(()=>{const t=N(e.textContent);return t.startsWith(fi+'. ')&&t.includes(last)})());
+      if(!row){res.push('MISS '+L.p+' (not on Betr)');continue}
+      tap(row);
+      const okp=await waitFor(()=>blocks().some(x=>/^[0-9]/.test(x.t))?true:null,12000);await sleep(600);if(!okp){res.push('MISS '+L.p+' (no projections)');history.back();await sleep(1500);continue}
+      let b=blocks().find(x=>x.t.startsWith(ln+' '+label+' more'));
+      if(!b){const any=blocks().find(x=>x.t.replace(/^[0-9.]+ /,'').startsWith(label+' more'));
+        if(any){let c=any.el;for(let i=0;i<4&&c.parentElement;i++){c=c.parentElement;const chip=[...c.querySelectorAll('*')].find(e=>e.children.length===0&&T(e.textContent)===ln);if(chip){tap(chip);await sleep(1200);break}}
+          b=blocks().find(x=>x.t.startsWith(ln+' '+label+' more'))}}
+      if(!b){res.push('MISS '+L.p+' '+ln+' '+label+' (line not offered)');history.back();await sleep(1500);continue}
+      const btn=want==='more'?b.more:[...b.el.querySelectorAll('*')].find(e=>e.children.length===0&&T(e.textContent)==='less');
+      if(!btn){res.push('MISS '+L.p+' '+ln+' '+label+' (Less not offered)');history.back();await sleep(1500);continue}
+      tap(btn);res.push('ok');await sleep(900);history.back();await sleep(1500);
+    }
+    done(res,job.amt||1,'Open the lineup');
+  }
+
+  // ---------------- jobs: the AlphaDog page queues a slip for this app; this tab takes it while you are looking at it
+  let busy=false;
+  async function runJob(job){if(busy||!job||!job.legs)return;busy=true;
+    try{toast('loading '+(job.n||'slip')+'…');await (APP==='underdog'?underdog(job):APP==='fliff'?fliff(job):betr(job))}catch(e){toast('error: '+e.message,false)}finally{busy=false}}
+  function poll(){if(busy||document.visibilityState!=='visible')return;
+    GM_xmlhttpRequest({method:'GET',url:API+'/job?app='+APP,headers:{'cache-control':'no-store'},timeout:8000,onload:r=>{try{const j=JSON.parse(r.responseText);if(j&&j.job)runJob(j.job)}catch(e){}}})}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')poll()});
+  window.addEventListener('focus',poll);
+  setInterval(poll,2000);poll();
+})();
+`;
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
