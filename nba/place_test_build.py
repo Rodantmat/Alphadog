@@ -87,6 +87,8 @@ def build_slips(app, legs, plan, stake):
                     break
                 if l["selected_side"] != want or l["player_name"] in used or games.get(gk(l), 0) >= CAP[app] or any(x["player_name"] == l["player_name"] for x in pick):
                     continue
+                if len(pick) == size - 1 and teams == {l["team_abbr"]}:
+                    continue   # the last pick must bring a second team
                 pick.append(l); games[gk(l)] = games.get(gk(l), 0) + 1; teams.add(l["team_abbr"])
                 break
             if len(pick) == size:
