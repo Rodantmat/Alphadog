@@ -114,8 +114,7 @@ function link(s){const L=alive(s);if(L.length<2)return null;
   if(s.app==='prizepicks'){if(L.some(l=>!(l.ids&&l.ids.projection_id)))return null;return 'https://app.prizepicks.com/board?projections='+L.map(l=>l.ids.projection_id+'-'+l.side+'-'+l.line).join(',')}
   if(s.app==='sleeper'){if(L.some(l=>!(l.ids&&l.ids.line_id)))return null;return 'https://sleeper.onelink.me/GF91?deep_link_value=entry_prefill&af_dp=sleeper://&deep_link_sub1='+L.map(l=>l.ids.line_id).join(',')}
   const fill={a:s.app,k:KIND,n:s.title,amt:s.stake,mode:s.mode,legs:L.map(l=>({p:l.player,pr:l.prop,l:l.line,d:l.side,t:l.team}))};
-  if(s.app==='betr'){if(L.every(l=>l.ids&&l.ids.player_id&&l.ids.event_id&&l.ids.stat)){const raw=L.map(l=>[l.ids.player_id,l.ids.event_id,l.ids.stat,l.side==='u'?'LESS':'MORE',l.ids.tier||'REGULAR'].join(':')).join(',');return 'https://l.betr.app/referral?partner=alphadog&picks='+encodeURIComponent(btoa(raw))}
-    return 'https://picks.betr.app/#adfill='+b64u(fill)}
+  if(s.app==='betr')return 'https://picks.betr.app/picks/home/lobby#adfill='+b64u(fill);   // Betr's own referral link only pre-fills in the phone app, not on the web (tested 2026-12-05)
   if(s.app==='underdog')return 'https://app.underdogsports.com/pick-em/higher-lower/all/NBA#adfill='+b64u(fill);
   if(s.app==='fliff')return 'https://sports.getfliff.com/#adfill='+b64u(fill);
   return null}
