@@ -250,6 +250,7 @@ function draw(){if(!D)return;let h='';
     const allOn=xs.filter(i=>!SL[i]._drop&&kept(i).length>=2).every(i=>!DESEL.has(i));
     h+='<details class="app" data-a="'+a+'"'+(OPEN.has(a)?' open':'')+'><summary><input type="checkbox" class="appsv" data-a="'+a+'"'+(allOn?' checked':'')+' title="check / uncheck every '+esc(LABEL[a])+' slip"> '+esc(LABEL[a])+' <span class="cnt">('+play+' slip'+(play===1?'':'s')+')</span></summary>'+xs.map(slipHtml).join('')+'</details>'}
   const n=idx.filter(i=>!DESEL.has(i)&&!SL[i]._drop&&kept(i).length>=2).length;
+  h+='<p class="meta" style="margin-top:14px">Betr, Underdog and Fliff titles send the slip to your open app tab (AlphaDog Filler 2). <a href="'+esc(FILLER_URL)+'" style="color:var(--acc)">Install / update the Filler</a></p>';
   h+='<button id="save" class="savebtn">💾 Save '+n+' checked slip'+(n===1?'':'s')+'</button><div id="saveMsg" class="meta" style="text-align:center"></div>';
   $('#app').innerHTML=h}
 document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('app')){if(d.open)OPEN.add(d.dataset.a);else OPEN.delete(d.dataset.a)}},true);
