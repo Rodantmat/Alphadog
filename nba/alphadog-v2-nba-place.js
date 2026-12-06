@@ -557,8 +557,8 @@ export default {
     try {
       if (path === "/icon.png") { const bin = Uint8Array.from(atob(String(LOGO_B64).trim()), c => c.charCodeAt(0)); return new Response(bin, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }); }
       if (path === "/health") return json({ ok: true, worker: "alphadog-v2-nba-place", version: VERSION, hyperdrive: !!env.HYPERDRIVE, mainui: !!env.MAINUI });
-      if (path === "/filler.user.js") return new Response(FILLER.replaceAll("{{ORIGIN}}", url.origin), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" } });
-      const m = path.match(/^\/([A-Za-z0-9_-]{8,64})(\/test)?(\/data|\/save|\/manifest\.webmanifest)?$/);
+      if (path === "/filler.user.js") return new Response("// AlphaDog Filler moved: install it from the link at the bottom of your AlphaDog slips page.", { status: 410, headers: { "content-type": "text/plain" } });
+      const m = path.match(/^\/([A-Za-z0-9_-]{8,64})(\/test)?(\/data|\/save|\/job|\/filler\.user\.js|\/manifest\.webmanifest)?$/);
       if (!m) return notFound();
       const token = m[1], test = !!m[2], sub = m[3] || "";
       const ok = await withPg(env, sql => tokenOk(sql, token));
