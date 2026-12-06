@@ -1,0 +1,36 @@
+name: NBA Placement Page - Audit
+
+# Read-only audit of the placement pages (owner 2026-12-06): renders the live and test pages with the real client code and checks every
+# deep link / Filler job leg (player, stat, line, Over/Under, stake, mode) against each app's own live board. Sends, saves and posts nothing.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alphadog-nba-place-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip requests "psycopg[binary]" playwright && python -m playwright install --with-deps chromium
+      - name: Resolve proxy
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          P=$(psql "$DATABASE_URL" -Atqc "SELECT credential_value_encrypted FROM nba_config.external_credentials WHERE credential_key='proxy_url'" 2>/dev/null || true)
+          if [ -n "$P" ]; then echo "::add-mask::$P"; echo "PROXY_URL=$P" >> "$GITHUB_ENV"; fi
+      - name: Audit
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u nba/place_audit.py
