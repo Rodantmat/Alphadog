@@ -563,6 +563,8 @@ export default {
       const token = m[1], test = !!m[2], sub = m[3] || "";
       const ok = await withPg(env, sql => tokenOk(sql, token));
       if (!ok) return notFound();
+      if (sub === "/filler.user.js") return new Response(FILLER.replaceAll("{{ORIGIN}}", url.origin).replaceAll("{{HOST}}", url.host).replaceAll("{{TOKEN}}", token), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" } });
+      if (sub === "/job") return json(await jobRoute(env, request, url));
       const base = "/" + token + (test ? "/test" : "");
       const title = test ? "AlphaDog TEST slips" : "AlphaDog slips";
       if (sub === "/manifest.webmanifest") return new Response(JSON.stringify({ name: title, short_name: test ? "AD test" : "AD slips", start_url: base, scope: "/", display: "standalone",
