@@ -108,7 +108,7 @@ details.app{margin:10px 0}details.app>summary{cursor:pointer;font-weight:900;fon
 .leg{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.leg .w{flex:1}.leg b{font-weight:650}.leg.gone .w{text-decoration:line-through;opacity:.5}.leg.subrow{background:rgba(255,200,0,.08)}
 .sub{color:var(--mut);font-size:12.5px}.flag{color:var(--bad);font-size:12.5px}.fx{color:var(--mut);font-size:12px}
 .tg{font-size:10.5px;font-weight:800;margin-right:6px;padding:1px 5px;border-radius:5px}.tg.sub{background:#4a3d0a;color:#ffd75e}.tg.bad{background:#4a1515;color:#ff8a8a}.tg.ok{background:#12391f;color:#7ee787}
-.sc{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:5px 9px;font-size:12px;flex:none}
+.sent{color:var(--ok);font-size:13px;font-weight:700;margin:4px 0}.sc{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:5px 9px;font-size:12px;flex:none}
 .savebtn{display:block;width:100%;margin:18px 0 6px;background:var(--ok);color:#06210f;font-weight:900;font-size:17px;border:0;border-radius:12px;padding:14px}
 .spin{display:flex;gap:10px;align-items:center;color:var(--mut);padding:24px 0}.dot{width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}`;
 const CLIENT = String.raw`const KIND='{{KIND}}',BASE='{{BASE}}';
