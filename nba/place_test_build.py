@@ -51,7 +51,7 @@ def leg(app, player, prop, side, line, team=None, opp=None, tip=None, ids=None, 
             "canonical_prop_key": prop, "prop_label": prop, "line_value": float(line), "selected_side": sd, "line_type": "regular", "is_goblin": 0, "is_demon": 0,
             "leg_factor": float(factor or 1.0), "team_abbr": team, "opponent_abbr": opp, "team_id": team, "game_pk": str(gid) if gid else None, "game_label": game,
             "official_game_time_utc": tip, "link": {"ids": ids, "tip_utc": tip, "side": side, "line": float(line)},
-            "hit_probability_0_100": 57.0, "edge_0_100": round(5 + (SEQ[0] * 7919 % 100) / 20, 2), "live_now": "ok"}
+            "hit_probability_0_100": 57.0, "edge_0_100": round(5 + (SEQ[0] * 7919 % 100) / 20, 2)}
 
 
 CAP = {"prizepicks": 2, "sleeper": 2, "betr": 2, "underdog": 1, "fliff": 1}
