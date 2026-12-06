@@ -25,7 +25,7 @@ PP_STAT = {"points": ["points"], "rebounds": ["rebounds"], "assists": ["assists"
            "pra": ["pts+rebs+asts"], "pts_reb": ["pts+rebs"], "pts_ast": ["pts+asts"], "reb_ast": ["rebs+asts"], "blocks": ["blocked shots", "blocks"],
            "steals": ["steals"], "stocks": ["blks+stls"], "turnovers": ["turnovers"], "fantasy": ["fantasy score"]}
 SL_WAGER = {"points": ["points"], "rebounds": ["rebounds"], "assists": ["assists"], "threes_made": ["threes_made"], "blocks": ["blocks"], "steals": ["steals"],
-            "turnovers": ["turnovers"], "stocks": ["blocks_steals"], "pra": ["points_rebounds_assists", "points_and_rebounds_and_assists"],
+            "turnovers": ["turnovers"], "stocks": ["blocks_steals", "blocks_and_steals"], "pra": ["points_rebounds_assists", "points_and_rebounds_and_assists"],
             "pts_reb": ["points_rebounds", "points_and_rebounds"], "pts_ast": ["points_assists", "points_and_assists"], "reb_ast": ["rebounds_assists", "rebounds_and_assists"]}
 
 PROBLEMS = []
