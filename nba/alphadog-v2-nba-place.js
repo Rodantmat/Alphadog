@@ -202,7 +202,7 @@ function linkOf(s,L){const now=Date.now();const U=L.filter(l=>!(LIVE&&legStarted
   if(app==='betr'||app==='underdog'||app==='fliff')return 'job';   // filled in your OPEN app tab by the AlphaDog Filler (no new tab)
   return null}
 function fillOf(s,L){const now=Date.now();const U=L.filter(l=>!(LIVE&&legStarted(l,now)));
-  return {a:s.source_key,k:KIND,n:LABEL[s.source_key]+' '+U.length+'-pick '+modeLabel(s),amt:s.play_usd,mode:s.entry_mode,legs:U.map(l=>({p:l.player_name,pr:l.canonical_prop_key,l:Number(l.line_value),d:sd(l),t:l.team_abbr}))}}
+  return {a:s.source_key,k:KIND,n:LABEL[s.source_key]+' '+U.length+'-pick '+modeLabel(s),amt:stakeOf(s),mode:s.entry_mode,legs:U.map(l=>({p:l.player_name,pr:l.canonical_prop_key,l:Number(l.line_value),d:sd(l),t:l.team_abbr}))}}
 const SENT=new Map();
 async function sendJob(i){const s=SL[i];const f=fillOf(s,kept(i));SENT.set(i,'sending');draw();
   try{const j=await (await fetch(BASE+'/job',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({app:s.source_key,fill:f})})).json();
