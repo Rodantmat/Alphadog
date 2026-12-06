@@ -223,13 +223,64 @@ const FILLER = `// ==UserScript==
   }
   async function betr(){
     toast('loading Betr…');
-    await waitFor(()=>document.body&&document.body.innerText.length>300,30000);await sleep(2500);
-    const res=[];
-    for(const L of job.legs){const al=ALIAS[L.pr]||[N(L.pr)];const words=L.d==='u'?['Less','Under','Lower']:['More','Over','Higher'];let hit=null;
-      for(const w of words){for(const lf of leaves(document,w)){let a=lf;for(let i=0;i<12&&a.parentElement;i++){a=a.parentElement;const t=N(a.innerText);if((t.match(new RegExp('\\\\b'+N(w)+'\\\\b','g'))||[]).length>1)break;
-        if(t.includes(N(L.p))&&(' '+t+' ').includes(' '+lineStr(L.l)+' ')&&al.some(x=>t.includes(N(x)))){hit=lf;break}}if(hit)break}if(hit)break}
-      if(hit){tap(hit);res.push('ok');await sleep(700)}else res.push('MISS '+L.p+' '+L.l+' '+L.pr)}
-    const miss=res.filter(x=>x!=='ok');toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not found:\\n'+miss.map(x=>x.slice(5)).join('\\n')):('All '+res.length+' picks added. Enter the stake, submit.'),!miss.length);
+    const BL={points:'points',rebounds:'rebounds',assists:'assists',threes_made:'3pt made',pra:'pts+reb+ast',pts_reb:'pts+reb',pts_ast:'pts+ast',reb_ast:'reb+ast',steals:'steals',blocks:'blocks',stocks:'stl+blk',turnovers:'turnovers',fantasy_score:'fantasy points'};
+    const T=s=>String(s||'').toLowerCase().replace(/\\s+/g,' ').trim();
+    const blocks=()=>{const out=[];for(const e of leaves(document,'More')){let a=e;for(let i=0;i<10&&a.parentElement;i++){a=a.parentElement;const t=T(a.innerText);if(!/^more( less)?$/.test(t)){out.push({t,el:a,more:e});break}}}return out};
+    const goSearch=async()=>{if(location.pathname.indexOf('FantasySearch')<0){const s=leaves(document,'Search')[0];if(s){tap(s);await sleep(1500)}}return await waitFor(()=>document.querySelector('input[placeholder="Search"]'),15000)};
+    await waitFor(()=>document.body&&document.body.innerText.length>300,40000);await sleep(2000);
+    const setv=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;const res=[];
+    for(const L of job.legs){
+      const label=BL[L.pr]||T(L.pr),ln=lineStr(L.l),want=L.d==='u'?'less':'more';
+      const inp=await goSearch();if(!inp){res.push('MISS '+L.p+' (search did not open)');continue}
+      const parts=N(L.p).replace(/\\b(jr|sr|ii|iii|iv)\\.?$/,'').trim().split(' ');const last=parts[parts.length-1],fi=parts[0].charAt(0);
+      inp.focus();setv.call(inp,last);inp.dispatchEvent(new Event('input',{bubbles:true}));await sleep(2200);
+      const row=[...document.querySelectorAll('*')].find(e=>e.children.length===0&&(()=>{const t=N(e.textContent);return t.startsWith(fi+'. ')&&t.includes(last)})());
+      if(!row){res.push('MISS '+L.p+' (not on Betr)');continue}
+      tap(row);
+      const okp=await waitFor(()=>blocks().some(x=>/^[0-9]/.test(x.t))?true:null,12000);await sleep(600);if(!okp){res.push('MISS '+L.p+' (no projections)');history.back();await sleep(1500);continue}
+      let b=blocks().find(x=>x.t.startsWith(ln+' '+label+' more'));
+      if(!b){const any=blocks().find(x=>x.t.replace(/^[0-9.]+ /,'').startsWith(label+' more'));
+        if(any){let c=any.el;for(let i=0;i<4&&c.parentElement;i++){c=c.parentElement;const chip=[...c.querySelectorAll('*')].find(e=>e.children.length===0&&T(e.textContent)===ln);if(chip){tap(chip);await sleep(1200);break}}
+          b=blocks().find(x=>x.t.startsWith(ln+' '+label+' more'))}}
+      if(!b){res.push('MISS '+L.p+' '+ln+' '+label+' (line not offered)');history.back();await sleep(1500);continue}
+      const btn=want==='more'?b.more:[...b.el.querySelectorAll('*')].find(e=>e.children.length===0&&T(e.textContent)==='less');
+      if(!btn){res.push('MISS '+L.p+' '+ln+' '+label+' (Less not offered)');history.back();await sleep(1500);continue}
+      tap(btn);res.push('ok');await sleep(900);history.back();await sleep(1500);
+    }
+    const miss=res.filter(x=>x!=='ok');toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not added:\\n'+miss.map(x=>x.slice(5)).join('\\n')):('All '+res.length+' picks added. Open the lineup, enter 
+  }
+  const run=()=>{const h=location.hostname;(h.includes('underdog')?underdog():h.includes('fliff')?fliff():h.includes('betr')?betr():Promise.resolve()).catch(e=>toast('error: '+e.message,false))};
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
+})();
+`;
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+    try {
+      if (path === "/icon.png") { const bin = Uint8Array.from(atob(String(LOGO_B64).trim()), c => c.charCodeAt(0)); return new Response(bin, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }); }
+      if (path === "/health") return json({ ok: true, worker: "alphadog-v2-nba-place", version: VERSION, hyperdrive: !!env.HYPERDRIVE, mainui: !!env.MAINUI });
+      if (path === "/filler.user.js") return new Response(FILLER.replaceAll("{{ORIGIN}}", url.origin), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" } });
+      const m = path.match(/^\/([A-Za-z0-9_-]{8,64})(\/test)?(\/data|\/manifest\.webmanifest)?$/);
+      if (!m) return notFound();
+      const token = m[1], test = !!m[2], sub = m[3] || "";
+      const ok = await withPg(env, sql => tokenOk(sql, token));
+      if (!ok) return notFound();
+      const base = "/" + token + (test ? "/test" : "");
+      const title = test ? "AlphaDog TEST slips" : "AlphaDog slips";
+      if (sub === "/manifest.webmanifest") return new Response(JSON.stringify({ name: title, short_name: test ? "AD test" : "AD slips", start_url: base, scope: "/", display: "standalone",
+        background_color: "#0e1116", theme_color: "#0e1116", icons: [{ src: "/icon.png", sizes: "192x192", type: "image/png", purpose: "any" }] }), { headers: { "content-type": "application/manifest+json", "cache-control": "no-store" } });
+      if (sub === "/data") {
+        if (test) return json(await withPg(env, sql => testSlips(sql)));
+        try { return json(await productionSlips(env)); } catch (e) { return json({ ok: false, error: String(e && e.message || e).slice(0, 200) }, 502); }
+      }
+      return new Response(PAGE.replaceAll("{{TITLE}}", title).replaceAll("{{KIND}}", test ? "test" : "live").replaceAll("{{BASE}}", base),
+        { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+    } catch (err) { return json({ ok: false, error: String(err && err.message || err).slice(0, 200) }, 500); }
+  }
+};
++Number(job.amt||1).toFixed(2)+', submit.'),!miss.length);
   }
   const run=()=>{const h=location.hostname;(h.includes('underdog')?underdog():h.includes('fliff')?fliff():h.includes('betr')?betr():Promise.resolve()).catch(e=>toast('error: '+e.message,false))};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',run);else run();
