@@ -121,6 +121,9 @@ const tipOf=l=>(l&&l.link&&l.link.tip_utc)||(l&&l.official_game_time_utc)||null;
 const tipFmt=t=>{if(!t)return'';const d=new Date(t);return isNaN(d)?'':d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT'};
 let PR=null,MPG={prizepicks:2,underdog:1,sleeper:2,betr:2,fliff:2},SL=[],POOL=[],LIVE=false,D=null;
 const UN=new Map(),SUBS=new Map(),AUTO=new Set(),DESEL=new Set(),OPEN=new Set(ORDER);
+// STAKE PER APP (owner 2026-12-05 23:09 PT): one box per app at the top, pre-filled Fliff $10, Sleeper / PrizePicks $5, Underdog / Betr $2; kept in this browser
+const STAKE_DEF={prizepicks:5,betr:2,underdog:2,sleeper:5,fliff:10};let STAKE=Object.assign({},STAKE_DEF);try{Object.assign(STAKE,JSON.parse(localStorage.getItem('adp_stake')||'{}'))}catch(e){}
+const stakeOf=s=>{const v=Number(STAKE[s.source_key]);return v>0?v:Number(s.play_usd)||1};
 // ===== the main Slips screen's leg logic (nba/main_ui/client/slips.js.txt) =====
 const LEG_GONE_RULE={S7:'shrink',S8:'shrink',F6:'shrink',F7:'shrink',S9:'drop',S11:'drop',F10:'drop',NU6:'shrink',NF1:'shrink',NF2:'shrink',NF3:'shrink',NF4:'shrink',NF5:'shrink',NF6:'shrink',NF7:'shrink',NF8:'shrink',NF9:'shrink'};
 function legGoneRule(s){const m=/^H_([A-Z]+\d+)_/.exec(String(s&&s.strategy||''));return m&&LEG_GONE_RULE[m[1]]||'sub'}
