@@ -55,8 +55,7 @@ for (const PROP of PROPS) {
       if (dl[c] !== 0) { upd.push(r, p1); changed++; } }
     console.log(`RC|${PROP}|apply rows=${cnt} changed=${changed} logloss_gain_x1e4=${(1e4 * (ll0 - ll1) / cnt).toFixed(2)}`);
     if (!DRY) {
-      // rows in prepl1 without box-score outcome (no min / push) keep base value: reset the whole prop to base first, then write changed rows
-      await sql.unsafe(`UPDATE nba_score.final_hp_v2 f SET final_hp = p.final_hp FROM nba_score.final_hp_v2_prepl1 p WHERE f.prop='${PROP}' AND p.prop='${PROP}' AND f.game_date=p.game_date AND f.player_id=p.player_id AND f.line=p.line AND f.side=p.side AND f.final_hp IS DISTINCT FROM p.final_hp`).catch(e => console.log("reset skipped", e.message));
+      // each changed row is written as sigmoid(logit(prepl1 base) + delta): idempotent on rerun (never compounds); no full-table join needed
       const B = 4000;
       for (let i = 0; i < upd.length; i += 2 * B) {
         const chunk = upd.slice(i, i + 2 * B); const vs = [];
