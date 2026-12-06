@@ -640,6 +640,16 @@ def main():
                     d["cal_chain"] = np.where(_chg, d["cal_chain"].astype(str) + "+" + _PL.FORMULA_VERSION, d["cal_chain"].astype(str))
                     d["cal_shift"] = logit(np.clip(d["final_hp"].values, 1e-6, 1 - 1e-6)) - logit(np.clip(d["baseline_hp"].values.astype(float), 1e-6, 1 - 1e-6))
                     print(f"    {prop}: prop layer {_PL.FORMULA_VERSION} moved {int(_chg.sum()):,} of {len(d):,} legs", flush=True)
+                # RC1 recalibration (side x line-bin x hp-bin offsets fit on strictly earlier months; nba/recal_layer_v1.py, same formula live and back)
+                import recal_layer_v1 as _RC
+                if prop in _RC.PROPS:
+                    _old = d["final_hp"].to_numpy(dtype=float)
+                    _new, _nc = _RC.apply(conn, prop, d)
+                    _chg = np.abs(_new - _old) > 1e-12
+                    d["final_hp"] = _new
+                    d["cal_chain"] = np.where(_chg, d["cal_chain"].astype(str) + "+rc1", d["cal_chain"].astype(str))
+                    d["cal_shift"] = logit(np.clip(d["final_hp"].values, 1e-6, 1 - 1e-6)) - logit(np.clip(d["baseline_hp"].values.astype(float), 1e-6, 1 - 1e-6))
+                    print(f"    {prop}: recal rc1 moved {int(_chg.sum()):,} of {len(d):,} legs", flush=True)
 
             # 6) CONFIDENCE - how much to trust THIS leg's number. Three independent pillars, each
             # measured, never inflating the probability:
