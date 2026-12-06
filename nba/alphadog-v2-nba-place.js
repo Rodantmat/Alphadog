@@ -13,7 +13,7 @@ import * as PRICING from "./main_ui/pricing.js";
 import { overlayLive } from "./main_ui/livecheck.js";
 import LOGO_B64 from "./main_ui/client/logo.png.b64.txt";
 
-const VERSION = "alphadog-v2-nba-place-v2.0.0";   // v2.0.0: main-screen layout and leg logic, Save. v1.0.3: Underdog filler opens each player from search
+const VERSION = "alphadog-v2-nba-place-v2.0.1";   // v2.0.1: app checkbox (all slips of an app). v2.0.0: main-screen layout and leg logic, Save. v1.0.3: Underdog filler opens each player from search
 // wrangler (esbuild keep-names) puts __name(...) calls inside the bodies: the browser needs a no-op __name first (same as main_ui/assets.js)
 const PRICING_JS = "var __name = typeof __name === 'function' ? __name : function (f) { return f; };\n" + Object.values(PRICING).filter(f => typeof f === "function").map(f => f.toString()).join("\n");
 if (!/function nbaPayout\(/.test(PRICING_JS) || !/function nbaEv\(/.test(PRICING_JS)) throw new Error("pricing.js did not serialize");
