@@ -1,21 +1,22 @@
-// ALPHADOG NBA PLACEMENT PAGE (owner 2026-12-05 20:18 PT): a clean, read-only copy of the owner's own slips for placing them fast. Same slips as his Slips screen
-// (it asks the production main UI for them through a service binding - nothing here builds, saves or changes a slip), shown one card per slip with ONE tap
-// per slip that opens the app with the legs filled in: PrizePicks (web link), Sleeper (app link, from the BlueStacks shortcut), Betr (web link), Underdog
-// and Fliff (the AlphaDog Filler user script reads the legs from the link and taps them in on the app's own web page). He types the stake and submits.
-// A leg whose game started or that changed on the app is swapped the same way his screen does (the strategy's own next legs, then the shared pool,
-// or shrink / drop per strategy). /test is a temporary page with test slips from tomorrow's boards (nba_place.test_payload, built by
-// nba/place_test_build.py) to check every link before real slips go out. Its only writes go to its own schema nba_place (token, test payload).
+// ALPHADOG NBA PLACEMENT PAGE (owner 2026-12-05 20:18 PT, reworked 21:37 PT): a clean copy of the owner's own Slips screen for placing slips fast.
+// The slips, the shared leg bank (backup pool) and the payout tables come from the production main UI's own Slips-screen route
+// (/api/slips/high-hit, through a service binding), so every open re-checks every leg on each app's board exactly like his screen.
+// The page applies the main screen's leg logic: a leg that is gone (game started, off the board, line moved, now a goblin / demon, or scratched
+// by hand) is SUBBED from the strategy's next ranked legs then the shared bank, or the slip SHRINKS or is DROPPED, per strategy (LEG_GONE_RULE).
+// All slips on one screen, one collapsible section per app; the slip title is the deep link (auto-fill); stake, multiplier, prospected ROI
+// and the Flex partial-hit multipliers are shown; a Save button at the end saves the checked slips through the main UI's own save route
+// (/api/slips/save - the same body the main screen sends). /test is a temporary page with test slips from tomorrow's boards
+// (nba_place.test_payload, built by nba/place_test_build.py); its Save writes to nba_place.test_saved only, never to production.
 // DEPLOY NOTE: the deploy script redeploys a worker when THIS file changes - bump VERSION with any change.
 import { withPg, q } from "./main_ui/common.js";
+import * as PRICING from "./main_ui/pricing.js";
+import { overlayLive } from "./main_ui/livecheck.js";
 import LOGO_B64 from "./main_ui/client/logo.png.b64.txt";
 
-const VERSION = "alphadog-v2-nba-place-v1.0.3";   // v1.0.3: Underdog filler opens each player from search. v1.0.2: Betr placed by the AlphaDog Filler (search -> player -> More/Less). v1.0.1: the Underdog Prediction flag no longer knocks out Betr / Fliff legs
-const APP_ORDER = ["prizepicks", "betr", "underdog", "sleeper", "fliff"];
-const APP_LABEL = { prizepicks: "PrizePicks", underdog: "Underdog", sleeper: "Sleeper", fliff: "Fliff", betr: "Betr" };
-// leg-gone rule per honest strategy, exactly as the owner's Slips screen (nba/main_ui/client/slips.js.txt LEG_GONE_RULE); every other strategy subs
-const LEG_GONE_RULE = { S7: "shrink", S8: "shrink", F6: "shrink", F7: "shrink", S9: "drop", S11: "drop", F10: "drop", NU6: "shrink", NF1: "shrink", NF2: "shrink", NF3: "shrink", NF4: "shrink",
-  NF5: "shrink", NF6: "shrink", NF7: "shrink", NF8: "shrink", NF9: "shrink" };
-const MAX_PER_GAME = { prizepicks: 2, underdog: 1, sleeper: 2, betr: 2, fliff: 1 };
+const VERSION = "alphadog-v2-nba-place-v2.0.0";   // v2.0.0: main-screen layout and leg logic, Save. v1.0.3: Underdog filler opens each player from search
+// wrangler (esbuild keep-names) puts __name(...) calls inside the bodies: the browser needs a no-op __name first (same as main_ui/assets.js)
+const PRICING_JS = "var __name = typeof __name === 'function' ? __name : function (f) { return f; };\n" + Object.values(PRICING).filter(f => typeof f === "function").map(f => f.toString()).join("\n");
+if (!/function nbaPayout\(/.test(PRICING_JS) || !/function nbaEv\(/.test(PRICING_JS)) throw new Error("pricing.js did not serialize");
 
 const notFound = () => new Response("Not found", { status: 404, headers: { "content-type": "text/plain" } });
 const json = (b, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -24,129 +25,243 @@ async function tokenOk(sql, token) {
   const r = await q(sql, "SELECT v FROM nba_place.config WHERE k = 'token'", [], 6000);
   return !!(r[0] && String(r[0].v) === String(token));
 }
-const ruleOf = st => { const m = /^H_([A-Z]+\d+)_/.exec(String(st || "")); return (m && LEG_GONE_RULE[m[1]]) || "sub"; };
-const sideOf = v => { const s = String(v || "").toLowerCase(); return s.startsWith("u") || s.startsWith("l") ? "u" : "o"; };
-function changedOf(l) {
-  if (l.ud_prediction && String(l.source_key) === "underdog") return "Prediction pick (no Flex)";   // only an Underdog leg (Betr / Fliff legs carry the Underdog row's flag too)
-  if (String(l.source_key) === "prizepicks") return l.pp_now && l.pp_now !== "standard" ? ({ goblin: "now a goblin", demon: "now a demon", moved: "line moved", missing: "off the board" }[l.pp_now] || "changed") : null;
-  const n = l.live_now; if (!n || n === "ok" || n === "adjusted") return null;
-  return { moved: "line moved", missing: "off the board", side: "side not offered", mult_down: "multiplier down" }[n] || "changed";
-}
-function legOut(l) {
-  return { id: String(l.board_row_id || l.final_board_row_id || ""), app: l.source_key, player: l.player_name, pid: String(l.mlb_player_id || l.player_id || ""), prop: l.canonical_prop_key,
-    label: l.prop_label || l.canonical_prop_key, side: sideOf(l.selected_side), line: Number(l.line_value), team: l.team_abbr || null, opp: l.opponent_abbr || null, game: l.game_label || null,
-    gpk: l.game_pk == null ? null : String(l.game_pk), tip: (l.link && l.link.tip_utc) || l.official_game_time_utc || null, ids: (l.link && l.link.ids) || null,
-    lt: String(l.line_type || "regular"), odd: Number(l.is_goblin) === 1 || Number(l.is_demon) === 1, edge: Number(l.edge_0_100), hp: Number(l.hit_probability_0_100 || l.estimated_hit_probability_0_100) || null,
-    adj: l.live_now === "adjusted", changed: changedOf(l), udp: !!l.ud_prediction };
-}
 
-// the owner's slips, straight from production: the main UI's own Slips-screen route (same build, same live leg check, same cache)
-async function productionSlips(env) {
+// the main UI's Slips-screen answer (same build, same live leg check on every call, same cache)
+async function mainSlips(env) {
   if (!env.MAINUI) throw new Error("main UI binding missing");
   const r = await env.MAINUI.fetch("https://main-ui/api/slips/high-hit", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
   if (!r.ok) throw new Error("main UI HTTP " + r.status);
   const j = await r.json();
   if (!j || j.ok === false) throw new Error((j && j.error) || "main UI answered no slips");
-  const slate = j.slate || {};
-  const live = String(j.source || "") === "live" || String(slate.mode || "") === "live";
-  const slips = (j.generated_slips || []).filter(s => s.play_usd != null && !s.result).map((s, i) => ({
-    i, app: s.source_key, title: s.structure_label || s.slip_type, mode: s.entry_mode, size: s.slip_size, stake: Number(s.play_usd), strategy: s.strategy || null, rule: ruleOf(s.strategy),
-    track: s.track_label || null, mult: s.estimated_multiplier == null ? null : Number(s.estimated_multiplier), place_by: s.place_by_pt || null, next: Array.isArray(s.next_ranked) ? s.next_ranked.map(String) : [],
-    legs: (s.legs || []).map(legOut) }));
-  const pool = (j.backup_pool || []).map(legOut);
-  return { ok: true, version: VERSION, kind: "live", live, slate: slate.date || null, built: j.snapshot ? (j.snapshot.built_pt || null) : null, checked_at: new Date().toISOString(),
-    order: APP_ORDER, labels: APP_LABEL, max_per_game: MAX_PER_GAME, slips, pool, note: live ? null : ("No live slips for today yet" + (slate.date ? " (" + slate.date + ")" : "") + ".") };
+  return j;
 }
-async function testSlips(sql) {
+async function liveData(env) {
+  const j = await mainSlips(env);
+  const slate = j.slate || {};
+  // only the slips the main screen says to PLAY (a stake) and not graded yet - the screen is the guide, nothing else appears
+  const slips = (j.generated_slips || []).filter(s => s.play_usd != null && !s.result);
+  return { ok: true, version: VERSION, kind: "live", live: String(j.source || "") === "live" && slate.mode !== "replay", slate: slate.date || null,
+    checked_at: new Date().toISOString(), slips, pool: j.backup_pool || [], pricing: j.pricing || null, max_per_game: j.max_per_game || null, pp_live: j.pp_live || null,
+    note: slips.length ? null : "No slips to play right now" + (slate.date ? " (slate " + slate.date + ")" : "") + "." };
+}
+async function testData(env, sql) {
   const r = await q(sql, "SELECT payload, to_char(built_at AT TIME ZONE 'America/Los_Angeles', 'Mon DD FMHH12:MI AM') t, slate_date::text d FROM nba_place.test_payload ORDER BY id DESC LIMIT 1", [], 8000);
-  if (!r.length) return { ok: true, version: VERSION, kind: "test", live: true, slips: [], pool: [], order: APP_ORDER, labels: APP_LABEL, max_per_game: MAX_PER_GAME, note: "No test slips built yet." };
-  const p = typeof r[0].payload === "string" ? JSON.parse(r[0].payload) : r[0].payload;
-  return { ok: true, version: VERSION, kind: "test", live: true, slate: r[0].d, built: r[0].t, checked_at: new Date().toISOString(), order: APP_ORDER, labels: APP_LABEL, max_per_game: MAX_PER_GAME,
-    slips: p.slips || [], pool: p.pool || [], note: p.note || null, board_notes: p.board_notes || null };
+  const p = r.length ? (typeof r[0].payload === "string" ? JSON.parse(r[0].payload) : r[0].payload) : {};
+  let pricing = null, mpg = null;
+  try { const j = await mainSlips(env); pricing = j.pricing || null; mpg = j.max_per_game || null; } catch (_e) { /* priced as unknown */ }
+  // the SAME live leg check the main screen runs (main_ui/livecheck.js: every app's own board, Fliff included) on the test slips and their bank
+  const out = { ok: true, source: "live", generated_slips: p.slips || [], backup_pool: p.pool || [] };
+  try { if (out.generated_slips.length) await overlayLive(sql, out, null); } catch (e) { out.pp_live = { error: String(e && e.message || e).slice(0, 120) }; }
+  return { ok: true, version: VERSION, kind: "test", live: true, slate: r.length ? r[0].d : null, built: r.length ? r[0].t : null, checked_at: new Date().toISOString(),
+    slips: out.generated_slips, pool: out.backup_pool, pricing, max_per_game: mpg || p.max_per_game || null, pp_live: out.pp_live || null,
+    note: r.length ? (p.note || null) : "No test slips built yet.", board_notes: p.board_notes || null };
+}
+// SAVE: live -> the main UI's own save route (the exact body his Slips screen sends); test -> this page's own table only
+async function saveSlips(env, test, body) {
+  const slips = Array.isArray(body && body.slips) ? body.slips.slice(0, 50) : [];
+  if (!slips.length) return { ok: false, error: "no slips" };
+  if (!test) {
+    const r = await env.MAINUI.fetch("https://main-ui/api/slips/save", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ slips, selected_leg_count: slips.reduce((a, s) => a + (s.legs || []).length, 0), saved_by: "nba_main_ui" }) });
+    const j = await r.json().catch(() => ({ ok: false, error: "main UI HTTP " + r.status }));
+    return j;
+  }
+  return withPg(env, async sql => {
+    const ids = [];
+    for (const s of slips) {
+      const x = await q(sql, "INSERT INTO nba_place.test_saved (source_key, entry_mode, slip_size, structure_label, strategy, estimated_multiplier, real_multiplier, real_multiplier_flex_tiers, legs_json) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::text::jsonb,$9::text::jsonb) RETURNING id",
+        [s.source_key || null, s.entry_mode || null, (s.legs || []).length, s.structure_label || null, s.strategy || null, s.estimated_multiplier == null ? null : Number(s.estimated_multiplier),
+         s.real_multiplier == null ? null : Number(s.real_multiplier), s.real_multiplier_flex_tiers ? JSON.stringify(s.real_multiplier_flex_tiers) : null, JSON.stringify(s.legs || [])], 8000);
+      if (x[0]) ids.push(Number(x[0].id));
+    }
+    return { ok: true, test: true, saved_count: ids.length, saved_slips: ids.map(id => ({ slip_id: id })) };
+  });
 }
 
 const HEAD = `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><link rel="icon" type="image/png" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><meta name="theme-color" content="#0e1116"><meta name="mobile-web-app-capable" content="yes">`;
-const PAGE = `<!doctype html><html lang="en"><head>${HEAD}<title>{{TITLE}}</title><link rel="manifest" href="{{BASE}}/manifest.webmanifest">
-<style>
-:root{--bg:#0e1116;--card:#171c24;--ink:#e8edf3;--mut:#8b97a6;--ok:#38c172;--bad:#ef4d4d;--line:#252c37;--acc:#6aa9ff;--warn:#f0b429}
-*{box-sizing:border-box}body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:14px;max-width:680px}
+const CSS = `:root{--bg:#0e1116;--card:#171c24;--ink:#e8edf3;--mut:#8b97a6;--ok:#38c172;--bad:#ef4d4d;--line:#252c37;--acc:#6aa9ff;--warn:#f0b429}
+*{box-sizing:border-box}body{margin:0 auto;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:14px;max-width:720px}
 .top{display:flex;align-items:center;gap:10px;margin:2px 0 10px}.top h1{font-size:18px;margin:0;flex:1}.top button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:14px}
-.meta{color:var(--mut);font-size:12.5px;margin:0 0 10px}.test{background:#3a2a07;color:var(--warn);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13px}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}.tab{background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px}.tab.on{background:var(--acc);color:#081120;border-color:var(--acc);font-weight:700}
-h2{font-size:14px;margin:18px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
-.slip{background:var(--card);border-radius:14px;padding:12px 14px;margin:10px 0;border:1px solid var(--line)}.slip.done{opacity:.45}
-.hd{display:flex;align-items:center;gap:8px}.hd .t{font-weight:700;flex:1}.stake{background:#1f2a1f;color:var(--ok);border-radius:999px;padding:3px 10px;font-weight:800;font-size:14px;white-space:nowrap}
-.go{display:block;text-align:center;background:var(--acc);color:#081120;font-weight:800;border-radius:11px;padding:12px;margin:10px 0 4px;text-decoration:none;font-size:16px}
-.go.off{background:var(--line);color:var(--mut);pointer-events:none}.hint{color:var(--mut);font-size:12px;text-align:center}
-.leg{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}.leg:first-of-type{border-top:0}.leg input{width:20px;height:20px;margin-top:2px;flex:none}
-.leg .w{flex:1}.leg b{font-weight:650}.sub{color:var(--mut);font-size:12.5px}.flag{color:var(--bad);font-size:12px}.sb{color:var(--warn);font-size:12px;font-weight:700}.x{text-decoration:line-through;opacity:.5}
-.mark{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:4px 8px;font-size:12px}
-.spin{display:flex;gap:10px;align-items:center;color:var(--mut);padding:24px 0}.dot{width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
-</style></head><body><div class="top"><img src="/icon.png" width="32" height="32" style="border-radius:8px" alt=""><h1>{{TITLE}}</h1><button id="rf">Refresh</button></div>
-<div id="app"><div class="spin"><div class="dot"></div><span>Loading your slips and checking every leg…</span></div></div>
-<script>
-const KIND='{{KIND}}',BASE='{{BASE}}';
+.meta{color:var(--mut);font-size:12.5px;margin:0 0 8px}.meta.warn{color:var(--warn)}.test{background:#3a2a07;color:var(--warn);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13px}
+details.app{margin:10px 0}details.app>summary{cursor:pointer;font-weight:900;font-size:17px;padding:8px 2px;list-style-position:inside}.cnt{color:var(--mut);font-weight:600;font-size:13px}
+.slip{background:var(--card);border-radius:14px;padding:12px 14px;margin:8px 0;border:1px solid var(--line)}.slip.uns{opacity:.55}.slip.off{opacity:.6}
+.hd{display:flex;align-items:center;gap:10px}.hd input{width:22px;height:22px;flex:none}.hd .t{font-weight:800;flex:1;font-size:16px}a.lk{color:var(--acc);text-decoration:underline}
+.stake{background:#1f2a1f;color:var(--ok);border-radius:999px;padding:3px 10px;font-weight:800;font-size:14px;white-space:nowrap}
+.meta2{font-size:13px;margin:6px 0 2px}.pos{color:var(--ok)}.neg{color:var(--bad)}
+.leg{display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}.leg .w{flex:1}.leg b{font-weight:650}.leg.gone .w{text-decoration:line-through;opacity:.5}.leg.subrow{background:rgba(255,200,0,.08)}
+.sub{color:var(--mut);font-size:12.5px}.flag{color:var(--bad);font-size:12.5px}.fx{color:var(--mut);font-size:12px}
+.tg{font-size:10.5px;font-weight:800;margin-right:6px;padding:1px 5px;border-radius:5px}.tg.sub{background:#4a3d0a;color:#ffd75e}.tg.bad{background:#4a1515;color:#ff8a8a}.tg.ok{background:#12391f;color:#7ee787}
+.sc{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:5px 9px;font-size:12px;flex:none}
+.savebtn{display:block;width:100%;margin:18px 0 6px;background:var(--ok);color:#06210f;font-weight:900;font-size:17px;border:0;border-radius:12px;padding:14px}
+.spin{display:flex;gap:10px;align-items:center;color:var(--mut);padding:24px 0}.dot{width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}`;
+const CLIENT = String.raw`const KIND='{{KIND}}',BASE='{{BASE}}';
 const $=s=>document.querySelector(s);const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DL=String.fromCharCode(36);const money=v=>v==null?'':DL+Number(v).toFixed(2);
-const tipFmt=t=>{if(!t)return'';const d=new Date(t);return isNaN(d)?'':d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
+const ORDER=['prizepicks','betr','underdog','sleeper','fliff'],LABEL={prizepicks:'PrizePicks',underdog:'Underdog',sleeper:'Sleeper',fliff:'Fliff',betr:'Betr'};
 const PROP={points:'Points',rebounds:'Rebounds',assists:'Assists',threes_made:'3-Pointers Made',pra:'Pts+Rebs+Asts',pts_reb:'Pts+Rebs',pts_ast:'Pts+Asts',reb_ast:'Rebs+Asts',steals:'Steals',blocks:'Blocks',stocks:'Blks+Stls',turnovers:'Turnovers',fantasy_score:'Fantasy Score',fga:'FG Attempted',fg3a:'3PT Attempted',double_double:'Double-Double'};
-const propName=l=>PROP[l.prop]||String(l.label||l.prop||'').replace(/_/g,' ');
-let D=null,TAB=null;const DONE=new Set(JSON.parse(localStorage.getItem('adp_done_'+KIND)||'[]'));
-function started(l){const t=l.tip?Date.parse(l.tip):NaN;return Number.isFinite(t)&&t<=Date.now()}
-function alive(s){return s.legs.filter(l=>!l.dropped)}
-function gk(l){return l.gpk?('g'+l.gpk):[l.team||'',l.opp||''].sort().join('-')}
-function legal(s,c,removed){const k=alive(s);if(c.app!==s.app||c.used||started(c)||c.changed)return false;
-  if(removed&&c.side!==removed.side)return false;
-  if(s.app==='prizepicks'&&(c.odd||c.lt!=='regular'))return false;
-  if(s.app==='underdog'&&s.mode==='flex'&&c.udp)return false;
-  if(k.some(x=>x.player===c.player||(c.pid&&x.pid===c.pid)))return false;
-  for(const t of D.slips)for(const x of t.legs)if(!x.dropped&&x.player===c.player&&x.side!==c.side)return false;
-  if(k.filter(x=>gk(x)===gk(c)).length>=((D.max_per_game||{})[s.app]||2))return false;
-  const tm=new Set(k.map(x=>x.team||gk(x)));tm.add(c.team||gk(c));return k.length+1<2||tm.size>=2}
-function pickSub(s,removed){if(s.rule==='drop'){s.drop=true;return null}if(s.rule==='shrink')return null;
-  const P=D.pool;for(const id of (s.next||[])){const c=P.find(x=>x.id===id);if(c&&legal(s,c,removed))return c}
-  let best=null;for(const c of P){if(!legal(s,c,removed))continue;if(!best||(c.edge||-999)>(best.edge||-999))best=c}return best}
-function dropLeg(s,l,why){if(l.dropped)return;l.dropped=true;l.why=why;const c=pickSub(s,l);if(c){c.used=true;const n=Object.assign({},c,{sub:true,subFor:l.player});l.subIn=n;s.legs.push(n)}if(alive(s).length<2)s.drop=true;s.changedSlip=true}
-function restore(s,l){l.dropped=false;l.why=null;if(l.subIn){const i=s.legs.indexOf(l.subIn);if(i>=0)s.legs.splice(i,1);const p=D.pool.find(x=>x.id===l.subIn.id);if(p)p.used=false;l.subIn=null}s.drop=false}
-function sweep(){if(!D.live)return;for(const s of D.slips)for(let i=0;i<s.legs.length;i++){const l=s.legs[i];if(!l.dropped&&(started(l)||l.changed))dropLeg(s,l,started(l)?'game started':l.changed)}}
-function b64u(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,'')}
-function link(s){const L=alive(s);if(L.length<2)return null;
-  if(s.app==='prizepicks'){if(L.some(l=>!(l.ids&&l.ids.projection_id)))return null;return 'https://app.prizepicks.com/board?projections='+L.map(l=>l.ids.projection_id+'-'+l.side+'-'+l.line).join(',')}
-  if(s.app==='sleeper'){if(L.some(l=>!(l.ids&&l.ids.line_id)))return null;return 'https://sleeper.onelink.me/GF91?deep_link_value=entry_prefill&af_dp=sleeper://&deep_link_sub1='+L.map(l=>l.ids.line_id).join(',')}
-  const fill={a:s.app,k:KIND,n:s.title,amt:s.stake,mode:s.mode,legs:L.map(l=>({p:l.player,pr:l.prop,l:l.line,d:l.side,t:l.team}))};
-  if(s.app==='betr')return 'https://picks.betr.app/picks/home/lobby#adfill='+b64u(fill);   // Betr's own referral link only pre-fills in the phone app, not on the web (tested 2026-12-05)
-  if(s.app==='underdog')return 'https://app.underdogsports.com/pick-em/higher-lower/all/NBA#adfill='+b64u(fill);
-  if(s.app==='fliff')return 'https://sports.getfliff.com/#adfill='+b64u(fill);
+const propName=l=>PROP[l.canonical_prop_key]||String(l.prop_label||l.canonical_prop_key||'').replace(/_/g,' ');
+const tipOf=l=>(l&&l.link&&l.link.tip_utc)||(l&&l.official_game_time_utc)||null;
+const tipFmt=t=>{if(!t)return'';const d=new Date(t);return isNaN(d)?'':d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'})+' PT'};
+let PR=null,MPG={prizepicks:2,underdog:1,sleeper:2,betr:2,fliff:2},SL=[],POOL=[],LIVE=false,D=null;
+const UN=new Map(),SUBS=new Map(),AUTO=new Set(),DESEL=new Set(),OPEN=new Set(ORDER);
+// ===== the main Slips screen's leg logic (nba/main_ui/client/slips.js.txt) =====
+const LEG_GONE_RULE={S7:'shrink',S8:'shrink',F6:'shrink',F7:'shrink',S9:'drop',S11:'drop',F10:'drop',NU6:'shrink',NF1:'shrink',NF2:'shrink',NF3:'shrink',NF4:'shrink',NF5:'shrink',NF6:'shrink',NF7:'shrink',NF8:'shrink',NF9:'shrink'};
+function legGoneRule(s){const m=/^H_([A-Z]+\d+)_/.exec(String(s&&s.strategy||''));return m&&LEG_GONE_RULE[m[1]]||'sub'}
+function legStarted(l,now){const t=tipOf(l);const ms=t?Date.parse(t):NaN;return Number.isFinite(ms)&&ms<=now}
+function ppChanged(l,s){if(l&&l.ud_prediction&&s&&String(s.source_key||'')==='underdog'&&String(s.entry_mode||'')==='flex')return true;if(!l)return false;if(String(l.source_key||'')==='prizepicks')return !!l.pp_now&&l.pp_now!=='standard';return !!l.live_now&&l.live_now!=='ok'&&l.live_now!=='adjusted'}
+function ppNowLabel(l){if(l&&l.ud_prediction&&String(l.source_key||'')==='underdog')return 'PREDICTION - NO FLEX';const n=String(l&&(String(l.source_key||'')==='prizepicks'?l.pp_now:l.live_now)||'');return n==='goblin'?'NOW GOBLIN':n==='demon'?'NOW DEMON':n==='moved'?'LINE MOVED':n==='missing'?'OFF BOARD':n==='side'?'MORE ONLY':n==='mult_down'?'MULTIPLIER DOWN':'CHANGED'}
+const pidOf=l=>String(l.mlb_player_id||l.player_id||l.player_name);
+const sideOf=x=>{const v=String(x&&x.selected_side||'').toLowerCase();return v.startsWith('u')||v.startsWith('l')?'U':(v.startsWith('o')||v.startsWith('m')||v.startsWith('h')?'O':'')};
+const poolEdge=l=>{const e=Number(l&&l.edge_0_100);return Number.isFinite(e)?e:-999};
+function legal(leg,kept,s){
+  if(!leg)return false;
+  if(LIVE&&legStarted(leg,Date.now()))return false;
+  if(s&&String(leg.source_key||'')!==String(s.source_key||''))return false;
+  if(s&&String(s.source_key||'')==='underdog'&&String(s.entry_mode||'')==='flex'&&leg.ud_prediction)return false;
+  for(const l of kept)if(pidOf(l)===pidOf(leg))return false;
+  const pid=pidOf(leg),side=String(leg.selected_side||'').toLowerCase();
+  for(const x of SL)for(const l of (x.legs||[]))if(pidOf(l)===pid&&String(l.selected_side||'').toLowerCase()!==side)return false;
+  const gk=l=>{const a=String(l.team_abbr||''),b=String(l.opponent_abbr||'');return a&&b?[a,b].sort().join('-'):String(l.game_label||'').replace(/[^A-Za-z]/g,' ').trim().split(/\s+/).filter(t=>t.length<=3&&t===t.toUpperCase()).sort().join('-')};
+  let same=0;for(const l of kept){const p1=l.game_pk,p2=leg.game_pk;if((p1!=null&&p2!=null&&String(p1)===String(p2))||(gk(l)&&gk(l)===gk(leg)))same++}
+  if(same>=Number(MPG[String(s&&s.source_key||'')]||2))return false;
+  const teams=new Set(kept.map(l=>String(l.team_id||l.team_abbr||l.game_pk)));teams.add(String(leg.team_id||leg.team_abbr||leg.game_pk));
+  return kept.length+1<2||teams.size>=2;
+}
+function takeSub(kept,s,removed){
+  const rule=legGoneRule(s);if(rule==='drop'){s._drop=true;return null}if(rule==='shrink'){s._shrink=true;return null}
+  const pp=String(s.source_key||'')==='prizepicks';
+  const want=pp?'regular':(removed&&removed.line_type?String(removed.line_type):null);
+  const odd=c=>Number(c.is_goblin)===1||Number(c.is_demon)===1||String(c.line_type||'regular')!=='regular';
+  if(Array.isArray(s.next_ranked))for(const id of s.next_ranked){
+    const i=POOL.findIndex(l=>String(l.board_row_id)===String(id));if(i<0)continue;const c=POOL[i];
+    if(!legal(c,kept,s))continue;if(pp&&odd(c))continue;if(want&&String(c.line_type||'regular')!==want)continue;if(removed&&sideOf(c)!==sideOf(removed))continue;
+    return POOL.splice(i,1)[0];
+  }
+  let best=-1,any=-1;const ws=removed?sideOf(removed):'';
+  for(let i=0;i<POOL.length;i++){const l=POOL[i];if(!legal(l,kept,s))continue;if(ws&&sideOf(l)!==ws)continue;
+    if(any<0||poolEdge(l)>poolEdge(POOL[any]))any=i;
+    if(want&&String(l.line_type||'regular')===want&&(best<0||poolEdge(l)>poolEdge(POOL[best])))best=i}
+  const pick=pp?best:(best>=0?best:any);
+  if(pp&&pick>=0&&odd(POOL[pick]))return null;
+  return pick>=0?POOL.splice(pick,1)[0]:null;
+}
+function backToPool(l){if(!l||POOL.some(x=>String(x.board_row_id)===String(l.board_row_id)))return;POOL.push(l);POOL.sort((a,b)=>poolEdge(b)-poolEdge(a))}
+function st(i){if(!UN.has(i))UN.set(i,new Set());if(!SUBS.has(i))SUBS.set(i,new Map());return [UN.get(i),SUBS.get(i)]}
+function scratch(i,li){const s=SL[i];const [un,subs]=st(i);if(un.has(li))return;un.add(li);
+  if(!subs.has(li)){const kept=s.legs.filter((l,k)=>!un.has(k));const sub=takeSub(kept,s,s.legs[li]);if(sub){s.legs.push(sub);subs.set(li,sub)}}}
+function restore(i,li){const s=SL[i];const [un,subs]=st(i);un.delete(li);AUTO.delete(i+'|'+li);
+  if(subs.has(li)){const sub=subs.get(li);subs.delete(li);const p=s.legs.findIndex(l=>String(l.board_row_id)===String(sub.board_row_id));
+    if(p>=0){if(subs.has(p))restore(i,p);   // the substitute had its own substitute: hand that back too
+      s.legs.splice(p,1);const sh=k=>k>p?k-1:k;
+      UN.set(i,new Set([...UN.get(i)].filter(k=>k!==p).map(sh)));
+      SUBS.set(i,new Map([...SUBS.get(i)].filter(([k])=>k!==p).map(([k,v])=>[sh(k),v])));
+      for(const k of [...AUTO]){const [a,b]=k.split('|').map(Number);if(a===i&&b>=p){AUTO.delete(k);if(b>p)AUTO.add(i+'|'+(b-1))}}}
+    backToPool(sub)}
+  if(!UN.get(i).size){s._drop=false;s._shrink=false}}
+function autoSwap(){if(!LIVE)return false;let ch=false;const now=Date.now();
+  SL.forEach((s,i)=>{const [un,subs]=st(i);for(let li=0;li<s.legs.length;li++){if(un.has(li)||!(legStarted(s.legs[li],now)||ppChanged(s.legs[li],s)))continue;
+    un.add(li);AUTO.add(i+'|'+li);ch=true;const kept=s.legs.filter((l,k)=>!un.has(k));const sub=takeSub(kept,s,s.legs[li]);if(sub){s.legs.push(sub);subs.set(li,sub)}}});
+  return ch}
+const kept=i=>{const un=UN.get(i);return SL[i].legs.filter((l,k)=>!(un&&un.has(k)))};
+const isSub=(i,l)=>{const m=SUBS.get(i);if(!m)return false;for(const x of m.values())if(String(x.board_row_id)===String(l.board_row_id))return true;return false};
+// ===== payout math: the main UI's own pricing.js (serialized) =====
+{{PRICING}}
+const modeOf=s=>s.entry_mode==='flex'?'flex':'power';
+function priceOf(s,L){if(!PR||L.length<2)return {mult:null,tiers:null,roi:null};
+  let mult=null,tiers=null,roi=null;
+  try{tiers=nbaTiers(PR,s.source_key,modeOf(s),L);mult=tiers?(tiers[L.length]||null):null}catch(e){}
+  try{const pr=L.map(l=>Number(l.hit_probability_0_100)/100);if(pr.every(p=>p>0&&p<1)){const e=nbaEv(PR,s.source_key,modeOf(s),L,pr);if(e)roi=e.ev*100}}catch(e){}
+  return {mult,tiers,roi}}
+const modeLabel=s=>{try{return nbaModeLabel(s.source_key,modeOf(s))}catch(e){return s.entry_mode==='flex'?'Flex':'Power'}};
+// ===== deep link (title) =====
+function b64u(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const sd=l=>sideOf(l)==='U'?'u':'o';
+function linkOf(s,L){const now=Date.now();const U=L.filter(l=>!(LIVE&&legStarted(l,now)));if(U.length<2)return null;const app=s.source_key;
+  const ids=l=>l.link&&l.link.ids;const ln=l=>(l.link&&l.link.line!=null)?l.link.line:l.line_value;
+  if(app==='prizepicks'){if(U.some(l=>!(ids(l)&&ids(l).projection_id)))return null;return 'https://app.prizepicks.com/board?projections='+U.map(l=>ids(l).projection_id+'-'+sd(l)+'-'+ln(l)).join(',')}
+  if(app==='sleeper'){if(U.some(l=>!(ids(l)&&ids(l).line_id)))return null;return 'https://sleeper.onelink.me/GF91?deep_link_value=entry_prefill&af_dp=sleeper://&deep_link_sub1='+U.map(l=>ids(l).line_id).join(',')}
+  const fill={a:app,k:KIND,n:s.structure_label,amt:s.play_usd,mode:s.entry_mode,legs:U.map(l=>({p:l.player_name,pr:l.canonical_prop_key,l:Number(l.line_value),d:sd(l),t:l.team_abbr}))};
+  if(app==='betr')return 'https://picks.betr.app/picks/home/lobby#adfill='+b64u(fill);
+  if(app==='underdog')return 'https://app.underdogsports.com/pick-em/higher-lower/all/NBA#adfill='+b64u(fill);
+  if(app==='fliff')return 'https://sports.getfliff.com/#adfill='+b64u(fill);
   return null}
-const HOW={prizepicks:'Opens PrizePicks with the picks in. Enter the stake, submit.',sleeper:'Opens the Sleeper app with the picks in. Enter the stake, submit.',betr:'Opens Betr; the AlphaDog Filler taps the picks in. Enter the stake, submit.',
-  underdog:'Opens Underdog; the AlphaDog Filler taps the picks in. Choose Flex/Power, enter the stake, submit.',fliff:'Opens Fliff; the AlphaDog Filler taps the picks in. Enter the stake, submit.'};
-function slipHtml(s){const si=D.slips.indexOf(s);if(s.drop)return '<div class="slip done" id="s'+si+'"><div class="hd"><span class="t">'+esc(s.title)+'</span></div><div class="flag">Not played: a leg is gone and this strategy drops the slip (or fewer than 2 legs left).</div></div>';
-  const u=link(s),done=DONE.has(s.key);const L=alive(s);
-  let h='<div class="slip'+(done?' done':'')+'" id="s'+si+'"><div class="hd"><span class="t">'+esc(D.labels[s.app]||s.app)+' · '+esc(L.length+'-pick ')+esc(s.mode==='flex'?'Flex':(s.mode==='power'?(s.app==='sleeper'||s.app==='fliff'?'Max':'Power'):String(s.mode||'')))+'</span><span class="stake">'+money(s.stake)+'</span></div>';
-  if(s.mult)h+='<div class="sub">'+esc(s.title||'')+(s.mult?' · about '+Number(s.mult).toFixed(2)+'x':'')+(s.place_by?' · place by '+esc(s.place_by):'')+'</div>';
-  h+=u?'<a class="go" href="'+esc(u)+'" target="_blank" rel="noopener" data-k="'+esc(s.key)+'">Open in '+esc(D.labels[s.app]||s.app)+' ›</a><div class="hint">'+esc(HOW[s.app]||'')+'</div>':'<span class="go off">No link: add these legs by hand</span>';
-  s.legs.forEach((l,li)=>{h+='<label class="leg"><input type="checkbox" data-si="'+si+'" data-li="'+li+'"'+(l.dropped?'':' checked')+'><div class="w'+(l.dropped?' x':'')+'"><b>'+esc(l.player)+'</b> · '+(l.side==='u'?'Under':'Over')+' '+esc(l.line)+' '+esc(propName(l))+(l.sub?' <span class="sb">SUB for '+esc(l.subFor)+'</span>':'')+(l.adj?' <span class="sb">LINE MOVED (kept, better)</span>':'')+'<div class="sub">'+esc(l.game||[l.team,l.opp].filter(Boolean).join(' vs '))+(l.tip?' · '+esc(tipFmt(l.tip)):'')+'</div>'+(l.dropped&&l.why?'<div class="flag">'+esc(l.why)+'</div>':'')+'</div></label>'});
-  h+='<div style="text-align:right;margin-top:6px"><button class="mark" data-k="'+esc(s.key)+'">'+(done?'Placed ✓ (undo)':'Mark placed')+'</button></div>';
+// ===== screen =====
+function shown(i){const s=SL[i];if(s._drop&&!s._manual)return false;return true}
+function legHtml(i,li,l,un){const gone=un&&un.has(li);const now=Date.now();
+  let tag='';if(isSub(i,l))tag+='<span class="tg sub">SUB</span>';
+  if(AUTO.has(i+'|'+li))tag+='<span class="tg bad">'+(ppChanged(l,SL[i])&&!legStarted(l,now)?ppNowLabel(l):'STARTED')+'</span>';
+  else if(gone)tag+='<span class="tg bad">SCRATCHED</span>';
+  if(l.line_from!=null&&Number(l.line_from)!==Number(l.line_value))tag+='<span class="tg ok">LINE ADJUSTED '+esc(l.line_from)+' → '+esc(l.line_value)+'</span>';
+  if(String(l.dnp_risk||'')==='HIGH')tag+='<span class="tg bad" title="'+esc(l.dnp_risk_reason||'')+'">⚠ SCRATCH RISK</span>';
+  const f=Number(l.leg_factor);const fx=String(l.source_key)!=='prizepicks'&&Number.isFinite(f)&&Math.abs(f-1)>1e-9?' <span class="fx">'+f.toFixed(2)+'x</span>':'';
+  const hp=Number(l.hit_probability_0_100);
+  return '<div class="leg'+(gone?' gone':'')+(isSub(i,l)?' subrow':'')+'"><div class="w">'+tag+'<b>'+esc(l.player_name)+'</b> · '+(sideOf(l)==='U'?'Under':'Over')+' '+esc(l.line_value)+' '+esc(propName(l))+fx
+    +'<div class="sub">'+esc(l.game_label||[l.team_abbr,l.opponent_abbr].filter(Boolean).join(' vs '))+(tipOf(l)?' · '+esc(tipFmt(tipOf(l))):'')+(Number.isFinite(hp)&&hp>0?' · '+hp.toFixed(1)+'%':'')+'</div></div>'
+    +(AUTO.has(i+'|'+li)?'':'<button class="sc" data-i="'+i+'" data-li="'+li+'">'+(gone?'Restore':'Scratch')+'</button>')+'</div>'}
+function slipHtml(i){const s=SL[i];const un=UN.get(i);const L=kept(i);
+  const title=LABEL[s.source_key]+' · '+L.length+'-pick '+modeLabel(s);
+  if(s._drop||L.length<2){return '<div class="slip off"><div class="hd"><span class="t">'+esc(LABEL[s.source_key]+' · '+s.slip_size+'-pick '+modeLabel(s))+'</span></div><div class="flag">'+(s._drop?'Not played - a leg is gone and this strategy drops the slip.':'Not played - fewer than 2 legs left.')+' Restore a leg to bring it back.</div>'+s.legs.map((l,li)=>legHtml(i,li,l,un)).join('')+'</div>'}
+  const p=priceOf(s,L),u=linkOf(s,L),sel=!DESEL.has(i);
+  const shrunk=L.length<Number(s.slip_size);
+  let h='<div class="slip'+(sel?'':' uns')+'"><div class="hd"><input type="checkbox" class="sv" data-i="'+i+'"'+(sel?' checked':'')+'>'
+    +(u?'<a class="t lk" href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(title)+' ›</a>':'<span class="t">'+esc(title)+' <span class="flag">(no link - add by hand)</span></span>')
+    +'<span class="stake">'+money(s.play_usd)+'</span></div>';
+  const bits=[];if(p.mult)bits.push('<b>'+(Math.round(p.mult*100)/100)+'x</b>');
+  if(p.roi!=null)bits.push('<b class="'+(p.roi>=0?'pos':'neg')+'">'+(p.roi>=0?'+':'')+p.roi.toFixed(1)+'% ROI</b>');
+  if(modeOf(s)==='flex'&&p.tiers){const ks=Object.keys(p.tiers).map(Number).sort((a,b)=>b-a);if(ks.length)bits.push('Flex pays '+ks.map(k=>k+'/'+L.length+' '+(Math.round(p.tiers[k]*100)/100)+'x').join(' · '))}
+  if(s.place_by_pt)bits.push('place by '+esc(s.place_by_pt));
+  h+='<div class="meta2">'+bits.join(' &nbsp;·&nbsp; ')+'</div>';
+  const notes=[];if(s.stake_label)notes.push(esc(s.stake_label));if(s._shrink)notes.push('leg gone - played one pick smaller (this strategy\'s rule)');else if(shrunk)notes.push('no substitute left - '+L.length+'-pick instead of '+s.slip_size);
+  if(s.track_label)notes.push(esc(s.track_label));
+  if(notes.length)h+='<div class="sub">'+notes.join(' • ')+'</div>';
+  h+=s.legs.map((l,li)=>legHtml(i,li,l,un)).join('');
   return h+'</div>'}
-function draw(){const apps=D.order.filter(a=>D.slips.some(s=>s.app===a));if(!TAB||!apps.includes(TAB))TAB=apps[0]||null;
-  let h='';if(KIND==='test')h+='<div class="test">TEST PAGE - test slips from tomorrow\\'s boards to check every link. Do not submit them unless you want to.</div>';
-  h+='<p class="meta">'+(D.slate?'Slate '+esc(D.slate)+' · ':'')+(D.built?'built '+esc(D.built)+' · ':'')+'checked '+esc(new Date(D.checked_at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}))+'</p>';
+function draw(){if(!D)return;let h='';
+  if(KIND==='test')h+='<div class="test">TEST PAGE - test slips from tomorrow\'s boards. Save here only writes to the test table, never to your real slips.</div>';
+  h+='<p class="meta">'+(D.slate?'Slate '+esc(D.slate)+' · ':'')+(D.built?'built '+esc(D.built)+' · ':'')+'checked '+esc(tipFmt(D.checked_at))+'</p>';
+  const pl=D.pp_live;if(pl&&pl.checked_at)h+='<p class="meta'+((pl.flagged||[]).length?' warn':'')+'">Legs checked on each app\'s board: '+((pl.flagged||[]).length?esc((pl.flagged||[]).length+' changed and handled - '+(pl.flagged||[]).join('; ')):'every leg still on the board')+'</p>';
+  else if(pl&&pl.error)h+='<p class="meta warn">Live leg check did not run ('+esc(pl.error)+') - check each leg in the app.</p>';
   if(D.note)h+='<p class="meta">'+esc(D.note)+'</p>';if(D.board_notes)h+='<p class="meta">'+esc(D.board_notes)+'</p>';
-  if(!apps.length){h+='<p class="meta" style="margin-top:20px">No slips to place right now.</p>';$('#app').innerHTML=h;return}
-  h+='<div class="tabs">'+apps.map(a=>{const n=D.slips.filter(s=>s.app===a&&!s.drop).length,d=D.slips.filter(s=>s.app===a&&DONE.has(s.key)).length;return '<button class="tab'+(a===TAB?' on':'')+'" data-a="'+a+'">'+esc(D.labels[a])+' '+d+'/'+n+'</button>'}).join('')+'</div>';
-  for(const s of D.slips.filter(s=>s.app===TAB))h+=slipHtml(s);
+  if(!PR)h+='<p class="meta warn">Payout tables not loaded - multipliers and ROI not shown.</p>';
+  const idx=SL.map((s,i)=>i).filter(shown);
+  if(!idx.length){$('#app').innerHTML=h+'<p class="meta" style="margin-top:20px">No slips to place right now.</p>';return}
+  for(const a of ORDER){const xs=idx.filter(i=>SL[i].source_key===a);if(!xs.length)continue;
+    const play=xs.filter(i=>!SL[i]._drop&&kept(i).length>=2).length;
+    h+='<details class="app" data-a="'+a+'"'+(OPEN.has(a)?' open':'')+'><summary>'+esc(LABEL[a])+' <span class="cnt">('+play+' slip'+(play===1?'':'s')+')</span></summary>'+xs.map(slipHtml).join('')+'</details>'}
+  const n=idx.filter(i=>!DESEL.has(i)&&!SL[i]._drop&&kept(i).length>=2).length;
+  h+='<button id="save" class="savebtn">💾 Save '+n+' checked slip'+(n===1?'':'s')+'</button><div id="saveMsg" class="meta" style="text-align:center"></div>';
   $('#app').innerHTML=h}
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('app')){if(d.open)OPEN.add(d.dataset.a);else OPEN.delete(d.dataset.a)}},true);
 document.addEventListener('click',e=>{const t=e.target;if(!t)return;
-  if(t.classList.contains('tab')){TAB=t.dataset.a;draw();return}
-  if(t.classList.contains('mark')){const k=t.dataset.k;DONE.has(k)?DONE.delete(k):DONE.add(k);localStorage.setItem('adp_done_'+KIND,JSON.stringify([...DONE]));draw();return}
-  if(t.classList.contains('go')){const k=t.dataset.k;if(k&&!DONE.has(k)){DONE.add(k);localStorage.setItem('adp_done_'+KIND,JSON.stringify([...DONE]));setTimeout(draw,400)}}});
-document.addEventListener('change',e=>{const t=e.target;if(!t||t.dataset.si==null)return;const s=D.slips[+t.dataset.si],l=s.legs[+t.dataset.li];if(t.checked)restore(s,l);else dropLeg(s,l,'you removed it');draw()});
+  if(t.classList.contains('sc')){const i=+t.dataset.i,li=+t.dataset.li;const un=UN.get(i);if(un&&un.has(li))restore(i,li);else scratch(i,li);SL[i]._manual=!!SL[i]._drop;draw();return}
+  if(t.id==='save'){save();return}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList.contains('sv')){const i=+t.dataset.i;if(t.checked)DESEL.delete(i);else DESEL.add(i);draw()}});
+async function save(){const b=$('#save'),m=$('#saveMsg');
+  const out=SL.map((s,i)=>({s,i})).filter(x=>shown(x.i)&&!DESEL.has(x.i)&&!x.s._drop&&kept(x.i).length>=2).map(({s,i})=>{const L=kept(i);const p=priceOf(s,L);const fl=modeOf(s)==='flex';
+    const o=Object.assign({},s,{legs:L,slip_size:L.length,slip_type:L.length+'-pick',estimated_multiplier:p.mult||s.estimated_multiplier,
+      real_multiplier:fl?null:(p.mult||null),real_multiplier_flex_tiers:fl&&p.tiers&&Object.keys(p.tiers).length?p.tiers:null,structure_label:L.length+'-pick '+modeLabel(s)});
+    delete o._drop;delete o._shrink;delete o._manual;return o});
+  if(!out.length){m.textContent='Check at least one slip to save.';return}
+  b.disabled=true;b.textContent='Saving…';
+  try{const j=await (await fetch(BASE+'/save',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({slips:out})})).json();
+    if(!j.ok){m.textContent='Save failed: '+(j.error||'unknown');return}
+    const rep=(j.saved_slips||[]).filter(x=>x.replaced_earlier_save).length;
+    m.innerHTML='<b class="pos">✅ Saved '+(j.saved_count!=null?j.saved_count:(j.saved_slips||[]).length)+' slip(s)'+(KIND==='test'?' to the TEST table':'')+'.</b>'+(rep?' ('+rep+' replaced the same slip saved earlier today.)':'')+((j.skipped||[]).length?' '+(j.skipped||[]).length+' not changed (already graded).':'')}
+  catch(e){m.textContent='Save failed: '+(e.message||e)}
+  finally{b.disabled=false;b.textContent='💾 Save checked slips'}}
 function load(){fetch(BASE+'/data',{cache:'no-store'}).then(r=>r.ok?r.json():r.text().then(x=>Promise.reject(x.slice(0,160)))).then(d=>{if(!d.ok)throw d.error||'error';
-  d.slips.forEach(s=>{s.key=(d.slate||'')+'|'+s.app+'|'+(s.strategy||s.title)+'|'+s.i});D=d;sweep();draw()}).catch(e=>{$('#app').innerHTML='<p class="flag">Could not load ('+esc(e)+'). Tap Refresh.</p>'})}
-$('#rf').onclick=()=>{$('#app').innerHTML='<div class="spin"><div class="dot"></div><span>Refreshing…</span></div>';load()};
-setInterval(()=>{if(D){sweep();if(!document.querySelector('.leg input:focus'))draw()}},60000);
+  D=d;PR=d.pricing||null;if(d.max_per_game)MPG=d.max_per_game;SL=d.slips||[];POOL=(d.pool||[]).slice().sort((a,b)=>poolEdge(b)-poolEdge(a));LIVE=!!d.live;
+  UN.clear();SUBS.clear();AUTO.clear();DESEL.clear();autoSwap();draw()}).catch(e=>{$('#app').innerHTML='<p class="flag">Could not load ('+esc(e)+'). Tap Refresh.</p>'})}
+$('#rf').onclick=()=>{$('#app').innerHTML='<div class="spin"><div class="dot"></div><span>Checking every leg on each app\'s board…</span></div>';load()};
+setInterval(()=>{try{if(D&&autoSwap())draw()}catch(e){}},60000);
 load();
-</script></body></html>`;
+`;
+function pageHtml(title, kind, base) {
+  const js = CLIENT.replace("{{KIND}}", kind).replace("{{BASE}}", base).replace("{{PRICING}}", () => PRICING_JS);
+  return `<!doctype html><html lang="en"><head>${HEAD}<title>${title}</title><link rel="manifest" href="${base}/manifest.webmanifest"><style>${CSS}</style></head><body>`
+    + `<div class="top"><img src="/icon.png" width="32" height="32" style="border-radius:8px" alt=""><h1>${title}</h1><button id="rf">Refresh</button></div>`
+    + `<div id="app"><div class="spin"><div class="dot"></div><span>Checking every leg on each app's board…</span></div></div><script>${js}</script></body></html>`;
+}
 
 const FILLER = `// ==UserScript==
 // @name         AlphaDog Filler
@@ -270,7 +385,7 @@ export default {
       if (path === "/icon.png") { const bin = Uint8Array.from(atob(String(LOGO_B64).trim()), c => c.charCodeAt(0)); return new Response(bin, { headers: { "content-type": "image/png", "cache-control": "public, max-age=86400" } }); }
       if (path === "/health") return json({ ok: true, worker: "alphadog-v2-nba-place", version: VERSION, hyperdrive: !!env.HYPERDRIVE, mainui: !!env.MAINUI });
       if (path === "/filler.user.js") return new Response(FILLER.replaceAll("{{ORIGIN}}", url.origin), { headers: { "content-type": "text/javascript; charset=utf-8", "cache-control": "no-store" } });
-      const m = path.match(/^\/([A-Za-z0-9_-]{8,64})(\/test)?(\/data|\/manifest\.webmanifest)?$/);
+      const m = path.match(/^\/([A-Za-z0-9_-]{8,64})(\/test)?(\/data|\/save|\/manifest\.webmanifest)?$/);
       if (!m) return notFound();
       const token = m[1], test = !!m[2], sub = m[3] || "";
       const ok = await withPg(env, sql => tokenOk(sql, token));
@@ -280,11 +395,14 @@ export default {
       if (sub === "/manifest.webmanifest") return new Response(JSON.stringify({ name: title, short_name: test ? "AD test" : "AD slips", start_url: base, scope: "/", display: "standalone",
         background_color: "#0e1116", theme_color: "#0e1116", icons: [{ src: "/icon.png", sizes: "192x192", type: "image/png", purpose: "any" }] }), { headers: { "content-type": "application/manifest+json", "cache-control": "no-store" } });
       if (sub === "/data") {
-        if (test) return json(await withPg(env, sql => testSlips(sql)));
-        try { return json(await productionSlips(env)); } catch (e) { return json({ ok: false, error: String(e && e.message || e).slice(0, 200) }, 502); }
+        try { return json(test ? await withPg(env, sql => testData(env, sql)) : await liveData(env)); } catch (e) { return json({ ok: false, error: String(e && e.message || e).slice(0, 200) }, 502); }
       }
-      return new Response(PAGE.replaceAll("{{TITLE}}", title).replaceAll("{{KIND}}", test ? "test" : "live").replaceAll("{{BASE}}", base),
-        { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+      if (sub === "/save") {
+        if (request.method !== "POST") return json({ ok: false, error: "POST only" }, 405);
+        const body = await request.json().catch(() => null);
+        try { return json(await saveSlips(env, test, body)); } catch (e) { return json({ ok: false, error: String(e && e.message || e).slice(0, 200) }, 500); }
+      }
+      return new Response(pageHtml(title, test ? "test" : "live", base), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
     } catch (err) { return json({ ok: false, error: String(err && err.message || err).slice(0, 200) }, 500); }
   }
 };
