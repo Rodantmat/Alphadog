@@ -9,7 +9,7 @@
 import { withPg, q } from "./main_ui/common.js";
 import LOGO_B64 from "./main_ui/client/logo.png.b64.txt";
 
-const VERSION = "alphadog-v2-nba-place-v1.0.0";
+const VERSION = "alphadog-v2-nba-place-v1.0.1";   // v1.0.1: the Underdog Prediction flag no longer knocks out Betr / Fliff legs
 const APP_ORDER = ["prizepicks", "betr", "underdog", "sleeper", "fliff"];
 const APP_LABEL = { prizepicks: "PrizePicks", underdog: "Underdog", sleeper: "Sleeper", fliff: "Fliff", betr: "Betr" };
 // leg-gone rule per honest strategy, exactly as the owner's Slips screen (nba/main_ui/client/slips.js.txt LEG_GONE_RULE); every other strategy subs
