@@ -186,19 +186,26 @@ const FILLER = `// ==UserScript==
 
   async function underdog(){
     toast('loading Underdog…');
-    const inp=await waitFor(()=>document.querySelector('input[placeholder*="Find" i],input[placeholder*="Search" i]'),30000);
-    if(!inp){toast('Underdog board did not load - open the NBA Pick\\'em board and tap the link again',false);return}
+    const findInp=()=>document.querySelector('input[placeholder*="Find" i],input[placeholder*="Search" i]');
+    if(!(await waitFor(findInp,30000))){toast('Underdog did not load - tap the link again',false);return}
     await sleep(1500);
     const setv=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;const res=[];
+    const picked=()=>N((document.body.innerText.split(/Your picks/i)[1]||'').split(/Remove all|entry amount/i)[0]);
     for(const L of job.legs){
-      setv.call(inp,L.p);inp.dispatchEvent(new Event('input',{bubbles:true}));await sleep(1800);
-      const words=L.d==='u'?['Under','Lower']:['Over','Higher'];const al=ALIAS[L.pr]||[N(L.pr)];let hit=null;
-      for(const w of words){for(const lf of leaves(document,w)){let a=lf;for(let i=0;i<12&&a.parentElement;i++){a=a.parentElement;const t=N(a.innerText);
-        const cnt=(t.match(new RegExp('\\\\b'+N(w)+'\\\\b','g'))||[]).length;if(cnt>1)break;
-        if(t.includes(N(L.p))&&(' '+t+' ').includes(' '+lineStr(L.l)+' ')&&al.some(x=>t.includes(N(x)))){hit=lf;break}}if(hit)break}if(hit)break}
-      if(hit){tap(hit);res.push('ok');await sleep(700)}else res.push('MISS '+L.p+' '+(L.d==='u'?'Under':'Over')+' '+L.l+' '+L.pr);
+      if(picked().includes(N(L.p))){res.push('ok');continue}   // already in the slip - tapping again would remove it
+      const inp=findInp();setv.call(inp,'');inp.dispatchEvent(new Event('input',{bubbles:true}));await sleep(300);
+      setv.call(inp,L.p);inp.dispatchEvent(new Event('input',{bubbles:true}));
+      const hitBtn=await waitFor(()=>leaves(document,L.p).map(e=>e.closest('button')).find(Boolean),8000);
+      if(!hitBtn){res.push('MISS '+L.p+' (not on Underdog)');continue}
+      hitBtn.click();
+      const al=ALIAS[L.pr]||[N(L.pr)],ln=lineStr(L.l),words=L.d==='u'?['under','lower']:['over','higher'];
+      const find=()=>{const B=N(document.body.innerText),k=B.indexOf('all search results');if(k<0||!B.slice(k+19).startsWith(N(L.p)))return null;   // results now show this player
+        for(const w of words)for(const lf of leaves(document,w)){let a=lf;for(let i=0;i<12&&a.parentElement;i++){a=a.parentElement;const t=N(a.innerText);
+          if((t.match(new RegExp('\\\\b'+w+'\\\\b','g'))||[]).length>1)break;if(al.some(x=>t.startsWith(ln+' '+N(x)+' ')))return lf}}return null};
+      const hit=await waitFor(find,9000);
+      if(hit){tap(hit);res.push('ok');await sleep(900)}else res.push('MISS '+L.p+' '+(L.d==='u'?'Under':'Over')+' '+L.l+' '+L.pr+' (line not offered)');
     }
-    setv.call(inp,'');inp.dispatchEvent(new Event('input',{bubbles:true}));
+    const inp=findInp();if(inp){setv.call(inp,'');inp.dispatchEvent(new Event('input',{bubbles:true}))}
     const miss=res.filter(x=>x!=='ok');
     toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not found:\\n'+miss.map(x=>x.slice(5)).join('\\n')):('All '+res.length+' picks added. Choose '+(job.mode==='flex'?'FLEX':'POWER')+', enter '+USD(job.amt||1)+', submit.'),!miss.length);
   }
