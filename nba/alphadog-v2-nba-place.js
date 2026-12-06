@@ -111,7 +111,7 @@ details.app{margin:10px 0}details.app>summary{cursor:pointer;font-weight:900;fon
 .sent{color:var(--ok);font-size:13px;font-weight:700;margin:4px 0}.sc{background:none;border:1px solid var(--line);color:var(--mut);border-radius:8px;padding:5px 9px;font-size:12px;flex:none}
 .savebtn{display:block;width:100%;margin:18px 0 6px;background:var(--ok);color:#06210f;font-weight:900;font-size:17px;border:0;border-radius:12px;padding:14px}
 .spin{display:flex;gap:10px;align-items:center;color:var(--mut);padding:24px 0}.dot{width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}`;
-const CLIENT = String.raw`const KIND='{{KIND}}',BASE='{{BASE}}';
+const CLIENT = String.raw`const KIND='{{KIND}}',BASE='{{BASE}}',FILLER_URL='{{FILLER}}';
 const $=s=>document.querySelector(s);const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const DL=String.fromCharCode(36);const money=v=>v==null?'':DL+Number(v).toFixed(2);
 const ORDER=['prizepicks','betr','underdog','sleeper','fliff'],LABEL={prizepicks:'PrizePicks',underdog:'Underdog',sleeper:'Sleeper',fliff:'Fliff',betr:'Betr'};
