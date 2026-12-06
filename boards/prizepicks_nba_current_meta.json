@@ -3,25 +3,25 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-05T21:18:20Z",
+  "fetched_at": "2026-12-06T20:04:55Z",
   "egress": {
-    "ip": "68.8.191.41",
-    "hostname": "ip68-8-191-41.sd.sd.cox.net",
+    "ip": "76.91.43.5",
+    "hostname": "syn-076-091-043-005.res.spectrum.com",
     "city": "San Diego",
     "region": "California",
     "country": "US",
-    "loc": "32.7157,-117.1647",
-    "org": "AS22773 Cox Communications, LLC",
-    "postal": "92101",
+    "loc": "32.9123,-117.0898",
+    "org": "AS20001 Charter Communications Inc",
+    "postal": "92131",
     "timezone": "America/Los_Angeles",
     "readme": "https://ipinfo.io/missingauth"
   },
   "proxy_used": true,
-  "rows": 3720,
-  "row_count": 3720,
+  "rows": 6352,
+  "row_count": 6352,
   "total_pages": 1,
-  "future_pickable": 3720,
-  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
+  "future_pickable": 6352,
+  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
   "candidates": [
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
@@ -40,23 +40,20 @@
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
-      "http_status": 200,
-      "bytes": 4205649,
-      "total_pages": 1,
-      "ok": true,
-      "rows": 3720,
-      "future_pickable": 3720
+      "http_status": 403,
+      "bytes": 5665,
+      "error": "blocked"
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 4205627,
+      "bytes": 7260858,
       "total_pages": 1,
       "ok": true,
-      "rows": 3720,
-      "future_pickable": 3720
+      "rows": 6352,
+      "future_pickable": 6352
     }
   ],
-  "github_run_id": "47570218828"
+  "github_run_id": "47694993155"
 }
