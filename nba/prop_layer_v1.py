@@ -251,3 +251,55 @@ def _features(st, cal, P, gd, gid, pid):
             if len(w15) >= 5:
                 fopp = float(np.log((sum(w15) / len(w15)) / st.lg_avg(gd)))
     return mu, fopp
+
+
+# ---- LL1: per-(prop, side, line) as-of monthly ridge logit recalibration, applied after PL1/RC1 (nba/research_ll_build.py builds the table) ----
+LL_PROPS = ("assists", "stocks", "steals", "ftm", "fta", "oreb", "double_double", "fgm")
+_LLC = {}
+
+
+def _ll_table(conn):
+    if not _LLC:
+        cur = conn.cursor()
+        try:
+            cur.execute("SELECT prop, side, line::float8, mo, a, b FROM nba_score.line_layer_coef ORDER BY mo")
+            rows = cur.fetchall()
+        except Exception:
+            conn.rollback() if not getattr(conn, "autocommit", False) else None
+            rows = []
+        for p, s, l, mo, a, b in rows:
+            _LLC.setdefault((p, s, float(l)), []).append((mo, float(a), float(b)))
+        _LLC["_loaded"] = True
+    return _LLC
+
+
+def _apply_ll(conn, prop, d, out):
+    tab = _ll_table(conn)
+    n_chg = 0
+    for i, (gd, side, line) in enumerate(zip(d["game_date"], d["side"], d["line"].astype(float))):
+        lst = tab.get((prop, side, float(line)))
+        if not lst:
+            continue
+        m0 = gd.replace(day=1)
+        co = None
+        for mo, a, b in lst:   # ascending; latest month <= the game's month (identity if none: nothing earlier to learn from)
+            if mo <= m0:
+                co = (a, b)
+            else:
+                break
+        if co is None:
+            continue
+        z = float(_logit(out[i]))
+        out[i] = float(_sigmoid(z + co[0] + co[1] * z)); n_chg += 1
+    return out, n_chg
+
+
+def apply(conn, prop, d):
+    """PL1 (+RC1 where configured elsewhere) then LL1. Returns (new final_hp array, n_changed)."""
+    out, n = _apply_pl1(conn, prop, d)
+    if enabled() and prop in LL_PROPS and not d.empty:
+        d2 = d.copy()
+        d2["final_hp"] = out
+        out, n2 = _apply_ll(conn, prop, d2, out)
+        n = max(n, n2)
+    return out, n
