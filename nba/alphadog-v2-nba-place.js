@@ -227,7 +227,7 @@ function slipHtml(i){const s=SL[i];const un=UN.get(i);const L=kept(i);
   const shrunk=L.length<Number(s.slip_size);
   let h='<div class="slip'+(sel?'':' uns')+'"><div class="hd"><input type="checkbox" class="sv" data-i="'+i+'"'+(sel?' checked':'')+'>'
     +(u==='job'?'<a class="t lk job" href="#" data-i="'+i+'">'+esc(title)+' ›</a>':u?'<a class="t lk" href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(title)+' ›</a>':'<span class="t">'+esc(title)+' <span class="flag">(no link - add by hand)</span></span>')
-    +'<span class="stake">'+money(s.play_usd)+'</span></div>';
+    +'<span class="stake">'+money(stakeOf(s))+'</span></div>';
   const bits=[];if(p.mult)bits.push('<b>'+(Math.round(p.mult*100)/100)+'x</b>');
   if(p.roi!=null)bits.push('<b class="'+(p.roi>=0?'pos':'neg')+'">'+(p.roi>=0?'+':'')+p.roi.toFixed(1)+'% ROI</b>');
   if(modeOf(s)==='flex'&&p.tiers){const ks=Object.keys(p.tiers).map(Number).sort((a,b)=>b-a);if(ks.length)bits.push('Flex pays '+ks.map(k=>k+'/'+L.length+' '+(Math.round(p.tiers[k]*100)/100)+'x').join(' · '))}
