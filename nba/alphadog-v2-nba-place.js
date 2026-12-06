@@ -264,7 +264,8 @@ document.addEventListener('click',e=>{const t=e.target;if(!t)return;
     for(const i of xs){if(on)DESEL.add(i);else DESEL.delete(i)}draw();return}   // app checkbox: checks / unchecks every slip of that app (the summary does not open or close)
   if(t.classList.contains('job')){e.preventDefault();sendJob(+t.dataset.i);return}
   if(t.id==='save'){save();return}});
-document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList.contains('sv')){const i=+t.dataset.i;if(t.checked)DESEL.delete(i);else DESEL.add(i);draw()}});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList.contains('stk')){const v=Number(t.value);if(v>0){STAKE[t.dataset.a]=v;try{localStorage.setItem('adp_stake',JSON.stringify(STAKE))}catch(_e){}}draw();return}
+  if(t&&t.classList.contains('sv')){const i=+t.dataset.i;if(t.checked)DESEL.delete(i);else DESEL.add(i);draw()}});
 async function save(){const b=$('#save'),m=$('#saveMsg');
   const out=SL.map((s,i)=>({s,i})).filter(x=>shown(x.i)&&!DESEL.has(x.i)&&!x.s._drop&&kept(x.i).length>=2).map(({s,i})=>{const L=kept(i);const p=priceOf(s,L);const fl=modeOf(s)==='flex';
     const o=Object.assign({},s,{legs:L,slip_size:L.length,slip_type:L.length+'-pick',estimated_multiplier:p.mult||s.estimated_multiplier,
