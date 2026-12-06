@@ -506,7 +506,14 @@ const FILLER = String.raw`// ==UserScript==
       const btn=card.querySelectorAll('.market-card__proposal-btn')[L.d==='u'?1:0];if(!btn){res.push('MISS '+L.p+' (side not offered)');continue}
       card.scrollIntoView({block:'center'});await sleep(200);tap(btn);res.push('ok');await sleep(900);
     }
-    done(res,job.amt||5,'Open the cart');
+    // STAKE: open the cart, Flex if the slip is Flex, type the amount on Fliff's keypad (backspace first)
+    const cartB=d.querySelector('.cart-mini__btn');if(cartB){tap(cartB);await waitFor(()=>d.querySelector('.inputs__entry-input'),5000);await sleep(800)}
+    if(job.mode==='flex'){const dd=d.querySelector('.entry-type-dropdown');if(dd){tap(dd);await sleep(800);const f=leafRe(d,/^Flex/i)[0];if(f){tap(f);await sleep(800)}}}
+    const keys=()=>[...d.querySelectorAll('.keyboard-numeric-key')].filter(vis);
+    if(keys().length){const bs=keys().find(k=>!k.innerText.trim());for(let n=0;n<8&&bs;n++){tap(bs);await sleep(120)}
+      for(const ch of String(job.amt||5)){const k=keys().find(x=>x.innerText.trim()===ch);if(k){tap(k);await sleep(250)}}}
+    const shown=(d.querySelector('.inputs__entry-input')||{}).value||'';
+    doneSet(res,'Fliff '+(job.mode==='flex'?'FLEX':'MAX')+', '+(N(shown).replace(/[^0-9.]/g,'')===String(Number(job.amt||5))?USD(job.amt||5)+' entered':'enter '+USD(job.amt||5))+' - check and tap Submit.');
   }
 
   // ---------------- Betr
