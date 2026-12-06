@@ -794,6 +794,9 @@ for worker in NBA_WORKERS:
         _cfg["name"] = "jstacks"  # friend page: deployed under a short public name (owner 2026-11-05)
     if worker == "alphadog-v2-nba-jessi":
         _cfg["name"] = "jessiquinha"  # Jessi page: short public name (owner 2026-11-06)
+    if worker == "alphadog-v2-nba-place":
+        _cfg["name"] = "rodoslips"  # owner's placement page: short public name (owner 2026-12-05); read-only, reads his slips from the main UI
+        _cfg["services"] = [{"binding": "MAINUI", "service": "alphadog-v2-nba-main-ui"}]
     path.write_text(json.dumps(_cfg, indent=2), encoding="utf-8")
     generated.append(str(path))
 
