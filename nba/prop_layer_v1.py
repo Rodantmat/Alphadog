@@ -193,7 +193,7 @@ def _apply_dd(conn, P, d, out):
     return out, n_chg
 
 
-def apply(conn, prop, d):
+def _apply_pl1(conn, prop, d):
     """d: DataFrame with game_date (date), game_id, player_id, side, line, final_hp. Returns (new final_hp array, n_changed)."""
     out = d["final_hp"].to_numpy(dtype=float).copy()
     P = PARAMS.get(prop)
