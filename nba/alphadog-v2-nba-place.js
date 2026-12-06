@@ -223,7 +223,7 @@ function slipHtml(i){const s=SL[i];const un=UN.get(i);const L=kept(i);
   const p=priceOf(s,L),u=linkOf(s,L),sel=!DESEL.has(i);
   const shrunk=L.length<Number(s.slip_size);
   let h='<div class="slip'+(sel?'':' uns')+'"><div class="hd"><input type="checkbox" class="sv" data-i="'+i+'"'+(sel?' checked':'')+'>'
-    +(u?'<a class="t lk" href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(title)+' ›</a>':'<span class="t">'+esc(title)+' <span class="flag">(no link - add by hand)</span></span>')
+    +(u==='job'?'<a class="t lk job" href="#" data-i="'+i+'">'+esc(title)+' ›</a>':u?'<a class="t lk" href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(title)+' ›</a>':'<span class="t">'+esc(title)+' <span class="flag">(no link - add by hand)</span></span>')
     +'<span class="stake">'+money(s.play_usd)+'</span></div>';
   const bits=[];if(p.mult)bits.push('<b>'+(Math.round(p.mult*100)/100)+'x</b>');
   if(p.roi!=null)bits.push('<b class="'+(p.roi>=0?'pos':'neg')+'">'+(p.roi>=0?'+':'')+p.roi.toFixed(1)+'% ROI</b>');
