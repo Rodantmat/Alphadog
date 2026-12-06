@@ -474,7 +474,11 @@ const FILLER = String.raw`// ==UserScript==
       if(hit){tap(hit.closest('button')||hit);res.push('ok');await sleep(900)}else res.push('MISS '+L.p+' '+(L.d==='u'?'Under':'Over')+' '+L.l+' '+L.pr+' (line not offered)');
     }
     const inp=findInp();if(inp){setv.call(inp,'');inp.dispatchEvent(new Event('input',{bubbles:true}))}
-    done(res,job.amt||1,'Choose '+(job.mode==='flex'?'FLEX':'POWER / MAX'));
+    // STAKE + FLEX / MAX (owner 2026-12-05 23:09 PT: "so the only thing I need to do is hit submit")
+    const amt=document.querySelector('input[placeholder="Enter amount" i]');if(amt){amt.focus();setv.call(amt,String(job.amt||1));amt.dispatchEvent(new Event('input',{bubbles:true}));amt.dispatchEvent(new Event('change',{bubbles:true}));await sleep(500)}
+    const rd=document.querySelector('input[type=radio][value='+(job.mode==='flex'?'insurance':'default')+']');if(rd&&rd.closest('label')){rd.closest('label').click();await sleep(500)}
+    const modeOk=!rd||rd.checked;
+    doneSet(res,'Underdog '+(job.mode==='flex'?'FLEX':'MAX')+(modeOk?'':' (could not select it - pick it)')+', '+USD(job.amt||1)+' entered - check and tap Play.');
   }
 
   // ---------------- Fliff (the app may sit in a same-origin iframe, or in the page itself in phone mode)
