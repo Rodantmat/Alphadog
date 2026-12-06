@@ -553,7 +553,16 @@ const FILLER = String.raw`// ==UserScript==
       if(!btn){res.push('MISS '+L.p+' '+ln+' '+label+' (Less not offered)');history.back();await sleep(1500);continue}
       tap(btn);res.push('ok');await sleep(900);history.back();await sleep(1500);
     }
-    done(res,job.amt||1,'Open the lineup');
+    // STAKE + PERFECT / FLEX: open the pick slip, pick the tab, type the amount (Betr's entry box takes key presses)
+    if(bar()){tap(bar());await waitFor(()=>location.pathname.indexOf('pick-slip')>=0,6000);await sleep(1500);
+      const ch2=leafRe(document,/^Remove$/i)[0];if(ch2&&/Projection types/i.test(document.body.innerText)){/* leave the changed-projection box to the owner */}
+      const tab=leaves(document,job.mode==='flex'?'Flex':'Perfect')[0];if(tab){tap(tab);await sleep(900)}
+      const box=[...document.querySelectorAll('input')].find(x=>vis(x)&&x.inputMode==='decimal');
+      if(box){box.focus();const key=k=>{box.dispatchEvent(new KeyboardEvent('keydown',{key:k,code:k==='Backspace'?'Backspace':(k==='.'?'Period':'Digit'+k),bubbles:true,cancelable:true}));box.dispatchEvent(new KeyboardEvent('keyup',{key:k,bubbles:true}))};
+        for(let n=0;n<8;n++){key('Backspace');await sleep(80)}for(const c of String(job.amt||1)){key(c);await sleep(150)}await sleep(600)}
+      const pe=leafRe(document,/^Place entry/i)[0];const ok=pe&&N(pe.textContent).replace(/[^0-9.]/g,'')===String(Number(job.amt||1));
+      doneSet(res,'Betr '+(job.mode==='flex'?'FLEX':'PERFECT')+', '+(ok?USD(job.amt||1)+' entered':'enter '+USD(job.amt||1))+' - check and tap Place entry.');}
+    else done(res,job.amt||1,'Open the lineup');
   }
 
   // ---------------- jobs: the AlphaDog page queues a slip for this app; this tab takes it while you are looking at it
