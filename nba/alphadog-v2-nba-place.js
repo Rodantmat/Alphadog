@@ -27,7 +27,7 @@ async function tokenOk(sql, token) {
 const ruleOf = st => { const m = /^H_([A-Z]+\d+)_/.exec(String(st || "")); return (m && LEG_GONE_RULE[m[1]]) || "sub"; };
 const sideOf = v => { const s = String(v || "").toLowerCase(); return s.startsWith("u") || s.startsWith("l") ? "u" : "o"; };
 function changedOf(l) {
-  if (l.ud_prediction) return "Prediction pick (no Flex)";
+  if (l.ud_prediction && String(l.source_key) === "underdog") return "Prediction pick (no Flex)";   // only an Underdog leg (Betr / Fliff legs carry the Underdog row's flag too)
   if (String(l.source_key) === "prizepicks") return l.pp_now && l.pp_now !== "standard" ? ({ goblin: "now a goblin", demon: "now a demon", moved: "line moved", missing: "off the board" }[l.pp_now] || "changed") : null;
   const n = l.live_now; if (!n || n === "ok" || n === "adjusted") return null;
   return { moved: "line moved", missing: "off the board", side: "side not offered", mult_down: "multiplier down" }[n] || "changed";
