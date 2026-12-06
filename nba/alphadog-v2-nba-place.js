@@ -444,6 +444,7 @@ const FILLER = String.raw`// ==UserScript==
   const lineStr=v=>String(Number(v));
   const USD=v=>String.fromCharCode(36)+Number(v).toFixed(2);
   const done=(res,amt,what)=>{const miss=res.filter(x=>x!=='ok');toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not added:\n'+miss.map(x=>x.slice(5)).join('\n')):('All '+res.length+' picks added. '+what+', enter '+USD(amt)+', submit.'),!miss.length)};
+  const doneSet=(res,msg)=>{const miss=res.filter(x=>x!=='ok');toast(miss.length?('Added '+(res.length-miss.length)+'/'+res.length+'. Not added:\n'+miss.map(x=>x.slice(5)).join('\n')+'\n'+msg):('All '+res.length+' picks added. '+msg),!miss.length)};
 
   // ---------------- Underdog
   async function underdog(job){
