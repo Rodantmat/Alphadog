@@ -246,6 +246,7 @@ function draw(){if(!D)return;let h='';
   else if(pl&&pl.error)h+='<p class="meta warn">Live leg check did not run ('+esc(pl.error)+') - check each leg in the app.</p>';
   if(D.note)h+='<p class="meta">'+esc(D.note)+'</p>';if(D.board_notes)h+='<p class="meta">'+esc(D.board_notes)+'</p>';
   if(!PR)h+='<p class="meta warn">Payout tables not loaded - multipliers and ROI not shown.</p>';
+  h+='<div class="stakes">'+ORDER.map(a=>'<label>'+esc(LABEL[a])+' <span>'+DL+'</span><input class="stk" data-a="'+a+'" type="number" min="0" step="0.5" inputmode="decimal" value="'+esc(STAKE[a])+'"></label>').join('')+'</div>';
   const idx=SL.map((s,i)=>i).filter(shown);
   if(!idx.length){$('#app').innerHTML=h+'<p class="meta" style="margin-top:20px">No slips to place right now.</p>';return}
   for(const a of ORDER){const xs=idx.filter(i=>SL[i].source_key===a);if(!xs.length)continue;
