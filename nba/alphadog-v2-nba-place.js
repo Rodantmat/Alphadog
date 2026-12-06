@@ -186,7 +186,7 @@ function linkOf(s,L){const now=Date.now();const U=L.filter(l=>!(LIVE&&legStarted
   if(app==='fliff')return 'https://sports.getfliff.com/#adfill='+b64u(fill);
   return null}
 // ===== screen =====
-function shown(i){const s=SL[i];if(s._drop&&!s._manual)return false;return true}
+function shown(i){const s=SL[i];if((s._drop||kept(i).length<2)&&!s._manual)return false;return true}   // as the main screen: a slip the logic drops (or left under 2 legs) is not shown; one you broke by hand stays, to restore
 function legHtml(i,li,l,un){const gone=un&&un.has(li);const now=Date.now();
   let tag='';if(isSub(i,l))tag+='<span class="tg sub">SUB</span>';
   if(AUTO.has(i+'|'+li))tag+='<span class="tg bad">'+(ppChanged(l,SL[i])&&!legStarted(l,now)?ppNowLabel(l):'STARTED')+'</span>';
