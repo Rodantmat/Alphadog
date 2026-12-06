@@ -46,7 +46,7 @@ SEQ = [0]
 def leg(app, player, prop, side, line, team=None, opp=None, tip=None, ids=None, game=None, gid=None, factor=1.0, pid=None):
     """one leg in the SAME shape as the main UI's slip legs (what its live check, payout math and save route read)"""
     SEQ[0] += 1
-    sd = "under" if side == "u" else "over"
+    sd = "less" if side == "u" else "more"   # 2026-12-06: the main UI's own words (more/less) - livecheck's Sleeper re-resolve reads "less", so "under" turned Unders into Overs
     return {"board_row_id": f"{TARGET}~test~{app}~{SEQ[0]}", "source_key": app, "player_name": player, "player_id": str(pid or player), "mlb_player_id": str(pid or player),
             "canonical_prop_key": prop, "prop_label": prop, "line_value": float(line), "selected_side": sd, "line_type": "regular", "is_goblin": 0, "is_demon": 0,
             "leg_factor": float(factor or 1.0), "team_abbr": team, "opponent_abbr": opp, "team_id": team, "game_pk": str(gid) if gid else None, "game_label": game,
