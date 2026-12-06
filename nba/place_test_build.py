@@ -81,7 +81,7 @@ def build_slips(app, legs, plan, stake):
     gk = lambda l: l["game_pk"] or "-".join(sorted([str(l["team_abbr"]), str(l["opponent_abbr"])]))
     for size, mode, rule in plan:
         pick, games, teams = [], {}, set()
-        for want in ["over", "under"] * 6:
+        for want in ["more", "less"] * 6:
             for l in legs:
                 if len(pick) == size:
                     break
