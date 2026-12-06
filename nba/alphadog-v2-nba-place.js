@@ -118,7 +118,7 @@ function link(s){const L=alive(s);if(L.length<2)return null;
   if(s.app==='underdog')return 'https://app.underdogsports.com/pick-em/higher-lower/all/NBA#adfill='+b64u(fill);
   if(s.app==='fliff')return 'https://sports.getfliff.com/#adfill='+b64u(fill);
   return null}
-const HOW={prizepicks:'Opens PrizePicks with the picks in. Enter the stake, submit.',sleeper:'Opens the Sleeper app with the picks in. Enter the stake, submit.',betr:'Opens Betr with the picks in. Enter the stake, submit.',
+const HOW={prizepicks:'Opens PrizePicks with the picks in. Enter the stake, submit.',sleeper:'Opens the Sleeper app with the picks in. Enter the stake, submit.',betr:'Opens Betr; the AlphaDog Filler taps the picks in. Enter the stake, submit.',
   underdog:'Opens Underdog; the AlphaDog Filler taps the picks in. Choose Flex/Power, enter the stake, submit.',fliff:'Opens Fliff; the AlphaDog Filler taps the picks in. Enter the stake, submit.'};
 function slipHtml(s){const si=D.slips.indexOf(s);if(s.drop)return '<div class="slip done" id="s'+si+'"><div class="hd"><span class="t">'+esc(s.title)+'</span></div><div class="flag">Not played: a leg is gone and this strategy drops the slip (or fewer than 2 legs left).</div></div>';
   const u=link(s),done=DONE.has(s.key);const L=alive(s);
