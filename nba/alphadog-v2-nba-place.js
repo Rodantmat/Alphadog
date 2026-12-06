@@ -230,6 +230,7 @@ function slipHtml(i){const s=SL[i];const un=UN.get(i);const L=kept(i);
   if(modeOf(s)==='flex'&&p.tiers){const ks=Object.keys(p.tiers).map(Number).sort((a,b)=>b-a);if(ks.length)bits.push('Flex pays '+ks.map(k=>k+'/'+L.length+' '+(Math.round(p.tiers[k]*100)/100)+'x').join(' · '))}
   if(s.place_by_pt)bits.push('place by '+esc(s.place_by_pt));
   h+='<div class="meta2">'+bits.join(' &nbsp;·&nbsp; ')+'</div>';
+  if(SENT.has(i)){const v=SENT.get(i);h+='<div class="'+(v==='sent'?'sent':'flag')+'">'+(v==='sent'?'✓ Sent - switch to your '+esc(LABEL[s.source_key])+' tab, it fills in a couple of seconds':v==='sending'?'sending…':esc(v))+'</div>'}
   const notes=[];if(s.stake_label)notes.push(esc(s.stake_label));if(s._shrink)notes.push('leg gone - played one pick smaller (this strategy\'s rule)');else if(shrunk)notes.push('no substitute left - '+L.length+'-pick instead of '+s.slip_size);
   if(s.track_label)notes.push(esc(s.track_label));
   if(notes.length)h+='<div class="sub">'+notes.join(' • ')+'</div>';
