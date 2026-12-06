@@ -405,7 +405,7 @@ const FILLER_OLD = `// ==UserScript==
 const FILLER = String.raw`// ==UserScript==
 // @name         AlphaDog Filler
 // @namespace    alphadog
-// @version      2.0.0
+// @version      2.0.1
 // @description  Fills an AlphaDog slip into your OPEN Underdog / Fliff / Betr tab: tap the slip on your AlphaDog page, switch to the app tab, it clears what is there and taps the legs in. Never submits - you enter the stake and submit.
 // @match        https://app.underdogsports.com/*
 // @match        https://app.underdogfantasy.com/*
