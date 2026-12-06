@@ -1,0 +1,54 @@
+name: NBA Placement Page - Test Slips
+
+# Builds the TEMPORARY test slips for the placement page (owner 2026-12-05): pulls each app's current board into a scratch folder with the
+# existing scrapers (nothing committed, no production board file or table touched) and stores test slips for tomorrow's games in
+# nba_place.test_payload - the placement page's own schema. Manual only.
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "slate date YYYY-MM-DD (blank = tomorrow, PT)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alphadog-nba-place-test
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip curl_cffi requests "psycopg[binary]"
+      - name: Resolve proxy (credential store first, secret as fallback)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          P=""
+          for i in 1 2 3; do
+            P=$(psql "$DATABASE_URL" -Atqc "SELECT credential_value_encrypted FROM nba_config.external_credentials WHERE credential_key='proxy_url'" 2>/dev/null) && break
+            echo "credential store not reachable (attempt $i/3)"; P=""; sleep $((i * 4))
+          done
+          if [ -n "$P" ]; then
+            echo "::add-mask::$P"; echo "::add-mask::$(echo "$P" | sed -e 's#^[a-z]*://##' -e 's#@.*$##')"
+            echo "PROXY_URL=$P" >> "$GITHUB_ENV"
+          fi
+      - name: Build test slips
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PROXY_URL: ${{ env.PROXY_URL || secrets.PROXY_URL }}
+          BETR_SESSION_STATE: ${{ secrets.BETR_SESSION_STATE }}
+          BETR_CLIENT_ID: ${{ secrets.BETR_CLIENT_ID }}
+          PLACE_DATE: ${{ github.event.inputs.date }}
+          PLACE_TMP: /tmp/place_boards
+        run: python -u nba/place_test_build.py
