@@ -227,7 +227,8 @@ function draw(){if(!D)return;let h='';
   if(!idx.length){$('#app').innerHTML=h+'<p class="meta" style="margin-top:20px">No slips to place right now.</p>';return}
   for(const a of ORDER){const xs=idx.filter(i=>SL[i].source_key===a);if(!xs.length)continue;
     const play=xs.filter(i=>!SL[i]._drop&&kept(i).length>=2).length;
-    h+='<details class="app" data-a="'+a+'"'+(OPEN.has(a)?' open':'')+'><summary>'+esc(LABEL[a])+' <span class="cnt">('+play+' slip'+(play===1?'':'s')+')</span></summary>'+xs.map(slipHtml).join('')+'</details>'}
+    const allOn=xs.filter(i=>!SL[i]._drop&&kept(i).length>=2).every(i=>!DESEL.has(i));
+    h+='<details class="app" data-a="'+a+'"'+(OPEN.has(a)?' open':'')+'><summary><input type="checkbox" class="appsv" data-a="'+a+'"'+(allOn?' checked':'')+' title="check / uncheck every '+esc(LABEL[a])+' slip"> '+esc(LABEL[a])+' <span class="cnt">('+play+' slip'+(play===1?'':'s')+')</span></summary>'+xs.map(slipHtml).join('')+'</details>'}
   const n=idx.filter(i=>!DESEL.has(i)&&!SL[i]._drop&&kept(i).length>=2).length;
   h+='<button id="save" class="savebtn">💾 Save '+n+' checked slip'+(n===1?'':'s')+'</button><div id="saveMsg" class="meta" style="text-align:center"></div>';
   $('#app').innerHTML=h}
