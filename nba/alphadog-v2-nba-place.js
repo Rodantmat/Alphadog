@@ -151,7 +151,7 @@ load();
 const FILLER = `// ==UserScript==
 // @name         AlphaDog Filler
 // @namespace    alphadog
-// @version      1.0.0
+// @version      1.0.1
 // @description  Taps an AlphaDog slip's legs into Underdog / Fliff / Betr from the placement page link. Never submits - you enter the stake and submit.
 // @match        https://app.underdogsports.com/*
 // @match        https://app.underdogfantasy.com/*
