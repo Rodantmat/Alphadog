@@ -257,6 +257,7 @@ document.addEventListener('click',e=>{const t=e.target;if(!t)return;
   if(t.classList.contains('sc')){const i=+t.dataset.i,li=+t.dataset.li;const un=UN.get(i);if(un&&un.has(li))restore(i,li);else scratch(i,li);SL[i]._manual=!!SL[i]._drop||kept(i).length<2;draw();return}
   if(t.classList.contains('appsv')){e.preventDefault();const a=t.dataset.a;const xs=SL.map((s,i)=>i).filter(i=>SL[i].source_key===a);const on=xs.every(i=>!DESEL.has(i));
     for(const i of xs){if(on)DESEL.add(i);else DESEL.delete(i)}draw();return}   // app checkbox: checks / unchecks every slip of that app (the summary does not open or close)
+  if(t.classList.contains('job')){e.preventDefault();sendJob(+t.dataset.i);return}
   if(t.id==='save'){save();return}});
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.classList.contains('sv')){const i=+t.dataset.i;if(t.checked)DESEL.delete(i);else DESEL.add(i);draw()}});
 async function save(){const b=$('#save'),m=$('#saveMsg');
