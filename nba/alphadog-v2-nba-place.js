@@ -282,7 +282,7 @@ setInterval(()=>{try{if(D&&autoSwap())draw()}catch(e){}},60000);
 load();
 `;
 function pageHtml(title, kind, base) {
-  const js = CLIENT.replace("{{KIND}}", kind).replace("{{BASE}}", base).replace("{{PRICING}}", () => PRICING_JS);
+  const js = CLIENT.replace("{{KIND}}", kind).replace("{{BASE}}", base).replace("{{FILLER}}", "/" + base.split("/")[1] + "/filler.user.js").replace("{{PRICING}}", () => PRICING_JS);
   return `<!doctype html><html lang="en"><head>${HEAD}<title>${title}</title><link rel="manifest" href="${base}/manifest.webmanifest"><style>${CSS}</style></head><body>`
     + `<div class="top"><img src="/icon.png" width="32" height="32" style="border-radius:8px" alt=""><h1>${title}</h1><button id="rf">Refresh</button></div>`
     + `<div id="app"><div class="spin"><div class="dot"></div><span>Checking every leg on each app's board…</span></div></div><script>${js}</script></body></html>`;
