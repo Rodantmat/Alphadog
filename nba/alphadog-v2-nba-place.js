@@ -219,7 +219,7 @@ function slipHtml(i){const s=SL[i];const un=UN.get(i);const L=kept(i);
 function draw(){if(!D)return;let h='';
   if(KIND==='test')h+='<div class="test">TEST PAGE - test slips from tomorrow\'s boards. Save here only writes to the test table, never to your real slips.</div>';
   h+='<p class="meta">'+(D.slate?'Slate '+esc(D.slate)+' · ':'')+(D.built?'built '+esc(D.built)+' · ':'')+'checked '+esc(tipFmt(D.checked_at))+'</p>';
-  const pl=D.pp_live;if(pl&&pl.checked_at)h+='<p class="meta'+((pl.flagged||[]).length?' warn':'')+'">Legs checked on each app\'s board: '+((pl.flagged||[]).length?esc((pl.flagged||[]).length+' changed and handled - '+(pl.flagged||[]).join('; ')):'every leg still on the board')+'</p>';
+  const pl=D.pp_live;if(pl&&pl.checked_at){const fl=pl.flagged||[];h+=fl.length?'<details class="meta warn"><summary>Legs checked on each app\'s board: '+fl.length+' changed and handled (tap for the list)</summary>'+esc(fl.join('; '))+'</details>':'<p class="meta">Legs checked on each app\'s board: every leg still on the board</p>'}
   else if(pl&&pl.error)h+='<p class="meta warn">Live leg check did not run ('+esc(pl.error)+') - check each leg in the app.</p>';
   if(D.note)h+='<p class="meta">'+esc(D.note)+'</p>';if(D.board_notes)h+='<p class="meta">'+esc(D.board_notes)+'</p>';
   if(!PR)h+='<p class="meta warn">Payout tables not loaded - multipliers and ROI not shown.</p>';
