@@ -24,6 +24,12 @@ F. Log each study below (formula set, numbers, decision).
 
 ## Status log
 
+### 2026-12-07 18:10Z PER-PROP LEVEL CHECK ON THE CERTIFIED STORE (cal_truth, ladder_offset 0, 2026-10-20 onward)
+- 29 props have truth legs; final_hp_v2 and board carry 26 per day (assists_q1/points_q1/points_h1/rebounds_q1 included). Three tiny variants have truth but no layer: rebounds_h1 (12 legs), threes_made_h1 (54), threes_made_q1 (12): too thin to fit, identity by design.
+- Mean stated vs real hit rate (log-loss): well centred (gap <= 1 pt) for assists .4908/.4922 (.6691), blocks .4050/.3881 (.6279, gap -1.7), double_double .4700/.4684 (.3268), points .5052/.5003 (.6646), pra .5053/.5026 (.6602), pts_ast, pts_reb, reb_ast, rebounds .5003/.5018 (.6534), steals .4907/.4919 (.6518), threes_made .4977/.4962 (.6460), turnovers .4908/.4960 (.6926).
+- Level over-claim in the 2026-27 thin-prop sample (n 2.2-2.5k, SE about 1 pt): ftm .4802/.4533 (gap 2.7 pts), fta .4870/.4666 (2.0), oreb .4944/.4756 (1.9), stocks .4813/.4694 (1.2). LL1 line layers already apply to these; with only 6 weeks of data a level shift is not yet distinguishable from noise, so no new layer is added; the as-of monthly LL1 refit will absorb it as data accumulates. Watch item for the next monthly rebuild.
+- Real-skill props (log-loss clearly below .693): double_double .327, rebounds .653, steals .652, threes_made .646, blocks .628, points .665, pra .660, pts_reb .670, reb_ast .669, assists .669; near-coin-flip (no edge to claim, correct behaviour): fgm, fga, fg3a, fta, ftm, oreb, personal_fouls, turnovers, points_h1, points_q1, assists_q1.
+
 ### 2026-12-07 17:55Z MINUTES-TIER BIN LAYER STUDY (nba/research_bin_mintier.py): SMALL ALL-SEASON WINS FOUND, BATCH FOR LL3
 - Method: as LL2 but fitted per (prop, side, tercile of the player's mean minutes over his last 10 appearances before the game), K 100/300/1000, walk-forward log-loss on stored final_hp_v2, e-4, negative = better. Only read for 24-25 / 25-26 / 26-27 in that order.
 - All-negative pooled candidates seen: stocks Over K=1000 -1.11 / -0.66 / -0.82 (K=300 -2.68 / -0.35 / -0.15); steals Under K=1000 -1.99 / -1.83 / -0.22; rebounds Over K=1000 -0.18 / -0.28 / -1.19 (K=300 -0.24 / -0.05 / -1.10); assists Under K=300/1000 -1.5 / -2.1 / 0.0 and -1.1 / -1.4 / -0.1 (LL2 K=100 already wired for assists Under, no stacking).
