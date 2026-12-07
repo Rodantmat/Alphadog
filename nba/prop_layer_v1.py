@@ -440,4 +440,7 @@ def apply(conn, prop, d):
     if bin_enabled() and any(prop == k[0] for k in BL_KEYS) and not d.empty:
         out, n3 = _apply_bl(conn, prop, d, out)
         n = max(n, n3)
+    if tier_enabled() and any(prop == k[0] for k in BT_KEYS) and not d.empty:
+        out, n4 = _apply_bt(conn, prop, d, out)
+        n = max(n, n4)
     return out, n
