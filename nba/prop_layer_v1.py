@@ -294,12 +294,69 @@ def _apply_ll(conn, prop, d, out):
     return out, n_chg
 
 
+# ---- LL2: per-(prop, side) smooth probability-bin recalibration after LL1 (nba/research_bl_build.py builds nba_score.bin_layer_coef) ----
+# wired keys (study 2026-12-07): blocks Under (K=100, as-of pool gate 15000 enforced in the table), assists Under (K=100). Off unless FE_BIN_LAYER=1.
+BL_KEYS = (("blocks", "Under"), ("assists", "Under"))
+_BLC = {}
+
+
+def bin_enabled():
+    return enabled() and os.environ.get("FE_BIN_LAYER", "0") == "1"
+
+
+def _bl_table(conn):
+    if not _BLC:
+        cur = conn.cursor()
+        try:
+            cur.execute("SELECT prop, side, mo, b, mp, d FROM nba_score.bin_layer_coef ORDER BY prop, side, mo, b")
+            rows = cur.fetchall()
+        except Exception:
+            conn.rollback() if not getattr(conn, "autocommit", False) else None
+            rows = []
+        tmp = {}
+        for p, s, mo, b, mp, dd in rows:
+            tmp.setdefault((p, s), {}).setdefault(mo, []).append((float(mp), float(dd)))
+        for k, v in tmp.items():
+            _BLC[k] = sorted((mo, np.array([x[0] for x in lst]), np.array([x[1] for x in lst])) for mo, lst in v.items())
+        _BLC["_loaded"] = True
+    return _BLC
+
+
+def _apply_bl(conn, prop, d, out):
+    tab = _bl_table(conn)
+    lst = tab.get((prop, None)) if False else None
+    n_chg = 0
+    for side in ("Under",):
+        lst = tab.get((prop, side))
+        if not lst:
+            continue
+        for i, (gd, sd) in enumerate(zip(d["game_date"], d["side"])):
+            if sd != side:
+                continue
+            m0 = gd.replace(day=1)
+            co = None
+            for mo, mps, ds in lst:   # ascending; latest month <= the game's month, identity if none
+                if mo <= m0:
+                    co = (mps, ds)
+                else:
+                    break
+            if co is None:
+                continue
+            p = float(np.clip(out[i], 1e-4, 1 - 1e-4))
+            z = float(_logit(p)) + float(np.interp(p, co[0], co[1]))
+            out[i] = float(_sigmoid(z)); n_chg += 1
+    return out, n_chg
+
+
 def apply(conn, prop, d):
-    """PL1 (+RC1 where configured elsewhere) then LL1. Returns (new final_hp array, n_changed)."""
+    """PL1 (+RC1 where configured elsewhere), then LL1, then LL2. Returns (new final_hp array, n_changed)."""
     out, n = _apply_pl1(conn, prop, d)
     if enabled() and prop in LL_PROPS and not d.empty:
         d2 = d.copy()
         d2["final_hp"] = out
         out, n2 = _apply_ll(conn, prop, d2, out)
         n = max(n, n2)
+    if bin_enabled() and any(prop == k[0] for k in BL_KEYS) and not d.empty:
+        out, n3 = _apply_bl(conn, prop, d, out)
+        n = max(n, n3)
     return out, n
