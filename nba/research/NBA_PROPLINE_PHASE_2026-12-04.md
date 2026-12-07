@@ -24,6 +24,13 @@ F. Log each study below (formula set, numbers, decision).
 
 ## Status log
 
+### 2026-12-07 09:45Z V2 CHAIN CLOSED WITH BLOCKS LL1: ROI CHAIN, IDENTITY 21/21, CERTIFY PASS
+- Order executed on canonical env: final_hp x3 -> board x3 -> LL_INVERT=1 fixed point (max diff 1.4e-6 vs v4) -> roi_coef (970 rows) -> replay-roi x3 -> roi_f_map -> replay-roi x3 -> roi_score -> replay-roi x3 -> ROI identity baseline -> whole-month replays 2025-01 and 2026-11 -> compare.
+- IDENTITY: ID|DONE months=21 equal=21 diff=0. CERTIFY (CERT_BASELINE=1 retake, then plain): SUMMARY PASS, failed checks 0.
+- blocks measured vs pre-blocks store (ladder_offset=0, log-loss): 2025-26 0.62950 vs 0.62990 (-3.9e-4, n=24,457), 2026-27 0.62826 vs 0.62891 (-6.5e-4, n=5,135). No regression, wire kept.
+- C4 residual cells (z 3.4-3.9, no caps, to be addressed by finer granularity): assists Over 9 (z 3.9) and Over 5 (3.9), threes_made Over 4 (3.9) and Under 15 (3.7), blocks Under 10 (3.8), reb_ast Over 9 (3.7), double_double Under 16 (3.6), stocks Under 12 (3.4).
+- Next: lam grid 10..200 re-study for assists/stocks/double_double (research_line_layer.py), then per-player-tier granularity, period props.
+
 ### 2026-12-07 06:15Z BLOCKS WIRED INTO LL1 (lam 1000, data gate 30,000 legs): REPLAYS DONE, FIXED POINT HOLDS
 - Study (research_line_layer.py, LP_MINPRIOR/LP_MINKEY, log-loss delta, negative = better): blocks 2024-25 no layer (as-of pool too thin, layer loses when fitted on thin history), 2025-26 -3.1e-4, 2026-27 -6.0e-4 at lam 1000. Wired with a per-prop data-sufficiency gate LLMIN (as-of pool of prop legs >= 30,000), the same rule for back data and live. No caps.
 - Code: research_ll_build.py (LL + LLMIN), prop_layer_v1.py LL_PROPS now has 9 props (assists, stocks, steals, ftm, fta, oreb, double_double, fgm, blocks). Table line_layer_coef 820 rows (62 blocks rows 2025-06-01..2026-12-01); the 758 old rows are unchanged vs snapshot v3 (diff < 1e-5). Snapshots: v3 (758, pre-blocks), v4 (820).
