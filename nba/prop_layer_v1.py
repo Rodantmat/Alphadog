@@ -348,8 +348,89 @@ def _apply_bl(conn, prop, d, out):
     return out, n_chg
 
 
+# ---- LL3: per-(prop, side, tier) smooth probability-bin recalibration after LL2 (nba/research_bt_build.py builds nba_score.bin_tier_coef + frozen nba_score.bin_tier_cuts) ----
+# tier = tercile of the line (double_double) or of the player's mean minutes over his last 10 appearances before the game (stocks/steals/rebounds). Off unless FE_TIER_LAYER=1.
+BT_KEYS = {("double_double", "Under"): "line", ("stocks", "Over"): "min", ("steals", "Under"): "min", ("rebounds", "Over"): "min"}
+_BTC = {}
+_BTCUT = {}
+
+
+def tier_enabled():
+    return enabled() and os.environ.get("FE_TIER_LAYER", "0") == "1"
+
+
+def _bt_tables(conn):
+    if not _BTC:
+        cur = conn.cursor()
+        try:
+            cur.execute("SELECT prop, side, tier, mo, b, mp, d FROM nba_score.bin_tier_coef ORDER BY prop, side, tier, mo, b")
+            rows = cur.fetchall()
+            cur.execute("SELECT k, c1, c2 FROM nba_score.bin_tier_cuts")
+            for k, c1, c2 in cur.fetchall():
+                _BTCUT[k] = (float(c1), float(c2))
+        except Exception:
+            conn.rollback() if not getattr(conn, "autocommit", False) else None
+            rows = []
+        tmp = {}
+        for p, s, t, mo, b, mp, dd in rows:
+            tmp.setdefault((p, s, int(t)), {}).setdefault(mo, []).append((float(mp), float(dd)))
+        for k, v in tmp.items():
+            _BTC[k] = sorted((mo, np.array([x[0] for x in lst]), np.array([x[1] for x in lst])) for mo, lst in v.items())
+        _BTC["_loaded"] = True
+    return _BTC
+
+
+def _m10(st, pid, gd):
+    """mean minutes of the last 10 appearances (minutes > 0) strictly before gd; None if fewer than 5"""
+    H = st.by_player.get(pid)
+    if H is None:
+        return None
+    dates, tids, mn, v = H
+    i = bisect_left(dates, gd)
+    idx = [j for j in range(max(0, i - 40), i) if mn[j] > 0][-10:]
+    if len(idx) < 5:
+        return None
+    return float(np.mean(mn[idx]))
+
+
+def _apply_bt(conn, prop, d, out):
+    tab = _bt_tables(conn)
+    st = _store(conn, "pts")
+    n_chg = 0
+    for side in ("Over", "Under"):
+        mode = BT_KEYS.get((prop, side))
+        if mode is None:
+            continue
+        cuts = _BTCUT.get("min" if mode == "min" else prop)
+        if cuts is None:
+            continue
+        for i, (gd, sd, line, pid) in enumerate(zip(d["game_date"], d["side"], d["line"].astype(float), d["player_id"].astype(str))):
+            if sd != side:
+                continue
+            val = _m10(st, pid, gd) if mode == "min" else float(line)
+            if val is None:
+                continue
+            tier = int(np.searchsorted(np.array(cuts), val, side="right"))
+            lst = tab.get((prop, side, tier))
+            if not lst:
+                continue
+            m0 = gd.replace(day=1)
+            co = None
+            for mo, mps, ds in lst:
+                if mo <= m0:
+                    co = (mps, ds)
+                else:
+                    break
+            if co is None:
+                continue
+            p = float(np.clip(out[i], 1e-4, 1 - 1e-4))
+            z = float(_logit(p)) + float(np.interp(p, co[0], co[1]))
+            out[i] = float(_sigmoid(z)); n_chg += 1
+    return out, n_chg
+
+
 def apply(conn, prop, d):
-    """PL1 (+RC1 where configured elsewhere), then LL1, then LL2. Returns (new final_hp array, n_changed)."""
+    """PL1 (+RC1 where configured elsewhere), then LL1, then LL2, then LL3. Returns (new final_hp array, n_changed)."""
     out, n = _apply_pl1(conn, prop, d)
     if enabled() and prop in LL_PROPS and not d.empty:
         d2 = d.copy()
