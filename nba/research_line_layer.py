@@ -50,7 +50,7 @@ for prop in props:
         for key, gi in d[cur].groupby("key").groups.items():
             pr = d[prior & (d["key"] == key)]
             for lam in LAMS:
-                if len(pr) < 30: p = d.loc[gi, "hp"].to_numpy()
+                if len(pr) < MINK: p = d.loc[gi, "hp"].to_numpy()
                 else:
                     th = fit(pr["z"].to_numpy(), pr["y"].to_numpy(), lam)
                     zz = d.loc[gi, "z"].to_numpy(); p = sig(zz + th[0] + th[1] * zz)
