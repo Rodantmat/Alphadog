@@ -3,25 +3,24 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-06T20:04:55Z",
+  "fetched_at": "2026-12-07T21:18:15Z",
   "egress": {
-    "ip": "76.91.43.5",
-    "hostname": "syn-076-091-043-005.res.spectrum.com",
-    "city": "San Diego",
-    "region": "California",
+    "ip": "172.56.250.121",
+    "city": "Indianapolis",
+    "region": "Indiana",
     "country": "US",
-    "loc": "32.9123,-117.0898",
-    "org": "AS20001 Charter Communications Inc",
-    "postal": "92131",
-    "timezone": "America/Los_Angeles",
+    "loc": "39.7684,-86.1580",
+    "org": "AS21928 T-Mobile USA, Inc.",
+    "postal": "46204",
+    "timezone": "America/Indiana/Indianapolis",
     "readme": "https://ipinfo.io/missingauth"
   },
   "proxy_used": true,
-  "rows": 6352,
-  "row_count": 6352,
+  "rows": 5305,
+  "row_count": 5305,
   "total_pages": 1,
-  "future_pickable": 6352,
-  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
+  "future_pickable": 5305,
+  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
@@ -40,20 +39,23 @@
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
-      "http_status": 403,
-      "bytes": 5665,
-      "error": "blocked"
+      "http_status": 200,
+      "bytes": 6030265,
+      "total_pages": 1,
+      "ok": true,
+      "rows": 5305,
+      "future_pickable": 5305
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 7260858,
+      "bytes": 6030243,
       "total_pages": 1,
       "ok": true,
-      "rows": 6352,
-      "future_pickable": 6352
+      "rows": 5305,
+      "future_pickable": 5305
     }
   ],
-  "github_run_id": "47694993155"
+  "github_run_id": "47920991289"
 }
