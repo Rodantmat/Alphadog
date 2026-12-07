@@ -9,6 +9,7 @@ import numpy as np, pandas as pd
 A = os.environ.get("LP_FROM", "2024-10-22"); B = os.environ.get("LP_TO", "2026-12-03")
 LAMS = [float(x) for x in os.environ.get("LP_LAMS", "30,100,300").split(",")]
 MINP = int(os.environ.get("LP_MINPRIOR", "200"))
+MINK = int(os.environ.get("LP_MINKEY", "30"))
 conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 def q(sql, args=None):
     for t in range(6):
