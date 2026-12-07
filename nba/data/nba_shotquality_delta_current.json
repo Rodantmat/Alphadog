@@ -1,2671 +1,2769 @@
 {
   "deltas": [
     {
-      "player_id": 1641705,
-      "actual_efg_pct": 0.5874,
-      "expected_efg_pct": 0.5289,
-      "shot_quality_delta": 0.0585,
-      "total_fga": 425
+      "player_id": 1629627,
+      "actual_efg_pct": 0.6244,
+      "expected_efg_pct": 0.524,
+      "shot_quality_delta": 0.1004,
+      "total_fga": 261
     },
     {
-      "player_id": 1629627,
-      "actual_efg_pct": 0.6089,
-      "expected_efg_pct": 0.5229,
-      "shot_quality_delta": 0.086,
-      "total_fga": 230
+      "player_id": 1641705,
+      "actual_efg_pct": 0.5945,
+      "expected_efg_pct": 0.5294,
+      "shot_quality_delta": 0.0651,
+      "total_fga": 465
     },
     {
       "player_id": 1630578,
-      "actual_efg_pct": 0.5861,
-      "expected_efg_pct": 0.5285,
-      "shot_quality_delta": 0.0577,
-      "total_fga": 267
+      "actual_efg_pct": 0.589,
+      "expected_efg_pct": 0.5291,
+      "shot_quality_delta": 0.06,
+      "total_fga": 320
     },
     {
       "player_id": 203507,
-      "actual_efg_pct": 0.6031,
-      "expected_efg_pct": 0.5277,
-      "shot_quality_delta": 0.0755,
-      "total_fga": 311
+      "actual_efg_pct": 0.6153,
+      "expected_efg_pct": 0.5275,
+      "shot_quality_delta": 0.0878,
+      "total_fga": 346
     },
     {
       "player_id": 1642843,
-      "actual_efg_pct": 0.5238,
-      "expected_efg_pct": 0.5311,
-      "shot_quality_delta": -0.0073,
-      "total_fga": 317
-    },
-    {
-      "player_id": 1643407,
-      "actual_efg_pct": 0.4439,
-      "expected_efg_pct": 0.5302,
-      "shot_quality_delta": -0.0863,
-      "total_fga": 232
+      "actual_efg_pct": 0.5184,
+      "expected_efg_pct": 0.5314,
+      "shot_quality_delta": -0.013,
+      "total_fga": 379
     },
     {
       "player_id": 1630532,
-      "actual_efg_pct": 0.5057,
-      "expected_efg_pct": 0.5322,
-      "shot_quality_delta": -0.0265,
-      "total_fga": 350
+      "actual_efg_pct": 0.5074,
+      "expected_efg_pct": 0.5318,
+      "shot_quality_delta": -0.0245,
+      "total_fga": 413
+    },
+    {
+      "player_id": 1643407,
+      "actual_efg_pct": 0.4695,
+      "expected_efg_pct": 0.5312,
+      "shot_quality_delta": -0.0618,
+      "total_fga": 278
     },
     {
       "player_id": 1630245,
-      "actual_efg_pct": 0.6253,
-      "expected_efg_pct": 0.5349,
-      "shot_quality_delta": 0.0904,
-      "total_fga": 292
+      "actual_efg_pct": 0.59,
+      "expected_efg_pct": 0.5358,
+      "shot_quality_delta": 0.0542,
+      "total_fga": 328
     },
     {
-      "player_id": 1642865,
-      "actual_efg_pct": 0.5262,
-      "expected_efg_pct": 0.5331,
-      "shot_quality_delta": -0.0069,
-      "total_fga": 285
-    },
-    {
-      "player_id": 1630549,
-      "actual_efg_pct": 0.5958,
-      "expected_efg_pct": 0.5218,
-      "shot_quality_delta": 0.074,
-      "total_fga": 120
+      "player_id": 1630228,
+      "actual_efg_pct": 0.5059,
+      "expected_efg_pct": 0.5324,
+      "shot_quality_delta": -0.0265,
+      "total_fga": 256
     },
     {
       "player_id": 203076,
-      "actual_efg_pct": 0.57,
-      "expected_efg_pct": 0.5261,
-      "shot_quality_delta": 0.0438,
-      "total_fga": 279
+      "actual_efg_pct": 0.5613,
+      "expected_efg_pct": 0.5266,
+      "shot_quality_delta": 0.0347,
+      "total_fga": 335
     },
     {
       "player_id": 1641709,
       "actual_efg_pct": 0.5392,
-      "expected_efg_pct": 0.5233,
+      "expected_efg_pct": 0.5234,
       "shot_quality_delta": 0.0158,
-      "total_fga": 154
+      "total_fga": 178
     },
     {
       "player_id": 1631117,
-      "actual_efg_pct": 0.6807,
-      "expected_efg_pct": 0.5219,
-      "shot_quality_delta": 0.1588,
-      "total_fga": 155
+      "actual_efg_pct": 0.6695,
+      "expected_efg_pct": 0.5227,
+      "shot_quality_delta": 0.1468,
+      "total_fga": 177
     },
     {
-      "player_id": 1630228,
-      "actual_efg_pct": 0.5145,
-      "expected_efg_pct": 0.5333,
-      "shot_quality_delta": -0.0188,
-      "total_fga": 208
+      "player_id": 1642865,
+      "actual_efg_pct": 0.5299,
+      "expected_efg_pct": 0.5342,
+      "shot_quality_delta": -0.0043,
+      "total_fga": 300
+    },
+    {
+      "player_id": 1630549,
+      "actual_efg_pct": 0.6038,
+      "expected_efg_pct": 0.5236,
+      "shot_quality_delta": 0.0801,
+      "total_fga": 135
     },
     {
       "player_id": 1630552,
-      "actual_efg_pct": 0.482,
-      "expected_efg_pct": 0.5316,
-      "shot_quality_delta": -0.0496,
-      "total_fga": 250
-    },
-    {
-      "player_id": 1642264,
-      "actual_efg_pct": 0.531,
-      "expected_efg_pct": 0.5429,
-      "shot_quality_delta": -0.0119,
-      "total_fga": 289
-    },
-    {
-      "player_id": 203944,
-      "actual_efg_pct": 0.5483,
-      "expected_efg_pct": 0.5311,
-      "shot_quality_delta": 0.0171,
-      "total_fga": 291
-    },
-    {
-      "player_id": 1629675,
-      "actual_efg_pct": 0.46,
-      "expected_efg_pct": 0.5365,
-      "shot_quality_delta": -0.0766,
-      "total_fga": 312
-    },
-    {
-      "player_id": 1627783,
-      "actual_efg_pct": 0.5507,
-      "expected_efg_pct": 0.5323,
-      "shot_quality_delta": 0.0184,
-      "total_fga": 306
-    },
-    {
-      "player_id": 1630166,
-      "actual_efg_pct": 0.5866,
-      "expected_efg_pct": 0.5354,
-      "shot_quality_delta": 0.0513,
-      "total_fga": 260
-    },
-    {
-      "player_id": 203999,
-      "actual_efg_pct": 0.5689,
-      "expected_efg_pct": 0.5316,
-      "shot_quality_delta": 0.0373,
-      "total_fga": 313
+      "actual_efg_pct": 0.5081,
+      "expected_efg_pct": 0.5321,
+      "shot_quality_delta": -0.0239,
+      "total_fga": 301
     },
     {
       "player_id": 1642844,
-      "actual_efg_pct": 0.5616,
-      "expected_efg_pct": 0.5354,
-      "shot_quality_delta": 0.0262,
-      "total_fga": 235
+      "actual_efg_pct": 0.5762,
+      "expected_efg_pct": 0.5358,
+      "shot_quality_delta": 0.0404,
+      "total_fga": 276
     },
     {
-      "player_id": 1629008,
-      "actual_efg_pct": 0.5629,
-      "expected_efg_pct": 0.528,
-      "shot_quality_delta": 0.0349,
-      "total_fga": 247
-    },
-    {
-      "player_id": 1627734,
-      "actual_efg_pct": 0.6337,
-      "expected_efg_pct": 0.5271,
-      "shot_quality_delta": 0.1066,
-      "total_fga": 157
-    },
-    {
-      "player_id": 1630567,
-      "actual_efg_pct": 0.5275,
-      "expected_efg_pct": 0.5329,
-      "shot_quality_delta": -0.0054,
-      "total_fga": 293
-    },
-    {
-      "player_id": 1629029,
-      "actual_efg_pct": 0.5476,
-      "expected_efg_pct": 0.5326,
-      "shot_quality_delta": 0.015,
-      "total_fga": 422
+      "player_id": 203999,
+      "actual_efg_pct": 0.574,
+      "expected_efg_pct": 0.5324,
+      "shot_quality_delta": 0.0416,
+      "total_fga": 365
     },
     {
       "player_id": 1641708,
-      "actual_efg_pct": 0.5842,
+      "actual_efg_pct": 0.5957,
       "expected_efg_pct": 0.5321,
-      "shot_quality_delta": 0.0521,
-      "total_fga": 214
+      "shot_quality_delta": 0.0635,
+      "total_fga": 246
     },
     {
-      "player_id": 1642349,
-      "actual_efg_pct": 0.5172,
-      "expected_efg_pct": 0.5345,
-      "shot_quality_delta": -0.0173,
-      "total_fga": 232
+      "player_id": 1629675,
+      "actual_efg_pct": 0.4523,
+      "expected_efg_pct": 0.5367,
+      "shot_quality_delta": -0.0844,
+      "total_fga": 334
     },
     {
-      "player_id": 1628386,
-      "actual_efg_pct": 0.6552,
-      "expected_efg_pct": 0.5237,
-      "shot_quality_delta": 0.1315,
-      "total_fga": 132
+      "player_id": 1627783,
+      "actual_efg_pct": 0.5723,
+      "expected_efg_pct": 0.5326,
+      "shot_quality_delta": 0.0398,
+      "total_fga": 347
+    },
+    {
+      "player_id": 1628369,
+      "actual_efg_pct": 0.4919,
+      "expected_efg_pct": 0.5311,
+      "shot_quality_delta": -0.0392,
+      "total_fga": 416
+    },
+    {
+      "player_id": 1642264,
+      "actual_efg_pct": 0.5345,
+      "expected_efg_pct": 0.5431,
+      "shot_quality_delta": -0.0087,
+      "total_fga": 321
     },
     {
       "player_id": 1643411,
-      "actual_efg_pct": 0.4715,
-      "expected_efg_pct": 0.5338,
-      "shot_quality_delta": -0.0623,
-      "total_fga": 402
+      "actual_efg_pct": 0.4758,
+      "expected_efg_pct": 0.5345,
+      "shot_quality_delta": -0.0587,
+      "total_fga": 474
+    },
+    {
+      "player_id": 1630166,
+      "actual_efg_pct": 0.5769,
+      "expected_efg_pct": 0.5365,
+      "shot_quality_delta": 0.0404,
+      "total_fga": 305
+    },
+    {
+      "player_id": 1628386,
+      "actual_efg_pct": 0.6529,
+      "expected_efg_pct": 0.5247,
+      "shot_quality_delta": 0.1282,
+      "total_fga": 157
+    },
+    {
+      "player_id": 203944,
+      "actual_efg_pct": 0.5422,
+      "expected_efg_pct": 0.5318,
+      "shot_quality_delta": 0.0104,
+      "total_fga": 320
+    },
+    {
+      "player_id": 203497,
+      "actual_efg_pct": 0.5227,
+      "expected_efg_pct": 0.5215,
+      "shot_quality_delta": 0.0012,
+      "total_fga": 132
+    },
+    {
+      "player_id": 1627734,
+      "actual_efg_pct": 0.6249,
+      "expected_efg_pct": 0.528,
+      "shot_quality_delta": 0.0968,
+      "total_fga": 180
+    },
+    {
+      "player_id": 1628378,
+      "actual_efg_pct": 0.5496,
+      "expected_efg_pct": 0.5332,
+      "shot_quality_delta": 0.0164,
+      "total_fga": 404
+    },
+    {
+      "player_id": 1629029,
+      "actual_efg_pct": 0.5395,
+      "expected_efg_pct": 0.5332,
+      "shot_quality_delta": 0.0064,
+      "total_fga": 495
+    },
+    {
+      "player_id": 1630567,
+      "actual_efg_pct": 0.5307,
+      "expected_efg_pct": 0.5331,
+      "shot_quality_delta": -0.0024,
+      "total_fga": 325
+    },
+    {
+      "player_id": 1629674,
+      "actual_efg_pct": 0.6353,
+      "expected_efg_pct": 0.5245,
+      "shot_quality_delta": 0.1108,
+      "total_fga": 148
+    },
+    {
+      "player_id": 1629008,
+      "actual_efg_pct": 0.5783,
+      "expected_efg_pct": 0.5291,
+      "shot_quality_delta": 0.0492,
+      "total_fga": 287
+    },
+    {
+      "player_id": 1627750,
+      "actual_efg_pct": 0.5968,
+      "expected_efg_pct": 0.5369,
+      "shot_quality_delta": 0.0599,
+      "total_fga": 346
+    },
+    {
+      "player_id": 1630183,
+      "actual_efg_pct": 0.6005,
+      "expected_efg_pct": 0.5357,
+      "shot_quality_delta": 0.0648,
+      "total_fga": 308
+    },
+    {
+      "player_id": 1629640,
+      "actual_efg_pct": 0.4937,
+      "expected_efg_pct": 0.5301,
+      "shot_quality_delta": -0.0364,
+      "total_fga": 157
+    },
+    {
+      "player_id": 1642907,
+      "actual_efg_pct": 0.5532,
+      "expected_efg_pct": 0.5363,
+      "shot_quality_delta": 0.0169,
+      "total_fga": 263
+    },
+    {
+      "player_id": 1642349,
+      "actual_efg_pct": 0.517,
+      "expected_efg_pct": 0.5353,
+      "shot_quality_delta": -0.0183,
+      "total_fga": 270
+    },
+    {
+      "player_id": 202681,
+      "actual_efg_pct": 0.5131,
+      "expected_efg_pct": 0.5344,
+      "shot_quality_delta": -0.0213,
+      "total_fga": 301
+    },
+    {
+      "player_id": 1642270,
+      "actual_efg_pct": 0.6293,
+      "expected_efg_pct": 0.5339,
+      "shot_quality_delta": 0.0954,
+      "total_fga": 182
     },
     {
       "player_id": 1630595,
       "actual_efg_pct": 0.5165,
-      "expected_efg_pct": 0.5305,
-      "shot_quality_delta": -0.014,
+      "expected_efg_pct": 0.5308,
+      "shot_quality_delta": -0.0143,
       "total_fga": 272
     },
     {
-      "player_id": 1628369,
-      "actual_efg_pct": 0.5,
-      "expected_efg_pct": 0.5308,
-      "shot_quality_delta": -0.0308,
-      "total_fga": 359
+      "player_id": 1630558,
+      "actual_efg_pct": 0.6364,
+      "expected_efg_pct": 0.5405,
+      "shot_quality_delta": 0.0959,
+      "total_fga": 234
     },
     {
-      "player_id": 1627750,
-      "actual_efg_pct": 0.5875,
-      "expected_efg_pct": 0.5361,
-      "shot_quality_delta": 0.0514,
-      "total_fga": 309
+      "player_id": 1626164,
+      "actual_efg_pct": 0.5205,
+      "expected_efg_pct": 0.534,
+      "shot_quality_delta": -0.0135,
+      "total_fga": 395
     },
     {
-      "player_id": 1629640,
-      "actual_efg_pct": 0.482,
-      "expected_efg_pct": 0.5294,
-      "shot_quality_delta": -0.0473,
-      "total_fga": 140
-    },
-    {
-      "player_id": 1629674,
-      "actual_efg_pct": 0.626,
-      "expected_efg_pct": 0.5232,
-      "shot_quality_delta": 0.1027,
-      "total_fga": 127
+      "player_id": 1641710,
+      "actual_efg_pct": 0.4972,
+      "expected_efg_pct": 0.5388,
+      "shot_quality_delta": -0.0416,
+      "total_fga": 182
     },
     {
       "player_id": 1627759,
       "actual_efg_pct": 0.5474,
-      "expected_efg_pct": 0.5314,
-      "shot_quality_delta": 0.016,
+      "expected_efg_pct": 0.5317,
+      "shot_quality_delta": 0.0156,
       "total_fga": 253
     },
     {
-      "player_id": 203497,
-      "actual_efg_pct": 0.5269,
-      "expected_efg_pct": 0.5207,
-      "shot_quality_delta": 0.0062,
-      "total_fga": 112
+      "player_id": 1628973,
+      "actual_efg_pct": 0.4989,
+      "expected_efg_pct": 0.5337,
+      "shot_quality_delta": -0.0349,
+      "total_fga": 484
     },
     {
-      "player_id": 1630183,
-      "actual_efg_pct": 0.6083,
-      "expected_efg_pct": 0.5351,
-      "shot_quality_delta": 0.0732,
-      "total_fga": 281
+      "player_id": 1642276,
+      "actual_efg_pct": 0.5443,
+      "expected_efg_pct": 0.5321,
+      "shot_quality_delta": 0.0122,
+      "total_fga": 192
+    },
+    {
+      "player_id": 1629655,
+      "actual_efg_pct": 0.6982,
+      "expected_efg_pct": 0.5247,
+      "shot_quality_delta": 0.1735,
+      "total_fga": 121
+    },
+    {
+      "player_id": 1629660,
+      "actual_efg_pct": 0.5221,
+      "expected_efg_pct": 0.5346,
+      "shot_quality_delta": -0.0125,
+      "total_fga": 313
+    },
+    {
+      "player_id": 1630581,
+      "actual_efg_pct": 0.4734,
+      "expected_efg_pct": 0.5359,
+      "shot_quality_delta": -0.0625,
+      "total_fga": 186
     },
     {
       "player_id": 1643409,
       "actual_efg_pct": 0.5135,
-      "expected_efg_pct": 0.5421,
-      "shot_quality_delta": -0.0285,
+      "expected_efg_pct": 0.5429,
+      "shot_quality_delta": -0.0293,
       "total_fga": 188
+    },
+    {
+      "player_id": 1626157,
+      "actual_efg_pct": 0.6135,
+      "expected_efg_pct": 0.5395,
+      "shot_quality_delta": 0.074,
+      "total_fga": 304
+    },
+    {
+      "player_id": 1642273,
+      "actual_efg_pct": 0.5756,
+      "expected_efg_pct": 0.5373,
+      "shot_quality_delta": 0.0382,
+      "total_fga": 304
+    },
+    {
+      "player_id": 1628970,
+      "actual_efg_pct": 0.5597,
+      "expected_efg_pct": 0.5404,
+      "shot_quality_delta": 0.0193,
+      "total_fga": 243
+    },
+    {
+      "player_id": 1643413,
+      "actual_efg_pct": 0.426,
+      "expected_efg_pct": 0.5412,
+      "shot_quality_delta": -0.1152,
+      "total_fga": 169
     },
     {
       "player_id": 1629628,
       "actual_efg_pct": 0.5261,
-      "expected_efg_pct": 0.5336,
-      "shot_quality_delta": -0.0074,
+      "expected_efg_pct": 0.5341,
+      "shot_quality_delta": -0.008,
       "total_fga": 231
     },
     {
-      "player_id": 1630558,
-      "actual_efg_pct": 0.6268,
-      "expected_efg_pct": 0.54,
-      "shot_quality_delta": 0.0868,
-      "total_fga": 213
-    },
-    {
-      "player_id": 1628378,
-      "actual_efg_pct": 0.5577,
-      "expected_efg_pct": 0.5327,
-      "shot_quality_delta": 0.025,
-      "total_fga": 338
-    },
-    {
-      "player_id": 1641710,
-      "actual_efg_pct": 0.5033,
-      "expected_efg_pct": 0.5382,
-      "shot_quality_delta": -0.0349,
-      "total_fga": 155
-    },
-    {
-      "player_id": 1642907,
-      "actual_efg_pct": 0.5554,
-      "expected_efg_pct": 0.5352,
-      "shot_quality_delta": 0.0202,
-      "total_fga": 225
-    },
-    {
-      "player_id": 1630581,
-      "actual_efg_pct": 0.4793,
-      "expected_efg_pct": 0.535,
-      "shot_quality_delta": -0.0558,
-      "total_fga": 167
-    },
-    {
-      "player_id": 1628973,
-      "actual_efg_pct": 0.5042,
-      "expected_efg_pct": 0.5334,
-      "shot_quality_delta": -0.0292,
-      "total_fga": 384
-    },
-    {
-      "player_id": 1626157,
-      "actual_efg_pct": 0.61,
-      "expected_efg_pct": 0.5392,
-      "shot_quality_delta": 0.0708,
-      "total_fga": 259
-    },
-    {
-      "player_id": 1642270,
-      "actual_efg_pct": 0.6326,
-      "expected_efg_pct": 0.5322,
-      "shot_quality_delta": 0.1005,
-      "total_fga": 151
-    },
-    {
-      "player_id": 1629660,
-      "actual_efg_pct": 0.5357,
-      "expected_efg_pct": 0.5338,
-      "shot_quality_delta": 0.0019,
-      "total_fga": 268
-    },
-    {
       "player_id": 1642863,
-      "actual_efg_pct": 0.6477,
-      "expected_efg_pct": 0.5209,
-      "shot_quality_delta": 0.1267,
-      "total_fga": 88
-    },
-    {
-      "player_id": 1628970,
-      "actual_efg_pct": 0.5472,
-      "expected_efg_pct": 0.5397,
-      "shot_quality_delta": 0.0075,
-      "total_fga": 212
-    },
-    {
-      "player_id": 1627826,
-      "actual_efg_pct": 0.5293,
-      "expected_efg_pct": 0.5222,
-      "shot_quality_delta": 0.0071,
-      "total_fga": 121
-    },
-    {
-      "player_id": 1630194,
-      "actual_efg_pct": 0.6001,
-      "expected_efg_pct": 0.5288,
-      "shot_quality_delta": 0.0713,
-      "total_fga": 160
+      "actual_efg_pct": 0.6504,
+      "expected_efg_pct": 0.5235,
+      "shot_quality_delta": 0.1269,
+      "total_fga": 103
     },
     {
       "player_id": 2544,
-      "actual_efg_pct": 0.5519,
-      "expected_efg_pct": 0.5317,
-      "shot_quality_delta": 0.0202,
-      "total_fga": 203
+      "actual_efg_pct": 0.5824,
+      "expected_efg_pct": 0.5319,
+      "shot_quality_delta": 0.0505,
+      "total_fga": 231
     },
     {
-      "player_id": 1642847,
-      "actual_efg_pct": 0.4532,
-      "expected_efg_pct": 0.5397,
-      "shot_quality_delta": -0.0865,
-      "total_fga": 288
-    },
-    {
-      "player_id": 1626164,
-      "actual_efg_pct": 0.5251,
-      "expected_efg_pct": 0.5342,
-      "shot_quality_delta": -0.0091,
-      "total_fga": 342
-    },
-    {
-      "player_id": 1631106,
-      "actual_efg_pct": 0.5415,
-      "expected_efg_pct": 0.5347,
-      "shot_quality_delta": 0.0068,
-      "total_fga": 169
-    },
-    {
-      "player_id": 1642852,
-      "actual_efg_pct": 0.5274,
-      "expected_efg_pct": 0.5311,
-      "shot_quality_delta": -0.0037,
-      "total_fga": 182
-    },
-    {
-      "player_id": 202681,
-      "actual_efg_pct": 0.5384,
-      "expected_efg_pct": 0.5353,
-      "shot_quality_delta": 0.003,
-      "total_fga": 258
-    },
-    {
-      "player_id": 1641706,
-      "actual_efg_pct": 0.4323,
-      "expected_efg_pct": 0.536,
-      "shot_quality_delta": -0.1037,
-      "total_fga": 302
-    },
-    {
-      "player_id": 203954,
-      "actual_efg_pct": 0.4114,
-      "expected_efg_pct": 0.5357,
-      "shot_quality_delta": -0.1244,
-      "total_fga": 232
-    },
-    {
-      "player_id": 1642345,
-      "actual_efg_pct": 0.6186,
-      "expected_efg_pct": 0.5204,
-      "shot_quality_delta": 0.0982,
-      "total_fga": 76
-    },
-    {
-      "player_id": 1642273,
-      "actual_efg_pct": 0.5638,
-      "expected_efg_pct": 0.5375,
-      "shot_quality_delta": 0.0263,
-      "total_fga": 259
-    },
-    {
-      "player_id": 201935,
-      "actual_efg_pct": 0.5,
-      "expected_efg_pct": 0.5329,
-      "shot_quality_delta": -0.033,
-      "total_fga": 243
-    },
-    {
-      "player_id": 1642276,
-      "actual_efg_pct": 0.534,
-      "expected_efg_pct": 0.5314,
-      "shot_quality_delta": 0.0026,
-      "total_fga": 162
-    },
-    {
-      "player_id": 1642867,
-      "actual_efg_pct": 0.5078,
-      "expected_efg_pct": 0.533,
-      "shot_quality_delta": -0.0251,
-      "total_fga": 130
-    },
-    {
-      "player_id": 1641824,
-      "actual_efg_pct": 0.5534,
-      "expected_efg_pct": 0.5357,
-      "shot_quality_delta": 0.0177,
-      "total_fga": 196
-    },
-    {
-      "player_id": 1643408,
-      "actual_efg_pct": 0.4803,
-      "expected_efg_pct": 0.5404,
-      "shot_quality_delta": -0.0601,
-      "total_fga": 281
-    },
-    {
-      "player_id": 1630700,
-      "actual_efg_pct": 0.5061,
-      "expected_efg_pct": 0.5354,
-      "shot_quality_delta": -0.0293,
-      "total_fga": 164
-    },
-    {
-      "player_id": 1629655,
-      "actual_efg_pct": 0.7009,
-      "expected_efg_pct": 0.5244,
-      "shot_quality_delta": 0.1765,
-      "total_fga": 97
+      "player_id": 1630194,
+      "actual_efg_pct": 0.5872,
+      "expected_efg_pct": 0.5292,
+      "shot_quality_delta": 0.058,
+      "total_fga": 172
     },
     {
       "player_id": 1629636,
-      "actual_efg_pct": 0.5515,
+      "actual_efg_pct": 0.5495,
       "expected_efg_pct": 0.5383,
-      "shot_quality_delta": 0.0132,
-      "total_fga": 261
+      "shot_quality_delta": 0.0113,
+      "total_fga": 303
     },
     {
-      "player_id": 1643413,
-      "actual_efg_pct": 0.405,
-      "expected_efg_pct": 0.542,
-      "shot_quality_delta": -0.137,
-      "total_fga": 142
+      "player_id": 1641706,
+      "actual_efg_pct": 0.4263,
+      "expected_efg_pct": 0.5364,
+      "shot_quality_delta": -0.1101,
+      "total_fga": 339
+    },
+    {
+      "player_id": 1642847,
+      "actual_efg_pct": 0.4446,
+      "expected_efg_pct": 0.5405,
+      "shot_quality_delta": -0.0959,
+      "total_fga": 325
+    },
+    {
+      "player_id": 1628398,
+      "actual_efg_pct": 0.5386,
+      "expected_efg_pct": 0.535,
+      "shot_quality_delta": 0.0036,
+      "total_fga": 234
+    },
+    {
+      "player_id": 1630180,
+      "actual_efg_pct": 0.4878,
+      "expected_efg_pct": 0.5395,
+      "shot_quality_delta": -0.0517,
+      "total_fga": 293
+    },
+    {
+      "player_id": 1627826,
+      "actual_efg_pct": 0.5395,
+      "expected_efg_pct": 0.5234,
+      "shot_quality_delta": 0.0161,
+      "total_fga": 128
+    },
+    {
+      "player_id": 203954,
+      "actual_efg_pct": 0.4149,
+      "expected_efg_pct": 0.5359,
+      "shot_quality_delta": -0.121,
+      "total_fga": 259
     },
     {
       "player_id": 1630543,
-      "actual_efg_pct": 0.6348,
-      "expected_efg_pct": 0.5257,
-      "shot_quality_delta": 0.109,
+      "actual_efg_pct": 0.6553,
+      "expected_efg_pct": 0.5255,
+      "shot_quality_delta": 0.1298,
+      "total_fga": 106
+    },
+    {
+      "player_id": 1642345,
+      "actual_efg_pct": 0.5843,
+      "expected_efg_pct": 0.5214,
+      "shot_quality_delta": 0.0629,
       "total_fga": 89
     },
     {
+      "player_id": 1643408,
+      "actual_efg_pct": 0.4954,
+      "expected_efg_pct": 0.5409,
+      "shot_quality_delta": -0.0456,
+      "total_fga": 318
+    },
+    {
+      "player_id": 1641824,
+      "actual_efg_pct": 0.5463,
+      "expected_efg_pct": 0.5358,
+      "shot_quality_delta": 0.0105,
+      "total_fga": 226
+    },
+    {
+      "player_id": 1630178,
+      "actual_efg_pct": 0.5266,
+      "expected_efg_pct": 0.5423,
+      "shot_quality_delta": -0.0157,
+      "total_fga": 397
+    },
+    {
+      "player_id": 1631106,
+      "actual_efg_pct": 0.5542,
+      "expected_efg_pct": 0.5349,
+      "shot_quality_delta": 0.0192,
+      "total_fga": 184
+    },
+    {
+      "player_id": 1642852,
+      "actual_efg_pct": 0.5313,
+      "expected_efg_pct": 0.5324,
+      "shot_quality_delta": -0.0011,
+      "total_fga": 193
+    },
+    {
+      "player_id": 201935,
+      "actual_efg_pct": 0.4983,
+      "expected_efg_pct": 0.534,
+      "shot_quality_delta": -0.0357,
+      "total_fga": 270
+    },
+    {
+      "player_id": 1642867,
+      "actual_efg_pct": 0.4963,
+      "expected_efg_pct": 0.5334,
+      "shot_quality_delta": -0.0371,
+      "total_fga": 137
+    },
+    {
+      "player_id": 1642845,
+      "actual_efg_pct": 0.5273,
+      "expected_efg_pct": 0.5355,
+      "shot_quality_delta": -0.0082,
+      "total_fga": 273
+    },
+    {
+      "player_id": 1641744,
+      "actual_efg_pct": 0.5933,
+      "expected_efg_pct": 0.5208,
+      "shot_quality_delta": 0.0725,
+      "total_fga": 102
+    },
+    {
       "player_id": 1628389,
-      "actual_efg_pct": 0.5544,
-      "expected_efg_pct": 0.5391,
-      "shot_quality_delta": 0.0153,
-      "total_fga": 230
+      "actual_efg_pct": 0.5454,
+      "expected_efg_pct": 0.5396,
+      "shot_quality_delta": 0.0058,
+      "total_fga": 254
+    },
+    {
+      "player_id": 1628983,
+      "actual_efg_pct": 0.5348,
+      "expected_efg_pct": 0.5351,
+      "shot_quality_delta": -0.0003,
+      "total_fga": 476
+    },
+    {
+      "player_id": 1643530,
+      "actual_efg_pct": 0.6538,
+      "expected_efg_pct": 0.5236,
+      "shot_quality_delta": 0.1302,
+      "total_fga": 117
+    },
+    {
+      "player_id": 1631212,
+      "actual_efg_pct": 0.5079,
+      "expected_efg_pct": 0.5363,
+      "shot_quality_delta": -0.0284,
+      "total_fga": 189
+    },
+    {
+      "player_id": 1642846,
+      "actual_efg_pct": 0.5248,
+      "expected_efg_pct": 0.5407,
+      "shot_quality_delta": -0.0159,
+      "total_fga": 283
+    },
+    {
+      "player_id": 1642866,
+      "actual_efg_pct": 0.6438,
+      "expected_efg_pct": 0.518,
+      "shot_quality_delta": 0.1259,
+      "total_fga": 73
+    },
+    {
+      "player_id": 1630168,
+      "actual_efg_pct": 0.549,
+      "expected_efg_pct": 0.5434,
+      "shot_quality_delta": 0.0056,
+      "total_fga": 235
+    },
+    {
+      "player_id": 1642259,
+      "actual_efg_pct": 0.5765,
+      "expected_efg_pct": 0.5409,
+      "shot_quality_delta": 0.0356,
+      "total_fga": 157
+    },
+    {
+      "player_id": 1628392,
+      "actual_efg_pct": 0.5152,
+      "expected_efg_pct": 0.5276,
+      "shot_quality_delta": -0.0124,
+      "total_fga": 132
+    },
+    {
+      "player_id": 1631217,
+      "actual_efg_pct": 0.6536,
+      "expected_efg_pct": 0.5227,
+      "shot_quality_delta": 0.1309,
+      "total_fga": 101
+    },
+    {
+      "player_id": 1631157,
+      "actual_efg_pct": 0.4811,
+      "expected_efg_pct": 0.5398,
+      "shot_quality_delta": -0.0587,
+      "total_fga": 238
+    },
+    {
+      "player_id": 1643415,
+      "actual_efg_pct": 0.5026,
+      "expected_efg_pct": 0.5356,
+      "shot_quality_delta": -0.0331,
+      "total_fga": 206
+    },
+    {
+      "player_id": 1630700,
+      "actual_efg_pct": 0.5327,
+      "expected_efg_pct": 0.5376,
+      "shot_quality_delta": -0.005,
+      "total_fga": 185
+    },
+    {
+      "player_id": 1641718,
+      "actual_efg_pct": 0.5292,
+      "expected_efg_pct": 0.5333,
+      "shot_quality_delta": -0.0041,
+      "total_fga": 325
+    },
+    {
+      "player_id": 1641764,
+      "actual_efg_pct": 0.5686,
+      "expected_efg_pct": 0.5466,
+      "shot_quality_delta": 0.022,
+      "total_fga": 233
+    },
+    {
+      "player_id": 1629646,
+      "actual_efg_pct": 0.6666,
+      "expected_efg_pct": 0.5255,
+      "shot_quality_delta": 0.1411,
+      "total_fga": 108
+    },
+    {
+      "player_id": 1628963,
+      "actual_efg_pct": 0.5626,
+      "expected_efg_pct": 0.5265,
+      "shot_quality_delta": 0.0361,
+      "total_fga": 88
     },
     {
       "player_id": 1628964,
       "actual_efg_pct": 0.7433,
-      "expected_efg_pct": 0.5232,
-      "shot_quality_delta": 0.2201,
+      "expected_efg_pct": 0.5241,
+      "shot_quality_delta": 0.2192,
       "total_fga": 76
     },
     {
-      "player_id": 1642259,
-      "actual_efg_pct": 0.5759,
-      "expected_efg_pct": 0.5408,
-      "shot_quality_delta": 0.0351,
-      "total_fga": 145
-    },
-    {
-      "player_id": 1630180,
-      "actual_efg_pct": 0.4908,
-      "expected_efg_pct": 0.5401,
-      "shot_quality_delta": -0.0493,
-      "total_fga": 266
-    },
-    {
-      "player_id": 1629646,
-      "actual_efg_pct": 0.6699,
-      "expected_efg_pct": 0.524,
-      "shot_quality_delta": 0.146,
-      "total_fga": 103
-    },
-    {
-      "player_id": 1642845,
-      "actual_efg_pct": 0.531,
-      "expected_efg_pct": 0.5355,
-      "shot_quality_delta": -0.0045,
-      "total_fga": 226
-    },
-    {
-      "player_id": 1628398,
-      "actual_efg_pct": 0.5274,
-      "expected_efg_pct": 0.5346,
-      "shot_quality_delta": -0.0071,
-      "total_fga": 200
-    },
-    {
-      "player_id": 1629012,
-      "actual_efg_pct": 0.5067,
-      "expected_efg_pct": 0.5339,
-      "shot_quality_delta": -0.0271,
-      "total_fga": 147
-    },
-    {
-      "player_id": 1641744,
-      "actual_efg_pct": 0.6192,
-      "expected_efg_pct": 0.5199,
-      "shot_quality_delta": 0.0993,
-      "total_fga": 88
-    },
-    {
-      "player_id": 1631217,
-      "actual_efg_pct": 0.6414,
-      "expected_efg_pct": 0.5224,
-      "shot_quality_delta": 0.119,
-      "total_fga": 92
-    },
-    {
-      "player_id": 1641718,
-      "actual_efg_pct": 0.5345,
-      "expected_efg_pct": 0.5329,
-      "shot_quality_delta": 0.0015,
-      "total_fga": 290
-    },
-    {
-      "player_id": 1641764,
-      "actual_efg_pct": 0.5663,
-      "expected_efg_pct": 0.5458,
-      "shot_quality_delta": 0.0205,
-      "total_fga": 219
-    },
-    {
-      "player_id": 1643415,
-      "actual_efg_pct": 0.5055,
-      "expected_efg_pct": 0.5354,
-      "shot_quality_delta": -0.0299,
-      "total_fga": 183
-    },
-    {
-      "player_id": 1630178,
-      "actual_efg_pct": 0.5506,
-      "expected_efg_pct": 0.5426,
-      "shot_quality_delta": 0.008,
-      "total_fga": 337
-    },
-    {
-      "player_id": 1631170,
-      "actual_efg_pct": 0.5443,
-      "expected_efg_pct": 0.5377,
-      "shot_quality_delta": 0.0066,
-      "total_fga": 226
-    },
-    {
-      "player_id": 1628963,
-      "actual_efg_pct": 0.5456,
-      "expected_efg_pct": 0.5246,
-      "shot_quality_delta": 0.021,
-      "total_fga": 77
-    },
-    {
-      "player_id": 1630168,
-      "actual_efg_pct": 0.5513,
-      "expected_efg_pct": 0.543,
-      "shot_quality_delta": 0.0083,
-      "total_fga": 205
-    },
-    {
-      "player_id": 1643530,
-      "actual_efg_pct": 0.6856,
-      "expected_efg_pct": 0.523,
-      "shot_quality_delta": 0.1626,
-      "total_fga": 97
-    },
-    {
-      "player_id": 1631245,
-      "actual_efg_pct": 0.5343,
-      "expected_efg_pct": 0.5375,
-      "shot_quality_delta": -0.0032,
-      "total_fga": 131
-    },
-    {
-      "player_id": 1642846,
-      "actual_efg_pct": 0.5083,
-      "expected_efg_pct": 0.5414,
-      "shot_quality_delta": -0.0331,
-      "total_fga": 239
-    },
-    {
-      "player_id": 1626162,
-      "actual_efg_pct": 0.5514,
-      "expected_efg_pct": 0.5329,
-      "shot_quality_delta": 0.0186,
-      "total_fga": 165
-    },
-    {
-      "player_id": 1628392,
-      "actual_efg_pct": 0.5129,
-      "expected_efg_pct": 0.5274,
-      "shot_quality_delta": -0.0145,
-      "total_fga": 117
-    },
-    {
-      "player_id": 1627751,
-      "actual_efg_pct": 0.6,
-      "expected_efg_pct": 0.5257,
-      "shot_quality_delta": 0.0744,
-      "total_fga": 105
+      "player_id": 1629637,
+      "actual_efg_pct": 0.65,
+      "expected_efg_pct": 0.5234,
+      "shot_quality_delta": 0.1266,
+      "total_fga": 100
     },
     {
       "player_id": 1628976,
-      "actual_efg_pct": 0.6305,
-      "expected_efg_pct": 0.5395,
-      "shot_quality_delta": 0.091,
-      "total_fga": 142
+      "actual_efg_pct": 0.6211,
+      "expected_efg_pct": 0.54,
+      "shot_quality_delta": 0.081,
+      "total_fga": 161
     },
     {
-      "player_id": 1631212,
-      "actual_efg_pct": 0.4737,
-      "expected_efg_pct": 0.5355,
-      "shot_quality_delta": -0.0618,
-      "total_fga": 152
+      "player_id": 1641707,
+      "actual_efg_pct": 0.6407,
+      "expected_efg_pct": 0.535,
+      "shot_quality_delta": 0.1057,
+      "total_fga": 103
     },
     {
-      "player_id": 1630224,
-      "actual_efg_pct": 0.4795,
-      "expected_efg_pct": 0.536,
-      "shot_quality_delta": -0.0565,
-      "total_fga": 215
+      "player_id": 1629012,
+      "actual_efg_pct": 0.5157,
+      "expected_efg_pct": 0.5356,
+      "shot_quality_delta": -0.0198,
+      "total_fga": 161
     },
     {
-      "player_id": 1629637,
-      "actual_efg_pct": 0.6189,
-      "expected_efg_pct": 0.5229,
-      "shot_quality_delta": 0.096,
-      "total_fga": 84
+      "player_id": 1628384,
+      "actual_efg_pct": 0.4761,
+      "expected_efg_pct": 0.5338,
+      "shot_quality_delta": -0.0577,
+      "total_fga": 209
+    },
+    {
+      "player_id": 201942,
+      "actual_efg_pct": 0.4274,
+      "expected_efg_pct": 0.5309,
+      "shot_quality_delta": -0.1035,
+      "total_fga": 151
+    },
+    {
+      "player_id": 1627751,
+      "actual_efg_pct": 0.5999,
+      "expected_efg_pct": 0.528,
+      "shot_quality_delta": 0.072,
+      "total_fga": 125
     },
     {
       "player_id": 201572,
-      "actual_efg_pct": 0.6186,
-      "expected_efg_pct": 0.5347,
-      "shot_quality_delta": 0.0839,
-      "total_fga": 181
+      "actual_efg_pct": 0.6008,
+      "expected_efg_pct": 0.5361,
+      "shot_quality_delta": 0.0647,
+      "total_fga": 208
+    },
+    {
+      "player_id": 1631245,
+      "actual_efg_pct": 0.545,
+      "expected_efg_pct": 0.5381,
+      "shot_quality_delta": 0.007,
+      "total_fga": 144
+    },
+    {
+      "player_id": 1631095,
+      "actual_efg_pct": 0.5921,
+      "expected_efg_pct": 0.5365,
+      "shot_quality_delta": 0.0556,
+      "total_fga": 250
+    },
+    {
+      "player_id": 201142,
+      "actual_efg_pct": 0.5869,
+      "expected_efg_pct": 0.5318,
+      "shot_quality_delta": 0.0551,
+      "total_fga": 294
+    },
+    {
+      "player_id": 1631170,
+      "actual_efg_pct": 0.5367,
+      "expected_efg_pct": 0.5392,
+      "shot_quality_delta": -0.0025,
+      "total_fga": 245
+    },
+    {
+      "player_id": 1630224,
+      "actual_efg_pct": 0.4739,
+      "expected_efg_pct": 0.5363,
+      "shot_quality_delta": -0.0624,
+      "total_fga": 228
+    },
+    {
+      "player_id": 1643516,
+      "actual_efg_pct": 0.4863,
+      "expected_efg_pct": 0.5313,
+      "shot_quality_delta": -0.045,
+      "total_fga": 110
+    },
+    {
+      "player_id": 1626162,
+      "actual_efg_pct": 0.5722,
+      "expected_efg_pct": 0.5343,
+      "shot_quality_delta": 0.038,
+      "total_fga": 180
+    },
+    {
+      "player_id": 1629638,
+      "actual_efg_pct": 0.5044,
+      "expected_efg_pct": 0.5393,
+      "shot_quality_delta": -0.035,
+      "total_fga": 353
+    },
+    {
+      "player_id": 1629060,
+      "actual_efg_pct": 0.5515,
+      "expected_efg_pct": 0.5377,
+      "shot_quality_delta": 0.0137,
+      "total_fga": 214
+    },
+    {
+      "player_id": 1641842,
+      "actual_efg_pct": 0.4399,
+      "expected_efg_pct": 0.538,
+      "shot_quality_delta": -0.0981,
+      "total_fga": 108
+    },
+    {
+      "player_id": 1630314,
+      "actual_efg_pct": 0.461,
+      "expected_efg_pct": 0.5343,
+      "shot_quality_delta": -0.0733,
+      "total_fga": 115
+    },
+    {
+      "player_id": 1631128,
+      "actual_efg_pct": 0.5896,
+      "expected_efg_pct": 0.5418,
+      "shot_quality_delta": 0.0477,
+      "total_fga": 201
+    },
+    {
+      "player_id": 1630559,
+      "actual_efg_pct": 0.5522,
+      "expected_efg_pct": 0.5379,
+      "shot_quality_delta": 0.0143,
+      "total_fga": 261
+    },
+    {
+      "player_id": 1643412,
+      "actual_efg_pct": 0.4694,
+      "expected_efg_pct": 0.5341,
+      "shot_quality_delta": -0.0647,
+      "total_fga": 115
+    },
+    {
+      "player_id": 1629639,
+      "actual_efg_pct": 0.5439,
+      "expected_efg_pct": 0.5377,
+      "shot_quality_delta": 0.0062,
+      "total_fga": 351
+    },
+    {
+      "player_id": 201950,
+      "actual_efg_pct": 0.5517,
+      "expected_efg_pct": 0.5427,
+      "shot_quality_delta": 0.009,
+      "total_fga": 222
+    },
+    {
+      "player_id": 1628415,
+      "actual_efg_pct": 0.5616,
+      "expected_efg_pct": 0.5432,
+      "shot_quality_delta": 0.0184,
+      "total_fga": 283
     },
     {
       "player_id": 1630596,
       "actual_efg_pct": 0.6387,
-      "expected_efg_pct": 0.5341,
-      "shot_quality_delta": 0.1046,
+      "expected_efg_pct": 0.5346,
+      "shot_quality_delta": 0.104,
       "total_fga": 137
     },
     {
-      "player_id": 1631128,
-      "actual_efg_pct": 0.5989,
-      "expected_efg_pct": 0.5414,
-      "shot_quality_delta": 0.0574,
-      "total_fga": 187
+      "player_id": 1628381,
+      "actual_efg_pct": 0.5825,
+      "expected_efg_pct": 0.5387,
+      "shot_quality_delta": 0.0438,
+      "total_fga": 194
+    },
+    {
+      "player_id": 203083,
+      "actual_efg_pct": 0.4445,
+      "expected_efg_pct": 0.5258,
+      "shot_quality_delta": -0.0813,
+      "total_fga": 72
+    },
+    {
+      "player_id": 1630173,
+      "actual_efg_pct": 0.5471,
+      "expected_efg_pct": 0.5297,
+      "shot_quality_delta": 0.0173,
+      "total_fga": 128
     },
     {
       "player_id": 203932,
-      "actual_efg_pct": 0.4876,
-      "expected_efg_pct": 0.5344,
-      "shot_quality_delta": -0.0468,
-      "total_fga": 161
+      "actual_efg_pct": 0.4887,
+      "expected_efg_pct": 0.5359,
+      "shot_quality_delta": -0.0472,
+      "total_fga": 173
     },
     {
-      "player_id": 201142,
-      "actual_efg_pct": 0.5692,
-      "expected_efg_pct": 0.5313,
-      "shot_quality_delta": 0.038,
-      "total_fga": 267
-    },
-    {
-      "player_id": 1629638,
-      "actual_efg_pct": 0.5142,
-      "expected_efg_pct": 0.5394,
-      "shot_quality_delta": -0.0252,
-      "total_fga": 314
-    },
-    {
-      "player_id": 1629639,
-      "actual_efg_pct": 0.5466,
-      "expected_efg_pct": 0.538,
-      "shot_quality_delta": 0.0086,
-      "total_fga": 301
-    },
-    {
-      "player_id": 201942,
-      "actual_efg_pct": 0.4079,
-      "expected_efg_pct": 0.531,
-      "shot_quality_delta": -0.1231,
-      "total_fga": 136
+      "player_id": 1630200,
+      "actual_efg_pct": 0.5057,
+      "expected_efg_pct": 0.5338,
+      "shot_quality_delta": -0.0281,
+      "total_fga": 169
     },
     {
       "player_id": 203081,
       "actual_efg_pct": 0.484,
-      "expected_efg_pct": 0.5398,
-      "shot_quality_delta": -0.0558,
+      "expected_efg_pct": 0.5401,
+      "shot_quality_delta": -0.0562,
       "total_fga": 247
-    },
-    {
-      "player_id": 1629060,
-      "actual_efg_pct": 0.5462,
-      "expected_efg_pct": 0.5369,
-      "shot_quality_delta": 0.0093,
-      "total_fga": 194
     },
     {
       "player_id": 1630529,
       "actual_efg_pct": 0.4143,
-      "expected_efg_pct": 0.5412,
-      "shot_quality_delta": -0.1269,
+      "expected_efg_pct": 0.5417,
+      "shot_quality_delta": -0.1275,
       "total_fga": 146
     },
     {
-      "player_id": 1628983,
-      "actual_efg_pct": 0.5482,
-      "expected_efg_pct": 0.5349,
-      "shot_quality_delta": 0.0133,
-      "total_fga": 403
+      "player_id": 1630545,
+      "actual_efg_pct": 0.5595,
+      "expected_efg_pct": 0.541,
+      "shot_quality_delta": 0.0185,
+      "total_fga": 193
     },
     {
-      "player_id": 1641707,
-      "actual_efg_pct": 0.6386,
-      "expected_efg_pct": 0.5331,
-      "shot_quality_delta": 0.1055,
-      "total_fga": 83
+      "player_id": 1641731,
+      "actual_efg_pct": 0.5353,
+      "expected_efg_pct": 0.5419,
+      "shot_quality_delta": -0.0065,
+      "total_fga": 113
     },
     {
-      "player_id": 1628381,
-      "actual_efg_pct": 0.567,
-      "expected_efg_pct": 0.5365,
-      "shot_quality_delta": 0.0305,
-      "total_fga": 157
+      "player_id": 1641737,
+      "actual_efg_pct": 0.4771,
+      "expected_efg_pct": 0.5158,
+      "shot_quality_delta": -0.0387,
+      "total_fga": 44
     },
     {
-      "player_id": 203083,
-      "actual_efg_pct": 0.424,
-      "expected_efg_pct": 0.5235,
-      "shot_quality_delta": -0.0995,
-      "total_fga": 66
+      "player_id": 1643417,
+      "actual_efg_pct": 0.5001,
+      "expected_efg_pct": 0.5345,
+      "shot_quality_delta": -0.0345,
+      "total_fga": 111
     },
     {
-      "player_id": 1628384,
-      "actual_efg_pct": 0.4714,
-      "expected_efg_pct": 0.5337,
-      "shot_quality_delta": -0.0622,
-      "total_fga": 175
+      "player_id": 1643414,
+      "actual_efg_pct": 0.4834,
+      "expected_efg_pct": 0.5393,
+      "shot_quality_delta": -0.0559,
+      "total_fga": 181
     },
     {
-      "player_id": 1631095,
-      "actual_efg_pct": 0.5895,
-      "expected_efg_pct": 0.5366,
-      "shot_quality_delta": 0.0529,
-      "total_fga": 218
+      "player_id": 1630171,
+      "actual_efg_pct": 0.4956,
+      "expected_efg_pct": 0.5479,
+      "shot_quality_delta": -0.0523,
+      "total_fga": 117
     },
     {
-      "player_id": 201950,
-      "actual_efg_pct": 0.5737,
+      "player_id": 1641796,
+      "actual_efg_pct": 0.5999,
+      "expected_efg_pct": 0.5453,
+      "shot_quality_delta": 0.0546,
+      "total_fga": 120
+    },
+    {
+      "player_id": 1630188,
+      "actual_efg_pct": 0.6618,
       "expected_efg_pct": 0.5428,
-      "shot_quality_delta": 0.0309,
-      "total_fga": 197
+      "shot_quality_delta": 0.119,
+      "total_fga": 170
     },
     {
-      "player_id": 1643516,
-      "actual_efg_pct": 0.4738,
-      "expected_efg_pct": 0.5314,
-      "shot_quality_delta": -0.0576,
-      "total_fga": 96
-    },
-    {
-      "player_id": 1641842,
-      "actual_efg_pct": 0.4264,
-      "expected_efg_pct": 0.538,
-      "shot_quality_delta": -0.1116,
-      "total_fga": 95
-    },
-    {
-      "player_id": 1642866,
-      "actual_efg_pct": 0.6004,
-      "expected_efg_pct": 0.516,
-      "shot_quality_delta": 0.0844,
-      "total_fga": 55
+      "player_id": 1641750,
+      "actual_efg_pct": 0.6801,
+      "expected_efg_pct": 0.5178,
+      "shot_quality_delta": 0.1623,
+      "total_fga": 50
     },
     {
       "player_id": 1629021,
       "actual_efg_pct": 0.7098,
-      "expected_efg_pct": 0.5331,
-      "shot_quality_delta": 0.1767,
+      "expected_efg_pct": 0.5339,
+      "shot_quality_delta": 0.1759,
       "total_fga": 93
     },
     {
-      "player_id": 1631157,
-      "actual_efg_pct": 0.4792,
-      "expected_efg_pct": 0.5399,
-      "shot_quality_delta": -0.0607,
-      "total_fga": 193
+      "player_id": 1643512,
+      "actual_efg_pct": 0.5817,
+      "expected_efg_pct": 0.5424,
+      "shot_quality_delta": 0.0393,
+      "total_fga": 110
     },
     {
-      "player_id": 1630314,
-      "actual_efg_pct": 0.4611,
-      "expected_efg_pct": 0.5342,
-      "shot_quality_delta": -0.0731,
-      "total_fga": 103
+      "player_id": 1628401,
+      "actual_efg_pct": 0.5019,
+      "expected_efg_pct": 0.541,
+      "shot_quality_delta": -0.039,
+      "total_fga": 247
     },
     {
-      "player_id": 1630171,
-      "actual_efg_pct": 0.509,
-      "expected_efg_pct": 0.5469,
-      "shot_quality_delta": -0.0378,
-      "total_fga": 107
+      "player_id": 1628368,
+      "actual_efg_pct": 0.508,
+      "expected_efg_pct": 0.5389,
+      "shot_quality_delta": -0.0309,
+      "total_fga": 189
     },
     {
-      "player_id": 1643417,
-      "actual_efg_pct": 0.5,
-      "expected_efg_pct": 0.534,
-      "shot_quality_delta": -0.034,
-      "total_fga": 109
+      "player_id": 1629011,
+      "actual_efg_pct": 0.6668,
+      "expected_efg_pct": 0.5195,
+      "shot_quality_delta": 0.1473,
+      "total_fga": 54
     },
     {
-      "player_id": 1630200,
-      "actual_efg_pct": 0.5202,
-      "expected_efg_pct": 0.5334,
-      "shot_quality_delta": -0.0132,
-      "total_fga": 149
+      "player_id": 1642272,
+      "actual_efg_pct": 0.4983,
+      "expected_efg_pct": 0.5463,
+      "shot_quality_delta": -0.0479,
+      "total_fga": 265
+    },
+    {
+      "player_id": 1642258,
+      "actual_efg_pct": 0.515,
+      "expected_efg_pct": 0.5423,
+      "shot_quality_delta": -0.0273,
+      "total_fga": 169
+    },
+    {
+      "player_id": 1629631,
+      "actual_efg_pct": 0.5095,
+      "expected_efg_pct": 0.5357,
+      "shot_quality_delta": -0.0262,
+      "total_fga": 204
     },
     {
       "player_id": 203924,
       "actual_efg_pct": 0.6065,
-      "expected_efg_pct": 0.5345,
-      "shot_quality_delta": 0.072,
+      "expected_efg_pct": 0.535,
+      "shot_quality_delta": 0.0715,
       "total_fga": 108
     },
     {
+      "player_id": 1629057,
+      "actual_efg_pct": 0.5967,
+      "expected_efg_pct": 0.5215,
+      "shot_quality_delta": 0.0752,
+      "total_fga": 62
+    },
+    {
       "player_id": 202331,
-      "actual_efg_pct": 0.5534,
+      "actual_efg_pct": 0.5484,
+      "expected_efg_pct": 0.5355,
+      "shot_quality_delta": 0.0128,
+      "total_fga": 290
+    },
+    {
+      "player_id": 1641739,
+      "actual_efg_pct": 0.5667,
+      "expected_efg_pct": 0.5476,
+      "shot_quality_delta": 0.0191,
+      "total_fga": 217
+    },
+    {
+      "player_id": 1631133,
+      "actual_efg_pct": 0.5626,
       "expected_efg_pct": 0.5349,
-      "shot_quality_delta": 0.0185,
-      "total_fga": 261
+      "shot_quality_delta": 0.0277,
+      "total_fga": 96
     },
     {
-      "player_id": 1641731,
-      "actual_efg_pct": 0.5379,
-      "expected_efg_pct": 0.5418,
-      "shot_quality_delta": -0.0039,
-      "total_fga": 106
+      "player_id": 1627780,
+      "actual_efg_pct": 0.5556,
+      "expected_efg_pct": 0.5415,
+      "shot_quality_delta": 0.0141,
+      "total_fga": 81
     },
     {
-      "player_id": 1643414,
-      "actual_efg_pct": 0.4708,
-      "expected_efg_pct": 0.5381,
-      "shot_quality_delta": -0.0673,
-      "total_fga": 154
+      "player_id": 1641730,
+      "actual_efg_pct": 0.5528,
+      "expected_efg_pct": 0.538,
+      "shot_quality_delta": 0.0148,
+      "total_fga": 132
     },
     {
       "player_id": 1630163,
       "actual_efg_pct": 0.525,
-      "expected_efg_pct": 0.5426,
-      "shot_quality_delta": -0.0176,
+      "expected_efg_pct": 0.5429,
+      "shot_quality_delta": -0.0179,
       "total_fga": 279
     },
     {
-      "player_id": 1642258,
-      "actual_efg_pct": 0.5331,
-      "expected_efg_pct": 0.5418,
-      "shot_quality_delta": -0.0087,
-      "total_fga": 151
-    },
-    {
-      "player_id": 1629631,
-      "actual_efg_pct": 0.5338,
-      "expected_efg_pct": 0.5353,
-      "shot_quality_delta": -0.0015,
-      "total_fga": 178
-    },
-    {
-      "player_id": 1641796,
-      "actual_efg_pct": 0.608,
-      "expected_efg_pct": 0.5452,
-      "shot_quality_delta": 0.0628,
-      "total_fga": 111
-    },
-    {
-      "player_id": 1629001,
-      "actual_efg_pct": 0.506,
-      "expected_efg_pct": 0.5441,
-      "shot_quality_delta": -0.0381,
-      "total_fga": 161
-    },
-    {
-      "player_id": 1630188,
-      "actual_efg_pct": 0.6404,
-      "expected_efg_pct": 0.5414,
-      "shot_quality_delta": 0.0989,
-      "total_fga": 146
-    },
-    {
-      "player_id": 1641750,
-      "actual_efg_pct": 0.6745,
-      "expected_efg_pct": 0.5142,
-      "shot_quality_delta": 0.1602,
-      "total_fga": 43
-    },
-    {
-      "player_id": 1630545,
-      "actual_efg_pct": 0.5439,
-      "expected_efg_pct": 0.5404,
-      "shot_quality_delta": 0.0035,
-      "total_fga": 160
-    },
-    {
-      "player_id": 1628415,
-      "actual_efg_pct": 0.5262,
-      "expected_efg_pct": 0.543,
-      "shot_quality_delta": -0.0168,
-      "total_fga": 232
+      "player_id": 1629023,
+      "actual_efg_pct": 0.5319,
+      "expected_efg_pct": 0.54,
+      "shot_quality_delta": -0.0082,
+      "total_fga": 219
     },
     {
       "player_id": 1627739,
-      "actual_efg_pct": 0.4903,
-      "expected_efg_pct": 0.5409,
-      "shot_quality_delta": -0.0507,
-      "total_fga": 101
+      "actual_efg_pct": 0.4955,
+      "expected_efg_pct": 0.5429,
+      "shot_quality_delta": -0.0474,
+      "total_fga": 111
     },
     {
-      "player_id": 1629011,
-      "actual_efg_pct": 0.6457,
-      "expected_efg_pct": 0.5186,
-      "shot_quality_delta": 0.1272,
-      "total_fga": 48
+      "player_id": 1642450,
+      "actual_efg_pct": 0.5242,
+      "expected_efg_pct": 0.5424,
+      "shot_quality_delta": -0.0182,
+      "total_fga": 247
     },
     {
-      "player_id": 1629656,
-      "actual_efg_pct": 0.5674,
-      "expected_efg_pct": 0.5367,
-      "shot_quality_delta": 0.0307,
-      "total_fga": 141
+      "player_id": 1629001,
+      "actual_efg_pct": 0.5058,
+      "expected_efg_pct": 0.5449,
+      "shot_quality_delta": -0.0391,
+      "total_fga": 170
     },
     {
-      "player_id": 1629057,
-      "actual_efg_pct": 0.6493,
-      "expected_efg_pct": 0.5202,
-      "shot_quality_delta": 0.1292,
+      "player_id": 1642274,
+      "actual_efg_pct": 0.4035,
+      "expected_efg_pct": 0.5199,
+      "shot_quality_delta": -0.1164,
       "total_fga": 57
     },
     {
-      "player_id": 1627780,
-      "actual_efg_pct": 0.5677,
-      "expected_efg_pct": 0.5409,
-      "shot_quality_delta": 0.0268,
-      "total_fga": 74
+      "player_id": 1629656,
+      "actual_efg_pct": 0.5669,
+      "expected_efg_pct": 0.5383,
+      "shot_quality_delta": 0.0286,
+      "total_fga": 165
     },
     {
-      "player_id": 1630173,
-      "actual_efg_pct": 0.5849,
-      "expected_efg_pct": 0.5302,
-      "shot_quality_delta": 0.0547,
-      "total_fga": 106
+      "player_id": 1642271,
+      "actual_efg_pct": 0.4856,
+      "expected_efg_pct": 0.5308,
+      "shot_quality_delta": -0.0452,
+      "total_fga": 69
     },
     {
-      "player_id": 1628401,
-      "actual_efg_pct": 0.4884,
-      "expected_efg_pct": 0.5411,
-      "shot_quality_delta": -0.0527,
-      "total_fga": 215
+      "player_id": 1630191,
+      "actual_efg_pct": 0.5964,
+      "expected_efg_pct": 0.5396,
+      "shot_quality_delta": 0.0568,
+      "total_fga": 130
     },
     {
-      "player_id": 1630559,
-      "actual_efg_pct": 0.5783,
-      "expected_efg_pct": 0.5371,
-      "shot_quality_delta": 0.0411,
-      "total_fga": 205
+      "player_id": 203952,
+      "actual_efg_pct": 0.5068,
+      "expected_efg_pct": 0.5361,
+      "shot_quality_delta": -0.0293,
+      "total_fga": 150
     },
     {
-      "player_id": 1629023,
-      "actual_efg_pct": 0.5191,
-      "expected_efg_pct": 0.5397,
-      "shot_quality_delta": -0.0206,
-      "total_fga": 183
+      "player_id": 1630230,
+      "actual_efg_pct": 0.4849,
+      "expected_efg_pct": 0.537,
+      "shot_quality_delta": -0.0522,
+      "total_fga": 166
+    },
+    {
+      "player_id": 1629673,
+      "actual_efg_pct": 0.542,
+      "expected_efg_pct": 0.54,
+      "shot_quality_delta": 0.002,
+      "total_fga": 131
     },
     {
       "player_id": 1630170,
-      "actual_efg_pct": 0.4756,
-      "expected_efg_pct": 0.5364,
-      "shot_quality_delta": -0.0608,
-      "total_fga": 186
+      "actual_efg_pct": 0.4977,
+      "expected_efg_pct": 0.5376,
+      "shot_quality_delta": -0.0399,
+      "total_fga": 216
     },
     {
-      "player_id": 1642272,
-      "actual_efg_pct": 0.4782,
-      "expected_efg_pct": 0.5459,
-      "shot_quality_delta": -0.0677,
-      "total_fga": 231
+      "player_id": 1629622,
+      "actual_efg_pct": 0.4788,
+      "expected_efg_pct": 0.5336,
+      "shot_quality_delta": -0.0548,
+      "total_fga": 118
+    },
+    {
+      "player_id": 1630167,
+      "actual_efg_pct": 0.571,
+      "expected_efg_pct": 0.5437,
+      "shot_quality_delta": 0.0273,
+      "total_fga": 155
+    },
+    {
+      "player_id": 1631099,
+      "actual_efg_pct": 0.4718,
+      "expected_efg_pct": 0.5333,
+      "shot_quality_delta": -0.0615,
+      "total_fga": 159
+    },
+    {
+      "player_id": 1641729,
+      "actual_efg_pct": 0.5859,
+      "expected_efg_pct": 0.5375,
+      "shot_quality_delta": 0.0484,
+      "total_fga": 204
+    },
+    {
+      "player_id": 1630572,
+      "actual_efg_pct": 0.5066,
+      "expected_efg_pct": 0.5469,
+      "shot_quality_delta": -0.0403,
+      "total_fga": 156
     },
     {
       "player_id": 203468,
       "actual_efg_pct": 0.5029,
-      "expected_efg_pct": 0.5361,
-      "shot_quality_delta": -0.0332,
+      "expected_efg_pct": 0.5366,
+      "shot_quality_delta": -0.0337,
       "total_fga": 170
     },
     {
-      "player_id": 1630167,
-      "actual_efg_pct": 0.5729,
-      "expected_efg_pct": 0.5428,
-      "shot_quality_delta": 0.0301,
-      "total_fga": 144
-    },
-    {
-      "player_id": 1628368,
-      "actual_efg_pct": 0.5065,
-      "expected_efg_pct": 0.5376,
-      "shot_quality_delta": -0.0311,
-      "total_fga": 146
-    },
-    {
-      "player_id": 1641737,
-      "actual_efg_pct": 0.412,
-      "expected_efg_pct": 0.5161,
-      "shot_quality_delta": -0.104,
-      "total_fga": 34
-    },
-    {
-      "player_id": 1630230,
-      "actual_efg_pct": 0.5002,
-      "expected_efg_pct": 0.5367,
-      "shot_quality_delta": -0.0366,
-      "total_fga": 151
-    },
-    {
-      "player_id": 1630162,
-      "actual_efg_pct": 0.5695,
-      "expected_efg_pct": 0.5293,
-      "shot_quality_delta": 0.0402,
-      "total_fga": 101
-    },
-    {
-      "player_id": 1629673,
-      "actual_efg_pct": 0.5516,
-      "expected_efg_pct": 0.5401,
-      "shot_quality_delta": 0.0114,
-      "total_fga": 117
-    },
-    {
-      "player_id": 1630572,
-      "actual_efg_pct": 0.4677,
-      "expected_efg_pct": 0.545,
-      "shot_quality_delta": -0.0772,
+      "player_id": 1627777,
+      "actual_efg_pct": 0.4893,
+      "expected_efg_pct": 0.5455,
+      "shot_quality_delta": -0.0562,
       "total_fga": 138
     },
     {
-      "player_id": 1631099,
-      "actual_efg_pct": 0.4638,
-      "expected_efg_pct": 0.5329,
-      "shot_quality_delta": -0.0691,
-      "total_fga": 125
+      "player_id": 1629632,
+      "actual_efg_pct": 0.4914,
+      "expected_efg_pct": 0.5403,
+      "shot_quality_delta": -0.0489,
+      "total_fga": 175
+    },
+    {
+      "player_id": 1630162,
+      "actual_efg_pct": 0.5641,
+      "expected_efg_pct": 0.5297,
+      "shot_quality_delta": 0.0344,
+      "total_fga": 102
+    },
+    {
+      "player_id": 1630172,
+      "actual_efg_pct": 0.5258,
+      "expected_efg_pct": 0.5413,
+      "shot_quality_delta": -0.0155,
+      "total_fga": 78
+    },
+    {
+      "player_id": 1630703,
+      "actual_efg_pct": 0.4563,
+      "expected_efg_pct": 0.5434,
+      "shot_quality_delta": -0.087,
+      "total_fga": 218
+    },
+    {
+      "player_id": 1642347,
+      "actual_efg_pct": 0.4522,
+      "expected_efg_pct": 0.5446,
+      "shot_quality_delta": -0.0923,
+      "total_fga": 157
+    },
+    {
+      "player_id": 1631222,
+      "actual_efg_pct": 0.5536,
+      "expected_efg_pct": 0.5469,
+      "shot_quality_delta": 0.0068,
+      "total_fga": 112
+    },
+    {
+      "player_id": 1631230,
+      "actual_efg_pct": 0.6706,
+      "expected_efg_pct": 0.5225,
+      "shot_quality_delta": 0.1481,
+      "total_fga": 44
     },
     {
       "player_id": 203897,
       "actual_efg_pct": 0.5956,
-      "expected_efg_pct": 0.5368,
-      "shot_quality_delta": 0.0588,
+      "expected_efg_pct": 0.5372,
+      "shot_quality_delta": 0.0584,
       "total_fga": 199
     },
     {
-      "player_id": 1631133,
-      "actual_efg_pct": 0.62,
-      "expected_efg_pct": 0.535,
-      "shot_quality_delta": 0.085,
-      "total_fga": 79
+      "player_id": 1627884,
+      "actual_efg_pct": 0.6224,
+      "expected_efg_pct": 0.5452,
+      "shot_quality_delta": 0.0773,
+      "total_fga": 147
     },
     {
-      "player_id": 1642271,
-      "actual_efg_pct": 0.4809,
-      "expected_efg_pct": 0.5286,
-      "shot_quality_delta": -0.0477,
-      "total_fga": 53
-    },
-    {
-      "player_id": 203952,
-      "actual_efg_pct": 0.5181,
-      "expected_efg_pct": 0.5366,
-      "shot_quality_delta": -0.0185,
-      "total_fga": 139
-    },
-    {
-      "player_id": 1643412,
-      "actual_efg_pct": 0.5056,
-      "expected_efg_pct": 0.5367,
-      "shot_quality_delta": -0.0311,
-      "total_fga": 93
+      "player_id": 1629630,
+      "actual_efg_pct": 0.5387,
+      "expected_efg_pct": 0.5386,
+      "shot_quality_delta": 0.0002,
+      "total_fga": 116
     },
     {
       "player_id": 1629026,
-      "actual_efg_pct": 0.5945,
-      "expected_efg_pct": 0.5431,
-      "shot_quality_delta": 0.0514,
-      "total_fga": 127
+      "actual_efg_pct": 0.5818,
+      "expected_efg_pct": 0.5445,
+      "shot_quality_delta": 0.0373,
+      "total_fga": 153
     },
     {
-      "player_id": 1641739,
-      "actual_efg_pct": 0.5503,
-      "expected_efg_pct": 0.5488,
-      "shot_quality_delta": 0.0015,
-      "total_fga": 179
+      "player_id": 1642928,
+      "actual_efg_pct": 0.6112,
+      "expected_efg_pct": 0.5165,
+      "shot_quality_delta": 0.0947,
+      "total_fga": 36
     },
     {
-      "player_id": 1627777,
-      "actual_efg_pct": 0.4961,
-      "expected_efg_pct": 0.5444,
-      "shot_quality_delta": -0.0483,
-      "total_fga": 131
-    },
-    {
-      "player_id": 1642274,
-      "actual_efg_pct": 0.4315,
-      "expected_efg_pct": 0.5208,
-      "shot_quality_delta": -0.0892,
-      "total_fga": 51
-    },
-    {
-      "player_id": 1641729,
-      "actual_efg_pct": 0.585,
-      "expected_efg_pct": 0.5364,
-      "shot_quality_delta": 0.0487,
-      "total_fga": 170
+      "player_id": 1630598,
+      "actual_efg_pct": 0.5653,
+      "expected_efg_pct": 0.5442,
+      "shot_quality_delta": 0.0211,
+      "total_fga": 253
     },
     {
       "player_id": 1626181,
       "actual_efg_pct": 0.525,
-      "expected_efg_pct": 0.535,
-      "shot_quality_delta": -0.01,
+      "expected_efg_pct": 0.5355,
+      "shot_quality_delta": -0.0105,
       "total_fga": 179
     },
     {
-      "player_id": 1630191,
-      "actual_efg_pct": 0.6504,
-      "expected_efg_pct": 0.5383,
-      "shot_quality_delta": 0.1122,
-      "total_fga": 103
-    },
-    {
       "player_id": 1627741,
-      "actual_efg_pct": 0.6578,
-      "expected_efg_pct": 0.5454,
-      "shot_quality_delta": 0.1125,
-      "total_fga": 130
-    },
-    {
-      "player_id": 1641730,
-      "actual_efg_pct": 0.5406,
-      "expected_efg_pct": 0.539,
-      "shot_quality_delta": 0.0016,
-      "total_fga": 111
+      "actual_efg_pct": 0.6806,
+      "expected_efg_pct": 0.5456,
+      "shot_quality_delta": 0.135,
+      "total_fga": 141
     },
     {
       "player_id": 1642914,
-      "actual_efg_pct": 0.48,
-      "expected_efg_pct": 0.5392,
-      "shot_quality_delta": -0.0592,
-      "total_fga": 101
+      "actual_efg_pct": 0.4826,
+      "expected_efg_pct": 0.5394,
+      "shot_quality_delta": -0.0568,
+      "total_fga": 114
     },
     {
       "player_id": 201939,
       "actual_efg_pct": 0.6235,
-      "expected_efg_pct": 0.539,
-      "shot_quality_delta": 0.0845,
+      "expected_efg_pct": 0.5394,
+      "shot_quality_delta": 0.0842,
       "total_fga": 158
     },
     {
-      "player_id": 1631222,
-      "actual_efg_pct": 0.5751,
-      "expected_efg_pct": 0.5462,
-      "shot_quality_delta": 0.0289,
-      "total_fga": 93
+      "player_id": 1642377,
+      "actual_efg_pct": 0.6326,
+      "expected_efg_pct": 0.5416,
+      "shot_quality_delta": 0.0909,
+      "total_fga": 174
     },
     {
-      "player_id": 1642450,
-      "actual_efg_pct": 0.5264,
-      "expected_efg_pct": 0.5424,
-      "shot_quality_delta": -0.0159,
-      "total_fga": 210
+      "player_id": 1629130,
+      "actual_efg_pct": 0.5874,
+      "expected_efg_pct": 0.5356,
+      "shot_quality_delta": 0.0518,
+      "total_fga": 166
+    },
+    {
+      "player_id": 1643509,
+      "actual_efg_pct": 0.5846,
+      "expected_efg_pct": 0.5505,
+      "shot_quality_delta": 0.0341,
+      "total_fga": 183
+    },
+    {
+      "player_id": 1626171,
+      "actual_efg_pct": 0.4658,
+      "expected_efg_pct": 0.5359,
+      "shot_quality_delta": -0.0702,
+      "total_fga": 146
+    },
+    {
+      "player_id": 1642285,
+      "actual_efg_pct": 0.6479,
+      "expected_efg_pct": 0.5404,
+      "shot_quality_delta": 0.1076,
+      "total_fga": 189
+    },
+    {
+      "player_id": 1643544,
+      "actual_efg_pct": 0.5593,
+      "expected_efg_pct": 0.5396,
+      "shot_quality_delta": 0.0196,
+      "total_fga": 59
+    },
+    {
+      "player_id": 1630193,
+      "actual_efg_pct": 0.5215,
+      "expected_efg_pct": 0.5485,
+      "shot_quality_delta": -0.027,
+      "total_fga": 258
     },
     {
       "player_id": 1641716,
       "actual_efg_pct": 0.4143,
-      "expected_efg_pct": 0.5366,
-      "shot_quality_delta": -0.1223,
+      "expected_efg_pct": 0.5369,
+      "shot_quality_delta": -0.1226,
       "total_fga": 105
     },
     {
-      "player_id": 1643512,
-      "actual_efg_pct": 0.5587,
-      "expected_efg_pct": 0.5451,
-      "shot_quality_delta": 0.0136,
-      "total_fga": 85
+      "player_id": 1641775,
+      "actual_efg_pct": 0.5785,
+      "expected_efg_pct": 0.5407,
+      "shot_quality_delta": 0.0378,
+      "total_fga": 89
     },
     {
-      "player_id": 1630172,
-      "actual_efg_pct": 0.5485,
-      "expected_efg_pct": 0.5393,
-      "shot_quality_delta": 0.0092,
-      "total_fga": 62
-    },
-    {
-      "player_id": 1629632,
-      "actual_efg_pct": 0.4536,
-      "expected_efg_pct": 0.5402,
-      "shot_quality_delta": -0.0867,
-      "total_fga": 140
-    },
-    {
-      "player_id": 1630611,
-      "actual_efg_pct": 0.5222,
-      "expected_efg_pct": 0.5367,
-      "shot_quality_delta": -0.0145,
-      "total_fga": 90
+      "player_id": 1630174,
+      "actual_efg_pct": 0.4355,
+      "expected_efg_pct": 0.5408,
+      "shot_quality_delta": -0.1054,
+      "total_fga": 178
     },
     {
       "player_id": 1627749,
       "actual_efg_pct": 0.475,
-      "expected_efg_pct": 0.531,
-      "shot_quality_delta": -0.056,
+      "expected_efg_pct": 0.5316,
+      "shot_quality_delta": -0.0566,
       "total_fga": 101
     },
     {
-      "player_id": 1642928,
-      "actual_efg_pct": 0.5488,
-      "expected_efg_pct": 0.5156,
-      "shot_quality_delta": 0.0332,
-      "total_fga": 31
+      "player_id": 1630202,
+      "actual_efg_pct": 0.5155,
+      "expected_efg_pct": 0.5475,
+      "shot_quality_delta": -0.032,
+      "total_fga": 260
     },
     {
-      "player_id": 1630598,
-      "actual_efg_pct": 0.5698,
-      "expected_efg_pct": 0.5443,
-      "shot_quality_delta": 0.0254,
-      "total_fga": 215
+      "player_id": 1630611,
+      "actual_efg_pct": 0.526,
+      "expected_efg_pct": 0.5379,
+      "shot_quality_delta": -0.0119,
+      "total_fga": 96
     },
     {
-      "player_id": 1642285,
-      "actual_efg_pct": 0.6589,
-      "expected_efg_pct": 0.5401,
-      "shot_quality_delta": 0.1188,
-      "total_fga": 151
+      "player_id": 1627742,
+      "actual_efg_pct": 0.4314,
+      "expected_efg_pct": 0.5296,
+      "shot_quality_delta": -0.0982,
+      "total_fga": 102
     },
     {
-      "player_id": 1626171,
-      "actual_efg_pct": 0.4775,
-      "expected_efg_pct": 0.5347,
-      "shot_quality_delta": -0.0573,
-      "total_fga": 132
+      "player_id": 1629014,
+      "actual_efg_pct": 0.5611,
+      "expected_efg_pct": 0.5408,
+      "shot_quality_delta": 0.0202,
+      "total_fga": 196
     },
     {
-      "player_id": 1630193,
-      "actual_efg_pct": 0.5205,
-      "expected_efg_pct": 0.5479,
-      "shot_quality_delta": -0.0274,
-      "total_fga": 244
+      "player_id": 1629651,
+      "actual_efg_pct": 0.582,
+      "expected_efg_pct": 0.5274,
+      "shot_quality_delta": 0.0546,
+      "total_fga": 55
+    },
+    {
+      "player_id": 1630217,
+      "actual_efg_pct": 0.5745,
+      "expected_efg_pct": 0.5448,
+      "shot_quality_delta": 0.0297,
+      "total_fga": 289
     },
     {
       "player_id": 1642874,
-      "actual_efg_pct": 0.5878,
-      "expected_efg_pct": 0.5462,
-      "shot_quality_delta": 0.0415,
+      "actual_efg_pct": 0.5941,
+      "expected_efg_pct": 0.5471,
+      "shot_quality_delta": 0.0469,
+      "total_fga": 101
+    },
+    {
+      "player_id": 1642266,
+      "actual_efg_pct": 0.515,
+      "expected_efg_pct": 0.5443,
+      "shot_quality_delta": -0.0293,
+      "total_fga": 203
+    },
+    {
+      "player_id": 1641783,
+      "actual_efg_pct": 0.6612,
+      "expected_efg_pct": 0.5469,
+      "shot_quality_delta": 0.1143,
+      "total_fga": 205
+    },
+    {
+      "player_id": 1630643,
+      "actual_efg_pct": 0.6266,
+      "expected_efg_pct": 0.5467,
+      "shot_quality_delta": 0.0799,
       "total_fga": 91
     },
     {
       "player_id": 1642849,
       "actual_efg_pct": 0.598,
-      "expected_efg_pct": 0.5375,
-      "shot_quality_delta": 0.0605,
+      "expected_efg_pct": 0.5379,
+      "shot_quality_delta": 0.0601,
       "total_fga": 133
     },
     {
-      "player_id": 1642377,
-      "actual_efg_pct": 0.6311,
-      "expected_efg_pct": 0.5416,
-      "shot_quality_delta": 0.0895,
-      "total_fga": 156
+      "player_id": 1642383,
+      "actual_efg_pct": 0.5298,
+      "expected_efg_pct": 0.5478,
+      "shot_quality_delta": -0.018,
+      "total_fga": 117
     },
     {
-      "player_id": 1627884,
-      "actual_efg_pct": 0.5879,
-      "expected_efg_pct": 0.5455,
-      "shot_quality_delta": 0.0424,
-      "total_fga": 125
+      "player_id": 1628404,
+      "actual_efg_pct": 0.4616,
+      "expected_efg_pct": 0.5461,
+      "shot_quality_delta": -0.0845,
+      "total_fga": 144
     },
     {
       "player_id": 1642920,
-      "actual_efg_pct": 0.4797,
-      "expected_efg_pct": 0.546,
-      "shot_quality_delta": -0.0663,
-      "total_fga": 98
-    },
-    {
-      "player_id": 1628380,
-      "actual_efg_pct": 0.4187,
-      "expected_efg_pct": 0.5351,
-      "shot_quality_delta": -0.1164,
-      "total_fga": 43
+      "actual_efg_pct": 0.4719,
+      "expected_efg_pct": 0.5469,
+      "shot_quality_delta": -0.0749,
+      "total_fga": 107
     },
     {
       "player_id": 1626167,
       "actual_efg_pct": 0.4812,
-      "expected_efg_pct": 0.5515,
-      "shot_quality_delta": -0.0703,
+      "expected_efg_pct": 0.552,
+      "shot_quality_delta": -0.0708,
       "total_fga": 131
     },
     {
-      "player_id": 1629130,
-      "actual_efg_pct": 0.6179,
-      "expected_efg_pct": 0.5361,
-      "shot_quality_delta": 0.0818,
-      "total_fga": 140
+      "player_id": 1630533,
+      "actual_efg_pct": 0.6889,
+      "expected_efg_pct": 0.5429,
+      "shot_quality_delta": 0.146,
+      "total_fga": 114
     },
     {
-      "player_id": 1643544,
-      "actual_efg_pct": 0.5715,
-      "expected_efg_pct": 0.5414,
-      "shot_quality_delta": 0.0301,
-      "total_fga": 49
+      "player_id": 203935,
+      "actual_efg_pct": 0.4648,
+      "expected_efg_pct": 0.546,
+      "shot_quality_delta": -0.0812,
+      "total_fga": 100
     },
     {
-      "player_id": 1643509,
-      "actual_efg_pct": 0.5926,
-      "expected_efg_pct": 0.5503,
-      "shot_quality_delta": 0.0423,
-      "total_fga": 167
+      "player_id": 1628380,
+      "actual_efg_pct": 0.4336,
+      "expected_efg_pct": 0.5368,
+      "shot_quality_delta": -0.1032,
+      "total_fga": 45
+    },
+    {
+      "player_id": 203084,
+      "actual_efg_pct": 0.5245,
+      "expected_efg_pct": 0.5435,
+      "shot_quality_delta": -0.019,
+      "total_fga": 82
     },
     {
       "player_id": 1643410,
       "actual_efg_pct": 0.5037,
-      "expected_efg_pct": 0.5329,
-      "shot_quality_delta": -0.0291,
+      "expected_efg_pct": 0.5331,
+      "shot_quality_delta": -0.0294,
       "total_fga": 137
     },
     {
       "player_id": 1630568,
-      "actual_efg_pct": 0.5517,
-      "expected_efg_pct": 0.5479,
-      "shot_quality_delta": 0.0038,
-      "total_fga": 87
+      "actual_efg_pct": 0.5433,
+      "expected_efg_pct": 0.5481,
+      "shot_quality_delta": -0.0048,
+      "total_fga": 92
     },
     {
       "player_id": 1628370,
       "actual_efg_pct": 0.479,
-      "expected_efg_pct": 0.5403,
-      "shot_quality_delta": -0.0613,
+      "expected_efg_pct": 0.5407,
+      "shot_quality_delta": -0.0617,
       "total_fga": 118
     },
     {
-      "player_id": 1642266,
-      "actual_efg_pct": 0.5081,
-      "expected_efg_pct": 0.5451,
-      "shot_quality_delta": -0.037,
-      "total_fga": 188
-    },
-    {
-      "player_id": 1630643,
-      "actual_efg_pct": 0.6207,
-      "expected_efg_pct": 0.5465,
-      "shot_quality_delta": 0.0743,
-      "total_fga": 83
+      "player_id": 1628969,
+      "actual_efg_pct": 0.5117,
+      "expected_efg_pct": 0.5384,
+      "shot_quality_delta": -0.0266,
+      "total_fga": 212
     },
     {
       "player_id": 1642275,
-      "actual_efg_pct": 0.5476,
-      "expected_efg_pct": 0.5424,
-      "shot_quality_delta": 0.0052,
-      "total_fga": 63
+      "actual_efg_pct": 0.5509,
+      "expected_efg_pct": 0.5431,
+      "shot_quality_delta": 0.0078,
+      "total_fga": 69
     },
     {
-      "player_id": 1642383,
-      "actual_efg_pct": 0.5505,
-      "expected_efg_pct": 0.5484,
-      "shot_quality_delta": 0.0021,
-      "total_fga": 109
+      "player_id": 1629027,
+      "actual_efg_pct": 0.4793,
+      "expected_efg_pct": 0.55,
+      "shot_quality_delta": -0.0707,
+      "total_fga": 264
+    },
+    {
+      "player_id": 1628418,
+      "actual_efg_pct": 0.5696,
+      "expected_efg_pct": 0.5445,
+      "shot_quality_delta": 0.0251,
+      "total_fga": 79
+    },
+    {
+      "player_id": 1642855,
+      "actual_efg_pct": 0.5345,
+      "expected_efg_pct": 0.5421,
+      "shot_quality_delta": -0.0076,
+      "total_fga": 87
+    },
+    {
+      "player_id": 1629661,
+      "actual_efg_pct": 0.5415,
+      "expected_efg_pct": 0.5456,
+      "shot_quality_delta": -0.0042,
+      "total_fga": 181
     },
     {
       "player_id": 1643419,
       "actual_efg_pct": 0.52,
-      "expected_efg_pct": 0.5172,
-      "shot_quality_delta": 0.0028,
+      "expected_efg_pct": 0.5185,
+      "shot_quality_delta": 0.0015,
       "total_fga": 25
-    },
-    {
-      "player_id": 1630533,
-      "actual_efg_pct": 0.6556,
-      "expected_efg_pct": 0.5406,
-      "shot_quality_delta": 0.115,
-      "total_fga": 90
-    },
-    {
-      "player_id": 1630174,
-      "actual_efg_pct": 0.4261,
-      "expected_efg_pct": 0.54,
-      "shot_quality_delta": -0.1138,
-      "total_fga": 162
-    },
-    {
-      "player_id": 203500,
-      "actual_efg_pct": 0.5,
-      "expected_efg_pct": 0.5123,
-      "shot_quality_delta": -0.0123,
-      "total_fga": 20
     },
     {
       "player_id": 1643633,
       "actual_efg_pct": 0.4887,
-      "expected_efg_pct": 0.5297,
-      "shot_quality_delta": -0.0411,
+      "expected_efg_pct": 0.5305,
+      "shot_quality_delta": -0.0418,
       "total_fga": 43
     },
     {
-      "player_id": 1629014,
-      "actual_efg_pct": 0.5859,
-      "expected_efg_pct": 0.5407,
-      "shot_quality_delta": 0.0452,
-      "total_fga": 180
+      "player_id": 203500,
+      "actual_efg_pct": 0.4545,
+      "expected_efg_pct": 0.5151,
+      "shot_quality_delta": -0.0606,
+      "total_fga": 22
     },
     {
-      "player_id": 203084,
-      "actual_efg_pct": 0.5321,
-      "expected_efg_pct": 0.5435,
-      "shot_quality_delta": -0.0114,
-      "total_fga": 78
+      "player_id": 1628436,
+      "actual_efg_pct": 0.5766,
+      "expected_efg_pct": 0.5266,
+      "shot_quality_delta": 0.05,
+      "total_fga": 59
     },
     {
-      "player_id": 1630202,
-      "actual_efg_pct": 0.4822,
-      "expected_efg_pct": 0.548,
-      "shot_quality_delta": -0.0658,
-      "total_fga": 223
-    },
-    {
-      "player_id": 1627832,
-      "actual_efg_pct": 0.5634,
-      "expected_efg_pct": 0.5497,
-      "shot_quality_delta": 0.0138,
+      "player_id": 1631221,
+      "actual_efg_pct": 0.5527,
+      "expected_efg_pct": 0.5492,
+      "shot_quality_delta": 0.0036,
       "total_fga": 190
     },
     {
-      "player_id": 1630703,
-      "actual_efg_pct": 0.4252,
-      "expected_efg_pct": 0.5435,
-      "shot_quality_delta": -0.1183,
-      "total_fga": 181
+      "player_id": 1642346,
+      "actual_efg_pct": 0.5812,
+      "expected_efg_pct": 0.5439,
+      "shot_quality_delta": 0.0373,
+      "total_fga": 74
     },
     {
-      "player_id": 1629651,
-      "actual_efg_pct": 0.6457,
-      "expected_efg_pct": 0.5277,
-      "shot_quality_delta": 0.118,
-      "total_fga": 48
+      "player_id": 1631159,
+      "actual_efg_pct": 0.4719,
+      "expected_efg_pct": 0.5345,
+      "shot_quality_delta": -0.0625,
+      "total_fga": 54
     },
     {
-      "player_id": 1642347,
-      "actual_efg_pct": 0.4462,
-      "expected_efg_pct": 0.5464,
-      "shot_quality_delta": -0.1002,
-      "total_fga": 130
+      "player_id": 1626168,
+      "actual_efg_pct": 0.5934,
+      "expected_efg_pct": 0.5436,
+      "shot_quality_delta": 0.0498,
+      "total_fga": 123
     },
     {
-      "player_id": 1630217,
-      "actual_efg_pct": 0.5784,
-      "expected_efg_pct": 0.5435,
-      "shot_quality_delta": 0.0349,
-      "total_fga": 242
+      "player_id": 1627832,
+      "actual_efg_pct": 0.551,
+      "expected_efg_pct": 0.5501,
+      "shot_quality_delta": 0.0009,
+      "total_fga": 206
+    },
+    {
+      "player_id": 1628989,
+      "actual_efg_pct": 0.511,
+      "expected_efg_pct": 0.5376,
+      "shot_quality_delta": -0.0267,
+      "total_fga": 182
     },
     {
       "player_id": 1629004,
       "actual_efg_pct": 0.5325,
-      "expected_efg_pct": 0.5414,
-      "shot_quality_delta": -0.0089,
+      "expected_efg_pct": 0.5416,
+      "shot_quality_delta": -0.0091,
       "total_fga": 123
     },
     {
-      "player_id": 1641783,
-      "actual_efg_pct": 0.621,
+      "player_id": 1629013,
+      "actual_efg_pct": 0.6618,
       "expected_efg_pct": 0.5467,
-      "shot_quality_delta": 0.0743,
+      "shot_quality_delta": 0.1151,
       "total_fga": 173
     },
     {
+      "player_id": 1642883,
+      "actual_efg_pct": 0.4326,
+      "expected_efg_pct": 0.5515,
+      "shot_quality_delta": -0.1189,
+      "total_fga": 111
+    },
+    {
       "player_id": 1641771,
-      "actual_efg_pct": 0.5623,
+      "actual_efg_pct": 0.5678,
       "expected_efg_pct": 0.5371,
-      "shot_quality_delta": 0.0252,
-      "total_fga": 56
+      "shot_quality_delta": 0.0307,
+      "total_fga": 59
     },
     {
       "player_id": 1631131,
       "actual_efg_pct": 0.7002,
-      "expected_efg_pct": 0.5165,
-      "shot_quality_delta": 0.1836,
+      "expected_efg_pct": 0.5176,
+      "shot_quality_delta": 0.1825,
       "total_fga": 20
     },
     {
-      "player_id": 1628404,
-      "actual_efg_pct": 0.4086,
-      "expected_efg_pct": 0.5456,
-      "shot_quality_delta": -0.137,
-      "total_fga": 115
-    },
-    {
-      "player_id": 1629027,
-      "actual_efg_pct": 0.4504,
-      "expected_efg_pct": 0.5494,
-      "shot_quality_delta": -0.099,
-      "total_fga": 232
-    },
-    {
-      "player_id": 1628436,
-      "actual_efg_pct": 0.577,
-      "expected_efg_pct": 0.525,
-      "shot_quality_delta": 0.052,
-      "total_fga": 52
-    },
-    {
-      "player_id": 1642346,
-      "actual_efg_pct": 0.5693,
-      "expected_efg_pct": 0.5442,
-      "shot_quality_delta": 0.0251,
-      "total_fga": 65
-    },
-    {
-      "player_id": 1631159,
-      "actual_efg_pct": 0.4798,
-      "expected_efg_pct": 0.5334,
-      "shot_quality_delta": -0.0537,
-      "total_fga": 50
+      "player_id": 1626209,
+      "actual_efg_pct": 0.5444,
+      "expected_efg_pct": 0.5423,
+      "shot_quality_delta": 0.0022,
+      "total_fga": 146
     },
     {
       "player_id": 1630577,
-      "actual_efg_pct": 0.614,
-      "expected_efg_pct": 0.5439,
-      "shot_quality_delta": 0.0701,
-      "total_fga": 171
+      "actual_efg_pct": 0.6128,
+      "expected_efg_pct": 0.5442,
+      "shot_quality_delta": 0.0686,
+      "total_fga": 195
     },
     {
-      "player_id": 1628989,
-      "actual_efg_pct": 0.5213,
-      "expected_efg_pct": 0.5376,
-      "shot_quality_delta": -0.0162,
-      "total_fga": 164
+      "player_id": 1642856,
+      "actual_efg_pct": 0.4497,
+      "expected_efg_pct": 0.5408,
+      "shot_quality_delta": -0.0911,
+      "total_fga": 139
     },
     {
-      "player_id": 1626209,
-      "actual_efg_pct": 0.5446,
-      "expected_efg_pct": 0.5415,
-      "shot_quality_delta": 0.0032,
-      "total_fga": 134
+      "player_id": 1642848,
+      "actual_efg_pct": 0.4407,
+      "expected_efg_pct": 0.5418,
+      "shot_quality_delta": -0.1011,
+      "total_fga": 160
     },
     {
-      "player_id": 1642883,
-      "actual_efg_pct": 0.4329,
-      "expected_efg_pct": 0.5515,
-      "shot_quality_delta": -0.1186,
-      "total_fga": 104
+      "player_id": 1643520,
+      "actual_efg_pct": 0.65,
+      "expected_efg_pct": 0.5149,
+      "shot_quality_delta": 0.1351,
+      "total_fga": 20
     },
     {
-      "player_id": 1629622,
-      "actual_efg_pct": 0.5102,
-      "expected_efg_pct": 0.5355,
-      "shot_quality_delta": -0.0253,
-      "total_fga": 98
+      "player_id": 1642419,
+      "actual_efg_pct": 0.6187,
+      "expected_efg_pct": 0.5447,
+      "shot_quality_delta": 0.0739,
+      "total_fga": 135
     },
     {
-      "player_id": 1641775,
-      "actual_efg_pct": 0.4787,
-      "expected_efg_pct": 0.5437,
-      "shot_quality_delta": -0.065,
-      "total_fga": 71
+      "player_id": 1630692,
+      "actual_efg_pct": 0.5166,
+      "expected_efg_pct": 0.5485,
+      "shot_quality_delta": -0.032,
+      "total_fga": 120
+    },
+    {
+      "player_id": 1641765,
+      "actual_efg_pct": 0.4854,
+      "expected_efg_pct": 0.5436,
+      "shot_quality_delta": -0.0582,
+      "total_fga": 68
     },
     {
       "player_id": 1631096,
       "actual_efg_pct": 0.4705,
-      "expected_efg_pct": 0.5191,
-      "shot_quality_delta": -0.0486,
+      "expected_efg_pct": 0.5203,
+      "shot_quality_delta": -0.0498,
       "total_fga": 17
     },
     {
-      "player_id": 1641765,
-      "actual_efg_pct": 0.5158,
-      "expected_efg_pct": 0.5431,
-      "shot_quality_delta": -0.0273,
-      "total_fga": 64
-    },
-    {
       "player_id": 1629048,
-      "actual_efg_pct": 0.6744,
-      "expected_efg_pct": 0.5245,
-      "shot_quality_delta": 0.1499,
-      "total_fga": 43
-    },
-    {
-      "player_id": 1642855,
-      "actual_efg_pct": 0.5069,
-      "expected_efg_pct": 0.5422,
-      "shot_quality_delta": -0.0354,
-      "total_fga": 73
-    },
-    {
-      "player_id": 1629028,
-      "actual_efg_pct": 0.6446,
-      "expected_efg_pct": 0.5253,
-      "shot_quality_delta": 0.1193,
-      "total_fga": 45
-    },
-    {
-      "player_id": 1629661,
-      "actual_efg_pct": 0.5561,
-      "expected_efg_pct": 0.5458,
-      "shot_quality_delta": 0.0103,
-      "total_fga": 152
-    },
-    {
-      "player_id": 1628418,
-      "actual_efg_pct": 0.6192,
-      "expected_efg_pct": 0.5421,
-      "shot_quality_delta": 0.0771,
-      "total_fga": 63
+      "actual_efg_pct": 0.6801,
+      "expected_efg_pct": 0.5273,
+      "shot_quality_delta": 0.1528,
+      "total_fga": 50
     },
     {
       "player_id": 1641711,
-      "actual_efg_pct": 0.5947,
-      "expected_efg_pct": 0.5365,
-      "shot_quality_delta": 0.0582,
-      "total_fga": 74
+      "actual_efg_pct": 0.5847,
+      "expected_efg_pct": 0.5368,
+      "shot_quality_delta": 0.0479,
+      "total_fga": 77
     },
     {
-      "player_id": 1631097,
-      "actual_efg_pct": 0.3936,
-      "expected_efg_pct": 0.5327,
-      "shot_quality_delta": -0.1391,
-      "total_fga": 61
+      "player_id": 1630538,
+      "actual_efg_pct": 0.6125,
+      "expected_efg_pct": 0.5494,
+      "shot_quality_delta": 0.0631,
+      "total_fga": 200
+    },
+    {
+      "player_id": 1629028,
+      "actual_efg_pct": 0.6602,
+      "expected_efg_pct": 0.5266,
+      "shot_quality_delta": 0.1336,
+      "total_fga": 50
+    },
+    {
+      "player_id": 1643515,
+      "actual_efg_pct": 0.5464,
+      "expected_efg_pct": 0.5471,
+      "shot_quality_delta": -0.0007,
+      "total_fga": 108
+    },
+    {
+      "player_id": 1629652,
+      "actual_efg_pct": 0.4944,
+      "expected_efg_pct": 0.5415,
+      "shot_quality_delta": -0.0471,
+      "total_fga": 180
     },
     {
       "player_id": 1628991,
       "actual_efg_pct": 0.5665,
-      "expected_efg_pct": 0.5317,
-      "shot_quality_delta": 0.0349,
+      "expected_efg_pct": 0.5326,
+      "shot_quality_delta": 0.0339,
       "total_fga": 30
     },
     {
-      "player_id": 1629013,
-      "actual_efg_pct": 0.6621,
-      "expected_efg_pct": 0.5475,
-      "shot_quality_delta": 0.1146,
-      "total_fga": 148
+      "player_id": 1631097,
+      "actual_efg_pct": 0.387,
+      "expected_efg_pct": 0.533,
+      "shot_quality_delta": -0.146,
+      "total_fga": 62
     },
     {
-      "player_id": 1642848,
-      "actual_efg_pct": 0.4296,
-      "expected_efg_pct": 0.5417,
-      "shot_quality_delta": -0.1121,
-      "total_fga": 135
+      "player_id": 1631200,
+      "actual_efg_pct": 0.4873,
+      "expected_efg_pct": 0.5514,
+      "shot_quality_delta": -0.064,
+      "total_fga": 78
     },
     {
       "player_id": 1643555,
       "actual_efg_pct": 0.4362,
-      "expected_efg_pct": 0.5398,
-      "shot_quality_delta": -0.1036,
+      "expected_efg_pct": 0.5403,
+      "shot_quality_delta": -0.1041,
       "total_fga": 47
     },
     {
       "player_id": 1641713,
       "actual_efg_pct": 0.4788,
-      "expected_efg_pct": 0.5383,
-      "shot_quality_delta": -0.0595,
+      "expected_efg_pct": 0.5387,
+      "shot_quality_delta": -0.0599,
       "total_fga": 70
     },
     {
       "player_id": 203110,
-      "actual_efg_pct": 0.4622,
-      "expected_efg_pct": 0.5461,
-      "shot_quality_delta": -0.0839,
-      "total_fga": 66
-    },
-    {
-      "player_id": 1643520,
-      "actual_efg_pct": 0.6668,
-      "expected_efg_pct": 0.5142,
-      "shot_quality_delta": 0.1527,
-      "total_fga": 18
-    },
-    {
-      "player_id": 1642419,
-      "actual_efg_pct": 0.628,
-      "expected_efg_pct": 0.5457,
-      "shot_quality_delta": 0.0823,
-      "total_fga": 121
-    },
-    {
-      "player_id": 203991,
-      "actual_efg_pct": 0.6427,
-      "expected_efg_pct": 0.5125,
-      "shot_quality_delta": 0.1302,
-      "total_fga": 14
-    },
-    {
-      "player_id": 1631230,
-      "actual_efg_pct": 0.6729,
-      "expected_efg_pct": 0.5232,
-      "shot_quality_delta": 0.1497,
-      "total_fga": 26
-    },
-    {
-      "player_id": 1642857,
-      "actual_efg_pct": 0.5387,
-      "expected_efg_pct": 0.545,
-      "shot_quality_delta": -0.0063,
-      "total_fga": 103
-    },
-    {
-      "player_id": 1631108,
-      "actual_efg_pct": 0.5115,
-      "expected_efg_pct": 0.5404,
-      "shot_quality_delta": -0.0289,
-      "total_fga": 85
-    },
-    {
-      "player_id": 1631221,
-      "actual_efg_pct": 0.5456,
-      "expected_efg_pct": 0.5496,
-      "shot_quality_delta": -0.004,
-      "total_fga": 164
-    },
-    {
-      "player_id": 1642954,
-      "actual_efg_pct": 0.5471,
-      "expected_efg_pct": 0.547,
-      "shot_quality_delta": 0.0001,
-      "total_fga": 96
-    },
-    {
-      "player_id": 1642877,
-      "actual_efg_pct": 0.4397,
-      "expected_efg_pct": 0.5494,
-      "shot_quality_delta": -0.1098,
-      "total_fga": 58
-    },
-    {
-      "player_id": 1627742,
-      "actual_efg_pct": 0.3539,
-      "expected_efg_pct": 0.5306,
-      "shot_quality_delta": -0.1766,
-      "total_fga": 65
-    },
-    {
-      "player_id": 1643515,
-      "actual_efg_pct": 0.5515,
-      "expected_efg_pct": 0.5489,
-      "shot_quality_delta": 0.0026,
-      "total_fga": 97
-    },
-    {
-      "player_id": 203471,
-      "actual_efg_pct": 0.4081,
-      "expected_efg_pct": 0.5372,
-      "shot_quality_delta": -0.1291,
-      "total_fga": 87
-    },
-    {
-      "player_id": 203935,
-      "actual_efg_pct": 0.5186,
-      "expected_efg_pct": 0.5479,
-      "shot_quality_delta": -0.0293,
-      "total_fga": 80
-    },
-    {
-      "player_id": 1642856,
-      "actual_efg_pct": 0.4601,
-      "expected_efg_pct": 0.5409,
-      "shot_quality_delta": -0.0808,
-      "total_fga": 125
-    },
-    {
-      "player_id": 1642949,
-      "actual_efg_pct": 0.4376,
-      "expected_efg_pct": 0.5208,
-      "shot_quality_delta": -0.0832,
-      "total_fga": 16
-    },
-    {
-      "player_id": 1631094,
-      "actual_efg_pct": 0.761,
-      "expected_efg_pct": 0.5226,
-      "shot_quality_delta": 0.2383,
-      "total_fga": 23
-    },
-    {
-      "player_id": 1630692,
-      "actual_efg_pct": 0.5722,
-      "expected_efg_pct": 0.549,
-      "shot_quality_delta": 0.0232,
-      "total_fga": 104
-    },
-    {
-      "player_id": 1641738,
-      "actual_efg_pct": 0.5625,
-      "expected_efg_pct": 0.5322,
-      "shot_quality_delta": 0.0303,
-      "total_fga": 24
-    },
-    {
-      "player_id": 204456,
-      "actual_efg_pct": 0.4906,
-      "expected_efg_pct": 0.5289,
-      "shot_quality_delta": -0.0383,
-      "total_fga": 51
-    },
-    {
-      "player_id": 1628969,
-      "actual_efg_pct": 0.5063,
-      "expected_efg_pct": 0.5402,
-      "shot_quality_delta": -0.0339,
-      "total_fga": 160
-    },
-    {
-      "player_id": 1631288,
-      "actual_efg_pct": 0.4756,
-      "expected_efg_pct": 0.5469,
-      "shot_quality_delta": -0.0714,
-      "total_fga": 61
-    },
-    {
-      "player_id": 203903,
-      "actual_efg_pct": 0.5558,
-      "expected_efg_pct": 0.5353,
-      "shot_quality_delta": 0.0205,
-      "total_fga": 54
-    },
-    {
-      "player_id": 1642263,
-      "actual_efg_pct": 0.5109,
-      "expected_efg_pct": 0.5475,
-      "shot_quality_delta": -0.0366,
-      "total_fga": 140
-    },
-    {
-      "player_id": 1631218,
-      "actual_efg_pct": 0.6897,
-      "expected_efg_pct": 0.5235,
-      "shot_quality_delta": 0.1662,
-      "total_fga": 29
-    },
-    {
-      "player_id": 1631255,
-      "actual_efg_pct": 0.606,
-      "expected_efg_pct": 0.5484,
-      "shot_quality_delta": 0.0576,
-      "total_fga": 85
-    },
-    {
-      "player_id": 1629750,
-      "actual_efg_pct": 0.5266,
-      "expected_efg_pct": 0.5473,
-      "shot_quality_delta": -0.0207,
-      "total_fga": 95
-    },
-    {
-      "player_id": 1630540,
-      "actual_efg_pct": 0.6001,
-      "expected_efg_pct": 0.5417,
-      "shot_quality_delta": 0.0584,
-      "total_fga": 95
-    },
-    {
-      "player_id": 1630169,
-      "actual_efg_pct": 0.6065,
-      "expected_efg_pct": 0.541,
-      "shot_quality_delta": 0.0656,
-      "total_fga": 61
-    },
-    {
-      "player_id": 1643553,
-      "actual_efg_pct": 0.5379,
-      "expected_efg_pct": 0.5448,
-      "shot_quality_delta": -0.0069,
-      "total_fga": 92
-    },
-    {
-      "player_id": 1630530,
-      "actual_efg_pct": 0.5715,
-      "expected_efg_pct": 0.5445,
-      "shot_quality_delta": 0.027,
-      "total_fga": 154
-    },
-    {
-      "player_id": 1642363,
-      "actual_efg_pct": 0.4649,
-      "expected_efg_pct": 0.5402,
-      "shot_quality_delta": -0.0753,
-      "total_fga": 57
-    },
-    {
-      "player_id": 1630538,
-      "actual_efg_pct": 0.5908,
-      "expected_efg_pct": 0.5502,
-      "shot_quality_delta": 0.0406,
-      "total_fga": 160
-    },
-    {
-      "player_id": 1642268,
-      "actual_efg_pct": 0.507,
-      "expected_efg_pct": 0.5418,
-      "shot_quality_delta": -0.0348,
-      "total_fga": 72
-    },
-    {
-      "player_id": 1642864,
-      "actual_efg_pct": 0.4928,
-      "expected_efg_pct": 0.5442,
-      "shot_quality_delta": -0.0514,
+      "actual_efg_pct": 0.4573,
+      "expected_efg_pct": 0.5478,
+      "shot_quality_delta": -0.0905,
       "total_fga": 70
     },
     {
-      "player_id": 1630570,
-      "actual_efg_pct": 0.5712,
-      "expected_efg_pct": 0.5253,
-      "shot_quality_delta": 0.0459,
-      "total_fga": 28
-    },
-    {
-      "player_id": 1626168,
-      "actual_efg_pct": 0.6117,
-      "expected_efg_pct": 0.5447,
-      "shot_quality_delta": 0.067,
-      "total_fga": 94
-    },
-    {
-      "player_id": 1628997,
-      "actual_efg_pct": 0.6439,
-      "expected_efg_pct": 0.5378,
-      "shot_quality_delta": 0.1061,
-      "total_fga": 73
-    },
-    {
-      "player_id": 1643552,
-      "actual_efg_pct": 0.4729,
-      "expected_efg_pct": 0.5354,
-      "shot_quality_delta": -0.0626,
-      "total_fga": 55
-    },
-    {
-      "player_id": 1630591,
-      "actual_efg_pct": 0.447,
-      "expected_efg_pct": 0.5479,
-      "shot_quality_delta": -0.1009,
-      "total_fga": 94
-    },
-    {
-      "player_id": 1629162,
-      "actual_efg_pct": 0.4341,
-      "expected_efg_pct": 0.5426,
-      "shot_quality_delta": -0.1085,
-      "total_fga": 38
-    },
-    {
-      "player_id": 1629652,
-      "actual_efg_pct": 0.4903,
-      "expected_efg_pct": 0.5419,
-      "shot_quality_delta": -0.0516,
-      "total_fga": 157
-    },
-    {
-      "player_id": 1642859,
-      "actual_efg_pct": 0.3698,
-      "expected_efg_pct": 0.5426,
-      "shot_quality_delta": -0.1728,
-      "total_fga": 73
-    },
-    {
-      "player_id": 1631200,
-      "actual_efg_pct": 0.4914,
-      "expected_efg_pct": 0.5507,
-      "shot_quality_delta": -0.0593,
+      "player_id": 1642918,
+      "actual_efg_pct": 0.6949,
+      "expected_efg_pct": 0.5469,
+      "shot_quality_delta": 0.148,
       "total_fga": 59
     },
     {
-      "player_id": 1626204,
-      "actual_efg_pct": 0.6055,
-      "expected_efg_pct": 0.5494,
-      "shot_quality_delta": 0.0561,
-      "total_fga": 57
+      "player_id": 1642263,
+      "actual_efg_pct": 0.5558,
+      "expected_efg_pct": 0.5481,
+      "shot_quality_delta": 0.0076,
+      "total_fga": 162
     },
     {
-      "player_id": 1629630,
-      "actual_efg_pct": 0.5998,
-      "expected_efg_pct": 0.5406,
-      "shot_quality_delta": 0.0592,
-      "total_fga": 65
+      "player_id": 203991,
+      "actual_efg_pct": 0.6663,
+      "expected_efg_pct": 0.5151,
+      "shot_quality_delta": 0.1512,
+      "total_fga": 15
     },
     {
-      "player_id": 1631321,
-      "actual_efg_pct": 0.5937,
-      "expected_efg_pct": 0.5465,
-      "shot_quality_delta": 0.0472,
+      "player_id": 1630540,
+      "actual_efg_pct": 0.5614,
+      "expected_efg_pct": 0.5416,
+      "shot_quality_delta": 0.0198,
+      "total_fga": 114
+    },
+    {
+      "player_id": 1642857,
+      "actual_efg_pct": 0.5325,
+      "expected_efg_pct": 0.5453,
+      "shot_quality_delta": -0.0127,
       "total_fga": 107
     },
     {
       "player_id": 1642892,
-      "actual_efg_pct": 0.6207,
-      "expected_efg_pct": 0.5492,
-      "shot_quality_delta": 0.0715,
-      "total_fga": 108
+      "actual_efg_pct": 0.6021,
+      "expected_efg_pct": 0.5501,
+      "shot_quality_delta": 0.052,
+      "total_fga": 132
     },
     {
-      "player_id": 1630164,
-      "actual_efg_pct": 0.75,
-      "expected_efg_pct": 0.5222,
-      "shot_quality_delta": 0.2278,
-      "total_fga": 20
+      "player_id": 1631108,
+      "actual_efg_pct": 0.5381,
+      "expected_efg_pct": 0.5415,
+      "shot_quality_delta": -0.0034,
+      "total_fga": 104
+    },
+    {
+      "player_id": 1629750,
+      "actual_efg_pct": 0.5181,
+      "expected_efg_pct": 0.5475,
+      "shot_quality_delta": -0.0294,
+      "total_fga": 110
+    },
+    {
+      "player_id": 204456,
+      "actual_efg_pct": 0.5079,
+      "expected_efg_pct": 0.5299,
+      "shot_quality_delta": -0.022,
+      "total_fga": 63
+    },
+    {
+      "player_id": 1631218,
+      "actual_efg_pct": 0.6564,
+      "expected_efg_pct": 0.5237,
+      "shot_quality_delta": 0.1327,
+      "total_fga": 32
     },
     {
       "player_id": 1642878,
-      "actual_efg_pct": 0.5919,
-      "expected_efg_pct": 0.5424,
-      "shot_quality_delta": 0.0494,
-      "total_fga": 120
+      "actual_efg_pct": 0.5466,
+      "expected_efg_pct": 0.5428,
+      "shot_quality_delta": 0.0039,
+      "total_fga": 140
+    },
+    {
+      "player_id": 1642877,
+      "actual_efg_pct": 0.3923,
+      "expected_efg_pct": 0.5524,
+      "shot_quality_delta": -0.1601,
+      "total_fga": 65
+    },
+    {
+      "player_id": 1630570,
+      "actual_efg_pct": 0.5441,
+      "expected_efg_pct": 0.5285,
+      "shot_quality_delta": 0.0156,
+      "total_fga": 34
+    },
+    {
+      "player_id": 1643552,
+      "actual_efg_pct": 0.4762,
+      "expected_efg_pct": 0.5353,
+      "shot_quality_delta": -0.0591,
+      "total_fga": 63
+    },
+    {
+      "player_id": 203471,
+      "actual_efg_pct": 0.4081,
+      "expected_efg_pct": 0.5377,
+      "shot_quality_delta": -0.1296,
+      "total_fga": 87
+    },
+    {
+      "player_id": 1642954,
+      "actual_efg_pct": 0.5357,
+      "expected_efg_pct": 0.547,
+      "shot_quality_delta": -0.0113,
+      "total_fga": 98
+    },
+    {
+      "player_id": 1643624,
+      "actual_efg_pct": 0.5518,
+      "expected_efg_pct": 0.5327,
+      "shot_quality_delta": 0.0191,
+      "total_fga": 29
+    },
+    {
+      "player_id": 1630530,
+      "actual_efg_pct": 0.5587,
+      "expected_efg_pct": 0.5451,
+      "shot_quality_delta": 0.0137,
+      "total_fga": 171
+    },
+    {
+      "player_id": 1642949,
+      "actual_efg_pct": 0.4376,
+      "expected_efg_pct": 0.522,
+      "shot_quality_delta": -0.0844,
+      "total_fga": 16
+    },
+    {
+      "player_id": 1630591,
+      "actual_efg_pct": 0.4357,
+      "expected_efg_pct": 0.5479,
+      "shot_quality_delta": -0.1122,
+      "total_fga": 117
+    },
+    {
+      "player_id": 1642942,
+      "actual_efg_pct": 0.2779,
+      "expected_efg_pct": 0.5332,
+      "shot_quality_delta": -0.2553,
+      "total_fga": 18
+    },
+    {
+      "player_id": 1631094,
+      "actual_efg_pct": 0.761,
+      "expected_efg_pct": 0.5231,
+      "shot_quality_delta": 0.2378,
+      "total_fga": 23
+    },
+    {
+      "player_id": 1626204,
+      "actual_efg_pct": 0.6195,
+      "expected_efg_pct": 0.5505,
+      "shot_quality_delta": 0.0689,
+      "total_fga": 67
+    },
+    {
+      "player_id": 1641738,
+      "actual_efg_pct": 0.5625,
+      "expected_efg_pct": 0.5329,
+      "shot_quality_delta": 0.0296,
+      "total_fga": 24
+    },
+    {
+      "player_id": 203903,
+      "actual_efg_pct": 0.5457,
+      "expected_efg_pct": 0.5368,
+      "shot_quality_delta": 0.0089,
+      "total_fga": 55
+    },
+    {
+      "player_id": 1631288,
+      "actual_efg_pct": 0.4921,
+      "expected_efg_pct": 0.5471,
+      "shot_quality_delta": -0.0549,
+      "total_fga": 62
+    },
+    {
+      "player_id": 1641778,
+      "actual_efg_pct": 0.5374,
+      "expected_efg_pct": 0.5438,
+      "shot_quality_delta": -0.0064,
+      "total_fga": 67
+    },
+    {
+      "player_id": 1631121,
+      "actual_efg_pct": 0.6251,
+      "expected_efg_pct": 0.5408,
+      "shot_quality_delta": 0.0843,
+      "total_fga": 44
+    },
+    {
+      "player_id": 1631255,
+      "actual_efg_pct": 0.592,
+      "expected_efg_pct": 0.5489,
+      "shot_quality_delta": 0.0431,
+      "total_fga": 87
+    },
+    {
+      "player_id": 1629006,
+      "actual_efg_pct": 0.3999,
+      "expected_efg_pct": 0.5477,
+      "shot_quality_delta": -0.1478,
+      "total_fga": 85
+    },
+    {
+      "player_id": 1642268,
+      "actual_efg_pct": 0.539,
+      "expected_efg_pct": 0.5433,
+      "shot_quality_delta": -0.0043,
+      "total_fga": 77
+    },
+    {
+      "player_id": 1630169,
+      "actual_efg_pct": 0.6031,
+      "expected_efg_pct": 0.5439,
+      "shot_quality_delta": 0.0592,
+      "total_fga": 68
+    },
+    {
+      "player_id": 1642363,
+      "actual_efg_pct": 0.4451,
+      "expected_efg_pct": 0.5413,
+      "shot_quality_delta": -0.0962,
+      "total_fga": 64
+    },
+    {
+      "player_id": 1630695,
+      "actual_efg_pct": 0.4707,
+      "expected_efg_pct": 0.5458,
+      "shot_quality_delta": -0.0751,
+      "total_fga": 34
+    },
+    {
+      "player_id": 1642864,
+      "actual_efg_pct": 0.513,
+      "expected_efg_pct": 0.5456,
+      "shot_quality_delta": -0.0326,
+      "total_fga": 75
+    },
+    {
+      "player_id": 1630241,
+      "actual_efg_pct": 0.5448,
+      "expected_efg_pct": 0.546,
+      "shot_quality_delta": -0.0012,
+      "total_fga": 112
+    },
+    {
+      "player_id": 202691,
+      "actual_efg_pct": 0.5804,
+      "expected_efg_pct": 0.5431,
+      "shot_quality_delta": 0.0373,
+      "total_fga": 236
+    },
+    {
+      "player_id": 1643553,
+      "actual_efg_pct": 0.5241,
+      "expected_efg_pct": 0.5456,
+      "shot_quality_delta": -0.0215,
+      "total_fga": 105
     },
     {
       "player_id": 1630557,
-      "actual_efg_pct": 0.6986,
-      "expected_efg_pct": 0.5436,
-      "shot_quality_delta": 0.1551,
+      "actual_efg_pct": 0.6738,
+      "expected_efg_pct": 0.5464,
+      "shot_quality_delta": 0.1274,
+      "total_fga": 92
+    },
+    {
+      "player_id": 1642394,
+      "actual_efg_pct": 0.5759,
+      "expected_efg_pct": 0.5336,
+      "shot_quality_delta": 0.0423,
+      "total_fga": 33
+    },
+    {
+      "player_id": 1642859,
+      "actual_efg_pct": 0.3752,
+      "expected_efg_pct": 0.5433,
+      "shot_quality_delta": -0.1681,
+      "total_fga": 80
+    },
+    {
+      "player_id": 1627936,
+      "actual_efg_pct": 0.6667,
+      "expected_efg_pct": 0.5463,
+      "shot_quality_delta": 0.1204,
+      "total_fga": 90
+    },
+    {
+      "player_id": 1629614,
+      "actual_efg_pct": 0.4978,
+      "expected_efg_pct": 0.5497,
+      "shot_quality_delta": -0.0518,
+      "total_fga": 214
+    },
+    {
+      "player_id": 1642350,
+      "actual_efg_pct": 0.6456,
+      "expected_efg_pct": 0.5431,
+      "shot_quality_delta": 0.1025,
+      "total_fga": 79
+    },
+    {
+      "player_id": 1628997,
+      "actual_efg_pct": 0.6439,
+      "expected_efg_pct": 0.5379,
+      "shot_quality_delta": 0.1059,
       "total_fga": 73
     },
     {
-      "player_id": 1631204,
-      "actual_efg_pct": 0.5309,
-      "expected_efg_pct": 0.5537,
-      "shot_quality_delta": -0.0228,
-      "total_fga": 49
+      "player_id": 1629162,
+      "actual_efg_pct": 0.4266,
+      "expected_efg_pct": 0.5446,
+      "shot_quality_delta": -0.1179,
+      "total_fga": 41
     },
     {
-      "player_id": 1642366,
-      "actual_efg_pct": 0.4591,
-      "expected_efg_pct": 0.5476,
-      "shot_quality_delta": -0.0885,
-      "total_fga": 49
+      "player_id": 1643567,
+      "actual_efg_pct": 0.5293,
+      "expected_efg_pct": 0.5505,
+      "shot_quality_delta": -0.0212,
+      "total_fga": 102
     },
     {
-      "player_id": 1629731,
-      "actual_efg_pct": 0.5091,
-      "expected_efg_pct": 0.545,
-      "shot_quality_delta": -0.0359,
-      "total_fga": 56
+      "player_id": 202696,
+      "actual_efg_pct": 0.4723,
+      "expected_efg_pct": 0.5548,
+      "shot_quality_delta": -0.0825,
+      "total_fga": 72
+    },
+    {
+      "player_id": 1630164,
+      "actual_efg_pct": 0.6667,
+      "expected_efg_pct": 0.527,
+      "shot_quality_delta": 0.1397,
+      "total_fga": 27
+    },
+    {
+      "player_id": 1631321,
+      "actual_efg_pct": 0.5236,
+      "expected_efg_pct": 0.5468,
+      "shot_quality_delta": -0.0232,
+      "total_fga": 127
     },
     {
       "player_id": 1629020,
       "actual_efg_pct": 0.7647,
-      "expected_efg_pct": 0.5206,
-      "shot_quality_delta": 0.2441,
+      "expected_efg_pct": 0.5218,
+      "shot_quality_delta": 0.2429,
       "total_fga": 17
     },
     {
       "player_id": 1628374,
       "actual_efg_pct": 0.4947,
-      "expected_efg_pct": 0.5407,
-      "shot_quality_delta": -0.046,
+      "expected_efg_pct": 0.541,
+      "shot_quality_delta": -0.0463,
       "total_fga": 92
     },
     {
-      "player_id": 1630631,
-      "actual_efg_pct": 0.5883,
-      "expected_efg_pct": 0.5488,
-      "shot_quality_delta": 0.0395,
-      "total_fga": 51
+      "player_id": 1629731,
+      "actual_efg_pct": 0.5091,
+      "expected_efg_pct": 0.5453,
+      "shot_quality_delta": -0.0362,
+      "total_fga": 56
     },
     {
-      "player_id": 1630241,
-      "actual_efg_pct": 0.4944,
-      "expected_efg_pct": 0.5457,
-      "shot_quality_delta": -0.0513,
-      "total_fga": 86
+      "player_id": 1642366,
+      "actual_efg_pct": 0.4591,
+      "expected_efg_pct": 0.5481,
+      "shot_quality_delta": -0.089,
+      "total_fga": 49
+    },
+    {
+      "player_id": 1642449,
+      "actual_efg_pct": 0.5333,
+      "expected_efg_pct": 0.5176,
+      "shot_quality_delta": 0.0157,
+      "total_fga": 15
+    },
+    {
+      "player_id": 1631204,
+      "actual_efg_pct": 0.52,
+      "expected_efg_pct": 0.5549,
+      "shot_quality_delta": -0.0349,
+      "total_fga": 50
+    },
+    {
+      "player_id": 1630631,
+      "actual_efg_pct": 0.5876,
+      "expected_efg_pct": 0.5498,
+      "shot_quality_delta": 0.0377,
+      "total_fga": 57
     },
     {
       "player_id": 1642905,
       "actual_efg_pct": 0.5682,
-      "expected_efg_pct": 0.5438,
-      "shot_quality_delta": 0.0244,
+      "expected_efg_pct": 0.5449,
+      "shot_quality_delta": 0.0233,
       "total_fga": 22
+    },
+    {
+      "player_id": 1629111,
+      "actual_efg_pct": 0.5202,
+      "expected_efg_pct": 0.5379,
+      "shot_quality_delta": -0.0176,
+      "total_fga": 49
     },
     {
       "player_id": 1630256,
       "actual_efg_pct": 0.3637,
-      "expected_efg_pct": 0.5199,
-      "shot_quality_delta": -0.1562,
+      "expected_efg_pct": 0.5211,
+      "shot_quality_delta": -0.1574,
       "total_fga": 11
     },
     {
-      "player_id": 1629006,
-      "actual_efg_pct": 0.4085,
-      "expected_efg_pct": 0.5477,
-      "shot_quality_delta": -0.1393,
-      "total_fga": 71
+      "player_id": 1642281,
+      "actual_efg_pct": 0.4418,
+      "expected_efg_pct": 0.541,
+      "shot_quality_delta": -0.0992,
+      "total_fga": 103
     },
     {
-      "player_id": 1643624,
-      "actual_efg_pct": 0.625,
-      "expected_efg_pct": 0.5336,
-      "shot_quality_delta": 0.0915,
-      "total_fga": 24
-    },
-    {
-      "player_id": 1629111,
-      "actual_efg_pct": 0.5103,
-      "expected_efg_pct": 0.5377,
-      "shot_quality_delta": -0.0274,
-      "total_fga": 48
-    },
-    {
-      "player_id": 1629614,
-      "actual_efg_pct": 0.5075,
-      "expected_efg_pct": 0.5488,
-      "shot_quality_delta": -0.0413,
-      "total_fga": 197
-    },
-    {
-      "player_id": 201143,
-      "actual_efg_pct": 0.4125,
-      "expected_efg_pct": 0.5508,
-      "shot_quality_delta": -0.1383,
-      "total_fga": 80
+      "player_id": 1642382,
+      "actual_efg_pct": 0.4615,
+      "expected_efg_pct": 0.5499,
+      "shot_quality_delta": -0.0884,
+      "total_fga": 26
     },
     {
       "player_id": 1629018,
       "actual_efg_pct": 0.4333,
-      "expected_efg_pct": 0.54,
-      "shot_quality_delta": -0.1068,
+      "expected_efg_pct": 0.5403,
+      "shot_quality_delta": -0.1071,
       "total_fga": 45
     },
     {
-      "player_id": 1642918,
-      "actual_efg_pct": 0.7499,
-      "expected_efg_pct": 0.5508,
-      "shot_quality_delta": 0.1991,
-      "total_fga": 48
+      "player_id": 1642964,
+      "actual_efg_pct": 0.5714,
+      "expected_efg_pct": 0.5264,
+      "shot_quality_delta": 0.045,
+      "total_fga": 14
+    },
+    {
+      "player_id": 1631199,
+      "actual_efg_pct": 0.5,
+      "expected_efg_pct": 0.5444,
+      "shot_quality_delta": -0.0444,
+      "total_fga": 34
     },
     {
       "player_id": 1631105,
       "actual_efg_pct": 0.5882,
-      "expected_efg_pct": 0.5233,
-      "shot_quality_delta": 0.065,
+      "expected_efg_pct": 0.5243,
+      "shot_quality_delta": 0.064,
       "total_fga": 17
     },
     {
-      "player_id": 202696,
-      "actual_efg_pct": 0.5181,
-      "expected_efg_pct": 0.553,
-      "shot_quality_delta": -0.0349,
-      "total_fga": 55
+      "player_id": 201143,
+      "actual_efg_pct": 0.408,
+      "expected_efg_pct": 0.5521,
+      "shot_quality_delta": -0.1441,
+      "total_fga": 87
     },
     {
       "player_id": 1643416,
       "actual_efg_pct": 0.4615,
-      "expected_efg_pct": 0.5391,
-      "shot_quality_delta": -0.0776,
+      "expected_efg_pct": 0.5395,
+      "shot_quality_delta": -0.078,
       "total_fga": 26
     },
     {
-      "player_id": 1631248,
-      "actual_efg_pct": 0.5148,
-      "expected_efg_pct": 0.5568,
-      "shot_quality_delta": -0.042,
-      "total_fga": 100
+      "player_id": 203994,
+      "actual_efg_pct": 0.5771,
+      "expected_efg_pct": 0.5372,
+      "shot_quality_delta": 0.0399,
+      "total_fga": 26
     },
     {
       "player_id": 203501,
       "actual_efg_pct": 0.3388,
-      "expected_efg_pct": 0.5442,
-      "shot_quality_delta": -0.2054,
+      "expected_efg_pct": 0.5445,
+      "shot_quality_delta": -0.2057,
       "total_fga": 59
     },
     {
       "player_id": 202695,
       "actual_efg_pct": 0.3612,
-      "expected_efg_pct": 0.5358,
-      "shot_quality_delta": -0.1745,
+      "expected_efg_pct": 0.5361,
+      "shot_quality_delta": -0.1748,
       "total_fga": 36
     },
     {
-      "player_id": 1642394,
-      "actual_efg_pct": 0.6249,
-      "expected_efg_pct": 0.5346,
-      "shot_quality_delta": 0.0902,
-      "total_fga": 28
-    },
-    {
       "player_id": 1643257,
-      "actual_efg_pct": 0.4606,
-      "expected_efg_pct": 0.5428,
-      "shot_quality_delta": -0.0822,
-      "total_fga": 38
+      "actual_efg_pct": 0.4635,
+      "expected_efg_pct": 0.5434,
+      "shot_quality_delta": -0.08,
+      "total_fga": 41
     },
     {
-      "player_id": 1642350,
-      "actual_efg_pct": 0.6442,
-      "expected_efg_pct": 0.5448,
-      "shot_quality_delta": 0.0994,
-      "total_fga": 66
-    },
-    {
-      "player_id": 1643052,
-      "actual_efg_pct": 0.4384,
-      "expected_efg_pct": 0.5466,
-      "shot_quality_delta": -0.1081,
-      "total_fga": 57
-    },
-    {
-      "player_id": 1642876,
-      "actual_efg_pct": 0.2859,
-      "expected_efg_pct": 0.525,
-      "shot_quality_delta": -0.2391,
-      "total_fga": 14
+      "player_id": 1631248,
+      "actual_efg_pct": 0.5171,
+      "expected_efg_pct": 0.5572,
+      "shot_quality_delta": -0.04,
+      "total_fga": 116
     },
     {
       "player_id": 1642353,
       "actual_efg_pct": 0.3234,
-      "expected_efg_pct": 0.5396,
-      "shot_quality_delta": -0.2162,
+      "expected_efg_pct": 0.5406,
+      "shot_quality_delta": -0.2172,
       "total_fga": 17
     },
     {
+      "player_id": 1642876,
+      "actual_efg_pct": 0.2859,
+      "expected_efg_pct": 0.5261,
+      "shot_quality_delta": -0.2402,
+      "total_fga": 14
+    },
+    {
+      "player_id": 1631124,
+      "actual_efg_pct": 0.4103,
+      "expected_efg_pct": 0.5406,
+      "shot_quality_delta": -0.1303,
+      "total_fga": 39
+    },
+    {
       "player_id": 1630182,
-      "actual_efg_pct": 0.5198,
+      "actual_efg_pct": 0.5262,
       "expected_efg_pct": 0.5466,
-      "shot_quality_delta": -0.0267,
-      "total_fga": 75
+      "shot_quality_delta": -0.0204,
+      "total_fga": 76
     },
     {
-      "player_id": 1630583,
-      "actual_efg_pct": 0.521,
-      "expected_efg_pct": 0.5438,
-      "shot_quality_delta": -0.0228,
-      "total_fga": 48
+      "player_id": 203484,
+      "actual_efg_pct": 0.5948,
+      "expected_efg_pct": 0.5466,
+      "shot_quality_delta": 0.0482,
+      "total_fga": 116
     },
     {
-      "player_id": 1641740,
-      "actual_efg_pct": 0.5234,
-      "expected_efg_pct": 0.5478,
-      "shot_quality_delta": -0.0244,
-      "total_fga": 43
+      "player_id": 1631107,
+      "actual_efg_pct": 0.3752,
+      "expected_efg_pct": 0.5397,
+      "shot_quality_delta": -0.1645,
+      "total_fga": 36
     },
     {
-      "player_id": 1630573,
-      "actual_efg_pct": 0.6201,
-      "expected_efg_pct": 0.5492,
-      "shot_quality_delta": 0.071,
-      "total_fga": 129
+      "player_id": 1643052,
+      "actual_efg_pct": 0.4384,
+      "expected_efg_pct": 0.5471,
+      "shot_quality_delta": -0.1087,
+      "total_fga": 57
+    },
+    {
+      "player_id": 1642262,
+      "actual_efg_pct": 0.0909,
+      "expected_efg_pct": 0.5335,
+      "shot_quality_delta": -0.4425,
+      "total_fga": 11
     },
     {
       "player_id": 1628975,
       "actual_efg_pct": 0.5772,
-      "expected_efg_pct": 0.5496,
-      "shot_quality_delta": 0.0276,
+      "expected_efg_pct": 0.5497,
+      "shot_quality_delta": 0.0275,
       "total_fga": 71
     },
     {
-      "player_id": 1642964,
-      "actual_efg_pct": 0.6364,
-      "expected_efg_pct": 0.5278,
-      "shot_quality_delta": 0.1086,
-      "total_fga": 11
+      "player_id": 1641740,
+      "actual_efg_pct": 0.5234,
+      "expected_efg_pct": 0.5482,
+      "shot_quality_delta": -0.0248,
+      "total_fga": 43
     },
     {
-      "player_id": 1642382,
-      "actual_efg_pct": 0.4547,
-      "expected_efg_pct": 0.5503,
-      "shot_quality_delta": -0.0955,
-      "total_fga": 22
+      "player_id": 1642860,
+      "actual_efg_pct": 0.5093,
+      "expected_efg_pct": 0.548,
+      "shot_quality_delta": -0.0387,
+      "total_fga": 54
     },
     {
-      "player_id": 1641712,
-      "actual_efg_pct": 0.3638,
-      "expected_efg_pct": 0.525,
-      "shot_quality_delta": -0.1612,
-      "total_fga": 11
+      "player_id": 1630573,
+      "actual_efg_pct": 0.6147,
+      "expected_efg_pct": 0.5495,
+      "shot_quality_delta": 0.0652,
+      "total_fga": 144
     },
     {
-      "player_id": 1643567,
-      "actual_efg_pct": 0.4777,
-      "expected_efg_pct": 0.5493,
-      "shot_quality_delta": -0.0716,
-      "total_fga": 89
+      "player_id": 1630583,
+      "actual_efg_pct": 0.5502,
+      "expected_efg_pct": 0.544,
+      "shot_quality_delta": 0.0061,
+      "total_fga": 60
+    },
+    {
+      "player_id": 1641722,
+      "actual_efg_pct": 0.5066,
+      "expected_efg_pct": 0.5441,
+      "shot_quality_delta": -0.0375,
+      "total_fga": 78
     },
     {
       "player_id": 1628960,
-      "actual_efg_pct": 0.6361,
-      "expected_efg_pct": 0.5495,
-      "shot_quality_delta": 0.0866,
-      "total_fga": 132
+      "actual_efg_pct": 0.6154,
+      "expected_efg_pct": 0.5503,
+      "shot_quality_delta": 0.0651,
+      "total_fga": 152
     },
     {
-      "player_id": 1630619,
-      "actual_efg_pct": 0.667,
-      "expected_efg_pct": 0.5092,
-      "shot_quality_delta": 0.1578,
-      "total_fga": 6
+      "player_id": 1641712,
+      "actual_efg_pct": 0.3335,
+      "expected_efg_pct": 0.5295,
+      "shot_quality_delta": -0.196,
+      "total_fga": 12
+    },
+    {
+      "player_id": 1642885,
+      "actual_efg_pct": 0.5123,
+      "expected_efg_pct": 0.5527,
+      "shot_quality_delta": -0.0404,
+      "total_fga": 40
+    },
+    {
+      "player_id": 1631172,
+      "actual_efg_pct": 0.5927,
+      "expected_efg_pct": 0.5504,
+      "shot_quality_delta": 0.0422,
+      "total_fga": 65
     },
     {
       "player_id": 1631260,
-      "actual_efg_pct": 0.5978,
-      "expected_efg_pct": 0.5407,
-      "shot_quality_delta": 0.057,
-      "total_fga": 82
-    },
-    {
-      "player_id": 202691,
-      "actual_efg_pct": 0.584,
-      "expected_efg_pct": 0.5446,
-      "shot_quality_delta": 0.0393,
-      "total_fga": 202
-    },
-    {
-      "player_id": 1642404,
-      "actual_efg_pct": 0.6817,
-      "expected_efg_pct": 0.5425,
-      "shot_quality_delta": 0.1392,
-      "total_fga": 22
-    },
-    {
-      "player_id": 1630695,
-      "actual_efg_pct": 0.6524,
-      "expected_efg_pct": 0.5473,
-      "shot_quality_delta": 0.1051,
-      "total_fga": 23
+      "actual_efg_pct": 0.6556,
+      "expected_efg_pct": 0.5396,
+      "shot_quality_delta": 0.116,
+      "total_fga": 106
     },
     {
       "player_id": 1642889,
-      "actual_efg_pct": 0.4775,
-      "expected_efg_pct": 0.5378,
-      "shot_quality_delta": -0.0603,
-      "total_fga": 44
+      "actual_efg_pct": 0.4705,
+      "expected_efg_pct": 0.5381,
+      "shot_quality_delta": -0.0677,
+      "total_fga": 51
+    },
+    {
+      "player_id": 1628379,
+      "actual_efg_pct": 0.6143,
+      "expected_efg_pct": 0.5514,
+      "shot_quality_delta": 0.063,
+      "total_fga": 118
+    },
+    {
+      "player_id": 1642404,
+      "actual_efg_pct": 0.6613,
+      "expected_efg_pct": 0.5455,
+      "shot_quality_delta": 0.1158,
+      "total_fga": 31
     },
     {
       "player_id": 1630590,
       "actual_efg_pct": 0.4751,
-      "expected_efg_pct": 0.5408,
-      "shot_quality_delta": -0.0657,
+      "expected_efg_pct": 0.5414,
+      "shot_quality_delta": -0.0663,
       "total_fga": 20
     },
     {
-      "player_id": 1642449,
-      "actual_efg_pct": 0.5001,
-      "expected_efg_pct": 0.5143,
-      "shot_quality_delta": -0.0142,
-      "total_fga": 8
-    },
-    {
-      "player_id": 1631199,
-      "actual_efg_pct": 0.5001,
-      "expected_efg_pct": 0.5461,
-      "shot_quality_delta": -0.046,
-      "total_fga": 32
-    },
-    {
-      "player_id": 1628379,
-      "actual_efg_pct": 0.6422,
-      "expected_efg_pct": 0.5512,
-      "shot_quality_delta": 0.091,
-      "total_fga": 102
+      "player_id": 1630619,
+      "actual_efg_pct": 0.667,
+      "expected_efg_pct": 0.5106,
+      "shot_quality_delta": 0.1564,
+      "total_fga": 6
     },
     {
       "player_id": 1641807,
       "actual_efg_pct": 0.7,
-      "expected_efg_pct": 0.5314,
-      "shot_quality_delta": 0.1686,
+      "expected_efg_pct": 0.5323,
+      "shot_quality_delta": 0.1677,
       "total_fga": 15
     },
     {
-      "player_id": 1631114,
-      "actual_efg_pct": 0.4498,
-      "expected_efg_pct": 0.5348,
-      "shot_quality_delta": -0.085,
-      "total_fga": 30
-    },
-    {
-      "player_id": 1642281,
-      "actual_efg_pct": 0.4691,
-      "expected_efg_pct": 0.5416,
-      "shot_quality_delta": -0.0724,
-      "total_fga": 81
-    },
-    {
-      "player_id": 1642278,
-      "actual_efg_pct": 0.4746,
-      "expected_efg_pct": 0.5515,
-      "shot_quality_delta": -0.0768,
-      "total_fga": 59
+      "player_id": 1643813,
+      "actual_efg_pct": 0.3572,
+      "expected_efg_pct": 0.5394,
+      "shot_quality_delta": -0.1822,
+      "total_fga": 14
     },
     {
       "player_id": 1628396,
       "actual_efg_pct": 0.5385,
-      "expected_efg_pct": 0.532,
-      "shot_quality_delta": 0.0065,
+      "expected_efg_pct": 0.5327,
+      "shot_quality_delta": 0.0058,
       "total_fga": 13
+    },
+    {
+      "player_id": 1642278,
+      "actual_efg_pct": 0.4534,
+      "expected_efg_pct": 0.5525,
+      "shot_quality_delta": -0.0991,
+      "total_fga": 64
     },
     {
       "player_id": 1630264,
       "actual_efg_pct": 0.3332,
-      "expected_efg_pct": 0.517,
-      "shot_quality_delta": -0.1838,
+      "expected_efg_pct": 0.5184,
+      "shot_quality_delta": -0.1852,
       "total_fga": 6
-    },
-    {
-      "player_id": 1631107,
-      "actual_efg_pct": 0.3971,
-      "expected_efg_pct": 0.5395,
-      "shot_quality_delta": -0.1423,
-      "total_fga": 34
-    },
-    {
-      "player_id": 1631342,
-      "actual_efg_pct": 0.5955,
-      "expected_efg_pct": 0.534,
-      "shot_quality_delta": 0.0615,
-      "total_fga": 21
-    },
-    {
-      "player_id": 203937,
-      "actual_efg_pct": 0.4117,
-      "expected_efg_pct": 0.5234,
-      "shot_quality_delta": -0.1117,
-      "total_fga": 17
     },
     {
       "player_id": 1626220,
       "actual_efg_pct": 0.5001,
-      "expected_efg_pct": 0.5573,
-      "shot_quality_delta": -0.0572,
+      "expected_efg_pct": 0.5576,
+      "shot_quality_delta": -0.0575,
       "total_fga": 77
     },
     {
-      "player_id": 1641778,
-      "actual_efg_pct": 0.5482,
-      "expected_efg_pct": 0.545,
-      "shot_quality_delta": 0.0032,
-      "total_fga": 52
+      "player_id": 203937,
+      "actual_efg_pct": 0.3686,
+      "expected_efg_pct": 0.5249,
+      "shot_quality_delta": -0.1564,
+      "total_fga": 19
     },
     {
-      "player_id": 203484,
-      "actual_efg_pct": 0.6491,
-      "expected_efg_pct": 0.5478,
-      "shot_quality_delta": 0.1012,
-      "total_fga": 94
+      "player_id": 1631114,
+      "actual_efg_pct": 0.4498,
+      "expected_efg_pct": 0.5352,
+      "shot_quality_delta": -0.0854,
+      "total_fga": 30
     },
     {
-      "player_id": 1631165,
-      "actual_efg_pct": 0.514,
-      "expected_efg_pct": 0.5446,
-      "shot_quality_delta": -0.0305,
-      "total_fga": 71
+      "player_id": 1631342,
+      "actual_efg_pct": 0.4545,
+      "expected_efg_pct": 0.5375,
+      "shot_quality_delta": -0.083,
+      "total_fga": 33
     },
     {
-      "player_id": 1642942,
-      "actual_efg_pct": 0.2272,
-      "expected_efg_pct": 0.5398,
-      "shot_quality_delta": -0.3126,
-      "total_fga": 11
+      "player_id": 1629605,
+      "actual_efg_pct": 0.7141,
+      "expected_efg_pct": 0.5135,
+      "shot_quality_delta": 0.2006,
+      "total_fga": 7
+    },
+    {
+      "player_id": 203114,
+      "actual_efg_pct": 0.5566,
+      "expected_efg_pct": 0.5375,
+      "shot_quality_delta": 0.0191,
+      "total_fga": 44
+    },
+    {
+      "player_id": 1642948,
+      "actual_efg_pct": 0.4264,
+      "expected_efg_pct": 0.5469,
+      "shot_quality_delta": -0.1205,
+      "total_fga": 34
     },
     {
       "player_id": 1642868,
-      "actual_efg_pct": 0.4794,
-      "expected_efg_pct": 0.5517,
-      "shot_quality_delta": -0.0723,
-      "total_fga": 74
+      "actual_efg_pct": 0.4889,
+      "expected_efg_pct": 0.5541,
+      "shot_quality_delta": -0.0652,
+      "total_fga": 87
+    },
+    {
+      "player_id": 1631165,
+      "actual_efg_pct": 0.4884,
+      "expected_efg_pct": 0.5437,
+      "shot_quality_delta": -0.0552,
+      "total_fga": 86
     },
     {
       "player_id": 1642358,
       "actual_efg_pct": 0.3001,
-      "expected_efg_pct": 0.5276,
-      "shot_quality_delta": -0.2275,
+      "expected_efg_pct": 0.5284,
+      "shot_quality_delta": -0.2283,
       "total_fga": 10
-    },
-    {
-      "player_id": 1641722,
-      "actual_efg_pct": 0.5255,
-      "expected_efg_pct": 0.5439,
-      "shot_quality_delta": -0.0184,
-      "total_fga": 59
     },
     {
       "player_id": 1642854,
       "actual_efg_pct": 0.5335,
-      "expected_efg_pct": 0.5464,
-      "shot_quality_delta": -0.0129,
+      "expected_efg_pct": 0.5472,
+      "shot_quality_delta": -0.0137,
       "total_fga": 15
     },
     {
       "player_id": 1630208,
       "actual_efg_pct": 1.1667,
-      "expected_efg_pct": 0.5037,
-      "shot_quality_delta": 0.663,
+      "expected_efg_pct": 0.5047,
+      "shot_quality_delta": 0.662,
       "total_fga": 3
     },
     {
+      "player_id": 1629684,
+      "actual_efg_pct": 0.5283,
+      "expected_efg_pct": 0.5461,
+      "shot_quality_delta": -0.0178,
+      "total_fga": 53
+    },
+    {
       "player_id": 1643551,
-      "actual_efg_pct": 0.4444,
-      "expected_efg_pct": 0.5419,
-      "shot_quality_delta": -0.0974,
-      "total_fga": 9
+      "actual_efg_pct": 0.4,
+      "expected_efg_pct": 0.5418,
+      "shot_quality_delta": -0.1418,
+      "total_fga": 10
+    },
+    {
+      "player_id": 1630560,
+      "actual_efg_pct": 0.4584,
+      "expected_efg_pct": 0.5357,
+      "shot_quality_delta": -0.0773,
+      "total_fga": 24
     },
     {
       "player_id": 1631250,
-      "actual_efg_pct": 0.4704,
-      "expected_efg_pct": 0.5454,
-      "shot_quality_delta": -0.075,
-      "total_fga": 17
-    },
-    {
-      "player_id": 1631169,
-      "actual_efg_pct": 0.4686,
-      "expected_efg_pct": 0.5452,
-      "shot_quality_delta": -0.0766,
-      "total_fga": 32
-    },
-    {
-      "player_id": 1631121,
-      "actual_efg_pct": 0.4213,
-      "expected_efg_pct": 0.5413,
-      "shot_quality_delta": -0.12,
-      "total_fga": 19
-    },
-    {
-      "player_id": 1631124,
-      "actual_efg_pct": 0.3845,
-      "expected_efg_pct": 0.5325,
-      "shot_quality_delta": -0.148,
-      "total_fga": 13
+      "actual_efg_pct": 0.5864,
+      "expected_efg_pct": 0.5526,
+      "shot_quality_delta": 0.0338,
+      "total_fga": 29
     },
     {
       "player_id": 1642484,
       "actual_efg_pct": 0.3888,
-      "expected_efg_pct": 0.5341,
-      "shot_quality_delta": -0.1453,
+      "expected_efg_pct": 0.5346,
+      "shot_quality_delta": -0.1458,
       "total_fga": 18
     },
     {
       "player_id": 1642403,
       "actual_efg_pct": 0.3333,
-      "expected_efg_pct": 0.5179,
-      "shot_quality_delta": -0.1846,
+      "expected_efg_pct": 0.5195,
+      "shot_quality_delta": -0.1862,
       "total_fga": 3
-    },
-    {
-      "player_id": 1630198,
-      "actual_efg_pct": 0.5979,
-      "expected_efg_pct": 0.5441,
-      "shot_quality_delta": 0.0538,
-      "total_fga": 82
     },
     {
       "player_id": 1630249,
       "actual_efg_pct": 0.3751,
-      "expected_efg_pct": 0.5341,
-      "shot_quality_delta": -0.159,
+      "expected_efg_pct": 0.5344,
+      "shot_quality_delta": -0.1593,
       "total_fga": 20
     },
     {
-      "player_id": 1642066,
-      "actual_efg_pct": 0.6739,
-      "expected_efg_pct": 0.5573,
-      "shot_quality_delta": 0.1166,
-      "total_fga": 23
+      "player_id": 1630198,
+      "actual_efg_pct": 0.6024,
+      "expected_efg_pct": 0.5443,
+      "shot_quality_delta": 0.0581,
+      "total_fga": 122
     },
     {
-      "player_id": 1641854,
-      "actual_efg_pct": 0.4567,
-      "expected_efg_pct": 0.5354,
-      "shot_quality_delta": -0.0787,
-      "total_fga": 23
+      "player_id": 201144,
+      "actual_efg_pct": 0.9602,
+      "expected_efg_pct": 0.5487,
+      "shot_quality_delta": 0.4115,
+      "total_fga": 25
+    },
+    {
+      "player_id": 1641869,
+      "actual_efg_pct": 0.4998,
+      "expected_efg_pct": 0.5373,
+      "shot_quality_delta": -0.0375,
+      "total_fga": 10
     },
     {
       "player_id": 1642400,
       "actual_efg_pct": 0.3,
-      "expected_efg_pct": 0.5368,
-      "shot_quality_delta": -0.2368,
+      "expected_efg_pct": 0.5373,
+      "shot_quality_delta": -0.2373,
       "total_fga": 10
     },
     {
-      "player_id": 1643813,
-      "actual_efg_pct": 0.4286,
-      "expected_efg_pct": 0.532,
-      "shot_quality_delta": -0.1034,
-      "total_fga": 7
+      "player_id": 1641854,
+      "actual_efg_pct": 0.4567,
+      "expected_efg_pct": 0.5359,
+      "shot_quality_delta": -0.0792,
+      "total_fga": 23
     },
     {
       "player_id": 1642502,
       "actual_efg_pct": 0.2692,
-      "expected_efg_pct": 0.5319,
-      "shot_quality_delta": -0.2626,
+      "expected_efg_pct": 0.5324,
+      "shot_quality_delta": -0.2631,
       "total_fga": 13
     },
     {
       "player_id": 201599,
-      "actual_efg_pct": 0.7778,
-      "expected_efg_pct": 0.5219,
-      "shot_quality_delta": 0.2558,
-      "total_fga": 9
+      "actual_efg_pct": 0.8,
+      "expected_efg_pct": 0.5233,
+      "shot_quality_delta": 0.2767,
+      "total_fga": 10
+    },
+    {
+      "player_id": 1631169,
+      "actual_efg_pct": 0.4686,
+      "expected_efg_pct": 0.5452,
+      "shot_quality_delta": -0.0767,
+      "total_fga": 32
+    },
+    {
+      "player_id": 1642066,
+      "actual_efg_pct": 0.6718,
+      "expected_efg_pct": 0.559,
+      "shot_quality_delta": 0.1128,
+      "total_fga": 32
+    },
+    {
+      "player_id": 1641871,
+      "actual_efg_pct": 0.6334,
+      "expected_efg_pct": 0.5472,
+      "shot_quality_delta": 0.0862,
+      "total_fga": 15
     },
     {
       "player_id": 1631323,
@@ -2675,137 +2773,81 @@
       "total_fga": 35
     },
     {
-      "player_id": 201144,
-      "actual_efg_pct": 1.0,
-      "expected_efg_pct": 0.5499,
-      "shot_quality_delta": 0.4501,
-      "total_fga": 20
+      "player_id": 1642348,
+      "actual_efg_pct": 0.5174,
+      "expected_efg_pct": 0.5573,
+      "shot_quality_delta": -0.0399,
+      "total_fga": 29
     },
     {
       "player_id": 1643717,
       "actual_efg_pct": 0.3291,
-      "expected_efg_pct": 0.5542,
-      "shot_quality_delta": -0.2252,
+      "expected_efg_pct": 0.5547,
+      "shot_quality_delta": -0.2257,
       "total_fga": 38
     },
     {
-      "player_id": 1643542,
-      "actual_efg_pct": 0.5292,
-      "expected_efg_pct": 0.5258,
-      "shot_quality_delta": 0.0034,
-      "total_fga": 17
-    },
-    {
-      "player_id": 1627936,
-      "actual_efg_pct": 0.6212,
-      "expected_efg_pct": 0.549,
-      "shot_quality_delta": 0.0722,
-      "total_fga": 66
+      "player_id": 1642359,
+      "actual_efg_pct": 0.5404,
+      "expected_efg_pct": 0.543,
+      "shot_quality_delta": -0.0026,
+      "total_fga": 37
     },
     {
       "player_id": 1642357,
       "actual_efg_pct": 0.2,
-      "expected_efg_pct": 0.5313,
-      "shot_quality_delta": -0.3313,
+      "expected_efg_pct": 0.5322,
+      "shot_quality_delta": -0.3322,
       "total_fga": 10
     },
     {
       "player_id": 1630192,
-      "actual_efg_pct": 0.375,
-      "expected_efg_pct": 0.5102,
-      "shot_quality_delta": -0.1352,
-      "total_fga": 4
+      "actual_efg_pct": 0.5,
+      "expected_efg_pct": 0.5151,
+      "shot_quality_delta": -0.0151,
+      "total_fga": 5
+    },
+    {
+      "player_id": 1643133,
+      "actual_efg_pct": 0.4286,
+      "expected_efg_pct": 0.5192,
+      "shot_quality_delta": -0.0907,
+      "total_fga": 7
     },
     {
       "player_id": 1642862,
       "actual_efg_pct": 0.3438,
-      "expected_efg_pct": 0.546,
-      "shot_quality_delta": -0.2023,
+      "expected_efg_pct": 0.5464,
+      "shot_quality_delta": -0.2026,
       "total_fga": 32
     },
     {
-      "player_id": 1642359,
-      "actual_efg_pct": 0.5715,
-      "expected_efg_pct": 0.5432,
-      "shot_quality_delta": 0.0283,
-      "total_fga": 35
-    },
-    {
-      "player_id": 203114,
-      "actual_efg_pct": 0.5555,
-      "expected_efg_pct": 0.5385,
-      "shot_quality_delta": 0.017,
-      "total_fga": 36
-    },
-    {
-      "player_id": 1642860,
-      "actual_efg_pct": 0.5396,
-      "expected_efg_pct": 0.5482,
-      "shot_quality_delta": -0.0086,
-      "total_fga": 38
-    },
-    {
-      "player_id": 1642262,
-      "actual_efg_pct": 0.0,
-      "expected_efg_pct": 0.5329,
-      "shot_quality_delta": -0.5329,
-      "total_fga": 5
+      "player_id": 1643558,
+      "actual_efg_pct": 0.2501,
+      "expected_efg_pct": 0.527,
+      "shot_quality_delta": -0.2769,
+      "total_fga": 8
     },
     {
       "player_id": 1643018,
       "actual_efg_pct": 0.5186,
-      "expected_efg_pct": 0.5522,
-      "shot_quality_delta": -0.0336,
+      "expected_efg_pct": 0.5524,
+      "shot_quality_delta": -0.0337,
       "total_fga": 81
     },
     {
-      "player_id": 1641761,
-      "actual_efg_pct": 0.5716,
-      "expected_efg_pct": 0.5317,
-      "shot_quality_delta": 0.0399,
-      "total_fga": 7
-    },
-    {
-      "player_id": 1631119,
-      "actual_efg_pct": 0.3194,
-      "expected_efg_pct": 0.5559,
-      "shot_quality_delta": -0.2365,
-      "total_fga": 36
-    },
-    {
-      "player_id": 1642959,
-      "actual_efg_pct": 0.5003,
-      "expected_efg_pct": 0.5599,
-      "shot_quality_delta": -0.0596,
-      "total_fga": 19
-    },
-    {
-      "player_id": 1631123,
-      "actual_efg_pct": 0.9375,
-      "expected_efg_pct": 0.5256,
-      "shot_quality_delta": 0.4119,
-      "total_fga": 8
-    },
-    {
-      "player_id": 1643510,
-      "actual_efg_pct": 0.4999,
-      "expected_efg_pct": 0.5457,
-      "shot_quality_delta": -0.0459,
-      "total_fga": 7
+      "player_id": 1643542,
+      "actual_efg_pct": 0.5292,
+      "expected_efg_pct": 0.5265,
+      "shot_quality_delta": 0.0027,
+      "total_fga": 17
     },
     {
       "player_id": 1626172,
       "actual_efg_pct": 0.5714,
-      "expected_efg_pct": 0.5256,
-      "shot_quality_delta": 0.0458,
+      "expected_efg_pct": 0.5259,
+      "shot_quality_delta": 0.0455,
       "total_fga": 7
-    },
-    {
-      "player_id": 1643738,
-      "actual_efg_pct": 0.3332,
-      "expected_efg_pct": 0.5314,
-      "shot_quality_delta": -0.1982,
-      "total_fga": 6
     },
     {
       "player_id": 1642261,
@@ -2815,297 +2857,318 @@
       "total_fga": 9
     },
     {
-      "player_id": 1643591,
-      "actual_efg_pct": 0.75,
-      "expected_efg_pct": 0.5205,
-      "shot_quality_delta": 0.2295,
-      "total_fga": 4
+      "player_id": 1642389,
+      "actual_efg_pct": 0.5477,
+      "expected_efg_pct": 0.5426,
+      "shot_quality_delta": 0.0051,
+      "total_fga": 21
     },
     {
       "player_id": 1643568,
       "actual_efg_pct": 0.7273,
-      "expected_efg_pct": 0.5449,
-      "shot_quality_delta": 0.1824,
-      "total_fga": 11
-    },
-    {
-      "player_id": 1641871,
-      "actual_efg_pct": 0.7083,
-      "expected_efg_pct": 0.5501,
-      "shot_quality_delta": 0.1582,
-      "total_fga": 12
-    },
-    {
-      "player_id": 1643570,
-      "actual_efg_pct": 0.5501,
-      "expected_efg_pct": 0.5404,
-      "shot_quality_delta": 0.0096,
-      "total_fga": 20
-    },
-    {
-      "player_id": 1642384,
-      "actual_efg_pct": 0.7104,
-      "expected_efg_pct": 0.5506,
-      "shot_quality_delta": 0.1597,
-      "total_fga": 19
-    },
-    {
-      "player_id": 1643517,
-      "actual_efg_pct": 0.2726,
-      "expected_efg_pct": 0.5399,
-      "shot_quality_delta": -0.2673,
+      "expected_efg_pct": 0.545,
+      "shot_quality_delta": 0.1823,
       "total_fga": 11
     },
     {
       "player_id": 1630658,
       "actual_efg_pct": 0.6667,
-      "expected_efg_pct": 0.5235,
-      "shot_quality_delta": 0.1431,
+      "expected_efg_pct": 0.5244,
+      "shot_quality_delta": 0.1423,
       "total_fga": 6
     },
     {
-      "player_id": 1643547,
-      "actual_efg_pct": 0.5835,
-      "expected_efg_pct": 0.5392,
-      "shot_quality_delta": 0.0443,
-      "total_fga": 18
+      "player_id": 1631119,
+      "actual_efg_pct": 0.3194,
+      "expected_efg_pct": 0.5561,
+      "shot_quality_delta": -0.2367,
+      "total_fga": 36
     },
     {
-      "player_id": 1627747,
-      "actual_efg_pct": 0.4642,
-      "expected_efg_pct": 0.5374,
-      "shot_quality_delta": -0.0732,
-      "total_fga": 14
+      "player_id": 1643570,
+      "actual_efg_pct": 0.5501,
+      "expected_efg_pct": 0.5409,
+      "shot_quality_delta": 0.0092,
+      "total_fga": 20
+    },
+    {
+      "player_id": 1642384,
+      "actual_efg_pct": 0.6748,
+      "expected_efg_pct": 0.5502,
+      "shot_quality_delta": 0.1246,
+      "total_fga": 20
+    },
+    {
+      "player_id": 1643510,
+      "actual_efg_pct": 0.4999,
+      "expected_efg_pct": 0.5459,
+      "shot_quality_delta": -0.046,
+      "total_fga": 7
+    },
+    {
+      "player_id": 1643517,
+      "actual_efg_pct": 0.2726,
+      "expected_efg_pct": 0.5404,
+      "shot_quality_delta": -0.2677,
+      "total_fga": 11
+    },
+    {
+      "player_id": 1643738,
+      "actual_efg_pct": 0.3332,
+      "expected_efg_pct": 0.5321,
+      "shot_quality_delta": -0.199,
+      "total_fga": 6
+    },
+    {
+      "player_id": 1643591,
+      "actual_efg_pct": 0.75,
+      "expected_efg_pct": 0.5212,
+      "shot_quality_delta": 0.2288,
+      "total_fga": 4
+    },
+    {
+      "player_id": 1641761,
+      "actual_efg_pct": 0.4444,
+      "expected_efg_pct": 0.5371,
+      "shot_quality_delta": -0.0926,
+      "total_fga": 9
+    },
+    {
+      "player_id": 1631123,
+      "actual_efg_pct": 0.6819,
+      "expected_efg_pct": 0.5319,
+      "shot_quality_delta": 0.15,
+      "total_fga": 11
+    },
+    {
+      "player_id": 1642959,
+      "actual_efg_pct": 0.4802,
+      "expected_efg_pct": 0.5627,
+      "shot_quality_delta": -0.0825,
+      "total_fga": 25
     },
     {
       "player_id": 1630579,
       "actual_efg_pct": 0.4164,
-      "expected_efg_pct": 0.5348,
-      "shot_quality_delta": -0.1184,
+      "expected_efg_pct": 0.5355,
+      "shot_quality_delta": -0.1191,
       "total_fga": 12
     },
     {
-      "player_id": 1643588,
-      "actual_efg_pct": 0.4583,
-      "expected_efg_pct": 0.5394,
-      "shot_quality_delta": -0.0811,
-      "total_fga": 12
+      "player_id": 1630544,
+      "actual_efg_pct": 0.3462,
+      "expected_efg_pct": 0.5459,
+      "shot_quality_delta": -0.1997,
+      "total_fga": 13
     },
     {
-      "player_id": 1631172,
-      "actual_efg_pct": 0.5852,
-      "expected_efg_pct": 0.5531,
-      "shot_quality_delta": 0.0321,
-      "total_fga": 41
+      "player_id": 1642912,
+      "actual_efg_pct": 0.1817,
+      "expected_efg_pct": 0.5488,
+      "shot_quality_delta": -0.3671,
+      "total_fga": 11
     },
     {
-      "player_id": 1643538,
-      "actual_efg_pct": 0.0,
-      "expected_efg_pct": 0.5215,
-      "shot_quality_delta": -0.5215,
-      "total_fga": 4
+      "player_id": 1627747,
+      "actual_efg_pct": 0.5587,
+      "expected_efg_pct": 0.537,
+      "shot_quality_delta": 0.0218,
+      "total_fga": 17
+    },
+    {
+      "player_id": 1643024,
+      "actual_efg_pct": 0.3333,
+      "expected_efg_pct": 0.5181,
+      "shot_quality_delta": -0.1847,
+      "total_fga": 3
+    },
+    {
+      "player_id": 1631457,
+      "actual_efg_pct": 0.4447,
+      "expected_efg_pct": 0.5446,
+      "shot_quality_delta": -0.0999,
+      "total_fga": 18
     },
     {
       "player_id": 1642434,
       "actual_efg_pct": 0.3529,
-      "expected_efg_pct": 0.543,
-      "shot_quality_delta": -0.1901,
+      "expected_efg_pct": 0.5431,
+      "shot_quality_delta": -0.1902,
       "total_fga": 17
     },
     {
       "player_id": 1642461,
       "actual_efg_pct": 0.5646,
       "expected_efg_pct": 0.5439,
-      "shot_quality_delta": 0.0208,
+      "shot_quality_delta": 0.0207,
       "total_fga": 31
     },
     {
-      "player_id": 1641715,
-      "actual_efg_pct": 0.5717,
-      "expected_efg_pct": 0.5439,
-      "shot_quality_delta": 0.0278,
-      "total_fga": 7
+      "player_id": 1643547,
+      "actual_efg_pct": 0.5835,
+      "expected_efg_pct": 0.5396,
+      "shot_quality_delta": 0.0439,
+      "total_fga": 18
     },
     {
-      "player_id": 1629605,
-      "actual_efg_pct": 0.8,
-      "expected_efg_pct": 0.5215,
-      "shot_quality_delta": 0.2785,
-      "total_fga": 5
+      "player_id": 1642875,
+      "actual_efg_pct": 0.5,
+      "expected_efg_pct": 0.5262,
+      "shot_quality_delta": -0.0262,
+      "total_fga": 8
     },
     {
-      "player_id": 1642912,
-      "actual_efg_pct": 0.1817,
-      "expected_efg_pct": 0.5484,
-      "shot_quality_delta": -0.3667,
-      "total_fga": 11
-    },
-    {
-      "player_id": 1643558,
-      "actual_efg_pct": 0.3333,
-      "expected_efg_pct": 0.5321,
-      "shot_quality_delta": -0.1987,
-      "total_fga": 6
+      "player_id": 1641989,
+      "actual_efg_pct": 0.3824,
+      "expected_efg_pct": 0.5385,
+      "shot_quality_delta": -0.156,
+      "total_fga": 34
     },
     {
       "player_id": 1643536,
       "actual_efg_pct": 0.3333,
-      "expected_efg_pct": 0.5426,
-      "shot_quality_delta": -0.2093,
+      "expected_efg_pct": 0.5433,
+      "shot_quality_delta": -0.2099,
       "total_fga": 12
+    },
+    {
+      "player_id": 1630311,
+      "actual_efg_pct": 0.4167,
+      "expected_efg_pct": 0.5403,
+      "shot_quality_delta": -0.1236,
+      "total_fga": 6
     },
     {
       "player_id": 1631207,
       "actual_efg_pct": 0.3333,
-      "expected_efg_pct": 0.5316,
-      "shot_quality_delta": -0.1983,
+      "expected_efg_pct": 0.5329,
+      "shot_quality_delta": -0.1995,
       "total_fga": 3
     },
     {
-      "player_id": 1630544,
-      "actual_efg_pct": 0.3462,
-      "expected_efg_pct": 0.5452,
-      "shot_quality_delta": -0.1991,
-      "total_fga": 13
+      "player_id": 1643588,
+      "actual_efg_pct": 0.4583,
+      "expected_efg_pct": 0.5397,
+      "shot_quality_delta": -0.0814,
+      "total_fga": 12
     },
     {
-      "player_id": 1642853,
-      "actual_efg_pct": 0.2499,
-      "expected_efg_pct": 0.5495,
-      "shot_quality_delta": -0.2996,
+      "player_id": 1641715,
+      "actual_efg_pct": 0.6501,
+      "expected_efg_pct": 0.5502,
+      "shot_quality_delta": 0.0999,
       "total_fga": 10
     },
     {
       "player_id": 1642882,
       "actual_efg_pct": 0.4002,
-      "expected_efg_pct": 0.5223,
-      "shot_quality_delta": -0.1221,
+      "expected_efg_pct": 0.5231,
+      "shot_quality_delta": -0.1229,
       "total_fga": 5
     },
     {
       "player_id": 1642269,
       "actual_efg_pct": 0.0,
-      "expected_efg_pct": 0.533,
-      "shot_quality_delta": -0.533,
+      "expected_efg_pct": 0.5336,
+      "shot_quality_delta": -0.5336,
       "total_fga": 3
     },
     {
-      "player_id": 1642885,
-      "actual_efg_pct": 0.3541,
-      "expected_efg_pct": 0.5509,
-      "shot_quality_delta": -0.1968,
-      "total_fga": 24
-    },
-    {
-      "player_id": 1642367,
-      "actual_efg_pct": 0.2308,
-      "expected_efg_pct": 0.5482,
-      "shot_quality_delta": -0.3174,
+      "player_id": 1642853,
+      "actual_efg_pct": 0.2695,
+      "expected_efg_pct": 0.5565,
+      "shot_quality_delta": -0.287,
       "total_fga": 13
     },
     {
       "player_id": 1642851,
       "actual_efg_pct": 0.0,
-      "expected_efg_pct": 0.4886,
-      "shot_quality_delta": -0.4886,
+      "expected_efg_pct": 0.4906,
+      "shot_quality_delta": -0.4906,
       "total_fga": 1
     },
     {
-      "player_id": 1641989,
-      "actual_efg_pct": 0.3751,
-      "expected_efg_pct": 0.539,
-      "shot_quality_delta": -0.1639,
-      "total_fga": 24
+      "player_id": 1642367,
+      "actual_efg_pct": 0.2308,
+      "expected_efg_pct": 0.5491,
+      "shot_quality_delta": -0.3184,
+      "total_fga": 13
     },
     {
       "player_id": 1630696,
       "actual_efg_pct": 0.6111,
-      "expected_efg_pct": 0.5521,
-      "shot_quality_delta": 0.059,
+      "expected_efg_pct": 0.5526,
+      "shot_quality_delta": 0.0585,
       "total_fga": 9
     },
     {
-      "player_id": 1630311,
-      "actual_efg_pct": 0.4167,
-      "expected_efg_pct": 0.5399,
-      "shot_quality_delta": -0.1232,
-      "total_fga": 6
-    },
-    {
-      "player_id": 1643024,
-      "actual_efg_pct": 0.3333,
-      "expected_efg_pct": 0.5174,
-      "shot_quality_delta": -0.184,
-      "total_fga": 3
-    },
-    {
-      "player_id": 203994,
-      "actual_efg_pct": 0.5769,
-      "expected_efg_pct": 0.5377,
-      "shot_quality_delta": 0.0392,
-      "total_fga": 13
-    },
-    {
-      "player_id": 1631457,
-      "actual_efg_pct": 0.4447,
-      "expected_efg_pct": 0.5442,
-      "shot_quality_delta": -0.0995,
-      "total_fga": 18
+      "player_id": 1643538,
+      "actual_efg_pct": 0.0,
+      "expected_efg_pct": 0.5218,
+      "shot_quality_delta": -0.5218,
+      "total_fga": 4
     },
     {
       "player_id": 1629680,
-      "actual_efg_pct": 0.5703,
-      "expected_efg_pct": 0.5573,
-      "shot_quality_delta": 0.013,
-      "total_fga": 107
+      "actual_efg_pct": 0.583,
+      "expected_efg_pct": 0.5581,
+      "shot_quality_delta": 0.0249,
+      "total_fga": 121
     },
     {
       "player_id": 203992,
-      "actual_efg_pct": 0.5889,
-      "expected_efg_pct": 0.5479,
-      "shot_quality_delta": 0.041,
-      "total_fga": 73
+      "actual_efg_pct": 0.5947,
+      "expected_efg_pct": 0.5474,
+      "shot_quality_delta": 0.0473,
+      "total_fga": 79
     },
     {
       "player_id": 1626145,
-      "actual_efg_pct": 0.3684,
-      "expected_efg_pct": 0.5436,
-      "shot_quality_delta": -0.1752,
-      "total_fga": 38
+      "actual_efg_pct": 0.3751,
+      "expected_efg_pct": 0.5432,
+      "shot_quality_delta": -0.168,
+      "total_fga": 40
     },
     {
       "player_id": 1642267,
       "actual_efg_pct": 0.492,
-      "expected_efg_pct": 0.55,
-      "shot_quality_delta": -0.058,
+      "expected_efg_pct": 0.5501,
+      "shot_quality_delta": -0.0581,
       "total_fga": 63
+    },
+    {
+      "player_id": 1629216,
+      "actual_efg_pct": 0.482,
+      "expected_efg_pct": 0.5432,
+      "shot_quality_delta": -0.0612,
+      "total_fga": 28
     },
     {
       "player_id": 1630551,
       "actual_efg_pct": 0.7082,
-      "expected_efg_pct": 0.5457,
-      "shot_quality_delta": 0.1626,
+      "expected_efg_pct": 0.5464,
+      "shot_quality_delta": 0.1618,
       "total_fga": 12
     },
     {
       "player_id": 1641717,
       "actual_efg_pct": 0.4414,
-      "expected_efg_pct": 0.5397,
-      "shot_quality_delta": -0.0983,
+      "expected_efg_pct": 0.5398,
+      "shot_quality_delta": -0.0984,
       "total_fga": 17
     },
     {
       "player_id": 1629611,
       "actual_efg_pct": 0.316,
-      "expected_efg_pct": 0.5438,
-      "shot_quality_delta": -0.2278,
+      "expected_efg_pct": 0.5439,
+      "shot_quality_delta": -0.2279,
       "total_fga": 19
     },
     {
       "player_id": 1643637,
       "actual_efg_pct": 0.5559,
-      "expected_efg_pct": 0.5535,
-      "shot_quality_delta": 0.0023,
+      "expected_efg_pct": 0.5538,
+      "shot_quality_delta": 0.0021,
       "total_fga": 27
     },
     {
@@ -3116,158 +3179,109 @@
       "total_fga": 14
     },
     {
-      "player_id": 1629684,
-      "actual_efg_pct": 0.4857,
-      "expected_efg_pct": 0.5455,
-      "shot_quality_delta": -0.0598,
-      "total_fga": 35
-    },
-    {
-      "player_id": 1642389,
-      "actual_efg_pct": 0.7501,
-      "expected_efg_pct": 0.5478,
-      "shot_quality_delta": 0.2023,
-      "total_fga": 8
-    },
-    {
-      "player_id": 1642948,
-      "actual_efg_pct": 0.55,
-      "expected_efg_pct": 0.5493,
-      "shot_quality_delta": 0.0007,
-      "total_fga": 10
-    },
-    {
       "player_id": 1642260,
       "actual_efg_pct": 0.4001,
-      "expected_efg_pct": 0.545,
-      "shot_quality_delta": -0.1449,
+      "expected_efg_pct": 0.5453,
+      "shot_quality_delta": -0.1452,
       "total_fga": 10
     },
     {
       "player_id": 1642962,
       "actual_efg_pct": 0.9,
-      "expected_efg_pct": 0.5314,
-      "shot_quality_delta": 0.3686,
+      "expected_efg_pct": 0.5316,
+      "shot_quality_delta": 0.3684,
       "total_fga": 5
     },
     {
       "player_id": 1641724,
       "actual_efg_pct": 0.5418,
-      "expected_efg_pct": 0.5613,
-      "shot_quality_delta": -0.0196,
+      "expected_efg_pct": 0.5619,
+      "shot_quality_delta": -0.0202,
       "total_fga": 12
     },
     {
       "player_id": 1627827,
       "actual_efg_pct": 0.357,
-      "expected_efg_pct": 0.5443,
-      "shot_quality_delta": -0.1873,
+      "expected_efg_pct": 0.5446,
+      "shot_quality_delta": -0.1876,
       "total_fga": 7
     },
     {
       "player_id": 1627752,
       "actual_efg_pct": 0.4165,
-      "expected_efg_pct": 0.546,
-      "shot_quality_delta": -0.1295,
+      "expected_efg_pct": 0.5466,
+      "shot_quality_delta": -0.1301,
       "total_fga": 6
-    },
-    {
-      "player_id": 1629216,
-      "actual_efg_pct": 0.2143,
-      "expected_efg_pct": 0.5504,
-      "shot_quality_delta": -0.3361,
-      "total_fga": 7
     },
     {
       "player_id": 1642910,
       "actual_efg_pct": 0.3845,
-      "expected_efg_pct": 0.5428,
-      "shot_quality_delta": -0.1583,
+      "expected_efg_pct": 0.5426,
+      "shot_quality_delta": -0.1582,
       "total_fga": 13
     },
     {
       "player_id": 1630702,
       "actual_efg_pct": 0.2308,
-      "expected_efg_pct": 0.5497,
+      "expected_efg_pct": 0.5496,
       "shot_quality_delta": -0.3189,
       "total_fga": 13
     },
     {
       "player_id": 1629618,
       "actual_efg_pct": 0.625,
-      "expected_efg_pct": 0.5542,
-      "shot_quality_delta": 0.0708,
+      "expected_efg_pct": 0.5545,
+      "shot_quality_delta": 0.0705,
       "total_fga": 8
-    },
-    {
-      "player_id": 1642879,
-      "actual_efg_pct": 0.6,
-      "expected_efg_pct": 0.533,
-      "shot_quality_delta": 0.067,
-      "total_fga": 5
-    },
-    {
-      "player_id": 1642881,
-      "actual_efg_pct": 1.0,
-      "expected_efg_pct": 0.5297,
-      "shot_quality_delta": 0.4703,
-      "total_fga": 1
     },
     {
       "player_id": 1642355,
       "actual_efg_pct": 0.4998,
-      "expected_efg_pct": 0.5649,
-      "shot_quality_delta": -0.0652,
+      "expected_efg_pct": 0.5656,
+      "shot_quality_delta": -0.0659,
       "total_fga": 4
     },
     {
-      "player_id": 1643133,
+      "player_id": 1642881,
       "actual_efg_pct": 1.0,
-      "expected_efg_pct": 0.5297,
-      "shot_quality_delta": 0.4703,
+      "expected_efg_pct": 0.5307,
+      "shot_quality_delta": 0.4693,
       "total_fga": 1
     },
     {
-      "player_id": 1641869,
-      "actual_efg_pct": 0.25,
-      "expected_efg_pct": 0.5435,
-      "shot_quality_delta": -0.2935,
-      "total_fga": 4
+      "player_id": 1643589,
+      "actual_efg_pct": 0.5,
+      "expected_efg_pct": 0.5502,
+      "shot_quality_delta": -0.0502,
+      "total_fga": 5
     },
     {
-      "player_id": 1643589,
-      "actual_efg_pct": 0.625,
-      "expected_efg_pct": 0.5542,
-      "shot_quality_delta": 0.0708,
-      "total_fga": 4
+      "player_id": 1642879,
+      "actual_efg_pct": 0.6,
+      "expected_efg_pct": 0.5325,
+      "shot_quality_delta": 0.0675,
+      "total_fga": 5
+    },
+    {
+      "player_id": 1629645,
+      "actual_efg_pct": 0.2223,
+      "expected_efg_pct": 0.5376,
+      "shot_quality_delta": -0.3153,
+      "total_fga": 9
     },
     {
       "player_id": 1631104,
       "actual_efg_pct": 0.0,
-      "expected_efg_pct": 0.5467,
-      "shot_quality_delta": -0.5467,
+      "expected_efg_pct": 0.547,
+      "shot_quality_delta": -0.547,
       "total_fga": 3
     },
     {
-      "player_id": 1642284,
-      "actual_efg_pct": 0.2727,
-      "expected_efg_pct": 0.5568,
-      "shot_quality_delta": -0.2841,
-      "total_fga": 11
-    },
-    {
-      "player_id": 1631126,
-      "actual_efg_pct": 0.1875,
-      "expected_efg_pct": 0.5387,
-      "shot_quality_delta": -0.3512,
-      "total_fga": 8
-    },
-    {
-      "player_id": 1642348,
-      "actual_efg_pct": 0.5671,
-      "expected_efg_pct": 0.5649,
-      "shot_quality_delta": 0.0021,
-      "total_fga": 15
+      "player_id": 1631215,
+      "actual_efg_pct": 0.0,
+      "expected_efg_pct": 0.5307,
+      "shot_quality_delta": -0.5307,
+      "total_fga": 1
     },
     {
       "player_id": 1643590,
@@ -3277,45 +3291,66 @@
       "total_fga": 2
     },
     {
+      "player_id": 1642284,
+      "actual_efg_pct": 0.2727,
+      "expected_efg_pct": 0.5569,
+      "shot_quality_delta": -0.2842,
+      "total_fga": 11
+    },
+    {
+      "player_id": 1631126,
+      "actual_efg_pct": 0.1504,
+      "expected_efg_pct": 0.5371,
+      "shot_quality_delta": -0.3867,
+      "total_fga": 10
+    },
+    {
       "player_id": 1643621,
       "actual_efg_pct": 0.0,
-      "expected_efg_pct": 0.5424,
-      "shot_quality_delta": -0.5424,
+      "expected_efg_pct": 0.5418,
+      "shot_quality_delta": -0.5418,
+      "total_fga": 5
+    },
+    {
+      "player_id": 1641747,
+      "actual_efg_pct": 0.3,
+      "expected_efg_pct": 0.5507,
+      "shot_quality_delta": -0.2507,
       "total_fga": 5
     },
     {
       "player_id": 1643721,
       "actual_efg_pct": 0.5,
-      "expected_efg_pct": 0.5338,
-      "shot_quality_delta": -0.0338,
+      "expected_efg_pct": 0.5329,
+      "shot_quality_delta": -0.0329,
       "total_fga": 2
     },
     {
       "player_id": 1641790,
       "actual_efg_pct": 0.0,
-      "expected_efg_pct": 0.5481,
-      "shot_quality_delta": -0.5481,
+      "expected_efg_pct": 0.5477,
+      "shot_quality_delta": -0.5477,
       "total_fga": 3
-    },
-    {
-      "player_id": 1641747,
-      "actual_efg_pct": 0.375,
-      "expected_efg_pct": 0.5552,
-      "shot_quality_delta": -0.1802,
-      "total_fga": 4
     },
     {
       "player_id": 1641767,
       "actual_efg_pct": 0.5,
-      "expected_efg_pct": 0.5624,
-      "shot_quality_delta": -0.0624,
+      "expected_efg_pct": 0.5625,
+      "shot_quality_delta": -0.0625,
       "total_fga": 3
+    },
+    {
+      "player_id": 1643113,
+      "actual_efg_pct": 0.75,
+      "expected_efg_pct": 0.5773,
+      "shot_quality_delta": 0.1727,
+      "total_fga": 2
     }
   ],
   "league_avg_by_bucket": {
-    "0-2 Feet - Very Tight": 0.48858891076115457,
-    "2-4 Feet - Tight": 0.529718718836159,
-    "4-6 Feet - Open": 0.5338300028145228,
-    "6+ Feet - Wide Open": 0.5766317244648075
+    "0-2 Feet - Very Tight": 0.4905814751286449,
+    "2-4 Feet - Tight": 0.5307108267212695,
+    "4-6 Feet - Open": 0.5328947140112793,
+    "6+ Feet - Wide Open": 0.577288150932888
   }
 }

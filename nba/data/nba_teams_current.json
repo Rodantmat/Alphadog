@@ -17,22 +17,6 @@
       "division": "Southwest"
     },
     {
-      "id": 1610612747,
-      "abbreviation": "LAL",
-      "city": "Los Angeles",
-      "nickname": "Lakers",
-      "conference": "West",
-      "division": "Pacific"
-    },
-    {
-      "id": 1610612737,
-      "abbreviation": "ATL",
-      "city": "Atlanta",
-      "nickname": "Hawks",
-      "conference": "East",
-      "division": "Southeast"
-    },
-    {
       "id": 1610612745,
       "abbreviation": "HOU",
       "city": "Houston",
@@ -41,18 +25,34 @@
       "division": "Southwest"
     },
     {
-      "id": 1610612765,
-      "abbreviation": "DET",
-      "city": "Detroit",
-      "nickname": "Pistons",
-      "conference": "East",
-      "division": "Central"
-    },
-    {
       "id": 1610612748,
       "abbreviation": "MIA",
       "city": "Miami",
       "nickname": "Heat",
+      "conference": "East",
+      "division": "Southeast"
+    },
+    {
+      "id": 1610612747,
+      "abbreviation": "LAL",
+      "city": "Los Angeles",
+      "nickname": "Lakers",
+      "conference": "West",
+      "division": "Pacific"
+    },
+    {
+      "id": 1610612738,
+      "abbreviation": "BOS",
+      "city": "Boston",
+      "nickname": "Celtics",
+      "conference": "East",
+      "division": "Atlantic"
+    },
+    {
+      "id": 1610612737,
+      "abbreviation": "ATL",
+      "city": "Atlanta",
+      "nickname": "Hawks",
       "conference": "East",
       "division": "Southeast"
     },
@@ -65,14 +65,6 @@
       "division": "Northwest"
     },
     {
-      "id": 1610612738,
-      "abbreviation": "BOS",
-      "city": "Boston",
-      "nickname": "Celtics",
-      "conference": "East",
-      "division": "Atlantic"
-    },
-    {
       "id": 1610612763,
       "abbreviation": "MEM",
       "city": "Memphis",
@@ -81,10 +73,34 @@
       "division": "Southwest"
     },
     {
+      "id": 1610612765,
+      "abbreviation": "DET",
+      "city": "Detroit",
+      "nickname": "Pistons",
+      "conference": "East",
+      "division": "Central"
+    },
+    {
       "id": 1610612757,
       "abbreviation": "POR",
       "city": "Portland",
       "nickname": "Trail Blazers",
+      "conference": "West",
+      "division": "Northwest"
+    },
+    {
+      "id": 1610612753,
+      "abbreviation": "ORL",
+      "city": "Orlando",
+      "nickname": "Magic",
+      "conference": "East",
+      "division": "Southeast"
+    },
+    {
+      "id": 1610612743,
+      "abbreviation": "DEN",
+      "city": "Denver",
+      "nickname": "Nuggets",
       "conference": "West",
       "division": "Northwest"
     },
@@ -97,12 +113,12 @@
       "division": "Atlantic"
     },
     {
-      "id": 1610612753,
-      "abbreviation": "ORL",
-      "city": "Orlando",
-      "nickname": "Magic",
+      "id": 1610612739,
+      "abbreviation": "CLE",
+      "city": "Cleveland",
+      "nickname": "Cavaliers",
       "conference": "East",
-      "division": "Southeast"
+      "division": "Central"
     },
     {
       "id": 1610612742,
@@ -111,22 +127,6 @@
       "nickname": "Mavericks",
       "conference": "West",
       "division": "Southwest"
-    },
-    {
-      "id": 1610612743,
-      "abbreviation": "DEN",
-      "city": "Denver",
-      "nickname": "Nuggets",
-      "conference": "West",
-      "division": "Northwest"
-    },
-    {
-      "id": 1610612739,
-      "abbreviation": "CLE",
-      "city": "Cleveland",
-      "nickname": "Cavaliers",
-      "conference": "East",
-      "division": "Central"
     },
     {
       "id": 1610612744,
@@ -161,12 +161,12 @@
       "division": "Central"
     },
     {
-      "id": 1610612764,
-      "abbreviation": "WAS",
-      "city": "Washington",
-      "nickname": "Wizards",
+      "id": 1610612754,
+      "abbreviation": "IND",
+      "city": "Indiana",
+      "nickname": "Pacers",
       "conference": "East",
-      "division": "Southeast"
+      "division": "Central"
     },
     {
       "id": 1610612756,
@@ -177,12 +177,12 @@
       "division": "Pacific"
     },
     {
-      "id": 1610612754,
-      "abbreviation": "IND",
-      "city": "Indiana",
-      "nickname": "Pacers",
+      "id": 1610612764,
+      "abbreviation": "WAS",
+      "city": "Washington",
+      "nickname": "Wizards",
       "conference": "East",
-      "division": "Central"
+      "division": "Southeast"
     },
     {
       "id": 1610612740,
@@ -191,14 +191,6 @@
       "nickname": "Pelicans",
       "conference": "West",
       "division": "Southwest"
-    },
-    {
-      "id": 1610612746,
-      "abbreviation": "LAC",
-      "city": "LA",
-      "nickname": "Clippers",
-      "conference": "West",
-      "division": "Pacific"
     },
     {
       "id": 1610612751,
@@ -225,10 +217,10 @@
       "division": "Southeast"
     },
     {
-      "id": 1610612758,
-      "abbreviation": "SAC",
-      "city": "Sacramento",
-      "nickname": "Kings",
+      "id": 1610612746,
+      "abbreviation": "LAC",
+      "city": "LA",
+      "nickname": "Clippers",
       "conference": "West",
       "division": "Pacific"
     },
@@ -239,6 +231,14 @@
       "nickname": "Bucks",
       "conference": "East",
       "division": "Central"
+    },
+    {
+      "id": 1610612758,
+      "abbreviation": "SAC",
+      "city": "Sacramento",
+      "nickname": "Kings",
+      "conference": "West",
+      "division": "Pacific"
     }
   ]
 }

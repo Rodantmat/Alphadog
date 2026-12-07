@@ -1,11 +1,11 @@
 {
-  "fetched_at": "2026-11-30T19:09:27Z",
+  "fetched_at": "2026-12-07T19:10:02Z",
   "per_bucket": {
     "0-2 Feet - Very Tight": null,
     "2-4 Feet - Tight": null,
     "4-6 Feet - Open": null,
     "6+ Feet - Wide Open": null
   },
-  "row_count": 1804,
+  "row_count": 1828,
   "error": null
 }

@@ -17,36 +17,12 @@
       "year_founded": 1976
     },
     {
-      "team_id": 1610612747,
-      "arena_name": "Crypto.com Arena",
-      "arena_capacity": "19060",
-      "city": "Los Angeles",
-      "owner": "Mark Walter & Jeanie Buss",
-      "year_founded": 1948
-    },
-    {
-      "team_id": 1610612737,
-      "arena_name": "State Farm Arena",
-      "arena_capacity": "18729",
-      "city": "Atlanta",
-      "owner": "Tony Ressler",
-      "year_founded": 1949
-    },
-    {
       "team_id": 1610612745,
       "arena_name": "Toyota Center",
       "arena_capacity": "18104",
       "city": "Houston",
       "owner": "Tilman Fertitta",
       "year_founded": 1967
-    },
-    {
-      "team_id": 1610612765,
-      "arena_name": "Little Caesars Arena",
-      "arena_capacity": null,
-      "city": "Detroit",
-      "owner": "Tom Gores",
-      "year_founded": 1948
     },
     {
       "team_id": 1610612748,
@@ -57,12 +33,12 @@
       "year_founded": 1988
     },
     {
-      "team_id": 1610612750,
-      "arena_name": "Target Center",
-      "arena_capacity": "19356",
-      "city": "Minnesota",
-      "owner": "Marc Lore & Alex Rodriguez",
-      "year_founded": 1989
+      "team_id": 1610612747,
+      "arena_name": "Crypto.com Arena",
+      "arena_capacity": "19060",
+      "city": "Los Angeles",
+      "owner": "Mark Walter & Jeanie Buss",
+      "year_founded": 1948
     },
     {
       "team_id": 1610612738,
@@ -73,12 +49,36 @@
       "year_founded": 1946
     },
     {
+      "team_id": 1610612737,
+      "arena_name": "State Farm Arena",
+      "arena_capacity": "18729",
+      "city": "Atlanta",
+      "owner": "Tony Ressler",
+      "year_founded": 1949
+    },
+    {
+      "team_id": 1610612750,
+      "arena_name": "Target Center",
+      "arena_capacity": "19356",
+      "city": "Minnesota",
+      "owner": "Marc Lore & Alex Rodriguez",
+      "year_founded": 1989
+    },
+    {
       "team_id": 1610612763,
       "arena_name": "FedExForum",
       "arena_capacity": "18119",
       "city": "Memphis",
       "owner": "Robert Pera",
       "year_founded": 1995
+    },
+    {
+      "team_id": 1610612765,
+      "arena_name": "Little Caesars Arena",
+      "arena_capacity": null,
+      "city": "Detroit",
+      "owner": "Tom Gores",
+      "year_founded": 1948
     },
     {
       "team_id": 1610612757,
@@ -89,28 +89,12 @@
       "year_founded": 1970
     },
     {
-      "team_id": 1610612752,
-      "arena_name": "Madison Square Garden",
-      "arena_capacity": "19763",
-      "city": "New York",
-      "owner": "Jim Dolan",
-      "year_founded": 1946
-    },
-    {
       "team_id": 1610612753,
       "arena_name": "Kia Center",
       "arena_capacity": "0",
       "city": "Orlando",
       "owner": "Dan DeVos",
       "year_founded": 1989
-    },
-    {
-      "team_id": 1610612742,
-      "arena_name": "American Airlines Center",
-      "arena_capacity": "19200",
-      "city": "Dallas",
-      "owner": "Patrick Dumont",
-      "year_founded": 1980
     },
     {
       "team_id": 1610612743,
@@ -121,12 +105,28 @@
       "year_founded": 1976
     },
     {
+      "team_id": 1610612752,
+      "arena_name": "Madison Square Garden",
+      "arena_capacity": "19763",
+      "city": "New York",
+      "owner": "Jim Dolan",
+      "year_founded": 1946
+    },
+    {
       "team_id": 1610612739,
       "arena_name": "Rocket Arena",
       "arena_capacity": "20562",
       "city": "Cleveland",
       "owner": "Dan Gilbert",
       "year_founded": 1970
+    },
+    {
+      "team_id": 1610612742,
+      "arena_name": "American Airlines Center",
+      "arena_capacity": "19200",
+      "city": "Dallas",
+      "owner": "Patrick Dumont",
+      "year_founded": 1980
     },
     {
       "team_id": 1610612744,
@@ -161,12 +161,12 @@
       "year_founded": 1966
     },
     {
-      "team_id": 1610612764,
-      "arena_name": "Capital One Arena",
-      "arena_capacity": "20647",
-      "city": "Washington",
-      "owner": "Ted Leonsis",
-      "year_founded": 1961
+      "team_id": 1610612754,
+      "arena_name": "Gainbridge Fieldhouse ",
+      "arena_capacity": "18345",
+      "city": "Indiana",
+      "owner": "Herb Simon",
+      "year_founded": 1976
     },
     {
       "team_id": 1610612756,
@@ -177,12 +177,12 @@
       "year_founded": 1968
     },
     {
-      "team_id": 1610612754,
-      "arena_name": "Gainbridge Fieldhouse ",
-      "arena_capacity": "18345",
-      "city": "Indiana",
-      "owner": "Herb Simon",
-      "year_founded": 1976
+      "team_id": 1610612764,
+      "arena_name": "Capital One Arena",
+      "arena_capacity": "20647",
+      "city": "Washington",
+      "owner": "Ted Leonsis",
+      "year_founded": 1961
     },
     {
       "team_id": 1610612740,
@@ -191,14 +191,6 @@
       "city": "New Orleans",
       "owner": "Gayle Benson",
       "year_founded": 2002
-    },
-    {
-      "team_id": 1610612746,
-      "arena_name": "Intuit Dome",
-      "arena_capacity": "19060",
-      "city": "Los Angeles",
-      "owner": "Steve Ballmer",
-      "year_founded": 1970
     },
     {
       "team_id": 1610612751,
@@ -225,12 +217,12 @@
       "year_founded": 1988
     },
     {
-      "team_id": 1610612758,
-      "arena_name": "Golden 1 Center",
-      "arena_capacity": "17500",
-      "city": "Sacramento",
-      "owner": "Vivek Ranadive",
-      "year_founded": 1948
+      "team_id": 1610612746,
+      "arena_name": "Intuit Dome",
+      "arena_capacity": "19060",
+      "city": "Los Angeles",
+      "owner": "Steve Ballmer",
+      "year_founded": 1970
     },
     {
       "team_id": 1610612749,
@@ -239,6 +231,14 @@
       "city": "Milwaukee",
       "owner": "Wesley Edens",
       "year_founded": 1968
+    },
+    {
+      "team_id": 1610612758,
+      "arena_name": "Golden 1 Center",
+      "arena_capacity": "17500",
+      "city": "Sacramento",
+      "owner": "Vivek Ranadive",
+      "year_founded": 1948
     }
   ]
 }

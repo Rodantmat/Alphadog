@@ -1,11 +1,11 @@
 {
-  "fetched_at": "2026-11-30T19:07:32Z",
+  "fetched_at": "2026-12-07T19:08:33Z",
   "level": "player",
   "season": "2026-27",
   "method_used": "looped_per_playtype",
-  "record_count": 1700,
-  "team_games": 20.0,
-  "min_expected": 850,
+  "record_count": 1807,
+  "team_games": 22.0,
+  "min_expected": 894,
   "status": "ok",
   "error": null
 }
