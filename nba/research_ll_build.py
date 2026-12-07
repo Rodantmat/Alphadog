@@ -59,7 +59,7 @@ for prop, lam in LL.items():
     n_k = 0
     for mo in sorted(d["mo"].unique()):
         pool = d[d["mo"] < mo]
-        if len(pool) < 100: continue
+        if len(pool) < max(100, LLMIN.get(prop, 0)): continue
         for key, g in pool.groupby("key"):
             if len(g) < 30: continue
             th = fit(g["z"].to_numpy(), g["y"].to_numpy(), lam)
