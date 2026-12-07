@@ -36,7 +36,7 @@ for t in ("final_hp_v2", "board_scored_v2", "board_roi_v2"):
 _w = q("SELECT min(game_date) FROM nba_score.final_hp_v2 WHERE cal_chain LIKE 'cmap3%'")[0][0]
 _wn = q("SELECT count(*), count(DISTINCT game_date), min(game_date), max(game_date) FROM nba_score.final_hp_v2 WHERE game_date < %s", (_w,))[0]
 out("C2", "INFO", f"warm-up (no prior calibration history, identity by construction, excluded from the one-formula test): {int(_wn[0]):,} legs, {_wn[1]} days, {_wn[2]} to {_wn[3]}; formula starts {_w}")
-ch = q("SELECT regexp_replace(replace(cal_chain, '_nostd', ''), '[+].*', ''), count(*), count(*) FILTER (WHERE cal_chain LIKE '%_nostd%') FROM nba_score.final_hp_v2 WHERE game_date >= %s GROUP BY 1 ORDER BY 2 DESC", (_w,))
+ch = q("SELECT regexp_replace(replace(cal_chain, '_nostd', ''), '[+].*', ''), count(*), count(*) FILTER (WHERE cal_chain LIKE '%%_nostd%%') FROM nba_score.final_hp_v2 WHERE game_date >= %s GROUP BY 1 ORDER BY 2 DESC", (_w,))
 # '+pl1' / '+rc1' are layer labels of the SAME formula (prop layer applies where a prop has one and the data suffice; recalibration layer for 4 props); shares printed
 for _r in q("SELECT coalesce(substring(cal_chain from '[+].*'), 'none'), count(*) FROM nba_score.final_hp_v2 GROUP BY 1 ORDER BY 2 DESC"):
     print(f"CERT|C2|INFO|layer label {_r[0]}: {int(_r[1]):,} legs", flush=True)
