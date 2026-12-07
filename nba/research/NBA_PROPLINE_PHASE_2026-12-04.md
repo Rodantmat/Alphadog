@@ -24,6 +24,14 @@ F. Log each study below (formula set, numbers, decision).
 
 ## Status log
 
+### 2026-12-07 16:40Z LL2 CHAIN CLOSED: BIN LAYER WIRED FOR BLOCKS UNDER AND ASSISTS UNDER, IDENTITY 21/21, CERTIFY PASS
+- Canonical env now also carries FE_BIN_LAYER=1 (apply stage in prop_layer_v1.py after LL1; table nba_score.bin_layer_coef, 454 rows: assists Under 20 monthly sets from 2024-11, blocks Under 13 sets from 2025-06 because of the 15,000-leg as-of pool gate). Snapshots: bin_layer_coef_v1 (applied table), final_hp_v2_prebl (blocks+assists rows before LL2).
+- Order executed: build table (BL_INVERT=0 on pre-LL2 store) -> final_hp x3 -> board x3 -> replay-roi (refresh hit_prob) -> roi_coef (970 rows) -> replay x3 -> roi_f (185,400 rows) -> replay x3 -> roi_score (1,180 rows) -> replay x3 -> ROI identity baseline -> whole-month replays 2025-01 and 2026-11 -> compare -> certify.
+- Results: ID|DONE months=21 equal=21 diff=0. CERT SUMMARY PASS, failed checks 0 (baseline retaken first with CERT_BASELINE=1).
+- Measured on final_hp_v2 vs prebl (Under, ladder_offset=0, log-loss, seasons 24-25 / 25-26 / 26-27): blocks 0.61277->0.61274, 0.62821->0.62791, 0.67870->0.67739 (-0.3 / -3.0 / -13.1e-4); assists 0.68124->0.68125, 0.67317->0.67297, 0.67498->0.67496 (+0.1 / -2.0 / -0.2e-4). No season materially worse: wire kept.
+- Fixed-point note: a BL_INVERT=1 rebuild of the table on the post-LL2 store did not reproduce the applied table exactly (max |d diff| 0.0138, max |mp diff| 0.002, caused by 18-57 legs per month moving between the 0.50-0.65 bins; one leg checked by hand and the applied mapping matches the table). Pre-LL2 inputs drifted slightly between the two builds, so the applied table (v1) was kept so that stored final_hp and the table agree. Live maintenance rule: extend the table month by month from the as-of store, never refit history.
+- DB 92 GB (unchanged). Open: other C4 residual cells (threes_made Over 4 / Under 15, reb_ast Over 9, double_double Under 16, stocks Under 12, assists Over 5/9), period props, std-line live coverage, production swap prep notes.
+
 ### 2026-12-07 10:45Z LL2 BIN LAYER: STUDY RESULT, DECISION, IMPLEMENTATION STARTED
 - Study (nba/research_bin_layer.py, walk-forward as-of by month, 20 probability bins, K = ridge in information units, log-loss delta, negative is better): no side-ALL candidate. Two per-side wins, negative in every season with data: blocks Under K=100 with as-of pool gate 15,000 legs (24-25 layer off, 25-26 -2.6e-4, 26-27 -10.6e-4) and assists Under K=100 (-0.8 / -1.8 / -0.4e-4). Every other prop/side had a season worse or flat: not wired.
 - Lam-grid second pass on post-LL data confirmed LL1 lams (assists/stocks/steals/ftm/fta/oreb/dd/fgm 100, fgm 300, blocks 1000): no change.
