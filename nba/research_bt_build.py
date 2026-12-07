@@ -5,7 +5,7 @@ Studies 2026-12-07 (research_bin_tier.py / research_bin_mintier.py, walk-forward
   double_double Under line-tier K=100: 26-27 -1.52 (only season with data);  stocks Over min-tier K=1000: -1.1/-0.7/-0.8;  steals Under min-tier K=1000: -2.0/-1.8/-0.2;  rebounds Over min-tier K=1000: -0.2/-0.3/-1.2.
 Per 0.05 bin b: d_b = sum(y - p)/(sum p(1-p) + K), mp_b = mean p; month m uses strictly earlier months (as-of). Applied as z' = z + interp(p; mp -> d).
 BT_INVERT=0: stored final_hp_v2 is PRE-LL3.  BT_INVERT=1: stored is POST-LL3; the LL3 input is recovered with the applied coefficients (read from the existing table) by the 30-iteration fixed point.
-Env: BT_FROM (2024-10-22), BT_TO (2026-12-31), BT_INVERT (0/1), BT_RECUT (0/1), BT_ONLY (comma list of prop:side to build, default all; other keys are kept untouched).\"\"\"
+Env: BT_FROM (2024-10-22), BT_TO (2026-12-31), BT_INVERT (0/1), BT_RECUT (0/1), BT_ONLY (comma list of prop:side to build, default all; other keys are kept untouched)."""
 import os, time, psycopg
 import numpy as np, pandas as pd
 BTK = {("double_double", "Under"): ("line", 100.0), ("stocks", "Over"): ("min", 1000.0), ("steals", "Under"): ("min", 1000.0), ("rebounds", "Over"): ("min", 1000.0)}
