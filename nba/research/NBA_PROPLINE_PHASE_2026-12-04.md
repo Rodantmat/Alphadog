@@ -24,6 +24,15 @@ F. Log each study below (formula set, numbers, decision).
 
 ## Status log
 
+### 2026-12-07 03:05Z V2 CHAIN CLOSED ON LL1: REBUILD, FIXED POINT, ROI CHAIN, IDENTITY, CERTIFY PASS
+- Order executed on canonical env (cmap3 + PL1 + RC1 + LL1): final_hp replay (3 ranges, v2 coefficient table) -> board replay (3 ranges, done 21:40Z-22:25Z) -> LL_INVERT=1 rebuild of nba_score.line_layer_coef -> roi_coef -> replay-roi -> roi_f_map -> replay-roi -> roi_score -> replay-roi (3 ranges each) -> identity -> certify.
+- FIXED POINT: rebuilt line_layer_coef vs line_layer_coef_v2: 758 rows both, max abs diff of a,b = 2.7e-6 (float rounding); the earlier 730 vs 758 difference was pool growth from 13 newly covered days, not nondeterminism.
+- IDENTITY: board_roi_v2 baseline retaken (21 months), then replay-roi of 2025-01 and 2026-11 whole months, compare = 21/21 EQUAL, 0 differ. certify C3: final_hp_v2 and board_scored_v2 21/21 equal after baseline re-take.
+- CERTIFY (run 47737892721): SUMMARY PASS, failed checks 0. C2 one formula: cmap3 for every leg from 2024-11-04; WARM-UP window 2024-10-22..2024-11-03 (13 days, 217,422 legs) is identity by construction because the as-of calibration has no earlier month to learn from; certify now lists it as INFO and tests one-formula from the first calibrated day (commits 985ee5cb, ba92d4de; a percent sign inside a parameterised query broke the first attempt, doubled it). No data was deleted or hand-fixed.
+- C4 residual cells (z 3.4-3.9) after LL1: assists Over bin 5, threes_made Over 4 / Under 15, reb_ast Over 9, double_double Under 16, blocks Under 10, stocks Under 12. Blocks cells before: Over bin 2 z5.5 / Under bin 17 z4.8 were inflated by warm-up days (214 of 462 legs) and are line-0.5 specific (stated .130 vs real .200, n 240).
+- LL1 candidate study round 2 (walk-forward, log truth, from 2024-11-04, lam 30/100/300): REJECTED on data (a season worse): turnovers (25-26 +9..+13e-4), threes_made (25-26 +1.8..+4.7e-4), fg3a, fga, rebounds, reb_ast (all worse), personal_fouls/dreb (no usable multi-season gain). blocks: 25-26 -3e-4 and 26-27 -4..-6e-4 but 24-25 +9.5..+22e-4 (sparse line keys, cold start) -> re-testing with minimum prior legs per line key (LP_MINKEY 200 and 500; script patched, commits 0f8514d5, f907ff9f).
+- NEXT: blocks MINKEY result -> wire only if negative delta in all 3 seasons; then remaining C4 cells by granularity (threes_made/reb_ast/stocks/assists line cells), period props, per-prop log-loss/ROI vs prepl1, production swap prep notes, then (only when everything is certified) the slip strategy study.
+
 ### 2026-12-06 15:05Z ROI LAYER RECOMPUTE, IDENTITY, CERTIFY (all on canonical env cmap3 + PL1 + RC1)
 - Ordered ROI recompute done on the same-chain store: roi_coef 964 rows / 101 weeks; roi_f_map 185,400 rows / 88 weeks; roi_score_coef 1,180 rows, roi_score_cdf 216,216 rows; board_roi_v2 rebuilt (454 days).
 - Identity: final_hp_v2 and board_scored_v2 reruns of W1 (2026-11-02:08) and W2 (2025-01-06:12) reproduced identical hashes; board_roi_v2 compare 20/20 months equal, 0 differ.
