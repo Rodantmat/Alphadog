@@ -1,13 +1,13 @@
 {
-  "fetched_at": "2026-12-06T11:32:45Z",
+  "fetched_at": "2026-12-07T11:33:09Z",
   "seasons": [
     "2026-27"
   ],
   "results": {
-    "player_usage_2026_27": 7269,
-    "player_scoring_2026_27": 7269,
-    "team_scoring_2026_27": 658,
-    "team_four_factors_2026_27": 658
+    "player_usage_2026_27": 7423,
+    "player_scoring_2026_27": 7423,
+    "team_scoring_2026_27": 672,
+    "team_four_factors_2026_27": 672
   },
   "errors": []
 }
