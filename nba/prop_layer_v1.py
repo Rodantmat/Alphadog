@@ -254,7 +254,7 @@ def _features(st, cal, P, gd, gid, pid):
 
 
 # ---- LL1: per-(prop, side, line) as-of monthly ridge logit recalibration, applied after PL1/RC1 (nba/research_ll_build.py builds the table) ----
-LL_PROPS = ("assists", "stocks", "steals", "ftm", "fta", "oreb", "double_double", "fgm")
+LL_PROPS = ("assists", "stocks", "steals", "ftm", "fta", "oreb", "double_double", "fgm", "blocks")
 _LLC = {}
 
 
