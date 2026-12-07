@@ -24,6 +24,13 @@ F. Log each study below (formula set, numbers, decision).
 
 ## Status log
 
+### 2026-12-07 17:15Z LINE-TIER BIN LAYER STUDY (nba/research_bin_tier.py): FEW SURVIVORS, BATCHED FOR THE NEXT REBUILD
+- Method: LL2-style as-of monthly bin layer fitted per (prop, side, line tercile), 12 props, K 100/300/1000, walk-forward log-loss on stored final_hp_v2 (post LL2). Pooled per (prop, side) delta in e-4, negative = better.
+- Mixed (a season worse, not wired): threes_made Over/Under (24-25 and 25-26 better, 26-27 +1.6 to +6.2), turnovers (25-26/26-27 +1 to +18), stocks Under, points Over, pts_reb Over, pra Over, pts_ast Over, plus assists/reb_ast/rebounds/steals/stocks Over showed no all-negative K.
+- All-negative candidates: double_double Under K=100 -1.52 (26-27 only, thin; K=300 -1.09, K=1000 -0.41), double_double Over K=300 -0.11 (noise), pra Under K=1000 -1.10 / -0.05 / -0.20, pts_ast Under K=1000 -0.54 / -0.17 / -0.05 (the last two are noise level).
+- Decision: do not rebuild the chain (about 7 h) for these alone. double_double Under (K=100, tiers by line tercile, cuts frozen as numbers) is the only candidate worth wiring; batch it with any further candidate found (period props, re-validation of older props) into one rebuild. pra/pts_ast Under K=1000 stay on the list as optional.
+- Residual C4 cells for threes_made, reb_ast, stocks, assists Over therefore stay as measured shape miscalibration with no walk-forward-safe fix in line-level, bin-level or line-tier-bin form so far.
+
 ### 2026-12-07 16:40Z LL2 CHAIN CLOSED: BIN LAYER WIRED FOR BLOCKS UNDER AND ASSISTS UNDER, IDENTITY 21/21, CERTIFY PASS
 - Canonical env now also carries FE_BIN_LAYER=1 (apply stage in prop_layer_v1.py after LL1; table nba_score.bin_layer_coef, 454 rows: assists Under 20 monthly sets from 2024-11, blocks Under 13 sets from 2025-06 because of the 15,000-leg as-of pool gate). Snapshots: bin_layer_coef_v1 (applied table), final_hp_v2_prebl (blocks+assists rows before LL2).
 - Order executed: build table (BL_INVERT=0 on pre-LL2 store) -> final_hp x3 -> board x3 -> replay-roi (refresh hit_prob) -> roi_coef (970 rows) -> replay x3 -> roi_f (185,400 rows) -> replay x3 -> roi_score (1,180 rows) -> replay x3 -> ROI identity baseline -> whole-month replays 2025-01 and 2026-11 -> compare -> certify.
