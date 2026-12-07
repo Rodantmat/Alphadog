@@ -9,7 +9,9 @@ LL_INVERT=1: the stored final_hp_v2 is POST-LL -> the pre-LL logit is recovered 
 """
 import os, time, psycopg
 import numpy as np, pandas as pd
-LL = {"assists": 100.0, "stocks": 100.0, "steals": 100.0, "ftm": 100.0, "fta": 100.0, "oreb": 100.0, "double_double": 100.0, "fgm": 300.0}
+LL = {"assists": 100.0, "stocks": 100.0, "steals": 100.0, "ftm": 100.0, "fta": 100.0, "oreb": 100.0, "double_double": 100.0, "fgm": 300.0, "blocks": 1000.0}
+# data-sufficiency gate: the layer switches on for a prop only once the as-of pool holds at least this many legs (same rule live and back data). blocks: fitted on thinner early history it loses in 2024-25, gain -3.1e-4 / -6.0e-4 in 2025-26 / 2026-27 once the pool is 30,000+ legs (study 2026-12-07).
+LLMIN = {"blocks": 30000}
 A = os.environ.get("LL_FROM", "2024-10-22"); B = os.environ.get("LL_TO", "2026-12-31"); INV = os.environ.get("LL_INVERT", "0") == "1"
 conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 def q(sql, args=None):
