@@ -61,6 +61,8 @@ for prop in props:
                 m = sel & (seas == sn)
                 if m.sum() == 0: continue
                 bb = ll(p[m], y[m]).mean(); nn = ll(new[m], y[m]).mean()
-                print(f"BL|{prop}|{side}|K={K:g}|{sn}|n={m.sum():,}|base={bb:.5f}|new={nn:.5f}|delta={(nn - bb) * 1e4:+.2f}e-4", flush=True)
+                SUM.setdefault((prop, side, K), {})[sn] = (nn - bb) * 1e4
     print(f"BL|{prop}|done", flush=True)
+for (prop, side, K), v in sorted(SUM.items()):
+    print(f"BLS|{prop}|{side}|K={K:g}|" + "|".join(f"{sn}={v[sn]:+.2f}" if sn in v else f"{sn}=NA" for sn in ("24-25", "25-26", "26-27")) + "|" + ("ALLNEG" if all(x < 0 for x in v.values()) else "mixed"), flush=True)
 print("BL|DONE", flush=True)
