@@ -2,7 +2,7 @@
 fit on ladder_offset=0 legs of strictly EARLIER months (as-of), against cal_truth. Applied by nba/prop_layer_v1.py after PL1/RC1 (FE_PROP_LAYER=1).
 Studies 2026-12-06 (nba/research_line_layer.py walk-forward, log-loss delta, negative = better; lam is the ridge strength in equivalent legs):
  assists lam100 -5.1/-17.9/-4.2e-4, stocks -16.3/-7.0/-20.1, steals -19.4/-31.5/-30.9 (all 3 seasons); thin props (2026-27 only): ftm -35.2, fta -27.7, oreb -9.6, double_double -76.3 (lam100), fgm -0.7 (lam300).
- Not wired (worse in >=1 season): rebounds, points, pra, pts_ast, pts_reb, reb_ast, threes_made, blocks, turnovers, fga, fg3a, personal_fouls.
+ Not wired (worse in >=1 season): rebounds, points, pra, pts_ast, pts_reb, reb_ast, threes_made, turnovers, fga, fg3a, personal_fouls.
 LL_INVERT=0 (default): the stored final_hp_v2 is PRE-LL -> use as the training pool directly.
 LL_INVERT=1: the stored final_hp_v2 is POST-LL -> the pre-LL logit is recovered exactly with the coefficients that were applied (read from the existing table):
  z_pre = (z_post - a) / (1 + b). Fit is sequential by month, so the new table is a pure function of the data. Deterministic: same input -> same table.
