@@ -24,6 +24,12 @@ F. Log each study below (formula set, numbers, decision).
 
 ## Status log
 
+### 2026-12-07 17:55Z MINUTES-TIER BIN LAYER STUDY (nba/research_bin_mintier.py): SMALL ALL-SEASON WINS FOUND, BATCH FOR LL3
+- Method: as LL2 but fitted per (prop, side, tercile of the player's mean minutes over his last 10 appearances before the game), K 100/300/1000, walk-forward log-loss on stored final_hp_v2, e-4, negative = better. Only read for 24-25 / 25-26 / 26-27 in that order.
+- All-negative pooled candidates seen: stocks Over K=1000 -1.11 / -0.66 / -0.82 (K=300 -2.68 / -0.35 / -0.15); steals Under K=1000 -1.99 / -1.83 / -0.22; rebounds Over K=1000 -0.18 / -0.28 / -1.19 (K=300 -0.24 / -0.05 / -1.10); assists Under K=300/1000 -1.5 / -2.1 / 0.0 and -1.1 / -1.4 / -0.1 (LL2 K=100 already wired for assists Under, no stacking).
+- Mixed (not wired): assists Over, threes_made both sides (26-27 worse), turnovers, points Over, stocks Under, rebounds Under. double_double / reb_ast / pra / pts_ast / pts_reb lines were not read from the log (output truncated by the log tool); the line-tier run showed double_double Under K=100 -1.52 (26-27) as the only real candidate there.
+- Decision: gains are 0.2-2e-4 log-loss; no cheap rebuild. LL3 batch list: double_double Under (line tier, K=100), stocks Over, steals Under, rebounds Over (minutes tier, K=1000). Implement LL3 as one table (nba_score.bin_tier_coef) and one rebuild only after re-reading the missing props from the log.
+
 ### 2026-12-07 17:15Z LINE-TIER BIN LAYER STUDY (nba/research_bin_tier.py): FEW SURVIVORS, BATCHED FOR THE NEXT REBUILD
 - Method: LL2-style as-of monthly bin layer fitted per (prop, side, line tercile), 12 props, K 100/300/1000, walk-forward log-loss on stored final_hp_v2 (post LL2). Pooled per (prop, side) delta in e-4, negative = better.
 - Mixed (a season worse, not wired): threes_made Over/Under (24-25 and 25-26 better, 26-27 +1.6 to +6.2), turnovers (25-26/26-27 +1 to +18), stocks Under, points Over, pts_reb Over, pra Over, pts_ast Over, plus assists/reb_ast/rebounds/steals/stocks Over showed no all-negative K.
