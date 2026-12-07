@@ -24,6 +24,13 @@ F. Log each study below (formula set, numbers, decision).
 
 ## Status log
 
+### 2026-12-07 10:45Z LL2 BIN LAYER: STUDY RESULT, DECISION, IMPLEMENTATION STARTED
+- Study (nba/research_bin_layer.py, walk-forward as-of by month, 20 probability bins, K = ridge in information units, log-loss delta, negative is better): no side-ALL candidate. Two per-side wins, negative in every season with data: blocks Under K=100 with as-of pool gate 15,000 legs (24-25 layer off, 25-26 -2.6e-4, 26-27 -10.6e-4) and assists Under K=100 (-0.8 / -1.8 / -0.4e-4). Every other prop/side had a season worse or flat: not wired.
+- Lam-grid second pass on post-LL data confirmed LL1 lams (assists/stocks/steals/ftm/fta/oreb/dd/fgm 100, fgm 300, blocks 1000): no change.
+- Residual C4 cells are real probability-shape miscalibration (low bins under-claim, mid bins over-claim for Over; high bins over-claim for Under), not removable by line-level LL1.
+- LL2 implemented: nba/research_bl_build.py builds nba_score.bin_layer_coef (prop, side, mo, b, mp, d, n) as-of monthly (BL_INVERT=1 recovers the pre-LL2 input by fixed point); nba/prop_layer_v1.py applies it after LL1 when FE_PROP_LAYER=1 and FE_BIN_LAYER=1 (z' = z + interp(p; mp->d), latest month <= game month). Backup of the old rows: nba_score.final_hp_v2_prebl (blocks, assists).
+- Next: build table (BL_INVERT=0), replay final_hp x3 with FE_BIN_LAYER=1, board x3, fixed-point check, ROI chain, identity, certify, measured per-prop log-loss and ROI vs prebl; revert only on a measured regression.
+
 ### 2026-12-07 09:45Z V2 CHAIN CLOSED WITH BLOCKS LL1: ROI CHAIN, IDENTITY 21/21, CERTIFY PASS
 - Order executed on canonical env: final_hp x3 -> board x3 -> LL_INVERT=1 fixed point (max diff 1.4e-6 vs v4) -> roi_coef (970 rows) -> replay-roi x3 -> roi_f_map -> replay-roi x3 -> roi_score -> replay-roi x3 -> ROI identity baseline -> whole-month replays 2025-01 and 2026-11 -> compare.
 - IDENTITY: ID|DONE months=21 equal=21 diff=0. CERTIFY (CERT_BASELINE=1 retake, then plain): SUMMARY PASS, failed checks 0.
