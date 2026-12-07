@@ -24,6 +24,14 @@ F. Log each study below (formula set, numbers, decision).
 
 ## Status log
 
+### 2026-12-07 06:15Z BLOCKS WIRED INTO LL1 (lam 1000, data gate 30,000 legs): REPLAYS DONE, FIXED POINT HOLDS
+- Study (research_line_layer.py, LP_MINPRIOR/LP_MINKEY, log-loss delta, negative = better): blocks 2024-25 no layer (as-of pool too thin, layer loses when fitted on thin history), 2025-26 -3.1e-4, 2026-27 -6.0e-4 at lam 1000. Wired with a per-prop data-sufficiency gate LLMIN (as-of pool of prop legs >= 30,000), the same rule for back data and live. No caps.
+- Code: research_ll_build.py (LL + LLMIN), prop_layer_v1.py LL_PROPS now has 9 props (assists, stocks, steals, ftm, fta, oreb, double_double, fgm, blocks). Table line_layer_coef 820 rows (62 blocks rows 2025-06-01..2026-12-01); the 758 old rows are unchanged vs snapshot v3 (diff < 1e-5). Snapshots: v3 (758, pre-blocks), v4 (820).
+- Replay on canonical env: final_hp x3 done (03:19Z-05:00Z, middle range slowest), board x3 (middle range running at 06:02Z). Backup of old blocks rows: nba_score.final_hp_v2_preblocks.
+- FIXED POINT: LL_INVERT=1 rebuild vs v4: 820 rows both, max abs diff a 7.8e-7, b 1.4e-6.
+- Remaining chain: ROI chain (coef, replay, f, replay, score, replay) -> identity baseline + whole-month compare -> certify (CERT_BASELINE=1 then plain) -> per-prop log-loss/ROI vs pre-LL.
+- DB 92 GB (baseline_history 9.2G, board_snapshots 9.1G, board_scored_v2 8.4G, board_scored 6.4G, baseline_history_v2 6.0G, final_hp_v2 5.6G); cleanup deferred until the swap-critical backups (_old1130, id_baseline_*, LL snapshots) are decided.
+
 ### 2026-12-07 03:05Z V2 CHAIN CLOSED ON LL1: REBUILD, FIXED POINT, ROI CHAIN, IDENTITY, CERTIFY PASS
 - Order executed on canonical env (cmap3 + PL1 + RC1 + LL1): final_hp replay (3 ranges, v2 coefficient table) -> board replay (3 ranges, done 21:40Z-22:25Z) -> LL_INVERT=1 rebuild of nba_score.line_layer_coef -> roi_coef -> replay-roi -> roi_f_map -> replay-roi -> roi_score -> replay-roi (3 ranges each) -> identity -> certify.
 - FIXED POINT: rebuilt line_layer_coef vs line_layer_coef_v2: 758 rows both, max abs diff of a,b = 2.7e-6 (float rounding); the earlier 730 vs 758 difference was pool growth from 13 newly covered days, not nondeterminism.
