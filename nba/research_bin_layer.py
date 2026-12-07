@@ -51,7 +51,7 @@ for prop in props:
             new = p.copy()
             for i in range(1, len(months)):
                 n_b = cN[i - 1]; ok = n_b > 0
-                if ok.sum() < 3: continue
+                if ok.sum() < 3 or n_b.sum() < MINP: continue   # data-sufficiency gate: layer off until the as-of pool of this (prop, side) holds MINP legs
                 dlt = cS1[i - 1] / (cI[i - 1] + K); mp = cSP[i - 1][ok] / n_b[ok]
                 idx = np.where(mo_i == i)[0]
                 off = np.interp(p[idx], mp, dlt[ok])
