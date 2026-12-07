@@ -34,6 +34,7 @@ print(f"BL|data|{len(df):,}|{df.gd.min().date()}..{df.gd.max().date()}", flush=T
 cnt = df.groupby("prop").size()
 props = want.split(",") if want else [p for p in cnt.index if cnt[p] > 20000]
 NB = 20
+MINP = int(os.environ.get("BL_MIN", "0"))
 SUM = {}
 for prop in props:
     d0 = df[df.prop == prop]
