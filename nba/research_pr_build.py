@@ -7,8 +7,8 @@ Exact inversion: PR_INVERT=1 treats the stored final_hp_v2 as POST-LL5 and recov
 Env: PR_INVERT (0/1), PR_ONLY (comma list prop:side), PR_FROM (2024-10-22), PR_TO (2026-12-31)."""
 import os, time, psycopg
 import numpy as np, pandas as pd
-PRK = {("threes_made", "Over"): 50.0, ("threes_made", "Under"): 100.0, ("stocks", "Over"): 50.0,
-       ("double_double", "Over"): 100.0, ("double_double", "Under"): 30.0, ("fta", "Over"): 30.0, ("oreb", "Under"): 30.0,
+PRK = {("threes_made", "Over"): 30.0, ("threes_made", "Under"): 100.0, ("stocks", "Over"): 30.0,
+       ("double_double", "Over"): 30.0, ("double_double", "Under"): 30.0, ("fta", "Over"): 30.0, ("oreb", "Under"): 30.0,
        ("personal_fouls", "Over"): 20.0, ("personal_fouls", "Under"): 30.0, ("fantasy_score", "Over"): 30.0,
        ("blocks", "Over"): 20.0, ("blocks", "Under"): 20.0, ("steals", "Over"): 30.0, ("steals", "Under"): 30.0, ("turnovers", "Over"): 30.0,
        ("fg3a", "Over"): 30.0, ("fg3a", "Under"): 30.0}  # K retuned 2026-12-08 21:10Z on final_hp_v2_prepr (PR_SRC study); dd Over / threes_made / stocks pending
