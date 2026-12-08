@@ -8,7 +8,9 @@ BT_INVERT=0: stored final_hp_v2 is PRE-LL3.  BT_INVERT=1: stored is POST-LL3; th
 Env: BT_FROM (2024-10-22), BT_TO (2026-12-31), BT_INVERT (0/1), BT_RECUT (0/1), BT_ONLY (comma list of prop:side to build, default all; other keys are kept untouched)."""
 import os, time, psycopg
 import numpy as np, pandas as pd
-BTK = {("double_double", "Under"): ("line", 100.0), ("stocks", "Over"): ("min", 1000.0), ("steals", "Under"): ("min", 1000.0), ("rebounds", "Over"): ("min", 1000.0)}
+BTK = {("double_double", "Under"): ("line", 100.0), ("stocks", "Over"): ("min", 1000.0), ("steals", "Under"): ("min", 1000.0), ("rebounds", "Over"): ("min", 1000.0),
+       ("points", "Under"): ("linetop", 1000.0), ("pra", "Over"): ("linetop", 1000.0), ("pra", "Under"): ("linetop", 1000.0)}
+# mode 'linetop' (2026-12-08): only the top line quintile (line >= 80th percentile of the prop's study-window lines) gets a layer; cuts stored as (q80, 1e9) so tier 1 = top, tier 0 = identity (no rows written)
 NB = 20; NT = 3
 A = os.environ.get("BT_FROM", "2024-10-22"); B = os.environ.get("BT_TO", "2026-12-31"); INV = os.environ.get("BT_INVERT", "0") == "1"; RECUT = os.environ.get("BT_RECUT", "0") == "1"
 ONLY = os.environ.get("BT_ONLY")
