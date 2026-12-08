@@ -50,7 +50,7 @@ if RECUT or "min" not in cuts:
 for (prop, side), (mode, K) in BTK.items():
     if mode in ("line", "linetop") and (prop not in cuts or RECUT):
         ln = np.array([float(r[0]) for r in q("""SELECT f.line FROM nba_score.final_hp_v2 f WHERE f.prop=%s AND f.ladder_offset=0 AND f.game_date BETWEEN '2024-11-04' AND '2026-12-03' AND f.final_hp IS NOT NULL""", (prop,))])
-        c = np.quantile(ln, [1 / NT, 2 / NT]); cuts[prop] = (float(c[0]), float(c[1]))
+        c = np.quantile(ln, [1 / NT, 2 / NT]) if mode == "line" else np.array([np.quantile(ln, 0.8), 1e9]); cuts[prop] = (float(c[0]), float(c[1]))
         q("INSERT INTO nba_score.bin_tier_cuts (k, c1, c2) VALUES (%s, %s, %s) ON CONFLICT (k) DO UPDATE SET c1=EXCLUDED.c1, c2=EXCLUDED.c2", (prop, cuts[prop][0], cuts[prop][1]))
 print("BTB|cuts|" + "|".join(f"{k}={v[0]:.4f},{v[1]:.4f}" for k, v in sorted(cuts.items())), flush=True)
 old = {}
