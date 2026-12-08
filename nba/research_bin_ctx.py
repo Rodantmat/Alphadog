@@ -36,6 +36,9 @@ for s in pd.date_range(A, B, freq="14D"):
 df = pd.concat(parts, ignore_index=True); del parts
 df["gd"] = pd.to_datetime(df.gd)
 df = df.sort_values("gd")
+_ids = {k: i for i, k in enumerate(sorted(set(df.pid.astype(object)) | set(lastapp.pid.astype(object))))}
+df["pid"] = df.pid.astype(object).map(_ids).astype("int64"); lastapp["pid"] = lastapp.pid.astype(object).map(_ids).astype("int64")
+lastapp = lastapp.sort_values("lgd")
 df = pd.merge_asof(df, lastapp.rename(columns={"lgd": "lgd"}), left_on="gd", right_on="lgd", by="pid", direction="backward", allow_exact_matches=False)
 df = df.dropna(subset=["lgd"])
 def ha(r):
