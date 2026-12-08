@@ -3,7 +3,7 @@ Prints PRM|prop|side|24-25=..|25-26=..|26-27=..|n=..|ALLNEG/mixed."""
 import os, time, psycopg
 KEYS = [("threes_made", "Over"), ("threes_made", "Under"), ("stocks", "Over"), ("double_double", "Over"), ("double_double", "Under"),
         ("fta", "Over"), ("oreb", "Under"), ("personal_fouls", "Over"), ("personal_fouls", "Under"), ("fantasy_score", "Over"),
-        ("blocks", "Under"), ("steals", "Over"), ("steals", "Under"), ("turnovers", "Over"), ("fg3a", "Over"), ("fg3a", "Under")]
+        ("blocks", "Over"), ("blocks", "Under"), ("steals", "Over"), ("steals", "Under"), ("turnovers", "Over"), ("fg3a", "Over"), ("fg3a", "Under")]
 conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 SQL = """with j as (select case when a.game_date<'2025-09-01' then 's1' when a.game_date<'2026-09-01' then 's2' else 's3' end s, t.won::int y,
  greatest(least(b.final_hp,0.9999),0.0001) pb, greatest(least(a.final_hp,0.9999),0.0001) pa
