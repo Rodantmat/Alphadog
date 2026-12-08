@@ -7,6 +7,7 @@ import numpy as np, pandas as pd
 PROPS = os.environ.get("PR_PROPS", "threes_made,reb_ast,stocks,assists,points,rebounds").split(",")
 KS = [float(x) for x in os.environ.get("PR_KS", "30,100,300,1000").split(",")]
 MINN = int(os.environ.get("PR_MINN", "0"))
+SRC = os.environ.get("PR_SRC", "final_hp_v2")   # e.g. final_hp_v2_prepr = the pre-LL5 inputs, to tune K on the true LL5 input
 conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 def q(sql, args=None):
     global conn
