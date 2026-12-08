@@ -90,7 +90,7 @@ for (prop, side) in keys:
         p = sig(zp).clip(1e-4, 1 - 1e-4)
     d["p"] = p; d["b"] = np.minimum((p * NB).astype(int), NB - 1)
     n_sets = 0
-    for tr in range(NT):
+    for tr in ([1] if mode == "linetop" else range(NT)):
         dt = d[d.tier == tr]
         for mo in sorted(d["mo"].unique()):
             pool = dt[dt["mo"] < mo]
