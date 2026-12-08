@@ -350,7 +350,8 @@ def _apply_bl(conn, prop, d, out):
 
 # ---- LL3: per-(prop, side, tier) smooth probability-bin recalibration after LL2 (nba/research_bt_build.py builds nba_score.bin_tier_coef + frozen nba_score.bin_tier_cuts) ----
 # tier = tercile of the line (double_double) or of the player's mean minutes over his last 10 appearances before the game (stocks/steals/rebounds). Off unless FE_TIER_LAYER=1.
-BT_KEYS = {("double_double", "Under"): "line", ("stocks", "Over"): "min", ("steals", "Under"): "min", ("rebounds", "Over"): "min"}
+BT_KEYS = {("double_double", "Under"): "line", ("stocks", "Over"): "min", ("steals", "Under"): "min", ("rebounds", "Over"): "min",
+           ("points", "Under"): "line", ("pra", "Over"): "line", ("pra", "Under"): "line"}  # points/pra: top line quintile only (cuts (q80, 1e9); tier 0 has no rows = identity)
 _BTC = {}
 _BTCUT = {}
 
