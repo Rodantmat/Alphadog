@@ -3,23 +3,23 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-07T21:18:15Z",
+  "fetched_at": "2026-12-08T21:18:32Z",
   "egress": {
-    "ip": "172.56.250.121",
-    "city": "Indianapolis",
-    "region": "Indiana",
+    "ip": "71.128.11.60",
+    "city": "San Diego",
+    "region": "California",
     "country": "US",
-    "loc": "39.7684,-86.1580",
-    "org": "AS21928 T-Mobile USA, Inc.",
-    "postal": "46204",
-    "timezone": "America/Indiana/Indianapolis",
+    "loc": "32.7972,-117.1708",
+    "org": "AS7018 AT&T Enterprises, LLC",
+    "postal": "92111",
+    "timezone": "America/Los_Angeles",
     "readme": "https://ipinfo.io/missingauth"
   },
   "proxy_used": true,
-  "rows": 5305,
-  "row_count": 5305,
+  "rows": 2209,
+  "row_count": 2209,
   "total_pages": 1,
-  "future_pickable": 5305,
+  "future_pickable": 2209,
   "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
@@ -40,22 +40,22 @@
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 6030265,
+      "bytes": 2595452,
       "total_pages": 1,
       "ok": true,
-      "rows": 5305,
-      "future_pickable": 5305
+      "rows": 2209,
+      "future_pickable": 2209
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 6030243,
+      "bytes": 2595430,
       "total_pages": 1,
       "ok": true,
-      "rows": 5305,
-      "future_pickable": 5305
+      "rows": 2209,
+      "future_pickable": 2209
     }
   ],
-  "github_run_id": "47920991289"
+  "github_run_id": "48163289658"
 }
