@@ -434,7 +434,7 @@ def _apply_bt(conn, prop, d, out):
 # row (prop, side, mo, pid) holds d = sum(y-p)/(sum p(1-p)+K) over the player's legs in months strictly before mo; identity when the player has no row. Off unless FE_PLAYER_LAYER=1.
 PR_KEYS = (("threes_made", "Over"), ("threes_made", "Under"), ("stocks", "Over"), ("double_double", "Over"), ("double_double", "Under"), ("fta", "Over"),
            ("oreb", "Under"), ("personal_fouls", "Over"), ("personal_fouls", "Under"), ("fantasy_score", "Over"),
-           ("blocks", "Under"), ("steals", "Over"), ("steals", "Under"), ("turnovers", "Over"), ("fg3a", "Over"), ("fg3a", "Under"))
+           ("blocks", "Over"), ("blocks", "Under"), ("steals", "Over"), ("steals", "Under"), ("turnovers", "Over"), ("fg3a", "Over"), ("fg3a", "Under"))
 _PRC = {}
 
 
