@@ -430,8 +430,54 @@ def _apply_bt(conn, prop, d, out):
     return out, n_chg
 
 
+# ---- LL5: per-(prop, side, player) as-of ridge residual offset on the logit, applied after LL3 (nba/research_pr_build.py builds nba_score.player_resid_coef) ----
+# row (prop, side, mo, pid) holds d = sum(y-p)/(sum p(1-p)+K) over the player's legs in months strictly before mo; identity when the player has no row. Off unless FE_PLAYER_LAYER=1.
+PR_KEYS = (("threes_made", "Over"), ("threes_made", "Under"), ("stocks", "Over"), ("double_double", "Over"), ("double_double", "Under"), ("fta", "Over"),
+           ("oreb", "Under"), ("personal_fouls", "Over"), ("personal_fouls", "Under"), ("fantasy_score", "Over"))
+_PRC = {}
+
+
+def player_enabled():
+    return enabled() and os.environ.get("FE_PLAYER_LAYER", "0") == "1"
+
+
+def _pr_table(conn):
+    if not _PRC:
+        cur = conn.cursor()
+        try:
+            cur.execute("SELECT prop, side, mo, pid, d FROM nba_score.player_resid_coef")
+            rows = cur.fetchall()
+        except Exception:
+            conn.rollback() if not getattr(conn, "autocommit", False) else None
+            rows = []
+        for p, s, mo, pid, dd in rows:
+            _PRC.setdefault((p, s), {})[(mo, str(pid))] = float(dd)
+        _PRC["_loaded"] = True
+    return _PRC
+
+
+def _apply_pr(conn, prop, d, out):
+    tab = _pr_table(conn)
+    n_chg = 0
+    for side in ("Over", "Under"):
+        if (prop, side) not in PR_KEYS:
+            continue
+        t = tab.get((prop, side))
+        if not t:
+            continue
+        for i, (gd, sd, pid) in enumerate(zip(d["game_date"], d["side"], d["player_id"].astype(str))):
+            if sd != side:
+                continue
+            off = t.get((gd.replace(day=1), pid))
+            if off is None:
+                continue
+            p = float(np.clip(out[i], 1e-4, 1 - 1e-4))
+            out[i] = float(_sigmoid(float(_logit(p)) + off)); n_chg += 1
+    return out, n_chg
+
+
 def apply(conn, prop, d):
-    """PL1 (+RC1 where configured elsewhere), then LL1, then LL2, then LL3. Returns (new final_hp array, n_changed)."""
+    """PL1 (+RC1 where configured elsewhere), then LL1, then LL2, then LL3, then LL5. Returns (new final_hp array, n_changed)."""
     out, n = _apply_pl1(conn, prop, d)
     if enabled() and prop in LL_PROPS and not d.empty:
         d2 = d.copy()
