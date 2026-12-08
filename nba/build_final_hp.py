@@ -632,7 +632,7 @@ def main():
             # parameters, a row without history or a game that cannot be resolved. FE_PROP_LAYER=1 turns it on (default OFF until certified).
             if os.environ.get("FE_PROP_LAYER", "0") == "1":
                 import prop_layer_v1 as _PL
-                if prop in _PL.PARAMS:
+                if prop in _PL.PARAMS or any(prop == _k[0] for _k in _PL.BT_KEYS):   # BT_KEYS: points/pra have no PL1 params but an LL3 top-line-quintile layer (2026-12-08)
                     _old = d["final_hp"].to_numpy(dtype=float)
                     _new, _nc = _PL.apply(conn, prop, d)
                     _chg = np.abs(_new - _old) > 1e-12
