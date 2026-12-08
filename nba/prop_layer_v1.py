@@ -490,4 +490,7 @@ def apply(conn, prop, d):
     if tier_enabled() and any(prop == k[0] for k in BT_KEYS) and not d.empty:
         out, n4 = _apply_bt(conn, prop, d, out)
         n = max(n, n4)
+    if player_enabled() and any(prop == k[0] for k in PR_KEYS) and not d.empty:
+        out, n5 = _apply_pr(conn, prop, d, out)
+        n = max(n, n5)
     return out, n
