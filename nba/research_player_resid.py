@@ -26,7 +26,7 @@ for prop in PROPS:
         t0 = time.time()
         rows = q("""SELECT f.game_date::text, f.player_id::text, f.final_hp::float8, t.won::int FROM nba_score.final_hp_v2 f JOIN nba_score.cal_truth t
                     ON t.game_date=f.game_date AND t.player_id=f.player_id AND t.prop=f.prop AND t.line=f.line AND t.side=f.side
-                    WHERE f.prop=%s AND f.side=%s AND f.ladder_offset=0 AND f.final_hp IS NOT NULL AND f.game_date>='2024-11-04'""", (prop, side))
+                    WHERE f.prop=%s AND f.side=%s AND f.ladder_offset=0 AND f.final_hp IS NOT NULL AND f.game_date>='2024-11-04'""".replace("final_hp_v2", SRC), (prop, side))
         if not rows:
             continue
         d = pd.DataFrame(rows, columns=["gd", "pid", "p", "y"]); d["p"] = d.p.clip(1e-4, 1 - 1e-4)
