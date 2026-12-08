@@ -4840,14 +4840,14 @@
       "id": 203486,
       "full_name": "Mason Plumlee",
       "last_comma_first": "Plumlee, Mason",
-      "roster_status": 1,
+      "roster_status": 0,
       "from_year": "2013",
       "to_year": "2026",
       "player_code": "mason_plumlee",
-      "team_id": 1610612758,
-      "team_city": "Sacramento",
-      "team_name": "Kings",
-      "team_abbreviation": "SAC"
+      "team_id": null,
+      "team_city": "",
+      "team_name": "",
+      "team_abbreviation": ""
     },
     {
       "id": 1641764,
