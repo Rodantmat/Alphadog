@@ -4,7 +4,7 @@ Study 2026-12-08 (research_player_resid.py, walk-forward log-loss delta x1e-4 on
   threes_made Over K=50 -6.20/-6.31/-11.58; threes_made Under K=100 -0.40/-5.24/-5.77; stocks Over K=50 -3.22/-2.85/-8.71.
   thin 2026-27-only props (K=100, wired at the smaller strength): double_double Over -3.84, Under -4.60; fta Over -0.71; oreb Under -0.74; personal_fouls Over -0.82, Under -0.33; fantasy_score Over -0.53.
 Exact inversion: PR_INVERT=1 treats the stored final_hp_v2 as POST-LL5 and recovers the input per leg with z0 = z - d_applied (d read from the existing table for the leg's (prop, side, player, month)); the table is then rebuilt from the recovered inputs.
-Env: PR_INVERT (0/1), PR_ONLY (comma list prop:side), PR_FROM (2024-10-22), PR_TO (2026-12-31).\"\"\"
+Env: PR_INVERT (0/1), PR_ONLY (comma list prop:side), PR_FROM (2024-10-22), PR_TO (2026-12-31)."""
 import os, time, psycopg
 import numpy as np, pandas as pd
 PRK = {("threes_made", "Over"): 50.0, ("threes_made", "Under"): 100.0, ("stocks", "Over"): 50.0,
