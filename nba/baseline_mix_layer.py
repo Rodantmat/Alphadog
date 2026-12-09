@@ -69,6 +69,7 @@ def apply_ll0(df, conn, gl=None, invert=False):
         have = set(zip(gl["pid"], gl["gid"]))
         keys["logged"] = [(a, b) in have for a, b in zip(keys["pid"], keys["gid"])]
         k1 = keys[keys["logged"]].merge(sg.drop(columns=["gd_"]), on=["pid", "gid"], how="left")
+        k1 = k1.drop(columns=["season_"])
         k0 = keys[~keys["logged"]].sort_values("gd")
         if len(k0):
             sa = sg.sort_values("gd_").rename(columns={"gid": "gid_src"})
