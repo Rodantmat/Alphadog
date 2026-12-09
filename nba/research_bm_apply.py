@@ -36,7 +36,11 @@ for prop in PROPS:
         if len(pre):
             df = df.merge(pre, on=["player_id", "game_id", "ladder_offset"], how="left"); df["p_more"] = df["p0"].fillna(df["p_more"]); df = df.drop(columns=["p0"])
     except Exception: pass
-    new = L.apply_ll0(df, conn, gl)
+    ctx = None
+    if prop in L.COMP:
+        cps = [c for c, _m in L.COMP[prop][0]]
+        ctx = pd.read_sql("select prop, player_id::text player_id, game_id::text game_id, proj_min::float proj_min, rate36::float rate36 from nba_score.baseline_history_v2 where period='FULL' and ladder_offset=0 and prop = any(%s) and proj_min is not null and rate36 is not null", conn, params=(cps,))
+    new = L.apply_ll0(df, conn, gl, ctx=ctx)
     y = gl[["pid", "gid", stat]].rename(columns={"pid": "player_id", "gid": "game_id", stat: "y"})
     m = df[["player_id", "game_id"]].assign(i=np.arange(len(df))).merge(y, on=["player_id", "game_id"], how="left")
     yv = m.sort_values("i")["y"].values
