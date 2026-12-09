@@ -60,7 +60,7 @@ def apply_ll0(df, conn, gl=None, invert=False):
         # A target game that is in the log uses its own row; a target game that is NOT in the log (live slate, or a DNP / min=0 game in back data) uses the
         # first logged game strictly after its date (its state = after the last game before the target date) or the terminal row: same rule live and back.
         term = gl.groupby("pid", as_index=False).tail(1).copy()
-        term["gid"] = "__terminal__"; term["gd"] = pd.Timestamp("2100-01-01"); term["season"] = "2099-00"; term["mn"] = np.nan
+        term["gid"] = "__terminal__"; term["gd"] = pd.Timestamp("2100-01-01"); term["mn"] = np.nan
         for c in ["pts", "reb", "ast", "fg3m", "fg3a", "blk", "stl", "tov", "fga", "fgm", "ftm", "fta", "oreb", "dreb", "pf"]: term[c] = np.nan
         g2 = pd.concat([gl, term[gl.columns]], ignore_index=True).sort_values(["pid", "gd", "gid"]).reset_index(drop=True)
         sg = signals(g2, COL[prop]); sg["gd_"] = g2["gd"].values
