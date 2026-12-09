@@ -95,6 +95,16 @@ def apply_ll0(df, conn, gl=None, invert=False, ctx=None):
             k0 = k0.drop(columns=["season_"])
         ks = pd.concat([k1, k0], ignore_index=True).drop(columns=["gd", "logged"])
         m = d.assign(pid=d["player_id"].astype(str), gid=d["game_id"].astype(str)).merge(ks, on=["pid", "gid"], how="left")
+        if prop in COMP:
+            comps = COMP[prop][0]; m["_pm"] = 0.0; m["_r36"] = 0.0
+            for cp_, mult in comps:
+                cc = ctxdf[(ctxdf["prop"] == cp_) & ctxdf["proj_min"].notna() & ctxdf["rate36"].notna()]
+                cc = cc.assign(pid=cc["player_id"].astype(str), gid=cc["game_id"].astype(str)).drop_duplicates(["pid", "gid"])[["pid", "gid", "proj_min", "rate36"]]
+                cc = cc.rename(columns={"proj_min": "_pmc", "rate36": "_rc"})
+                m = m.merge(cc, on=["pid", "gid"], how="left")
+                m["_pm"] = m["_pm"] + m["_pmc"] / len(comps); m["_r36"] = m["_r36"] + mult * m["_rc"]
+                m = m.drop(columns=["_pmc", "_rc"])
+            m["proj_min"] = m["_pm"]; m["rate36"] = m["_r36"]
         pm = m["proj_min"].values / 36.0
         F = {"anchor": m["anchor"].values, "prod": m["rate36"].values * pm}
         for c in ["l5", "l10", "l20", "l40", "l60", "e04", "e08", "e16", "e30", "std"]: F[c] = m[c].values * pm
