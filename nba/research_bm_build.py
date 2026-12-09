@@ -83,8 +83,12 @@ def llv(p, y):
 
 out_rows = []
 for prop in PROPS:
-    tp = time.time(); stat = COL[prop]; sname, scheme, lam = CFG[prop]; cols = SETS[sname]
-    bh = pd.read_sql("select game_date::date gd, player_id::text pid, game_id::text gid, anchor::float anchor, proj_min::float pm, rate36::float r36 from nba_score.baseline_history_v2 where ladder_offset=0 and period='FULL' and prop=%s and proj_min is not null and rate36 is not null", conn, params=(prop,))
+    tp = time.time(); sname, scheme, lam = CFG[prop]; cols = SETS[sname]
+    if prop in COMP:
+        GL["_stat"] = COMP[prop][1](GL); stat = "_stat"; bh = comp_bh(prop)
+    else:
+        stat = COL[prop]
+        bh = pd.read_sql("select game_date::date gd, player_id::text pid, game_id::text gid, anchor::float anchor, proj_min::float pm, rate36::float r36 from nba_score.baseline_history_v2 where ladder_offset=0 and period='FULL' and prop=%s and proj_min is not null and rate36 is not null", conn, params=(prop,))
     sg = signals(GL, stat); yy = GL[["pid", "gid", stat]].rename(columns={stat: "y"})
     d = bh.merge(sg, on=["pid", "gid"], how="left").merge(yy, on=["pid", "gid"], how="inner").dropna()
     d["gd"] = pd.to_datetime(d["gd"]); d = d.sort_values("gd").reset_index(drop=True)
