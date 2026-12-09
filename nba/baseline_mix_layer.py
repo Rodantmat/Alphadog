@@ -54,7 +54,7 @@ def load_coef(conn, props):
     return c
 
 
-def apply_ll0(df, conn, gl=None, invert=False):
+def apply_ll0(df, conn, gl=None, invert=False, ctx=None):
     """returns a copy of df with p_more replaced (p_less is the caller's 1 - p_more). Adds columns ll0_x, ll0_beta for audit."""
     out = df.copy(); out["ll0_x"] = np.nan; out["ll0_beta"] = np.nan
     if gl is None: gl = load_log(conn)
