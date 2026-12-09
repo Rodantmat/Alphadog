@@ -50,6 +50,11 @@ for prop in PROPS:
             r.append((l1 - l0) * 1e4)
         return r
     a = delta(near); b = delta(~near)
+    # DIAGNOSTIC vs grid: restrict to legs of games that have an offset-0 row (grid universe) and, separately, to the complement
+    k0set = set(zip(df.loc[df["ladder_offset"] == 0, "player_id"], df.loc[df["ladder_offset"] == 0, "game_id"]))
+    has0 = np.array([(a_, b_) in k0set for a_, b_ in zip(df["player_id"], df["game_id"])])
+    a0 = delta(near & has0); a1 = delta(near & ~has0)
+    print("BMA|%s|DIAG near&has0: %+.2f %+.2f %+.2f (n=%d) | near&no0: %+.2f %+.2f %+.2f (n=%d)" % (prop, *a0, int((near & has0 & ok).sum()), *a1, int((near & ~has0 & ok).sum())), flush=True)
     print("BMA|%s|near(|off|<=2) 24-25=%+.2f 25-26=%+.2f 26-27=%+.2f|far(|off|>2) 24-25=%+.2f 25-26=%+.2f 26-27=%+.2f|rows=%d changed=%d|%ds" % (prop, *a, *b, len(df), int(ok.sum()), time.time() - tp), flush=True)
     if APPLY:
         chg = new[~np.isnan(new["ll0_x"])]
