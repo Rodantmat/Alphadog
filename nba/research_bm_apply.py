@@ -6,7 +6,7 @@ import os, sys, time, numpy as np, pandas as pd, psycopg
 sys.path.insert(0, "nba")
 import baseline_mix_layer as L
 
-PROPS = [p for p in os.environ.get("BM_PROPS", "blocks").split(",") if p in L.COL]
+PROPS = [p for p in os.environ.get("BM_PROPS", "blocks").split(",") if p in L.COL or p in L.COMP]
 APPLY = os.environ.get("BM_APPLY", "0") == "1"; INVERT = os.environ.get("BM_INVERT", "0") == "1"
 conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 gl = L.load_log(conn)
