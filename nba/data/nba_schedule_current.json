@@ -27116,8 +27116,8 @@
       "away_team_tricode": "BOS",
       "arena_name": "State Farm Arena",
       "arena_city": "Atlanta",
-      "game_status": 1,
-      "game_status_text": "7:00 pm ET",
+      "game_status": 3,
+      "game_status_text": "Final",
       "game_label": "Emirates NBA Cup"
     },
     {
@@ -27131,8 +27131,8 @@
       "away_team_tricode": "SAS",
       "arena_name": "FedExForum",
       "arena_city": "Memphis",
-      "game_status": 1,
-      "game_status_text": "9:30 pm ET",
+      "game_status": 3,
+      "game_status_text": "Final",
       "game_label": "Emirates NBA Cup"
     },
     {
@@ -27329,6 +27329,21 @@
       "game_status": 1,
       "game_status_text": "8:00 pm ET",
       "game_label": ""
+    },
+    {
+      "game_id": "0062600001",
+      "season": "2026-27",
+      "game_date": "2026-12-11T00:00:00Z",
+      "game_datetime_utc": "2026-12-12T01:00:00Z",
+      "home_team_id": 1610612738,
+      "home_team_tricode": "BOS",
+      "away_team_id": 1610612759,
+      "away_team_tricode": "SAS",
+      "arena_name": "Hinkle Fieldhouse",
+      "arena_city": "Indianapolis",
+      "game_status": 1,
+      "game_status_text": "8:00 pm ET",
+      "game_label": "Emirates NBA Cup"
     },
     {
       "game_id": "0022600341",
