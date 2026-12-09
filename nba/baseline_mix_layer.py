@@ -8,6 +8,16 @@ import numpy as np, pandas as pd
 
 COL = {"points": "pts", "rebounds": "reb", "assists": "ast", "threes_made": "fg3m", "blocks": "blk", "steals": "stl", "turnovers": "tov", "fga": "fga",
        "fg3a": "fg3a", "ftm": "ftm", "personal_fouls": "pf", "fgm": "fgm", "fta": "fta", "oreb": "oreb", "dreb": "dreb"}
+# COMPOSITES: stat = sum of component game-log stats; proj_min = mean of the component rows' proj_min, rate36 = sum of mult * component rate36 (component rows come from ctx or df)
+COMP = {
+    "pra": ([("points", 1.0), ("rebounds", 1.0), ("assists", 1.0)], lambda g: g["pts"] + g["reb"] + g["ast"]),
+    "pts_reb": ([("points", 1.0), ("rebounds", 1.0)], lambda g: g["pts"] + g["reb"]),
+    "pts_ast": ([("points", 1.0), ("assists", 1.0)], lambda g: g["pts"] + g["ast"]),
+    "reb_ast": ([("rebounds", 1.0), ("assists", 1.0)], lambda g: g["reb"] + g["ast"]),
+    "stocks": ([("steals", 1.0), ("blocks", 1.0)], lambda g: g["stl"] + g["blk"]),
+    "fantasy_score": ([("points", 1.0), ("rebounds", 1.2), ("assists", 1.5), ("steals", 3.0), ("blocks", 3.0), ("turnovers", -1.0)],
+                      lambda g: g["pts"] + 1.2 * g["reb"] + 1.5 * g["ast"] + 3.0 * g["stl"] + 3.0 * g["blk"] - g["tov"]),
+}
 GL_SQL = ("select nba_player_id::text pid, game_id::text gid, season, game_date::date gd, \"min\"::float mn, pts,reb,ast,fg3m,fg3a,blk,stl,tov,fga,fgm,ftm,fta,oreb,dreb,pf "
           "from nba_stats.player_game_log where season>='2023-24' and \"min\">0")
 
