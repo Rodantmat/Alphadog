@@ -459,14 +459,14 @@
       "id": 1641736,
       "full_name": "Reece Beekman",
       "last_comma_first": "Beekman, Reece",
-      "roster_status": 1,
+      "roster_status": 0,
       "from_year": "2024",
       "to_year": "2026",
       "player_code": "reece_beekman",
-      "team_id": 1610612764,
-      "team_city": "Washington",
-      "team_name": "Wizards",
-      "team_abbreviation": "WAS"
+      "team_id": null,
+      "team_city": "",
+      "team_name": "",
+      "team_abbreviation": ""
     },
     {
       "id": 1642866,
@@ -6239,6 +6239,19 @@
       "team_city": "Cleveland",
       "team_name": "Cavaliers",
       "team_abbreviation": "CLE"
+    },
+    {
+      "id": 1642578,
+      "full_name": "John Ukomadu",
+      "last_comma_first": "Ukomadu, John",
+      "roster_status": 1,
+      "from_year": "2026",
+      "to_year": "2026",
+      "player_code": "john_ukomadu",
+      "team_id": 1610612764,
+      "team_city": "Washington",
+      "team_name": "Wizards",
+      "team_abbreviation": "WAS"
     },
     {
       "id": 1627832,
