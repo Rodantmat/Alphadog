@@ -74,6 +74,9 @@ def apply_ll0(df, conn, gl=None, invert=False):
         if len(k0):
             sa = sg.sort_values("gd_").rename(columns={"gid": "gid_src"})
             k0 = pd.merge_asof(k0, sa, left_on="gd", right_on="gd_", by="pid", direction="forward", allow_exact_matches=False).drop(columns=["gd_", "gid_src"])
+            # season-to-date resets each season: a target in a season other than the source row's season has no std yet (same as the first game of a season in the log)
+            k0.loc[[_season_of(x) != s for x, s in zip(k0["gd"], k0["season_"])], "std"] = np.nan
+            k0 = k0.drop(columns=["season_"])
         ks = pd.concat([k1, k0], ignore_index=True).drop(columns=["gd", "logged"])
         m = d.assign(pid=d["player_id"].astype(str), gid=d["game_id"].astype(str)).merge(ks, on=["pid", "gid"], how="left")
         pm = m["proj_min"].values / 36.0
