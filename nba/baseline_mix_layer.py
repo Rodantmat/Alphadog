@@ -63,7 +63,7 @@ def apply_ll0(df, conn, gl=None, invert=False):
         term["gid"] = "__terminal__"; term["gd"] = pd.Timestamp("2100-01-01"); term["mn"] = np.nan
         for c in ["pts", "reb", "ast", "fg3m", "fg3a", "blk", "stl", "tov", "fga", "fgm", "ftm", "fta", "oreb", "dreb", "pf"]: term[c] = np.nan
         g2 = pd.concat([gl, term[gl.columns]], ignore_index=True).sort_values(["pid", "gd", "gid"]).reset_index(drop=True)
-        sg = signals(g2, COL[prop]); sg["gd_"] = g2["gd"].values
+        sg = signals(g2, COL[prop]); sg["gd_"] = g2["gd"].values; sg["season_"] = g2["season"].values
         keys = d[["player_id", "game_id", "game_date"]].drop_duplicates().rename(columns={"player_id": "pid", "game_id": "gid", "game_date": "gd"})
         keys["pid"] = keys["pid"].astype(str); keys["gid"] = keys["gid"].astype(str); keys["gd"] = pd.to_datetime(keys["gd"])
         have = set(zip(gl["pid"], gl["gid"]))
