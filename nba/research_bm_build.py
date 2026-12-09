@@ -16,6 +16,31 @@ CFG = {"points": ("mid", "hl6", 10.0), "rebounds": ("full", "exp", 1.0), "assist
        "fgm": ("min", "exp", 100.0), "fta": ("min", "hl6", 10.0), "oreb": ("mid", "exp", 1.0)}
 SETS = {"min": ["anchor", "prod", "l60", "std"], "mid": ["anchor", "prod", "l20", "l60", "e30", "std"],
         "full": ["anchor", "prod", "l5", "l10", "l20", "l40", "l60", "e04", "e08", "e16", "e30", "std"]}
+# COMPOSITES (coverage plan P2): stat = sum of component game-log stats; minutes and production rate come from the component baseline rows (same as research_comp_grid.py)
+COMP = {
+    "pra": ([("points", 1.0), ("rebounds", 1.0), ("assists", 1.0)], lambda g: g["pts"] + g["reb"] + g["ast"]),
+    "pts_reb": ([("points", 1.0), ("rebounds", 1.0)], lambda g: g["pts"] + g["reb"]),
+    "pts_ast": ([("points", 1.0), ("assists", 1.0)], lambda g: g["pts"] + g["ast"]),
+    "reb_ast": ([("rebounds", 1.0), ("assists", 1.0)], lambda g: g["reb"] + g["ast"]),
+    "stocks": ([("steals", 1.0), ("blocks", 1.0)], lambda g: g["stl"] + g["blk"]),
+    "fantasy_score": ([("points", 1.0), ("rebounds", 1.2), ("assists", 1.5), ("steals", 3.0), ("blocks", 3.0), ("turnovers", -1.0)],
+                      lambda g: g["pts"] + 1.2 * g["reb"] + 1.5 * g["ast"] + 3.0 * g["stl"] + 3.0 * g["blk"] - g["tov"]),
+}
+CFG.update({"pra": ("full", "exp", 10.0), "pts_reb": ("mid", "hl6", 100.0), "pts_ast": ("mid", "hl6", 100.0), "reb_ast": ("min", "exp", 10.0), "stocks": ("mid", "t12", 10.0)})
+
+
+def comp_bh(prop):
+    comps, _ = COMP[prop]
+    bh = pd.read_sql("select game_date::date gd, player_id::text pid, game_id::text gid, anchor::float anchor from nba_score.baseline_history_v2 where ladder_offset=0 and period='FULL' and prop=%s", conn, params=(prop,))
+    for cp, mult in comps:
+        c = pd.read_sql("select player_id::text pid, game_id::text gid, proj_min::float pm, rate36::float r36 from nba_score.baseline_history_v2 where ladder_offset=0 and period='FULL' and prop=%s and proj_min is not null and rate36 is not null", conn, params=(cp,))
+        c = c.drop_duplicates(["pid", "gid"]).rename(columns={"pm": "pm_" + cp, "r36": "r_" + cp})
+        bh = bh.merge(c, on=["pid", "gid"], how="inner")
+    bh["pm"] = bh[["pm_" + cp for cp, _m in comps]].mean(axis=1)
+    bh["r36"] = sum(mult * bh["r_" + cp] for cp, mult in comps)
+    return bh[["gd", "pid", "gid", "anchor", "pm", "r36"]]
+
+
 PROPS = [p for p in os.environ.get("BM_PROPS", ",".join(CFG)).split(",") if p in CFG]
 WRITE = os.environ.get("BM_WRITE", "0") == "1"
 MINTRAIN = 3000
