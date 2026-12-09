@@ -1,0 +1,90 @@
+"""LL0 BASELINE MIX LAYER (FE_BASE_MIX=1). ONE function for live and back data.
+apply_ll0(df, conn, gl=None, invert=False): df has columns prop, player_id, game_id, game_date, anchor, proj_min, rate36, p_more (Over probability of the rung; p_less = 1 - p_more).
+For each row: month coefficients from nba_score.baseline_mix_coef (kind C weights, kind D weights, kind B beta) of the row's game month; a month without coefficients leaves the row unchanged.
+mC, mD = sum_w w * signal * proj_min / 36 (signals 'anchor' = anchor, 'prod' = rate36, others = as-of rolling per-36 rates from nba_stats.player_game_log, shift(1) semantics: only games strictly before the row's game).
+x = (mC - mD) / sqrt(max(mD, 0.05) + 0.5);  p' = sigmoid(logit(p_more) + beta * x).  invert=True undoes it exactly (p = sigmoid(logit(p') - beta*x)).
+A target game that is not in the log yet (live slate) gets a dummy row appended, so its signals are the state after the last logged game - identical to what the same row gets once the game is in the log."""
+import numpy as np, pandas as pd
+
+COL = {"points": "pts", "rebounds": "reb", "assists": "ast", "threes_made": "fg3m", "blocks": "blk", "steals": "stl", "turnovers": "tov", "fga": "fga",
+       "fg3a": "fg3a", "ftm": "ftm", "personal_fouls": "pf", "fgm": "fgm", "fta": "fta", "oreb": "oreb", "dreb": "dreb"}
+GL_SQL = ("select nba_player_id::text pid, game_id::text gid, season, game_date::date gd, \"min\"::float mn, pts,reb,ast,fg3m,fg3a,blk,stl,tov,fga,fgm,ftm,fta,oreb,dreb,pf "
+          "from nba_stats.player_game_log where season>='2023-24' and \"min\">0")
+
+
+def load_log(conn):
+    gl = pd.read_sql(GL_SQL, conn); gl["gd"] = pd.to_datetime(gl["gd"])
+    return gl.sort_values(["pid", "gd", "gid"]).reset_index(drop=True)
+
+
+def signals(gl, stat):
+    per36 = gl[stat] / gl["mn"] * 36.0
+    df = pd.DataFrame({"pid": gl["pid"], "gid": gl["gid"]})
+    st = gl[stat]; mn = gl["mn"]
+    for n in (5, 10, 20, 40, 60):
+        sm = st.groupby(gl["pid"]).transform(lambda s: s.shift(1).rolling(n, min_periods=3).sum())
+        mm = mn.groupby(gl["pid"]).transform(lambda s: s.shift(1).rolling(n, min_periods=3).sum())
+        df["l%d" % n] = sm / mm * 36.0
+    for a in (0.04, 0.08, 0.16, 0.30):
+        df["e%02d" % int(a * 100)] = per36.groupby(gl["pid"]).transform(lambda s: s.shift(1).ewm(alpha=a, adjust=False, min_periods=3).mean())
+    sm = st.groupby([gl["pid"], gl["season"]]).transform(lambda s: s.shift(1).expanding(min_periods=3).sum())
+    mm = mn.groupby([gl["pid"], gl["season"]]).transform(lambda s: s.shift(1).expanding(min_periods=3).sum())
+    df["std"] = sm / mm * 36.0
+    return df
+
+
+def _season_of(d):
+    y = d.year if d.month >= 10 else d.year - 1
+    return "%d-%s" % (y, str(y + 1)[-2:])
+
+
+def load_coef(conn, props):
+    c = pd.read_sql("select prop, mo::date mo, kind, signal, w from nba_score.baseline_mix_coef where prop = any(%s)", conn, params=(list(props),))
+    c["mo"] = pd.to_datetime(c["mo"]).dt.strftime("%Y-%m")
+    return c
+
+
+def apply_ll0(df, conn, gl=None, invert=False):
+    """returns a copy of df with p_more replaced (p_less is the caller's 1 - p_more). Adds columns ll0_x, ll0_beta for audit."""
+    out = df.copy(); out["ll0_x"] = np.nan; out["ll0_beta"] = np.nan
+    if gl is None: gl = load_log(conn)
+    out["_mo"] = pd.to_datetime(out["game_date"]).dt.strftime("%Y-%m")
+    props = [p for p in out["prop"].unique() if p in COL]
+    coef = load_coef(conn, props)
+    for prop in props:
+        sel = out["prop"] == prop; d = out[sel]
+        cp = coef[coef["prop"] == prop]
+        if cp.empty or d.empty: continue
+        # dummy rows for games not in the log yet (live slate): state after the last logged game
+        keys = d[["player_id", "game_id", "game_date"]].drop_duplicates().rename(columns={"player_id": "pid", "game_id": "gid", "game_date": "gd"})
+        keys["pid"] = keys["pid"].astype(str); keys["gid"] = keys["gid"].astype(str); keys["gd"] = pd.to_datetime(keys["gd"])
+        have = set(zip(gl["pid"], gl["gid"]))
+        miss = keys[[(a, b) not in have for a, b in zip(keys["pid"], keys["gid"])]].copy()
+        g2 = gl
+        if len(miss):
+            miss["season"] = [_season_of(x) for x in miss["gd"]]; miss["mn"] = np.nan
+            for c in ["pts", "reb", "ast", "fg3m", "fg3a", "blk", "stl", "tov", "fga", "fgm", "ftm", "fta", "oreb", "dreb", "pf"]: miss[c] = np.nan
+            g2 = pd.concat([gl, miss[gl.columns]], ignore_index=True).sort_values(["pid", "gd", "gid"]).reset_index(drop=True)
+        sg = signals(g2, COL[prop])
+        m = d.assign(pid=d["player_id"].astype(str), gid=d["game_id"].astype(str)).merge(sg, on=["pid", "gid"], how="left")
+        pm = m["proj_min"].values / 36.0
+        F = {"anchor": m["anchor"].values, "prod": m["rate36"].values * pm}
+        for c in ["l5", "l10", "l20", "l40", "l60", "e04", "e08", "e16", "e30", "std"]: F[c] = m[c].values * pm
+        mC = np.full(len(m), np.nan); mD = np.full(len(m), np.nan); beta = np.full(len(m), np.nan)
+        mo = m["_mo"].values
+        for mm_, g in cp.groupby("mo"):
+            ix = np.where(mo == mm_)[0]
+            if not len(ix): continue
+            C = g[g["kind"] == "C"]; D = g[g["kind"] == "D"]; B = g[g["kind"] == "B"]
+            if C.empty or D.empty or B.empty: continue
+            mC[ix] = sum(w * F[s][ix] for s, w in zip(C["signal"], C["w"]))
+            mD[ix] = sum(w * F[s][ix] for s, w in zip(D["signal"], D["w"]))
+            beta[ix] = float(B["w"].iloc[0])
+        x = (mC - mD) / np.sqrt(np.clip(mD, 0.05, None) + 0.5)
+        ok = ~np.isnan(x) & ~np.isnan(beta)
+        p = np.clip(m["p_more"].values.astype(float), 1e-4, 1 - 1e-4); z = np.log(p / (1 - p))
+        zn = z - beta * x if invert else z + beta * x
+        pn = np.where(ok, 1 / (1 + np.exp(-zn)), m["p_more"].values)
+        out.loc[sel, "p_more"] = pn
+        out.loc[sel, "ll0_x"] = np.where(ok, x, np.nan); out.loc[sel, "ll0_beta"] = np.where(ok, beta, np.nan)
+    return out.drop(columns=["_mo"])
