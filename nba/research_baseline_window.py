@@ -57,7 +57,7 @@ for prop in PROPS:
     sg = signals(stat)
     y = gl[["pid", "gid", stat]].rename(columns={stat: "y"})
     d = bh.merge(sg.drop(columns=["season"]), on=["pid", "gid"], how="left").merge(y, on=["pid", "gid"], how="inner").dropna()
-    d = d.sort_values("gd").reset_index(drop=True)
+    d["gd"] = pd.to_datetime(d["gd"]); d = d.sort_values("gd").reset_index(drop=True)
     names = ["anchor", "prod", "l5", "l10", "l20", "l40", "l60", "e04", "e08", "e16", "e30", "std"]
     X = np.column_stack([d["anchor"].values, d["r36"].values * d["pm"].values / 36.0] + [d[c].values * d["pm"].values / 36.0 for c in names[2:]])
     yv = d["y"].values.astype(float); wt = 1.0 / np.clip(d["anchor"].values, 0.5, None)
