@@ -80,6 +80,6 @@ for prop in PROPS:
     f = lambda v: "None" if v is None else "%+.1f" % v[0]
     f2 = lambda v: "None" if v is None else "%+.1f" % v[1]
     wm = np.mean(WS[-6:], axis=0) if WS else np.zeros(len(names))
-    print("BWS|%s|C(mix) 24-25=%s|25-26=%s|26-27=%s|%s|D(anchor+prodEWMA) %s/%s/%s|n=%d|w:%s|%ds" % (prop, f(out["s1"]), f(out["s2"]), f(out["s3"]), tag, f2(out["s1"]), f2(out["s2"]), f2(out["s3"]), int(ok.sum()),
+    print("BWS|%s|C-vs-D(mix over anchor+prodEWMA) 24-25=%s|25-26=%s|26-27=%s|%s|D-vs-B(prodEWMA over anchor, quantization) %s/%s/%s|n=%d|w:%s|%ds" % (prop, f(out["s1"]), f(out["s2"]), f(out["s3"]), tag, f2(out["s1"]), f2(out["s2"]), f2(out["s3"]), int(ok.sum()),
           ",".join("%s=%.2f" % (n_, w_) for n_, w_ in zip(names, wm) if w_ > 0.005), time.time() - tp), flush=True)
 print("BWS|DONE")
