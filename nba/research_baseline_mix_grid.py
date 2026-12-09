@@ -121,7 +121,12 @@ for prop in PROPS:
         if not cand or np.isnan(res[min(cand, key=cand.get)][h]): continue
         c = min(cand, key=cand.get); print("GRH|%s|heldout=%s|%s|%+.2f" % (prop, names[h], "/".join(map(str, c)), res[c][h]), flush=True)
     full = {c: v for c, v in res.items() if not np.isnan(v).any()}
+    if not full:  # thin props: seasons without enough as-of training stay NaN; grade on the seasons that exist (rule: >=1 season for thin props)
+        full = {c: [(-999.0 if np.isnan(t) else t) for t in v] for c, v in res.items() if not np.isnan(v).all()}
+        key = lambda k: max(t for t in full[k] if t != -999.0)
+    else:
+        key = lambda k: max(full[k])
     if full:
-        c = min(full, key=lambda k: max(full[k])); v = full[c]
+        c = min(full, key=key); v = [(np.nan if t == -999.0 else t) for t in full[c]]
         print("GRM|%s|%s|24-25=%+.2f|25-26=%+.2f|26-27=%+.2f|%s|n=%d|%ds" % (prop, "/".join(map(str, c)), v[0], v[1], v[2], "ALLNEG" if max(v) < 0 else "mixed", int(len(z)), time.time() - tp), flush=True)
 print("GRM|DONE")
