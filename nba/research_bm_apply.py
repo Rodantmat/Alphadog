@@ -29,7 +29,7 @@ for prop in PROPS:
         gl["_stat"] = L.COMP[prop][1](gl); stat = "_stat"
     else:
         stat = L.COL[prop]
-    df = pd.read_sql("select player_id::text player_id, game_id::text game_id, game_date::date game_date, prop, ladder_offset, line::float line, anchor::float anchor, proj_min::float proj_min, rate36::float rate36, p_more::float p_more from nba_score.baseline_history_v2 where period='FULL' and prop=%s and p_more is not null and proj_min is not null and rate36 is not null", conn, params=(prop,))
+    df = pd.read_sql("select player_id::text player_id, game_id::text game_id, game_date::date game_date, prop, ladder_offset, line::float line, anchor::float anchor, proj_min::float proj_min, rate36::float rate36, p_more::float p_more from nba_score.baseline_history_v2 where period='FULL' and prop=%s and p_more is not null" + ("" if prop in L.COMP else " and proj_min is not null and rate36 is not null"), conn, params=(prop,))
     # always start from the UNLAYERED value (p_pre_ll0 if a previous apply stored it)
     try:
         pre = pd.read_sql("select player_id::text player_id, game_id::text game_id, ladder_offset, p_pre_ll0::float p0 from nba_score.baseline_history_v2 where period='FULL' and prop=%s and p_pre_ll0 is not null", conn, params=(prop,))
