@@ -59,7 +59,8 @@ def apply_ll0(df, conn, gl=None, invert=False, ctx=None):
     out = df.copy(); out["ll0_x"] = np.nan; out["ll0_beta"] = np.nan
     if gl is None: gl = load_log(conn)
     out["_mo"] = pd.to_datetime(out["game_date"]).dt.strftime("%Y-%m")
-    props = [p for p in out["prop"].unique() if p in COL]
+    props = [p for p in out["prop"].unique() if p in COL or p in COMP]
+    ctxdf = ctx if ctx is not None else df   # component rows (prop, player_id, game_id, proj_min, rate36) for the composites
     coef = load_coef(conn, props)
     for prop in props:
         sel = out["prop"] == prop; d = out[sel]
