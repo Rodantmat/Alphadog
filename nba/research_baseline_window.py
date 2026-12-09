@@ -74,7 +74,7 @@ for prop in PROPS:
     out = {}
     for s in ("s1", "s2", "s3"):
         k = ok & (sea == s)
-        out[s] = (float((dC[k].mean() - dB[k].mean()) * 1e4), float((dD[k].mean() - dB[k].mean()) * 1e4), int(k.sum())) if k.sum() > 300 else None
+        out[s] = (float((dC[k].mean() - dD[k].mean()) * 1e4), float((dD[k].mean() - dB[k].mean()) * 1e4), int(k.sum())) if k.sum() > 300 else None
     have = [v[0] for v in out.values() if v]
     tag = "ALLNEG" if have and all(v < 0 for v in have) else "mixed"
     f = lambda v: "None" if v is None else "%+.1f" % v[0]
