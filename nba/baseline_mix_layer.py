@@ -72,6 +72,7 @@ def apply_ll0(df, conn, gl=None, invert=False):
         k1 = k1.drop(columns=["season_"])
         k0 = keys[~keys["logged"]].sort_values("gd")
         if len(k0):
+            sg["gd_"] = pd.to_datetime(sg["gd_"]).astype("datetime64[ns]"); k0["gd"] = pd.to_datetime(k0["gd"]).astype("datetime64[ns]")
             sa = sg.sort_values("gd_").rename(columns={"gid": "gid_src"})
             k0 = pd.merge_asof(k0, sa, left_on="gd", right_on="gd_", by="pid", direction="forward", allow_exact_matches=False).drop(columns=["gd_", "gid_src"])
             # season-to-date resets each season: a target in a season other than the source row's season has no std yet (same as the first game of a season in the log)
