@@ -56,17 +56,25 @@ def apply_ll0(df, conn, gl=None, invert=False):
         cp = coef[coef["prop"] == prop]
         if cp.empty or d.empty: continue
         # dummy rows for games not in the log yet (live slate): state after the last logged game
+        # signals of every LOGGED game (state before it) + one terminal row per player (state after his last logged game, gd = 2100-01-01).
+        # A target game that is in the log uses its own row; a target game that is NOT in the log (live slate, or a DNP / min=0 game in back data) uses the
+        # first logged game strictly after its date (its state = after the last game before the target date) or the terminal row: same rule live and back.
+        term = gl.groupby("pid", as_index=False).tail(1).copy()
+        term["gid"] = "__terminal__"; term["gd"] = pd.Timestamp("2100-01-01"); term["season"] = "2099-00"; term["mn"] = np.nan
+        for c in ["pts", "reb", "ast", "fg3m", "fg3a", "blk", "stl", "tov", "fga", "fgm", "ftm", "fta", "oreb", "dreb", "pf"]: term[c] = np.nan
+        g2 = pd.concat([gl, term[gl.columns]], ignore_index=True).sort_values(["pid", "gd", "gid"]).reset_index(drop=True)
+        sg = signals(g2, COL[prop]); sg["gd_"] = g2["gd"].values
         keys = d[["player_id", "game_id", "game_date"]].drop_duplicates().rename(columns={"player_id": "pid", "game_id": "gid", "game_date": "gd"})
         keys["pid"] = keys["pid"].astype(str); keys["gid"] = keys["gid"].astype(str); keys["gd"] = pd.to_datetime(keys["gd"])
         have = set(zip(gl["pid"], gl["gid"]))
-        miss = keys[[(a, b) not in have for a, b in zip(keys["pid"], keys["gid"])]].copy()
-        g2 = gl
-        if len(miss):
-            miss["season"] = [_season_of(x) for x in miss["gd"]]; miss["mn"] = np.nan
-            for c in ["pts", "reb", "ast", "fg3m", "fg3a", "blk", "stl", "tov", "fga", "fgm", "ftm", "fta", "oreb", "dreb", "pf"]: miss[c] = np.nan
-            g2 = pd.concat([gl, miss[gl.columns]], ignore_index=True).sort_values(["pid", "gd", "gid"]).reset_index(drop=True)
-        sg = signals(g2, COL[prop])
-        m = d.assign(pid=d["player_id"].astype(str), gid=d["game_id"].astype(str)).merge(sg, on=["pid", "gid"], how="left")
+        keys["logged"] = [(a, b) in have for a, b in zip(keys["pid"], keys["gid"])]
+        k1 = keys[keys["logged"]].merge(sg.drop(columns=["gd_"]), on=["pid", "gid"], how="left")
+        k0 = keys[~keys["logged"]].sort_values("gd")
+        if len(k0):
+            sa = sg.sort_values("gd_").rename(columns={"gid": "gid_src"})
+            k0 = pd.merge_asof(k0, sa, left_on="gd", right_on="gd_", by="pid", direction="forward", allow_exact_matches=False).drop(columns=["gd_", "gid_src"])
+        ks = pd.concat([k1, k0], ignore_index=True).drop(columns=["gd", "logged"])
+        m = d.assign(pid=d["player_id"].astype(str), gid=d["game_id"].astype(str)).merge(ks, on=["pid", "gid"], how="left")
         pm = m["proj_min"].values / 36.0
         F = {"anchor": m["anchor"].values, "prod": m["rate36"].values * pm}
         for c in ["l5", "l10", "l20", "l40", "l60", "e04", "e08", "e16", "e30", "std"]: F[c] = m[c].values * pm
