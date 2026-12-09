@@ -128,5 +128,5 @@ for prop in PROPS:
         key = lambda k: max(full[k])
     if full:
         c = min(full, key=key); v = [(np.nan if t == -999.0 else t) for t in full[c]]
-        print("GRM|%s|%s|24-25=%+.2f|25-26=%+.2f|26-27=%+.2f|%s|n=%d|%ds" % (prop, "/".join(map(str, c)), v[0], v[1], v[2], "ALLNEG" if max(v) < 0 else "mixed", int(len(z)), time.time() - tp), flush=True)
+        print("GRM|%s|%s|24-25=%+.2f|25-26=%+.2f|26-27=%+.2f|%s|n=%d|%ds" % (prop, "/".join(map(str, c)), v[0], v[1], v[2], "ALLNEG" if np.nanmax(v) < 0 else "mixed", int(len(z)), time.time() - tp), flush=True)
 print("GRM|DONE")
