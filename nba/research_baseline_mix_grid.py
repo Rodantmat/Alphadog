@@ -114,6 +114,7 @@ for prop in PROPS:
             g = ~np.isnan(pn)
             res[(sname, scheme, lam)] = [float((llv(pn[g & (seas == s)], y2[g & (seas == s)]).mean() - base_ll[g & (seas == s)].mean()) * 1e4) if (g & (seas == s)).sum() > 1000 else np.nan for s in range(3)]
     names = ["24-25", "25-26", "26-27"]
+    print("GRD|%s|d=%d lad=%d res=%d nanmix=%d seasrows=%s" % (prop, len(d), len(lad), len(res), int(np.isnan(mD).sum()), [int((seas == s).sum()) for s in range(3)]), flush=True)
     for h in range(3):
         oth = [s for s in range(3) if s != h]
         cand = {c: np.nanmean([v[s] for s in oth]) for c, v in res.items() if not np.isnan([v[s] for s in oth]).any()}
