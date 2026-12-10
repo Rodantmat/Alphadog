@@ -11,6 +11,10 @@ import psycopg
 
 TABLES = ("baseline_history", "final_hp", "final_hp_derived", "final_hp_all", "confidence_model", "confidence_verification",
           "ladder_calibration_asof", "final_hp_board_cal", "board_scored", "availability_delta")
+import os as _os
+if _os.environ.get("CMAP_TWIN", "") == "1":
+    # calibration map twin (cmap3 refit on the LL0 baseline without touching the shared production calib_map_v3)
+    TABLES = TABLES + ("calib_map_v3",)
 INDEXES = ("board_scored_uidx", "availability_delta_uidx", "final_hp_uidx", "final_hp_lookup", "final_hp_derived_key", "final_hp_derived_lookup", "final_hp_derived_date")
 _T = re.compile(r"\bnba_score\.(" + "|".join(sorted(TABLES, key=len, reverse=True)) + r")\b(?!_v2)")
 _I = re.compile(r"\b(" + "|".join(INDEXES) + r")\b")
