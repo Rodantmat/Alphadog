@@ -160,8 +160,8 @@ def main():
         cur.execute(f"DELETE FROM {TABLE} WHERE game_date = %s", (asof,))
         cur.executemany(f"""INSERT INTO {TABLE}
             (season, game_date, player_id, game_id, prop, period, line, anchor, ladder_offset, p_more, p_less, p_raw,
-             role_tier, var_band, used_emp, ladder_steps, recipe, proj_min, rate36, loaded_at)
-            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, now())""",
+             role_tier, var_band, used_emp, ladder_steps, recipe, proj_min, rate36, p_pre_ll0, loaded_at)
+            VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s, now())""",
             [(season, r.get("game_date") or asof, str(r.get("player_id")), str(r.get("game_id")),
               r.get("prop"), (r.get("period") or "FULL"), r.get("line"), r.get("anchor"), r.get("offset"),
               r.get("p_more"), r.get("p_less"), r.get("p_raw"), r.get("role_tier"), r.get("var_band"),
