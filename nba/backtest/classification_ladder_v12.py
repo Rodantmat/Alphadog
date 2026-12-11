@@ -177,6 +177,9 @@ teams_adv = teams_adv.merge(teams[["season", "TEAM_ID", "GAME_ID", "GAME_DATE"]]
 players["MINF"] = players["MIN"].apply(to_min)
 for c in ["PTS", "REB", "AST", "FG3M", "FG3A", "PF", "BLK", "STL", "TOV", "FGA", "FTM", "FTA"]: players[c] = pd.to_numeric(players[c], errors="coerce").fillna(0)
 players["PLAYER_ID"] = players["PLAYER_ID"].astype(str)
+# derived two-point columns (2026-12-11): FG2M = FGM - FG3M, FG2A = FGA - FG3A (history rows: NaN components already filled with 0 above for FGA/FG3A)
+players["FG2M"] = pd.to_numeric(players["FGM"], errors="coerce") - players["FG3M"]
+players["FG2A"] = players["FGA"] - players["FG3A"]
 teams["is_home"] = teams["MATCHUP"].str.contains("vs."); teams["margin"] = pd.to_numeric(teams["PLUS_MINUS"], errors="coerce")
 teams_adv["NET_RATING"] = pd.to_numeric(teams_adv["NET_RATING"], errors="coerce")
 teams_adv = teams_adv.sort_values(["season", "TEAM_ID", "GAME_DATE"])
