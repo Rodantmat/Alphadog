@@ -116,7 +116,7 @@ def apply_ll0(df, conn, gl=None, invert=False, ctx=None):
                 rc = mm_["_rc"].values.astype(float); rc = np.where(np.isnan(rc), fill, rc)
                 r36 = r36 + mult * rc; pmc.append(mm_["_pmc"].values.astype(float))
             pmarr = np.vstack(pmc); allnan = np.isnan(pmarr).all(axis=0)
-            m["proj_min"] = np.where(allnan, np.nan, np.nanmean(np.where(np.isnan(pmarr), 0.0, pmarr) + 0.0, axis=0) * 0 + np.nansum(pmarr, axis=0) / np.maximum((~np.isnan(pmarr)).sum(axis=0), 1))
+            m["proj_min"] = np.where(allnan, np.nan, np.nansum(pmarr, axis=0) / np.maximum((~np.isnan(pmarr)).sum(axis=0), 1))
             m["rate36"] = r36
         elif prop in COMP:
             comps = COMP[prop][0]; m["_pm"] = 0.0; m["_r36"] = 0.0
