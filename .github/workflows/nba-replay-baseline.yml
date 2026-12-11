@@ -100,7 +100,7 @@ jobs:
               os.remove(f)
           print("merged", asof, len(uniq), "rows", meta["players"], "players")
           EOF
-              LOAD_ASOF="$D" LOAD_TABLE=nba_score.baseline_history_v2 LOAD_PRUNE=1 python nba/load_baseline_ladder.py | grep -E "merged|pruned|replay loaded|ABORT"
+              LOAD_ONLY_PROPS="$ONLY" LOAD_ASOF="$D" LOAD_TABLE=nba_score.baseline_history_v2 LOAD_PRUNE=1 python nba/load_baseline_ladder.py | grep -E "merged|pruned|replay loaded|ABORT"
               rm -f "nba/data/nba_baseline_ladder_${D}.json"
             ) && ok="$ok $D" || bad="$bad $D"
             echo "REPLAY $D done in $(( $(date +%s) - t0 ))s"
