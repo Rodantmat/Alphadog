@@ -17,6 +17,10 @@ on:
         description: "LL0 baseline mix props for this replay (FE_BASE_MIX_PROPS, comma separated); empty = the repo file nba/baseline_mix_props.txt"
         default: ""
         required: false
+      only_props:
+        description: "partial back-data build: ONE builder pair (e.g. two_pointers_made,two_pointers_attempted); only these props are rebuilt and rewritten for each date, other rows untouched"
+        default: ""
+        required: false
       roster:
         description: "as20 = reconstruct a past date's roster with the as-of rule (back data with the live formula, honest=0); empty = builder default"
         default: ""
