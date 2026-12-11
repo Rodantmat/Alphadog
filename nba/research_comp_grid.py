@@ -78,7 +78,14 @@ for prop in PROPS:
     for cp, mult in comps:
         c = pd.read_sql("select player_id::text pid, game_id::text gid, proj_min::float pm, rate36::float r36 from nba_score.baseline_history_v2 where ladder_offset=0 and period='FULL' and prop=%s and proj_min is not null and rate36 is not null", conn, params=(cp,))
         c = c.drop_duplicates(["pid", "gid"]).rename(columns={"pm": "pm_" + cp, "r36": "r_" + cp})
-        bh = bh.merge(c, on=["pid", "gid"], how="inner")
+        bh = bh.merge(c, on=["pid", "gid"], how="left" if prop == "fantasy_score" else "inner")
+    if prop == "fantasy_score":
+        _GC = {"points": "pts", "rebounds": "reb", "assists": "ast", "steals": "stl", "blocks": "blk", "turnovers": "tov"}
+        for cp, _m in comps:
+            fs_ = signals(GL, _GC[cp])[["pid", "gid", "l60"]].rename(columns={"l60": "f_" + cp})
+            bh = bh.merge(fs_, on=["pid", "gid"], how="left")
+            bh["r_" + cp] = bh["r_" + cp].fillna(bh["f_" + cp])
+        bh = bh[bh[["pm_" + cp for cp, _m in comps]].notna().any(axis=1)]
     bh["pm"] = bh[["pm_" + cp for cp, _ in comps]].mean(axis=1)
     bh["r36"] = sum(mult * bh["r_" + cp] for cp, mult in comps)
     sg = signals(GL, "_stat"); yy = GL[["pid", "gid", "_stat"]].rename(columns={"_stat": "y"})
