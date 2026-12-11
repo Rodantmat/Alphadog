@@ -55,7 +55,7 @@ jobs:
           for pair in points,rebounds assists,steals blocks,turnovers; do
             BT_SAVE_COMPONENTS=1 BT_PROPS=$pair python nba/baseline/build_baseline_ladder.py
           done
-          for pair in threes_made,fg3a fga,ftm personal_fouls; do
+          for pair in threes_made,fg3a fga,ftm personal_fouls two_pointers_made,two_pointers_attempted; do
             BT_PROPS=$pair python nba/baseline/build_baseline_ladder.py
           done
           python nba/baseline/build_combos_ladder.py
