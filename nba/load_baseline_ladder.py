@@ -106,6 +106,37 @@ def main():
         conn.execute(f"CREATE TABLE IF NOT EXISTS {TABLE} (LIKE nba_score.baseline_history INCLUDING DEFAULTS)")
         conn.execute(f"CREATE INDEX IF NOT EXISTS baseline_history_v2_date ON {TABLE} (game_date, prop)")
         conn.commit()
+    # LL0 BASELINE MIX LAYER (owner main guide 2026-12-04/08/09: ONE formula for live and back data). The props listed in
+    # nba/baseline_mix_props.txt (or env FE_BASE_MIX_PROPS, used by tests) get nba/baseline_mix_layer.apply_ll0 applied to
+    # p_more / p_less right here, for production slates AND replays (this loader serves both), always starting from the
+    # untouched ladder value which is stored in p_pre_ll0. Empty list / missing file = no change at all (default OFF).
+    _pf = Path("nba/baseline_mix_props.txt")
+    _raw = os.environ.get("FE_BASE_MIX_PROPS")
+    if _raw is None:
+        _raw = _pf.read_text() if _pf.exists() else ""
+    _ll0_props = [x.strip() for x in _raw.replace("\n", ",").split(",") if x.strip() and not x.strip().startswith("#")]
+    for r in rows:
+        r["p_pre_ll0"] = None
+    if _ll0_props:
+        import sys as _s2
+        _s2.path.insert(0, "nba")
+        import pandas as _pd
+        import baseline_mix_layer as _L
+        _df = _pd.DataFrame([{"i": i, "prop": r.get("prop"), "player_id": str(r.get("player_id")), "game_id": str(r.get("game_id")),
+                              "game_date": r.get("game_date") or asof, "anchor": r.get("anchor"), "proj_min": r.get("proj_min"),
+                              "rate36": r.get("rate36"), "p_more": r.get("p_more"), "period": r.get("period") or "FULL"} for i, r in enumerate(rows)])
+        _full = _df[_df["period"] == "FULL"]
+        _sub = _full[_full["prop"].isin(_ll0_props) & _full["p_more"].notna()].reset_index(drop=True)
+        _new = _L.apply_ll0(_sub, conn, ctx=_full)
+        _n0 = 0
+        for _i, _pn, _x in zip(_new["i"], _new["p_more"], _new["ll0_x"]):
+            if _x == _x:
+                rows[int(_i)]["p_pre_ll0"] = rows[int(_i)]["p_more"]
+                rows[int(_i)]["p_more"] = float(_pn); rows[int(_i)]["p_less"] = 1.0 - float(_pn); _n0 += 1
+        print(f"LL0 baseline mix: {_n0:,} rungs moved ({len(_sub):,} candidates) for props {_ll0_props}", flush=True)
+    if conn.execute("SELECT 1 FROM information_schema.columns WHERE table_schema='nba_score' AND table_name=%s AND column_name='p_pre_ll0'",
+                    (TABLE.split(".")[1],)).fetchone() is None:
+        conn.execute(f"ALTER TABLE {TABLE} ADD COLUMN IF NOT EXISTS p_pre_ll0 float8")
     conn.execute("SET statement_timeout = 0")            # A failed insert after a committed delete once
     with conn.cursor() as cur:                            # emptied the table - never again.
         # 🔴 ONE BASELINE STORE (owner decision 2026-09-24: one set per day, the last run overwrites).
