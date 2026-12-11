@@ -376,7 +376,9 @@ FACTORS_BY_PROP = {
     "turnovers": ["f_pace", "f_opp_forced", "f_impl_own", "is_home", "is_b2b"], "fga": ["f_pace", "f_impl_own", "f_impl_opp", "is_home", "is_b2b"], "fg3a": ["f_pace", "f_opp_3pa", "f_impl_own", "is_home", "is_b2b"],
     "ftm": ["f_pace", "f_opp_fouls", "f_impl_own", "is_home", "is_b2b"], "personal_fouls": ["f_pace", "f_opp_ftr", "f_impl_opp", "is_home", "is_b2b"],
     "fgm": ["f_pace", "f_opp_def", "f_impl_own", "f_impl_opp", "is_home", "is_b2b"], "fta": ["f_pace", "f_opp_fouls", "f_impl_own", "is_home", "is_b2b"],
-    "oreb": ["f_pace", "f_opp_def", "is_home", "is_b2b"], "dreb": ["f_pace", "f_opp_def", "is_home", "is_b2b"]}
+    "oreb": ["f_pace", "f_opp_def", "is_home", "is_b2b"], "dreb": ["f_pace", "f_opp_def", "is_home", "is_b2b"],
+    "two_pointers_made": ["f_pace", "f_opp_def", "f_impl_own", "f_impl_opp", "is_home", "is_b2b"],
+    "two_pointers_attempted": ["f_pace", "f_impl_own", "f_impl_opp", "is_home", "is_b2b"]}
 FACTORS_ON = os.environ.get("BT_FACTORS", "1") == "1"
 FACTOR_FITS = {}
 
