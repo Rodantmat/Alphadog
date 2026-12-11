@@ -96,7 +96,7 @@ for prop in PROPS:
     F = {"anchor": d["anchor"].values, "prod": d["r36"].values * pm}
     for c in ["l5", "l10", "l20", "l40", "l60", "e04", "e08", "e16", "e30", "std"]: F[c] = d[c].values * pm
     yv = d["y"].values.astype(float); wt = 1.0 / np.clip(d["anchor"].values, 0.5, None)
-    mo = np.array([str(p) for p in d["gd"].dt.to_period("M")]); months = sorted(set(mo)); midx = {m: i for i, m in enumerate(months)}
+    mo = np.array([str(p) for p in d["gd"].dt.to_period("M")]); months = sorted(set(mo | set(m_ for m_ in os.environ.get("BM_NEXTMO", "").split(",") if m_)) if False else set(list(mo) + [m_ for m_ in os.environ.get("BM_NEXTMO", "").split(",") if m_])); midx = {m: i for i, m in enumerate(months)}  # BM_NEXTMO=2027-01 adds a future month (no test rows) so its coefficients, trained only on earlier months, exist BEFORE its first slate
     mi = np.array([midx[m] for m in mo])
     coefs = {}  # month index -> (wC, wD) ; only months with enough training
 
