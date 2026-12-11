@@ -166,7 +166,7 @@ def main():
               r.get("prop"), (r.get("period") or "FULL"), r.get("line"), r.get("anchor"), r.get("offset"),
               r.get("p_more"), r.get("p_less"), r.get("p_raw"), r.get("role_tier"), r.get("var_band"),
               r.get("used_emp"), meta.get("ladder_steps"), (meta.get("recipe") or "")[:120],
-              r.get("proj_min"), r.get("rate36")) for r in rows])
+              r.get("proj_min"), r.get("rate36"), r.get("p_pre_ll0")) for r in rows])
         if TABLE != "nba_score.baseline_history":
             conn.commit(); print(f"replay loaded into {TABLE}: {len(rows):,} rows"); conn.close(); print("DONE"); return
         cur.execute("DELETE FROM nba_score.baseline_ladder_runs WHERE asof = %s", (asof,))
