@@ -83,7 +83,16 @@ def main():
     print("props:", ", ".join(props))
 
     combo_props = {"pra", "pts_reb", "pts_ast", "reb_ast", "stocks", "fantasy_score", "double_double"}
-    if not (combo_props & set(props)):
+    # LOAD_ONLY_PROPS (replay store only): a partial back-data load of the named props - rows of other props for that date stay
+    # untouched; only these props are deleted and rewritten for the date (same builder path, same LL0 gate, just fewer props).
+    _only = [x.strip() for x in (os.environ.get("LOAD_ONLY_PROPS") or "").split(",") if x.strip()]
+    if _only:
+        if (os.environ.get("LOAD_TABLE") or "") != "nba_score.baseline_history_v2":
+            raise SystemExit("REFUSED: LOAD_ONLY_PROPS is for the replay store only")
+        rows = [r for r in rows if r.get("prop") in _only]
+        props = sorted({r.get("prop") for r in rows})
+        print(f"LOAD_ONLY_PROPS {_only}: {len(rows):,} rows kept")
+    elif not (combo_props & set(props)):
         raise SystemExit("ABORT: artifact has no combo props - refusing to load a singles-only slate")
 
     # REPLAY TARGET (owner 2026-11-20 20:58 PT: the same pipeline for every date). LOAD_TABLE sends a replayed slate to the parallel store
