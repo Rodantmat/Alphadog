@@ -1,0 +1,4 @@
+# LL0 baseline mix layer - props wired into the loader (nba/load_baseline_ladder.py), one name per line or comma separated.
+# EMPTY = OFF (default). Owner main guide: ONE formula for live and back data; a prop is listed only after its per-season log-loss delta is
+# negative in every season with data (wire rule) and the live dry run + past-day rerun identity check passed.
+# Candidates that passed the wire rule (not yet enabled): assists, rebounds, blocks, steals, threes_made, reb_ast, pts_reb (s=0.5), stocks (s=1, 24-25 noise).
