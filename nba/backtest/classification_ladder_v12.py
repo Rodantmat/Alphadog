@@ -85,6 +85,7 @@ LADDER_DEPTH = {
     "rebounds": 6, "assists": 5, "reb_ast": 7, "fga": 10, "fgm": 6, "fg3a": 6,
     "threes_made": 4, "ftm": 5, "fta": 5, "dreb": 5, "oreb": 3,
     "steals": 2, "blocks": 2, "turnovers": 3, "personal_fouls": 3,
+    "two_pointers_made": 6, "two_pointers_attempted": 8,
 }
 
 
