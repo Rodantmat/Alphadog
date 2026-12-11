@@ -113,6 +113,10 @@ PROPS = {
     "fta":         {"col": "FTA",  "alpha": 0.12, "k_stab": 40, "step": 1.0, "family": "negbin"},   # analogue: fg3a
     "oreb":        {"col": "OREB", "alpha": 0.15, "k_stab": 4, "step": 1.0, "family": "negbin", "zero_adjust": True},   # k=60 compressed the spread (worst band bias 0.241: under-predicted low anchors -0.108, over-predicted elite crashers +0.241). A k sweep on EWMA + archetype shrinkage gave worst band 0.045 at k=3-5 with the best MAE, monotone in k. alpha raised 0.08 -> 0.15 (EWMA beat the expanding mean on every band).
     "dreb":        {"col": "DREB", "alpha": 0.08, "k_stab": 40, "step": 1.0, "family": "negbin"},   # analogue: rebounds
+    # ADDED 2026-12-11 (derived shooting props on the live boards: player_two_pointers_made / _attempted). Stat = FGM-FG3M / FGA-FG3A
+    # (columns FG2M / FG2A built below from the box score). Closest certified analogues: fgm / fga. NOT yet certified.
+    "two_pointers_made":      {"col": "FG2M", "alpha": 0.15, "k_stab": 20, "step": 1.0, "family": "auto"},     # analogue: fgm
+    "two_pointers_attempted": {"col": "FG2A", "alpha": 0.15, "k_stab": 15, "step": 1.0, "family": "auto"},     # analogue: fga
 }
 VBANDS_ALL = {"points": [(0, 9.5, "FRINGE"), (9.5, 17.5, "ROLE"), (17.5, 25.5, "STARTER"), (25.5, 31.5, "STAR"), (31.5, 99, "SUPERSTAR")],
               "rebounds": [(0, 3.5, "LOW"), (3.5, 6.5, "MID"), (6.5, 9.5, "HIGH"), (9.5, 99, "ELITE")],
