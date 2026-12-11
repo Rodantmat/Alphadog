@@ -64,7 +64,7 @@ jobs:
               run1() { BT_PROPS="$1" python nba/baseline/build_baseline_ladder.py > "/tmp/b_$1.log" 2>&1 || { echo "FAILED pair $1"; tail -30 "/tmp/b_$1.log"; return 1; }; }
               run2() { BT_INJURY=1 BT_SAVE_COMPONENTS=1 BT_PROPS="$1" python nba/baseline/build_baseline_ladder.py > "/tmp/c_$1.log" 2>&1 || { echo "FAILED comp $1"; tail -30 "/tmp/c_$1.log"; return 1; }; }
               export -f run1 run2
-              printf '%s\n' "points,rebounds" "assists,threes_made" "fga,fg3a" "ftm,fta" "fgm,dreb" "steals,blocks" "turnovers,personal_fouls" "oreb" | xargs -P 3 -I{} bash -c 'run1 "{}"'
+              printf '%s\n' "points,rebounds" "assists,threes_made" "fga,fg3a" "ftm,fta" "fgm,dreb" "steals,blocks" "turnovers,personal_fouls" "oreb" "two_pointers_made,two_pointers_attempted" | xargs -P 3 -I{} bash -c 'run1 "{}"'
               printf '%s\n' "points,rebounds" "assists,steals" "blocks,turnovers" | xargs -P 3 -I{} bash -c 'run2 "{}"'
               BT_INJURY=1 python nba/baseline/build_combos_ladder.py > /tmp/co.log 2>&1 || { tail -40 /tmp/co.log; exit 1; }
               BT_INJURY=1 python nba/baseline/build_periods_ladder.py > /tmp/pe.log 2>&1 || { tail -40 /tmp/pe.log; exit 1; }
