@@ -95,7 +95,30 @@ def apply_ll0(df, conn, gl=None, invert=False, ctx=None):
             k0 = k0.drop(columns=["season_"])
         ks = pd.concat([k1, k0], ignore_index=True).drop(columns=["gd", "logged"])
         m = d.assign(pid=d["player_id"].astype(str), gid=d["game_id"].astype(str)).merge(ks, on=["pid", "gid"], how="left")
-        if prop in COMP:
+        if prop == "fantasy_score":
+            # six components rarely all on the board: pm = mean of AVAILABLE component pm; a missing component rate36 = as-of l60 per-36 of the game log (same rule as research_comp_grid / research_bm_build)
+            comps = COMP[prop][0]; _GC = {"points": "pts", "rebounds": "reb", "assists": "ast", "steals": "stl", "blocks": "blk", "turnovers": "tov"}
+            pmc = []; r36 = np.zeros(len(m)); have_ = set(zip(gl["pid"], gl["gid"]))
+            logged_ = np.array([(a, b) in have_ for a, b in zip(m["pid"], m["gid"])])
+            for cp_, mult in comps:
+                cc = ctxdf[(ctxdf["prop"] == cp_) & ctxdf["proj_min"].notna() & ctxdf["rate36"].notna()]
+                cc = cc.assign(pid=cc["player_id"].astype(str), gid=cc["game_id"].astype(str)).drop_duplicates(["pid", "gid"])[["pid", "gid", "proj_min", "rate36"]]
+                cc = cc.rename(columns={"proj_min": "_pmc", "rate36": "_rc"})
+                mm_ = m[["pid", "gid"]].merge(cc, on=["pid", "gid"], how="left")
+                sgc = signals(g2, _GC[cp_])[["pid", "gid", "l60"]]; sgc["gd_"] = g2["gd"].values
+                f1 = m[["pid", "gid"]].merge(sgc[["pid", "gid", "l60"]], on=["pid", "gid"], how="left")["l60"].values
+                fill = np.where(logged_, f1, np.nan)
+                if (~logged_).any():
+                    k0_ = m.loc[~logged_, ["pid", "gid", "game_date"]].assign(gd=lambda x: pd.to_datetime(x["game_date"]).astype("datetime64[ns]"), _ix=np.where(~logged_)[0]).sort_values("gd")
+                    sa_ = sgc.assign(gd_=pd.to_datetime(sgc["gd_"]).astype("datetime64[ns]")).sort_values("gd_").drop(columns=["gid"])
+                    k0_ = pd.merge_asof(k0_, sa_, left_on="gd", right_on="gd_", by="pid", direction="forward", allow_exact_matches=False)
+                    fill[k0_["_ix"].values] = k0_["l60"].values
+                rc = mm_["_rc"].values.astype(float); rc = np.where(np.isnan(rc), fill, rc)
+                r36 = r36 + mult * rc; pmc.append(mm_["_pmc"].values.astype(float))
+            pmarr = np.vstack(pmc); allnan = np.isnan(pmarr).all(axis=0)
+            m["proj_min"] = np.where(allnan, np.nan, np.nanmean(np.where(np.isnan(pmarr), 0.0, pmarr) + 0.0, axis=0) * 0 + np.nansum(pmarr, axis=0) / np.maximum((~np.isnan(pmarr)).sum(axis=0), 1))
+            m["rate36"] = r36
+        elif prop in COMP:
             comps = COMP[prop][0]; m["_pm"] = 0.0; m["_r36"] = 0.0
             for cp_, mult in comps:
                 cc = ctxdf[(ctxdf["prop"] == cp_) & ctxdf["proj_min"].notna() & ctxdf["rate36"].notna()]
