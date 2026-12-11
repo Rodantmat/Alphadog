@@ -1,5 +1,7 @@
 # LL0 baseline mix layer - props wired into the loader (nba/load_baseline_ladder.py), one name per line or comma separated.
-# EMPTY = OFF (default). Owner main guide: ONE formula for live and back data; a prop is listed only after its per-season log-loss delta is
-# negative in every season with data (wire rule) and the live dry run + past-day rerun identity check passed.
-# Candidates that passed the wire rule (not yet enabled): assists, rebounds, blocks, steals, threes_made, reb_ast, pts_reb (s=0.5), stocks (s=1, 24-25 noise), points (s=1), fta (s=0.5), ftm, oreb, dreb, fga, fgm, personal_fouls (26-27 only: on-off x1e-4 dreb -5.16, fga -0.47, fgm -0.34, personal_fouls -3.32).
-# Reverted (do not list): fg3a, turnovers, pra, pts_ast.
+# EMPTY = OFF. Owner main guide: ONE formula for live and back data; a prop is listed only after its per-season log-loss delta is
+# negative in every season with data (wire rule) and the loader dry run + past-day rerun identity check passed (2026-12-11, see repo doc).
+# ENABLED 2026-12-11. Monthly coefficients: scheduled task "LL0 monthly coefficient roll-forward" (1st of month 05:30 PT) must write the new month before its first slate.
+# Coefficient strength: pts_reb and fta at s=0.5 (B coefficients halved, BM_BSCALE), all others s=1.
+# Reverted (never list): fg3a, turnovers, pra, pts_ast.
+assists,rebounds,blocks,steals,threes_made,reb_ast,pts_reb,stocks,points,fta,ftm,oreb,dreb,fga,fgm,personal_fouls
