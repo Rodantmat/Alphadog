@@ -166,7 +166,10 @@ def main():
         from datetime import date as _date
         season = current_season(_date.fromisoformat(asof))
         cur.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (TABLE,))
-        cur.execute(f"DELETE FROM {TABLE} WHERE game_date = %s", (asof,))
+        if _only:
+            cur.execute(f"DELETE FROM {TABLE} WHERE game_date = %s AND prop = ANY(%s)", (asof, _only))
+        else:
+            cur.execute(f"DELETE FROM {TABLE} WHERE game_date = %s", (asof,))
         cur.executemany(f"""INSERT INTO {TABLE}
             (season, game_date, player_id, game_id, prop, period, line, anchor, ladder_offset, p_more, p_less, p_raw,
              role_tier, var_band, used_emp, ladder_steps, recipe, proj_min, rate36, p_pre_ll0, loaded_at)
