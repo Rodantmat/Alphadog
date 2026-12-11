@@ -112,7 +112,7 @@ def main():
     # untouched ladder value which is stored in p_pre_ll0. Empty list / missing file = no change at all (default OFF).
     _pf = Path("nba/baseline_mix_props.txt")
     _raw = os.environ.get("FE_BASE_MIX_PROPS")
-    if _raw is None:
+    if not _raw:
         _raw = _pf.read_text() if _pf.exists() else ""
     _ll0_props = [x.strip() for x in _raw.replace("\n", ",").split(",") if x.strip() and not x.strip().startswith("#")]
     for r in rows:
