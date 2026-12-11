@@ -108,7 +108,7 @@ for prop in PROPS:
             elif sch == "t6": tr = (mi < k) & (mi >= k - 6)
             else: tr = mi < k
             if tr.sum() < MINTRAIN: tr = mi < k
-            if tr.sum() < MINTRAIN or te.sum() == 0: continue
+            if tr.sum() < MINTRAIN: continue
             w = wt[tr] * (0.5 ** ((k - mi[tr]) / 6.0)) if sch == "hl6" else wt[tr]
             c = nn(X[tr], yv[tr], w); out[te] = X[te] @ c; coefs[(key, k)] = c
         return out
