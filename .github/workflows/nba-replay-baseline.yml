@@ -13,6 +13,10 @@ on:
       honest:
         default: "1"
         required: false
+      mix_props:
+        description: "LL0 baseline mix props for this replay (FE_BASE_MIX_PROPS, comma separated); empty = the repo file nba/baseline_mix_props.txt"
+        default: ""
+        required: false
       roster:
         description: "as20 = reconstruct a past date's roster with the as-of rule (back data with the live formula, honest=0); empty = builder default"
         default: ""
