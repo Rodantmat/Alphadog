@@ -113,7 +113,7 @@ for prop in PROPS:
             c = nn(X[tr], yv[tr], w); out[te] = X[te] @ c; coefs[(key, k)] = c
         return out
     mD = mixmean(["anchor", "prod"], "exp", "D"); mC = mixmean(cols, scheme, "C")
-    lad = pd.read_sql("select player_id::text pid, game_id::text gid, ladder_offset off, line::float line, p_more::float p from nba_score.baseline_history_v2 where period='FULL' and prop=%s and p_more is not null and ladder_offset between -2 and 2", conn, params=(prop,))
+    lad = pd.read_sql("select player_id::text pid, game_id::text gid, ladder_offset off, line::float line, coalesce(p_pre_ll0, p_more)::float p from nba_score.baseline_history_v2 where period='FULL' and prop=%s and p_more is not null and ladder_offset between -2 and 2", conn, params=(prop,))
     lad = lad.merge(d[["pid", "gid"]].assign(di=np.arange(len(d))), on=["pid", "gid"], how="inner")
     lad = lad.merge(d[["y"]].assign(di=np.arange(len(d))), on="di")
     ov = (lad["y"].values > lad["line"].values).astype(float)
