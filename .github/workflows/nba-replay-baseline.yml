@@ -51,6 +51,7 @@ jobs:
       - name: Replay each date
         env:
           DATES: ${{ github.event.inputs.dates }}
+          ONLY: ${{ github.event.inputs.only_props }}
         run: |
           set -uo pipefail
           python nba/build_schedule_history.py
