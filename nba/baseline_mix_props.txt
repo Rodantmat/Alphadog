@@ -4,4 +4,4 @@
 # ENABLED 2026-12-11. Monthly coefficients: scheduled task "LL0 monthly coefficient roll-forward" (1st of month 05:30 PT) must write the new month before its first slate.
 # Coefficient strength: pts_reb and fta at s=0.5 (B coefficients halved, BM_BSCALE), all others s=1.
 # Reverted (never list): fg3a, turnovers, pra, pts_ast.
-assists,rebounds,blocks,steals,threes_made,reb_ast,pts_reb,stocks,points,fta,ftm,oreb,dreb,fga,fgm,personal_fouls
+assists,rebounds,blocks,steals,threes_made,reb_ast,pts_reb,stocks,points,fta,ftm,oreb,dreb,fga,fgm,personal_fouls,fantasy_score
