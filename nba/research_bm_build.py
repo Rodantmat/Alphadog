@@ -26,7 +26,7 @@ COMP = {
     "fantasy_score": ([("points", 1.0), ("rebounds", 1.2), ("assists", 1.5), ("steals", 3.0), ("blocks", 3.0), ("turnovers", -1.0)],
                       lambda g: g["pts"] + 1.2 * g["reb"] + 1.5 * g["ast"] + 3.0 * g["stl"] + 3.0 * g["blk"] - g["tov"]),
 }
-CFG.update({"pra": ("full", "exp", 10.0), "pts_reb": ("mid", "hl6", 100.0), "pts_ast": ("mid", "hl6", 100.0), "reb_ast": ("min", "exp", 10.0), "stocks": ("mid", "t12", 10.0)})
+CFG.update({"pra": ("full", "exp", 10.0), "pts_reb": ("mid", "hl6", 100.0), "pts_ast": ("mid", "hl6", 100.0), "reb_ast": ("min", "exp", 10.0), "stocks": ("mid", "t12", 10.0), "fantasy_score": ("full", "t6", 1.0)})
 
 
 def comp_bh(prop):
