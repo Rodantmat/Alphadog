@@ -35,6 +35,7 @@ jobs:
       BT_ROSTER: ${{ github.event.inputs.roster }}
       BT_REPLAY: "1"
       BT_CUTOFF: "baseline"
+      FE_BASE_MIX_PROPS: ${{ github.event.inputs.mix_props }}
     steps:
       - uses: actions/checkout@v4
         with:
