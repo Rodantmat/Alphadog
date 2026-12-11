@@ -140,10 +140,20 @@ for prop in PROPS:
         for c_, w_ in zip(cols, coefs[("C", k)]): out_rows.append((prop, m0, "C", c_, float(w_)))
         for c_, w_ in zip(["anchor", "prod"], coefs[("D", k)]): out_rows.append((prop, m0, "D", c_, float(w_)))
         out_rows.append((prop, m0, "B", "beta", float(b)))
+ONLYMO = [m for m in os.environ.get("BM_ONLYMO", "").split(",") if m]  # e.g. 2027-01 : append-only monthly roll-forward (touches ONLY those months)
+BSCALE = {kv.split(":")[0]: float(kv.split(":")[1]) for kv in os.environ.get("BM_BSCALE", "").split(",") if ":" in kv}  # e.g. pts_reb:0.5,fta:0.5 (owner-kept half strength)
+if BSCALE:
+    out_rows = [(p_, m_, k_, s_, (w_ * BSCALE.get(p_, 1.0) if k_ == "B" else w_)) for (p_, m_, k_, s_, w_) in out_rows]
+if ONLYMO:
+    out_rows = [r for r in out_rows if r[1][:7] in ONLYMO]
 if WRITE:
     with conn.cursor() as cc:
         cc.execute("CREATE TABLE IF NOT EXISTS nba_score.baseline_mix_coef (prop text, mo date, kind text, signal text, w float8, PRIMARY KEY (prop, mo, kind, signal))")
-        for p in PROPS: cc.execute("DELETE FROM nba_score.baseline_mix_coef WHERE prop=%s", (p,))
+        if ONLYMO:
+            for p in PROPS:
+                for m in ONLYMO: cc.execute("DELETE FROM nba_score.baseline_mix_coef WHERE prop=%s AND to_char(mo,'YYYY-MM')=%s", (p, m))
+        else:
+            for p in PROPS: cc.execute("DELETE FROM nba_score.baseline_mix_coef WHERE prop=%s", (p,))
         cc.executemany("INSERT INTO nba_score.baseline_mix_coef (prop, mo, kind, signal, w) VALUES (%s,%s,%s,%s,%s)", out_rows)
     print("BMR|written %d rows" % len(out_rows), flush=True)
 print("BMR|DONE", flush=True)
