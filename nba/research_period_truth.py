@@ -55,6 +55,7 @@ def main():
         if not WRITE:
             print("PT|DRY RUN (PT_WRITE=1 to write)", flush=True)
             return
+        con.commit()
         con.autocommit = True
         cur = con.cursor()
         ins = SQL_BASE + """
