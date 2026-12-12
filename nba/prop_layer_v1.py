@@ -42,6 +42,9 @@ PARAMS = {
     "fg3a":           dict(col="fg3a", hl=40, k0=100, k=15, a=0.10, b=0.25),           # +12.4e-4, 2026-27 only
     "ftm":            dict(col="ftm", hl=40, k0=100, k=10, a=0.10, b=0.0),             # +8.1e-4, 2026-27 only
     "fta":            dict(col="fta", hl=40, k0=100, k=15, a=0.05, b=0.0),
+    # 2026-12-12 PL1 grid on 2PM/2PA (nba/research_pl1_2pt.py, 26-27 only, near rungs, delta x1e-4 early/late): both negative required
+    "two_pointers_made":      dict(col="(fgm - fg3m)", hl=40, k0=100, k=40, a=0.05, b=0.0),   # -2.12/-5.48 all -4.12
+    "two_pointers_attempted": dict(col="(fga - fg3a)", hl=40, k0=100, k=40, a=0.02, b=0.5),   # -1.18/-1.24 all -1.22
     "dreb":           dict(col="dreb", hl=40, k0=100, k=15, a=0.10, b=0.0),
     # fgm fine grid 2026-12-05 (log truth): a=.02 b=0 +29.7e-4, positive in all 3 seasons (28.9/34.1/+0.2); larger a negative in 2026-27 (a=.15 +194 but -15.7)
     "fgm":            dict(col="fgm", hl=40, k0=100, k=15, a=0.02, b=0.0),
