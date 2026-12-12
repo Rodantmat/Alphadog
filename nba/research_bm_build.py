@@ -48,6 +48,10 @@ def comp_bh(prop):
     return bh[["gd", "pid", "gid", "anchor", "pm", "r36"]]
 
 
+COL.update({"two_pointers_made": "fg2m", "two_pointers_attempted": "fg2a"})
+CFG.update({"two_pointers_made": ("full", "exp", 10.0), "two_pointers_attempted": ("full", "exp", 10.0)})
+for _kv in [x for x in os.environ.get("BM_CFG", "").split(",") if x]:  # BM_CFG=prop:set:scheme:lam,... grid override (study only)
+    _p, _s, _sc, _l = _kv.split(":"); CFG[_p] = (_s, _sc, float(_l))
 PROPS = [p for p in os.environ.get("BM_PROPS", ",".join(CFG)).split(",") if p in CFG]
 WRITE = os.environ.get("BM_WRITE", "0") == "1"
 MINTRAIN = 3000
