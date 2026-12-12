@@ -23,7 +23,7 @@ if bo > ct:
     cur.execute("DROP TABLE IF EXISTS nba_score._cal_pmap"); cur.execute("CREATE UNLOGGED TABLE nba_score._cal_pmap AS SELECT p.player, m.player_id::text player_id FROM (SELECT DISTINCT player FROM nba_market.board_outcomes) p JOIN nba_ref.player_name_map m ON m.norm_name = nba_ref.norm_name(p.player)"); cur.execute("CREATE INDEX ON nba_score._cal_pmap(player)")
     SQL = """INSERT INTO nba_score.cal_truth SELECT o.game_date, pm.player_id, CASE replace(replace(o.market_key,'player_',''),'_alternate','')
  WHEN 'threes' THEN 'threes_made' WHEN 'points_rebounds_assists' THEN 'pra' WHEN 'points_rebounds' THEN 'pts_reb' WHEN 'points_assists' THEN 'pts_ast'
- WHEN 'rebounds_assists' THEN 'reb_ast' WHEN 'blocks_steals' THEN 'stocks' ELSE replace(replace(o.market_key,'player_',''),'_alternate','') END,
+ WHEN 'rebounds_assists' THEN 'reb_ast' WHEN 'blocks_steals' THEN 'stocks' WHEN 'two_pointers_attempts' THEN 'two_pointers_attempted' ELSE replace(replace(o.market_key,'player_',''),'_alternate','') END,
  o.line, o.side, max(CASE WHEN o.side='Over' THEN (o.leg_result='over_win')::int ELSE (o.leg_result='under_win')::int END)
  FROM nba_market.board_outcomes o JOIN nba_score._cal_pmap pm ON pm.player = o.player
  WHERE o.leg_result IN ('over_win','under_win') AND o.game_date > %s AND o.game_date <= %s GROUP BY 1,2,3,4,5 ON CONFLICT DO NOTHING"""
