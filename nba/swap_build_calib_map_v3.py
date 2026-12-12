@@ -39,6 +39,14 @@ for per in _chunks:
             conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); cur = conn.cursor()
     else:
         raise SystemExit(f"CB|FAILED load {per}")
+    if os.environ.get("CB_STAGE") == "1":   # twin only: back-season PERIOD legs that never had a board (research_period_stage.py); board rows win
+        _st = pd.read_sql("SELECT game_date, prop, side, baseline_hp::float8 hp, line::float8 line, l0::float8 l0, won, player_id FROM nba_score.period_calib_stage WHERE game_date BETWEEN %s AND %s", conn, params=(lo, hi))
+        if len(_st):
+            if len(p_):
+                _k = set(zip(pd.to_datetime(p_.game_date), p_.prop, p_.line, p_.side))
+                _st = _st[[(k not in _k) for k in zip(pd.to_datetime(_st.game_date), _st.prop, _st.line, _st.side)]]
+            _st = _st.drop(columns=["player_id"])[list(p_.columns)] if len(p_) else _st.drop(columns=["player_id"])
+            p_ = pd.concat([p_, _st], ignore_index=True) if len(p_) else _st
     if len(p_): parts.append(p_)
     print(f"CB|load|{per}|{len(p_):,}", flush=True)
 df = C.prepare(pd.concat(parts, ignore_index=True)); del parts
