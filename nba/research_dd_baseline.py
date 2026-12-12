@@ -42,7 +42,7 @@ M = T.merge(D[["pid", "game_date"] + need], on=["pid", "game_date"], how="left")
 n0 = len(M); M = M.dropna(subset=need).copy(); M = M.drop_duplicates(["pid", "game_date"])
 M["mdl"] = model_p(M)
 def ll(p, y, e=1e-4): p = np.clip(p, e, 1 - e); return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
-base = train.y.mean(); y = M.won.values
+base = float(train.y.mean()); y = M.won.values.astype(float); M["live"] = pd.to_numeric(M.live, errors="coerce").astype(float)
 print(f"DD|test legs={n0:,} usable={len(M):,} hit={y.mean():.4f} mean_model={M.mdl.mean():.4f} mean_live={M.live.mean():.4f}", flush=True)
 print(f"DD|ll const={ll(np.full(len(M), base), y):.5f} model={ll(M.mdl.values, y):.5f} live={ll(M.live.fillna(base).values, y):.5f} (live nan={int(M.live.isna().sum())})", flush=True)
 M["dec"] = pd.qcut(M.mdl, 8, duplicates="drop")
