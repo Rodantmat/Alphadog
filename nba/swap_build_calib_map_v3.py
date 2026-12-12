@@ -12,6 +12,10 @@ SQL = """SELECT DISTINCT ON (b.game_date, b.player_id, b.prop, b.line, b.side) b
 FROM {BS} b JOIN nba_score.board_std_line sl ON sl.game_date=b.game_date AND sl.player_id=b.player_id AND sl.prop=b.prop
 JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
 WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b.player_id, b.prop, b.line, b.side"""
+BS = os.environ.get("CB_BS", "nba_score.board_scored")
+if BS not in ("nba_score.board_scored", "nba_score.board_scored_v2"):
+    raise SystemExit(f"REFUSED: CB_BS {BS!r}")
+SQL = SQL.replace("{BS}", BS)
 if not REDO:
     cur.execute("SELECT 1 FROM nba_score.calib_map_v3 WHERE as_of_date=%s AND formula_version=%s LIMIT 1", (C.asof_for(dt.date.fromisoformat(B)), C.FORMULA_VERSION))
     if cur.fetchone():
