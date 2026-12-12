@@ -38,6 +38,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RR_DATES: ${{ github.event.inputs.dates }}
           RR_STORE: ${{ github.event.inputs.store }}
+          RR_EXTRA_MARKETS: ${{ github.event.inputs.extra_markets }}
           ROI_SCORE_FIT: "1"
           ROI_F_FIT: "1"
         run: |
