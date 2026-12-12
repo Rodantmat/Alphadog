@@ -12,6 +12,10 @@ on:
         description: "v2 (one-formula store) or prod"
         default: "v2"
         required: false
+      extra_markets:
+        description: "optional market:prop pairs added to this replay's market map only"
+        default: ""
+        required: false
 
 permissions:
   contents: read
