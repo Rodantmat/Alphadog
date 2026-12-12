@@ -76,6 +76,12 @@ F. Log each study below (formula set, numbers, decision).
 - LL2 (research_bin_layer.py, 26-27): no output for either prop (too few legs per bin) => not wired.
 - LL5 study (research_player_resid.py, K 10/30/100/300, 26-27 only, x1e-4): 2PM Over -1.55/-1.44/-0.55/-0.19 ALLNEG; 2PM Under +2.38/+0.50/+0.11/+0.03; 2PA Over +2.91/+0.43/+0.06/+0.01; 2PA Under +1.27/+0.14/+0.01/+0.00 => only 2PM Over wired, K=30 (commits d760a066 PR_KEYS, 91c1b589 PRK, 811ba6a5 build_final_hp gate now also admits props with an LL5 key). player_resid_coef 464 rows for (2PM, Over). final_hp replay run 48944098822 success.
 - Grade after wiring (near rungs, x1e-4 vs before): 2PM early .68941->.68958 (+1.7, as-of pool tiny in first months), late .69805->.69790 (-1.5); n-weighted net -0.14. 2PA unchanged (.68951/.69024) as required. Marginal; kept (coefficients as-of, grow with data). Re-evaluate at the final chain.
+
+### 2026-12-12 08:05Z 2PM/2PA PL1 WIRED
+- PL1 grid (research_pl1_2pt.py run 48945299870, 26-27 only, near rungs, delta x1e-4 early/late, both must be negative): 2PM k40 a.05 b0 -2.12/-5.48 (all -4.12; a.10 b0 -1.82/-9.08 but a.20 flips early positive, so took the safer a.05); 2PA k40 a.02 b.5 -1.18/-1.24 (all -1.22). Any b>=.25 breaks 2PM late. Wired in prop_layer_v1.PARAMS (commit d2857306) with col "(fgm - fg3m)" / "(fga - fg3a)".
+- Rebuild order followed: final_hp replay with LL5 off (run 48946268217) -> research_pr_build 2PM Over K30 (run 48948105667, 464 rows) -> final_hp replay LL5 on (run 48948914652).
+- Grade (near rungs, ll before -> after): 2PM early .68958->.68947 (n2189), late .69790->.69736 (n2945); 2PA early .68951->.68924 (n2262), late .69024->.69012 (n3060). All four improved. Kept.
+- Remaining for 2PM/2PA: board replay -> ROI, LL0 recheck after single back-data rebuild, certified depth at two-season gate.
 - Open for 2PM/2PA: PL1 projection layer study (needs stat col FGM-FG3M / FGA-FG3A in _Store; LL5 must be rebuilt if PL1 is added), board ROI per prop, then LL0 recheck after the single back-data rebuild.
 
 ### 2026-12-11 21:40Z FANTASY_SCORE LL0 WIRED (17th LL0 prop)
