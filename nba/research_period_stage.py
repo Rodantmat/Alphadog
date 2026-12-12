@@ -23,9 +23,9 @@ WITH r AS (
   WHERE h.period IN ('Q1','Q4','H1','H2') AND h.prop IN ('points','rebounds','assists','threes_made')
     AND h.game_date BETWEEN %s AND %s AND (h.line * 2) %% 2 = 1),
 s AS (SELECT game_date, pid, label, line l0 FROM r WHERE rk = 1),
-x AS (SELECT r.game_date, r.pid, r.label, r.line, s.l0, 'Over' side, r.p_more::float8 hp FROM r JOIN s USING (game_date, pid, label) WHERE abs(r.ladder_offset) <= %s
+x AS (SELECT r.game_date, r.pid, r.label, r.line, s.l0, 'Over' side, r.p_more::float8 hp FROM r JOIN s USING (game_date, pid, label) WHERE abs(r.line - s.l0) <= %s
       UNION ALL
-      SELECT r.game_date, r.pid, r.label, r.line, s.l0, 'Under', r.p_less::float8 FROM r JOIN s USING (game_date, pid, label) WHERE abs(r.ladder_offset) <= %s)
+      SELECT r.game_date, r.pid, r.label, r.line, s.l0, 'Under', r.p_less::float8 FROM r JOIN s USING (game_date, pid, label) WHERE abs(r.line - s.l0) <= %s)
 SELECT x.game_date, x.pid, x.label, x.line, x.side, x.hp, x.l0, t.won
 FROM x JOIN nba_score.cal_truth t ON t.game_date=x.game_date AND t.player_id::text=x.pid AND t.prop=x.label AND t.line=x.line AND t.side=x.side
 WHERE x.hp IS NOT NULL AND x.hp > 0 AND x.hp < 1"""
