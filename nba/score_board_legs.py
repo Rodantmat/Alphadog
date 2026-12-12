@@ -87,6 +87,8 @@ MARKET_TO_PROP = {
     "player_ftm": "ftm", "player_fga": "fga", "player_fgm": "fgm", "player_fta": "fta",
     "player_threes_attempted": "fg3a", "player_oreb": "oreb", "player_dreb": "dreb",
     "player_personal_fouls": "personal_fouls",
+    "player_two_pointers_made": "two_pointers_made", "player_two_pointers_attempted": "two_pointers_attempted",
+    "player_two_pointers_attempts": "two_pointers_attempted",
 }
 
 
