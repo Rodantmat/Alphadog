@@ -54,6 +54,7 @@ MINTRAIN = 3000
 conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 GL = pd.read_sql("select nba_player_id::text pid, game_id::text gid, season, game_date::date gd, \"min\"::float mn, pts,reb,ast,fg3m,fg3a,blk,stl,tov,fga,fgm,ftm,fta,oreb,dreb,pf from nba_stats.player_game_log where season>='2023-24' and \"min\">0", conn)
 GL = GL.sort_values(["pid", "gd", "gid"]).reset_index(drop=True)
+GL["fg2m"] = GL["fgm"] - GL["fg3m"]; GL["fg2a"] = GL["fga"] - GL["fg3a"]  # derived props two_pointers_made / two_pointers_attempted
 
 
 def signals(gl, stat):
