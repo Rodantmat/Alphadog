@@ -17,7 +17,8 @@ con.commit()
 SQL = """
 WITH r AS (
   SELECT h.game_date, h.player_id::text pid, h.prop || '_' || lower(h.period) label, h.line, h.p_more, h.p_less, h.ladder_offset,
-         row_number() OVER (PARTITION BY h.game_date, h.player_id, h.prop, h.period ORDER BY abs(h.p_more - 0.5), h.line) rk
+         row_number() OVER (PARTITION BY h.game_date, h.player_id, h.prop, h.period
+           ORDER BY abs(h.p_more - (%s + (%s - %s) * ((abs(hashtext(h.game_date::text || h.player_id::text || h.prop || h.period)) %% 10000) / 10000.0))), h.line) rk
   FROM nba_score.baseline_history_v2 h
   WHERE h.period IN ('Q1','Q4','H1','H2') AND h.prop IN ('points','rebounds','assists','threes_made')
     AND h.game_date BETWEEN %s AND %s AND (h.line * 2) %% 2 = 1),
