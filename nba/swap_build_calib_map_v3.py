@@ -3,6 +3,9 @@ over ALL props in nba/calib_map_v3.py FAM (12 original + 18 others). Same loader
 Env: CB_FROM (2024-10-22), CB_TO (today), CB_REDO, CB_SET_FROM."""
 import os, sys, json, time, datetime as dt, numpy as np, pandas as pd, psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+if os.environ.get("CMAP_TWIN") == "1":   # fit the cmap3 TWIN (calib_map_v3_v2) from the parallel store (board_scored_v2), as the replays read it
+    import store_redirect
+    store_redirect.activate()
 import calib_map_v3 as C
 A = os.environ.get("CB_FROM", "2024-10-22"); B = os.environ.get("CB_TO", str(dt.date.today())); REDO = os.environ.get("CB_REDO", "") == "1"
 conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); cur = conn.cursor()
