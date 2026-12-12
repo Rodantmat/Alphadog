@@ -8,6 +8,9 @@ Prints PS| lines."""
 import os, psycopg
 FROM = os.environ.get("PS_FROM", "2024-11-01"); TO = os.environ.get("PS_TO", "2026-12-09")
 MAXOFF = int(os.environ.get("PS_MAXOFF", "2")); WRITE = os.environ.get("PS_WRITE", "0") == "1"
+# synthetic standard line: the rung whose p_more is nearest a pseudo-random target in [TLO, THI] (hash of date/player/prop/period), NOT nearest .5:
+# picking by p~.5 truncated the baseline-p range inside the line-offset-0 cell and wrecked the slope (2026-12-12). Default band matches 26-27 board (mean .435 sd .15).
+TLO = float(os.environ.get("PS_TLO", "0.17")); THI = float(os.environ.get("PS_THI", "0.70"))
 con = psycopg.connect(os.environ["DATABASE_URL"]); cur = con.cursor()
 cur.execute("""CREATE TABLE IF NOT EXISTS nba_score.period_calib_stage (
  game_date date NOT NULL, player_id text NOT NULL, prop text NOT NULL, line numeric NOT NULL, side text NOT NULL,
