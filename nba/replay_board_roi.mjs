@@ -48,6 +48,10 @@ function dates() {
 
 await real.unsafe("CREATE TABLE IF NOT EXISTS nba_score.board_roi_v2 (LIKE nba_score.board_roi INCLUDING ALL)");
 const cfg = await loadConfig(sql);
+// RR_EXTRA_MARKETS="market_key:prop,..." adds market->prop pairs to this REPLAY's copy of cfg.ui.market_to_prop only (research; production config untouched).
+for (const kv of (process.env.RR_EXTRA_MARKETS || "").split(",").map(x => x.trim()).filter(Boolean)) {
+  const [mk, pr] = kv.split(":"); if (mk && pr) cfg.ui.market_to_prop[mk] = pr;
+}
 const src = STORE === "v2" ? "nba_score.board_scored_v2" : "nba_score.board_scored";
 let tot = 0, days = 0;
 for (const d of dates()) {
