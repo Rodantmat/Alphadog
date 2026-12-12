@@ -33,7 +33,7 @@ SELECT x.game_date, x.pid, x.label, x.line, x.side, x.hp, x.l0, t.won
 FROM x JOIN nba_score.cal_truth t ON t.game_date=x.game_date AND t.player_id::text=x.pid AND t.prop=x.label AND t.line=x.line AND t.side=x.side
 WHERE x.hp IS NOT NULL AND x.hp > 0 AND x.hp < 1"""
 if not WRITE:
-    cur.execute("SELECT label, count(*) FROM (" + SQL + ") q GROUP BY 1 ORDER BY 1", (FROM, TO, MAXOFF, MAXOFF))
+    cur.execute("SELECT label, count(*) FROM (" + SQL + ") q GROUP BY 1 ORDER BY 1", (TLO, THI, TLO, FROM, TO, MAXOFF, MAXOFF))
     for r in cur.fetchall(): print(f"PS|plan|{r[0]}|{r[1]:,}", flush=True)
 else:
     cur.execute("INSERT INTO nba_score.period_calib_stage (game_date, player_id, prop, line, side, baseline_hp, l0, won) "
