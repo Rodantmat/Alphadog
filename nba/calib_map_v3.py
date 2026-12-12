@@ -11,7 +11,7 @@ from calib_map_v2 import basis, sig, fit, fit_set, KNOTS, NPAR, CHAIN, KS, E, AS
 
 FORMULA_VERSION = "cmap3"
 FAM = dict(C2.FAM)
-FAM.update({p: "attempt" for p in ("fga", "fg3a", "fta", "fgm", "ftm")})
+FAM.update({p: "attempt" for p in ("fga", "fg3a", "fta", "fgm", "ftm", "two_pointers_made", "two_pointers_attempted")})
 FAM.update({p: "board" for p in ("oreb", "dreb", "personal_fouls")})
 FAM.update({p: "split" for p in ("points_q1", "points_h1", "rebounds_q1", "assists_q1", "rebounds_h1", "assists_h1", "threes_made_q1", "threes_made_h1")})
 FAM.update({"fantasy_score": "fant", "double_double": "dd"})
