@@ -31,7 +31,7 @@ nm = pd.read_sql("SELECT norm_name nm, player_id::text pid FROM nba_ref.player_n
 L = L.merge(nm, on="nm", how="left").dropna(subset=["pid"]).drop_duplicates(["game_date", "pid", "market_key", "line"])
 L["y"] = (L.leg_result == "over_win").astype(float)
 M = L.merge(G, on=["pid", "game_date"], how="left")
-TR = G[G.season.isin(["2024-25", "2025-26"]) & (G.mn_20 >= 12)]
+TR = G[G.season.isin(["2024_25", "2025_26"]) & (G.mn_20 >= 12)]
 # ---- pra_h1: NB count model, mu = blend of rolling means fitted by least squares on all training games
 cols = ["h1pra_8", "h1pra_20", "h1pra_all"]
 D = TR.dropna(subset=cols + ["h1pra"])
