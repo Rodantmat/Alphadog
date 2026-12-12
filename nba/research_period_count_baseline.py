@@ -23,7 +23,7 @@ for c in ("h1pra", "h1min", "mn", "n3", "n5", "a3", "a5"):
     G[c + "_8"] = roll(c, 8); G[c + "_20"] = roll(c, 20); G[c + "_all"] = expd(c)
 def ll(p, y, e=1e-4): p = np.clip(p, e, 1 - e); return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
 def lg(p, e=0.01): p = np.clip(p, e, 1 - e); return np.log(p / (1 - p))
-L = pd.read_sql("""SELECT game_date, nm, market_key, line::float8 line, stat_actual::float8 act, leg_result FROM nba_market.board_outcomes
+L = pd.read_sql("""SELECT game_date, nba_ref.norm_name(player) nm, market_key, line::float8 line, stat_actual::float8 act, leg_result FROM nba_market.board_outcomes
  WHERE side='Over' AND market_key IN ('player_pra_h1','player_quarters_with_3+_points_alternate','player_quarters_with_5+_points_alternate')
  AND leg_result IN ('over_win','under_win')""", con)
 L["game_date"] = pd.to_datetime(L.game_date)
