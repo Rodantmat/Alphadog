@@ -38,7 +38,7 @@ T = pd.read_sql("""SELECT t.game_date, g.nba_player_id::text pid, t.won::int won
  LEFT JOIN nba_score.baseline_history h ON h.game_date = t.game_date AND h.player_id::text = t.player_id AND h.prop = %s AND h.line = 0.5
  WHERE t.prop = %s AND t.side = 'Over' AND t.game_date >= '2026-10-20'""", con, params=(PROP, PROP))
 T["game_date"] = pd.to_datetime(T.game_date)
-M = T.merge(D[["pid", "game_date"] + need + ["m20"]], on=["pid", "game_date"], how="left")
+M = T.merge(D[["pid", "game_date"] + need], on=["pid", "game_date"], how="left")
 n0 = len(M); M = M.dropna(subset=need).copy(); M = M.drop_duplicates(["pid", "game_date"])
 M["mdl"] = model_p(M)
 def ll(p, y, e=1e-4): p = np.clip(p, e, 1 - e); return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
