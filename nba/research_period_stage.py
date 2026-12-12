@@ -36,8 +36,9 @@ if not WRITE:
     cur.execute("SELECT label, count(*) FROM (" + SQL + ") q GROUP BY 1 ORDER BY 1", (TLO, THI, TLO, FROM, TO, MAXOFF, MAXOFF))
     for r in cur.fetchall(): print(f"PS|plan|{r[0]}|{r[1]:,}", flush=True)
 else:
+    cur.execute("TRUNCATE nba_score.period_calib_stage")
     cur.execute("INSERT INTO nba_score.period_calib_stage (game_date, player_id, prop, line, side, baseline_hp, l0, won) "
-                "SELECT game_date, pid, label, line, side, hp, l0, won FROM (" + SQL + ") q ON CONFLICT DO NOTHING", (FROM, TO, MAXOFF, MAXOFF))
+                "SELECT game_date, pid, label, line, side, hp, l0, won FROM (" + SQL + ") q ON CONFLICT DO NOTHING", (TLO, THI, TLO, FROM, TO, MAXOFF, MAXOFF))
     print(f"PS|inserted|{cur.rowcount:,}", flush=True); con.commit()
     cur.execute("SELECT prop, count(*), min(game_date), max(game_date) FROM nba_score.period_calib_stage GROUP BY 1 ORDER BY 1")
     for r in cur.fetchall(): print(f"PS|stage|{r[0]}|{r[1]:,}|{r[2]}|{r[3]}", flush=True)
