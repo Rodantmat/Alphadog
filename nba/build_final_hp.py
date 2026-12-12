@@ -513,7 +513,8 @@ def main():
         # 'points'. Only labels a board could carry (the scorer's MARKET_TO_PROP) are built.
         _PERIOD_LABELS = [f"{b}_{p}" for b in ("points", "rebounds", "assists", "threes_made") for p in ("q1", "q4", "h1", "h2")]
         _base_in_store = set(plist)
-        plist = [p for p in plist if p not in _PERIOD_LABELS] + [pl for pl in _PERIOD_LABELS if pl.rsplit("_", 1)[0] in _base_in_store]
+        _explicit_lbl = [p for p in plist if p in _PERIOD_LABELS]   # FE_PROPS naming period labels directly builds exactly those (2026-12-12)
+        plist = [p for p in plist if p not in _PERIOD_LABELS] + (_explicit_lbl if _explicit_lbl else [pl for pl in _PERIOD_LABELS if pl.rsplit("_", 1)[0] in _base_in_store])
         total = 0
         for prop in plist:
             _base, _per = (prop.rsplit("_", 1)[0], prop.rsplit("_", 1)[1].upper()) if prop in _PERIOD_LABELS else (prop, "FULL")
