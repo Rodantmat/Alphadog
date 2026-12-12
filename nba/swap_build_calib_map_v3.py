@@ -9,7 +9,7 @@ conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); cur = conn.
 cur.execute("""CREATE TABLE IF NOT EXISTS nba_score.calib_map_v3 (as_of_date date NOT NULL, level smallint NOT NULL, cell_key text NOT NULL, theta double precision[] NOT NULL,
  n_train integer NOT NULL, k double precision NOT NULL, formula_version text NOT NULL, built_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (as_of_date, level, cell_key))""")
 SQL = """SELECT DISTINCT ON (b.game_date, b.player_id, b.prop, b.line, b.side) b.game_date, b.prop, b.side, b.baseline_hp::float8 hp, b.line::float8 line, sl.line::float8 l0, t.won
-FROM nba_score.board_scored b JOIN nba_score.board_std_line sl ON sl.game_date=b.game_date AND sl.player_id=b.player_id AND sl.prop=b.prop
+FROM {BS} b JOIN nba_score.board_std_line sl ON sl.game_date=b.game_date AND sl.player_id=b.player_id AND sl.prop=b.prop
 JOIN nba_score.cal_truth t ON t.game_date=b.game_date AND t.player_id=b.player_id AND t.prop=b.prop AND t.line=b.line AND t.side=b.side
 WHERE b.game_date BETWEEN %s AND %s AND b.prop = ANY(%s) ORDER BY b.game_date, b.player_id, b.prop, b.line, b.side"""
 if not REDO:
