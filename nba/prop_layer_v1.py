@@ -60,6 +60,9 @@ PARAMS = {
     "points_h1":   dict(col="pts", hl=40, k0=100, k=8, a=0.0,  b=0.5, share=0.5,  sth=26, shb=0.7),    # +3.4e-4 (opp term only)
     "points_q1":   dict(col="pts", hl=40, k0=100, k=10, a=0.05, b=0.0, share=0.22, sth=26, shb=0.8),   # +0.3e-4 (thin; share/k sweep running)
 }
+# board-only shrink cells (affine on the Over logit; applies even when the prop is in FE_LAYER_SKIP - it is the calibration, not a stale layer)
+# pra_h1 2026-12-13 (Betr 1H PRA, 26-27 half-lines): raw model ll early .7179 / late .7013 vs const .6916 / .6926; cell a=-0.08 b=0.10 -> .6918 / .6911 (both halves improve)
+BOARD_CELLS = {"pra_h1": dict(a=-0.08, b=0.10)}
 MIN_APPEARANCES = 8
 WINDOW = 60
 
