@@ -133,7 +133,7 @@ def main():
     if not row:
         sys.exit("REFUSED: nba_config.classification_config['whole_number_recalibration'] missing - run fit_whole_number_recal.py with WN_WRITE=1")
     cfg = row[0] if isinstance(row[0], dict) else json.loads(row[0])
-    if write:
+    if write and not TWIN:
         # §T23.5 lock pattern (round-2 P2B#18, 2026-10-08): the DDL runs only when the table or its unique index is missing -
         # `CREATE ... IF NOT EXISTS` still takes a full table lock before it discovers the object exists, and this runs in
         # P2A/P2B while other writers may hold final_hp_derived.
