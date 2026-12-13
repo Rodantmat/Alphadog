@@ -47,5 +47,5 @@ for PROP in PROPS:
     if not WRITE: continue
     cur.execute(f"DELETE FROM {TBL} WHERE prop=%s AND period='FULL' AND game_date BETWEEN %s AND %s", (PROP, FROM, TO))
     rows = [(r.season, r.game_date.date(), r.pid, r.game_id, PROP, "FULL", 0.5, 0.5, 0, round(float(r.p), 4), round(1 - float(r.p), 4), round(float(r.p), 4), tier(r.m20), False, RECIPE) for r in O.itertuples()]
-    cur.executemany("INSERT INTO nba_score.baseline_history_v2 (season,game_date,player_id,game_id,prop,period,line,anchor,ladder_offset,p_more,p_less,p_raw,role_tier,used_emp,recipe,loaded_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now()) ON CONFLICT DO NOTHING", rows)
+    cur.executemany(f"INSERT INTO {TBL} (season,game_date,player_id,game_id,prop,period,line,anchor,ladder_offset,p_more,p_less,p_raw,role_tier,used_emp,recipe,loaded_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now()) ON CONFLICT DO NOTHING", rows)
     con.commit(); print(f"DDB|{PROP}|written={len(rows):,}", flush=True)
