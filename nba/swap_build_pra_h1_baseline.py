@@ -27,7 +27,7 @@ for c in ("h1pra", "mn"):
     G[c + "_8"] = roll(c, 8); G[c + "_20"] = roll(c, 20); G[c + "_all"] = expd(c)
 def tier(m): return "IRON_MAN" if m >= 34 else "HIGH_USAGE_STARTER" if m >= 30 else "STARTER" if m >= 26 else "ROTATION" if m >= 20 else "FRINGE" if m >= 12 else "BENCH"
 cols = ["h1pra_8", "h1pra_20", "h1pra_all"]
-D = G.dropna(subset=cols + ["h1pra", "mn_20"]); tr = D[D.season.isin(TRAIN) & (D.mn_20 >= 12)]
+D = G.dropna(subset=cols + ["mn_20"]); tr = D[D.h1pra.notna() & D.season.isin(TRAIN) & (D.mn_20 >= 12)]
 A = np.column_stack([tr[c] for c in cols]); yv = tr.h1pra.values
 w = np.linalg.lstsq(A, yv, rcond=None)[0]
 mu_tr = np.clip(A @ w, 0.5, None); alpha = max(1e-3, float(np.mean((yv - mu_tr) ** 2 - mu_tr) / np.mean(mu_tr ** 2)))
