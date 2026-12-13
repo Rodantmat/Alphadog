@@ -14,7 +14,10 @@ FAM = dict(C2.FAM)
 FAM.update({p: "attempt" for p in ("fga", "fg3a", "fta", "fgm", "ftm", "two_pointers_made", "two_pointers_attempted")})
 FAM.update({p: "board" for p in ("oreb", "dreb", "personal_fouls")})
 FAM.update({p: "split" for p in ("points_q1", "points_h1", "rebounds_q1", "assists_q1", "rebounds_h1", "assists_h1", "threes_made_q1", "threes_made_h1")})
-FAM.update({"fantasy_score": "fant", "double_double": "dd"})
+FAM.update({"fantasy_score": "fant"})
+# double_double / triple_double: NOT calibrated by cmap3 (2026-12-13). The rolling-rate binary baseline (swap_build_dd_baseline.py) is already calibrated
+# (board Over 26-27: hp .1408 vs hit .1403); the thin-data cmap cells made it worse (ll Over .3442 -> .3476, Under .3836 -> .3895, 26-27 board legs).
+# Identity map = one formula back + live. Revisit when more board legs accrue (wire rule: every season negative).
 D_STEP = 0.05
 ZG = np.round(np.arange(Z_LO, Z_HI + 1e-9, 0.05), 4)
 
