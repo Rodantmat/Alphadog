@@ -64,6 +64,9 @@ COLS = ("season, game_date, game_id, player_id, prop, line, side, ladder_offset,
         "confidence, conf_tier, c_exist, c_quality, c_market, prop_tier, band, phase, n_uncertain, built_at, edge, derivation, p_tie")
 
 
+SQL = SQL.replace("nba_score.final_hp_all", T_ALL)
+
+
 def sig(z):
     return 1.0 / (1.0 + math.exp(-z))
 
