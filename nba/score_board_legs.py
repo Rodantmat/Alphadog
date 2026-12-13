@@ -63,6 +63,8 @@ MARKET_TO_PROP = {
     "player_rebounds_assists": "reb_ast",
     "player_blocks_steals": "stocks",          # we DO carry this one
     "player_double_double": "double_double",   # sentinel line -1.0, no ladder - handled below
+    "player_quarters_with_3+_points": "quarters_3p_points",   # 2026-12-13: Over 3.5 = all four quarters; baseline rolling_rate_quarters_v1 (twin until the final chain)
+    "player_quarters_with_5+_points": "quarters_5p_points",
     # DFS-NATIVE PROPS. These do NOT appear in the NBA board archive (board_snapshots is the Odds API
     # feed): a scan of both seasons found player_fantasy_points on exactly one date, 2026-09-12, and
     # that same snapshot carries player_first_inning_runs - it is MLB data, not NBA. fantasy_score and
