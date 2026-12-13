@@ -65,4 +65,23 @@ def ll(p, y): p = np.clip(p, 1e-4, 1 - 1e-4); return float(-np.mean(y * np.log(p
 for (mk, side), g in df.groupby(["mk", "side"]):
     hr = g.y.mean()
     print(f"CMB|{mk}|{side}|n={len(g)}|mean_p={g.p.mean():.4f}|hit={hr:.4f}|ll={ll(g.p.to_numpy(), g.y.to_numpy()):.4f}|const={ll(np.full(len(g), hr), g.y.to_numpy()):.4f}|coin=0.6931", flush=True)
+from scipy.optimize import minimize
+def lg(p): p = np.clip(p, 1e-4, 1 - 1e-4); return np.log(p / (1 - p))
+def sg(z): return 1 / (1 + np.exp(-z))
+# walk-forward shrink: expanding window by date (min 14 days of history), z' = a + S * logit(p), ridge toward (a,S)=(0,1), per stat+side (K=ridge strength)
+for K in (20.0, 100.0):
+    tot = {}
+    for (mk, side), g in df.groupby(["mk", "side"]):
+        g = g.sort_values("d"); days = sorted(g.d.unique()); res_p, res_y, base_p = [], [], []
+        for i, dd in enumerate(days):
+            if i < 14: continue
+            tr = g[g.d < dd]; te = g[g.d == dd]
+            if len(tr) < 100: continue
+            z, y = lg(tr.p.to_numpy()), tr.y.to_numpy()
+            f = lambda w: -np.sum(y * np.log(sg(w[0] + w[1] * z)) + (1 - y) * np.log(1 - sg(w[0] + w[1] * z))) + K * (w[0] ** 2 + (w[1] - 1) ** 2)
+            w = minimize(f, [0.0, 1.0], method="BFGS").x
+            res_p += list(sg(w[0] + w[1] * lg(te.p.to_numpy()))); res_y += list(te.y); base_p += list(te.p)
+        if res_p:
+            a = ll(np.array(base_p), np.array(res_y)); b = ll(np.array(res_p), np.array(res_y)); c0 = ll(np.full(len(res_y), np.mean(res_y)), np.array(res_y))
+            print(f"CMB|WF K={K:g}|{mk}|{side}|n={len(res_y)}|raw={a:.4f}|shrunk={b:.4f}|const_insample={c0:.4f}|w=({w[0]:+.2f},{w[1]:.2f})", flush=True)
 print("CMB|DONE")
