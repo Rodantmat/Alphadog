@@ -497,7 +497,11 @@ def apply(conn, prop, d):
         # 2026-12-13: layers fitted on the OLD ladder baseline must not stack on a new per-prop baseline (double_double rolling-rate: PL1 dd shifted Over -0.023,
         # ll .3467 vs baseline .3442). Layers are refit on the new baseline in the final chain; until then the prop is skipped in twin replays only.
         return d["final_hp"].to_numpy(dtype=float).copy(), 0
-    out, n = _apply_pl1(conn, prop, d)
+    if prop in os.environ.get("FE_PL1_SKIP", "").split(","):
+        # PL1 parameters fitted on the OLD ladder baseline (double_double) are not stacked on the new rolling-rate baseline; LL1..LL5 (refit on it) still apply.
+        out, n = d["final_hp"].to_numpy(dtype=float).copy(), 0
+    else:
+        out, n = _apply_pl1(conn, prop, d)
     if os.environ.get("FE_LL_OFF", "0") == "1":
         # FINAL CHAIN (2026-12-13): store PL1-only rows so LL1->LL2->LL3->LL5 are each rebuilt on their predecessor's output (research_*_build INVERT=0), never on mixed pool states.
         return out, n
