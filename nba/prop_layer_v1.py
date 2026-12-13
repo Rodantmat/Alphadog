@@ -483,6 +483,10 @@ def _apply_pr(conn, prop, d, out):
 
 def apply(conn, prop, d):
     """PL1 (+RC1 where configured elsewhere), then LL1, then LL2, then LL3, then LL5. Returns (new final_hp array, n_changed)."""
+    if prop in os.environ.get("FE_LAYER_SKIP", "").split(","):
+        # 2026-12-13: layers fitted on the OLD ladder baseline must not stack on a new per-prop baseline (double_double rolling-rate: PL1 dd shifted Over -0.023,
+        # ll .3467 vs baseline .3442). Layers are refit on the new baseline in the final chain; until then the prop is skipped in twin replays only.
+        return d["final_hp"].to_numpy(dtype=float).copy(), 0
     out, n = _apply_pl1(conn, prop, d)
     if enabled() and prop in LL_PROPS and not d.empty:
         d2 = d.copy()
