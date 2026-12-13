@@ -498,6 +498,9 @@ def apply(conn, prop, d):
         # ll .3467 vs baseline .3442). Layers are refit on the new baseline in the final chain; until then the prop is skipped in twin replays only.
         return d["final_hp"].to_numpy(dtype=float).copy(), 0
     out, n = _apply_pl1(conn, prop, d)
+    if os.environ.get("FE_LL_OFF", "0") == "1":
+        # FINAL CHAIN (2026-12-13): store PL1-only rows so LL1->LL2->LL3->LL5 are each rebuilt on their predecessor's output (research_*_build INVERT=0), never on mixed pool states.
+        return out, n
     if enabled() and prop in LL_PROPS and not d.empty:
         d2 = d.copy()
         d2["final_hp"] = out
