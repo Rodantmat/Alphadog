@@ -14,6 +14,12 @@ P["game_date"] = pd.to_datetime(P.game_date)
 P["q3"] = (P.pts >= 3).astype(float); P["q5"] = (P.pts >= 5).astype(float)
 G = P.groupby(["pid", "game_id", "game_date", "season"], as_index=False).agg(mn=("mn", "sum"), n3=("q3", "sum"), n5=("q5", "sum"), np_=("period", "count"))
 G = G[G.np_ == 4].sort_values(["pid", "game_date"]).reset_index(drop=True)
+# LIVE MODE (2026-12-13): LIVE_DATE=YYYY-MM-DD builds that slate day from PRIOR games only (virtual not-yet-played rows; same formula as back data). LIVE_TABLE = target.
+LIVE = os.environ.get("LIVE_DATE", ""); TBL = os.environ.get("LIVE_TABLE", "nba_score.baseline_history_v2")
+if LIVE:
+    FROM = TO = LIVE; G = G[G.game_date < LIVE].copy()
+    S = pd.read_sql("SELECT DISTINCT player_id pid, game_id, season FROM nba_score.baseline_history WHERE prop='points' AND game_date=%s", con, params=(LIVE,)); S["game_date"] = pd.Timestamp(LIVE); S["season"] = S.season.str.replace("-", "_")
+    G = pd.concat([G, S], ignore_index=True).sort_values(["pid", "game_date"], kind="stable").reset_index(drop=True)
 G["a3"] = (G.n3 >= 4).astype(float); G["a5"] = (G.n5 >= 4).astype(float)
 gb = G.groupby("pid", sort=False)
 def roll(col, w): return gb[col].transform(lambda s: s.shift(1).rolling(w, min_periods=3).mean())
