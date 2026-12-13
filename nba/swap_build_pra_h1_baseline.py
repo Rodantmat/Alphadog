@@ -52,7 +52,7 @@ if WRITE:
     cur.execute(f"DELETE FROM {TBL} WHERE prop='pra' AND period='H1' AND game_date BETWEEN %s AND %s", (FROM, TO))
     cur.execute(f"DELETE FROM {TBL} WHERE prop=%s AND game_date BETWEEN %s AND %s", (LABEL, FROM, TO))   # the first (FULL-period) version of this builder wrote prop pra_h1
     for i in range(0, len(rows), 20000):
-        cur.executemany("INSERT INTO nba_score.baseline_history_v2 (season,game_date,player_id,game_id,prop,period,line,anchor,ladder_offset,p_more,p_less,p_raw,role_tier,used_emp,recipe,loaded_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now()) ON CONFLICT DO NOTHING", rows[i:i + 20000])
+        cur.executemany(f"INSERT INTO {TBL} (season,game_date,player_id,game_id,prop,period,line,anchor,ladder_offset,p_more,p_less,p_raw,role_tier,used_emp,recipe,loaded_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now()) ON CONFLICT DO NOTHING", rows[i:i + 20000])
     con.commit(); print(f"PRAH|written={len(rows):,}", flush=True)
 if TRUTH:
     cur = con.cursor()
