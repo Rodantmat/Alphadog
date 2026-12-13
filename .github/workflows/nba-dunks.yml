@@ -1,0 +1,38 @@
+name: NBA Dunks Scrape
+
+# Dunks made per player-game (PrizePicks player_dunks market). Source: stats.nba.com shotchartdetail (league-wide, PlayerID=0), ACTION_TYPE contains 'Dunk'.
+# Writes nba_stats.player_dunks (idempotent per season+month). Inputs: seasons (comma list, e.g. 2024-25,2025-26,2026-27), months (comma list of YYYY-MM or empty for all).
+on:
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: "comma list of seasons e.g. 2025-26"
+        required: true
+        default: "2026-27"
+      months:
+        description: "optional comma list YYYY-MM (empty = whole season)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  dunks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip curl_cffi requests "psycopg[binary]"
+      - name: Scrape
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+          DUNK_SEASONS: ${{ github.event.inputs.seasons }}
+          DUNK_MONTHS: ${{ github.event.inputs.months }}
+        run: python -u nba/scrape_nba_dunks.py
