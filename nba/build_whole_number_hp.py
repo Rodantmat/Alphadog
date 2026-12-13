@@ -31,6 +31,11 @@ import psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_final_hp import score_and_edge  # noqa: E402  (the production formula, refactored out verbatim)
 
+# TWIN (2026-12-13): CMAP_TWIN=1 reads final_hp_all_v2 and writes final_hp_derived_v2 (back-data replays); production tables otherwise.
+TWIN = os.environ.get("CMAP_TWIN", "0") == "1"
+T_ALL = "nba_score.final_hp_all_v2" if TWIN else "nba_score.final_hp_all"
+T_DER = "nba_score.final_hp_derived_v2" if TWIN else "nba_score.final_hp_derived"
+
 DDL = [
     "CREATE TABLE IF NOT EXISTS nba_score.final_hp_derived (LIKE nba_score.final_hp INCLUDING DEFAULTS)",
     "ALTER TABLE nba_score.final_hp_derived ADD COLUMN IF NOT EXISTS derivation text",
