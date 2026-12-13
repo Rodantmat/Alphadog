@@ -12,6 +12,13 @@ RECIPE = "rolling_rate_binary_v1 (player_game_log prior games; logistic; one for
 con = psycopg.connect(os.environ["DATABASE_URL"])
 g = pd.read_sql("SELECT nba_player_id::text pid, game_id, season, game_date, min::float8 mn, pts::float8 pts, reb::float8 reb, ast::float8 ast, dd2::int dd2, td3::int td3 FROM nba_stats.player_game_log WHERE min IS NOT NULL ORDER BY nba_player_id, game_date", con)
 g["game_date"] = pd.to_datetime(g.game_date)
+# LIVE MODE (2026-12-13): LIVE_DATE=YYYY-MM-DD builds the slate day from PRIOR games only (same formula as back data; shift(1) features of a virtual not-yet-played row).
+# Slate players come from the day's already-built production baseline (prop points). LIVE_TABLE = target (default twin; production = nba_score.baseline_history).
+LIVE = os.environ.get("LIVE_DATE", ""); TBL = os.environ.get("LIVE_TABLE", "nba_score.baseline_history_v2")
+if LIVE:
+    FROM = TO = LIVE; g = g[g.game_date < LIVE].copy()
+    S = pd.read_sql("SELECT DISTINCT player_id pid, game_id, season FROM nba_score.baseline_history WHERE prop='points' AND game_date=%s", con, params=(LIVE,)); S["game_date"] = pd.Timestamp(LIVE)
+    g = pd.concat([g, S], ignore_index=True).sort_values(["pid", "game_date"], kind="stable").reset_index(drop=True)
 for nm, c in (("p10", "pts"), ("r10", "reb"), ("a10", "ast")): g[nm] = (g[c] >= 10).astype(float)
 def roll(s, w): return s.shift(1).rolling(w, min_periods=3).mean()
 need = ["y20", "y8", "yall", "m8", "m20", "p20", "r20", "a20", "reb8", "ast8", "pts8"]
