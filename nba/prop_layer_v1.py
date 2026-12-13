@@ -260,7 +260,7 @@ def _features(st, cal, P, gd, gid, pid):
 
 
 # ---- LL1: per-(prop, side, line) as-of monthly ridge logit recalibration, applied after PL1/RC1 (nba/research_ll_build.py builds the table) ----
-LL_PROPS = ("assists", "stocks", "steals", "ftm", "fta", "oreb", "double_double", "fgm", "blocks")
+LL_PROPS = ("assists", "stocks", "steals", "ftm", "fta", "oreb", "fgm", "blocks")   # double_double removed 2026-12-13: LL1 on the rolling-rate baseline +3.6e-4 (worse) in 2026-27 (its only season) -> identity
 _LLC = {}
 
 
