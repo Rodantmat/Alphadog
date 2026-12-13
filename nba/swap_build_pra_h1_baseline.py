@@ -36,7 +36,7 @@ for x in O.itertuples():
         ln = anchor + off
         if ln < 0.5: continue
         pm = float(np.clip(1 - nbinom.cdf(np.floor(ln), r, p_nb), 0.0005, 0.9995))
-        rows.append((x.season.replace("_", "-"), x.game_date.date(), x.pid, x.game_id, LABEL, "FULL", float(ln), float(anchor), off, round(pm, 4), round(1 - pm, 4), round(pm, 4), tier(x.mn_20), False, RECIPE))
+        rows.append((x.season.replace("_", "-"), x.game_date.date(), x.pid, x.game_id, "pra", "H1", float(ln), float(anchor), off, round(pm, 4), round(1 - pm, 4), round(pm, 4), tier(x.mn_20), False, RECIPE))
         won = 1 if x.h1pra > ln else 0
         truth.append((x.game_date.date(), x.pid, LABEL, float(ln), "Over", won)); truth.append((x.game_date.date(), x.pid, LABEL, float(ln), "Under", 1 - won))
 pm_all = np.array([t[9] for t in rows]); ov = np.array([t[5] for t in truth if t[4] == "Over"])
