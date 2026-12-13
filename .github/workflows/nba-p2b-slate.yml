@@ -425,6 +425,28 @@ jobs:
           LOAD_ASOF: ${{ steps.d.outputs.asof }}
         run: python nba/load_baseline_ladder.py
 
+      # RATE-PROP BASELINES (2026-12-13, propline phase): double_double, triple_double, quarters_with_3+/5+_points and pra_h1 (pra/H1) have no
+      # ladder-builder recipe - ONE rolling-rate formula on PRIOR games only (the same builders that wrote the back data, LIVE_DATE mode; parity
+      # with the back-data rows verified exact on 2026-12-10). Slate players come from the baseline just loaded. Replaces the old ladder-recipe DD rows.
+      # Soft: a failure leaves those props without a fresh baseline for the day and is listed in the soft-failure summary.
+      - name: Rate-prop baselines (DD/TD, quarters 3+/5+, pra_h1) for the slate
+        id: soft_rateprops
+        if: ${{ steps.d.outputs.has_games == '1' }}
+        continue-on-error: true
+        timeout-minutes: 20
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          LIVE_DATE: ${{ steps.d.outputs.asof }}
+          LIVE_TABLE: nba_score.baseline_history
+          DDB_WRITE: "1"
+          QCB_WRITE: "1"
+          PRAH_WRITE: "1"
+        run: |
+          set -euo pipefail
+          python -u nba/swap_build_dd_baseline.py
+          python -u nba/swap_build_qcount_baseline.py
+          python -u nba/swap_build_pra_h1_baseline.py
+
       # 6) REFIT the learned layers on everything P2A graded up to last night (kept in the morning, as P2 did, so they
       # see what the backtest saw - including overnight stat corrections). Skipped on a no-game day (identical result).
       - name: As-of ladder calibration
