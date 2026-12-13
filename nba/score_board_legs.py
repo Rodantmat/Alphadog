@@ -67,6 +67,8 @@ MARKET_TO_PROP = {
     "player_to_record_a_double_double": "double_double",   # 2026-12-13 Underdog Yes/No, line 0.5 (11.5k legs, 52 days; was unmapped)
     "player_to_record_a_triple_double": "triple_double",   # 2026-12-13 Underdog Yes/No, line 0.5 (2.7k legs)
     "player_1h_pts_+_rebs_+_asts": "pra_h1",   # 2026-12-13 Underdog 1H PRA ladder 15.5..28.5 (2k legs, 34 days; was unmapped)
+    "player_dunks": "dunks",   # 2026-12-13: PrizePicks dunks ladder; baseline rolling_nb_dunks_v1 (nba_stats.player_dunks), twin until the final chain
+    "player_pra_q1": "pra_q1", "player_1q_pts_+_rebs_+_asts": "pra_q1",   # 2026-12-13: Betr/Underdog 1Q PRA; baseline rolling_nb_q1pra_v1 stored as pra/Q1
     "player_triple_double": "triple_double",   # 2026-12-13: Yes/No market, line 0.5 (no sentinel); baseline rolling_rate_binary_v1 (twin until the final chain; production has no TD baseline yet, legs stay unpriced there)
     "player_quarters_with_3+_points": "quarters_3p_points",   # 2026-12-13: Over 3.5 = all four quarters; baseline rolling_rate_quarters_v1 (twin until the final chain)
     "player_quarters_with_5+_points": "quarters_5p_points",
