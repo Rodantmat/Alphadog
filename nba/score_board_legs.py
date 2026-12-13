@@ -196,7 +196,7 @@ def main():
     _bpj = (_bp[0] if _bp else None) or {}
     if isinstance(_bpj, str):
         _bpj = __import__("json").loads(_bpj)
-    if _bpj.get("enabled", True) is False:
+    if _bpj.get("enabled", True) is False and os.environ.get("BS_BETR_ON", "0") != "1":   # BS_BETR_ON=1 (owner 2026-12-13: nothing is parked, Betr is covered): replays/twin score Betr; live flips the config at go-live
         n0 = len(board)
         board = board[~board["app"].str.lower().isin(["betr", "betr_us_dfs"])].copy()
         print(f"  Betr PARKED (p3_betr_wait.enabled=false): {n0 - len(board):,} Betr legs not scored", flush=True)
