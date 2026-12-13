@@ -511,7 +511,7 @@ def main():
         # by that label. final_hp now carries the same label, so a period leg gets calibration cells the
         # moment it has graded volume - no schema change, the unique index keeps 'points_q1' apart from
         # 'points'. Only labels a board could carry (the scorer's MARKET_TO_PROP) are built.
-        _PERIOD_LABELS = [f"{b}_{p}" for b in ("points", "rebounds", "assists", "threes_made") for p in ("q1", "q4", "h1", "h2")] + ["pra_h1"]   # pra_h1 (2026-12-13): Betr 1H PRA; stored as prop 'pra' period H1
+        _PERIOD_LABELS = [f"{b}_{p}" for b in ("points", "rebounds", "assists", "threes_made") for p in ("q1", "q4", "h1", "h2")] + ["pra_h1", "pra_q1"]   # pra_q1 (2026-12-13): Betr/Underdog 1Q PRA, stored as prop 'pra' period Q1; pra_h1 (2026-12-13): Betr 1H PRA; stored as prop 'pra' period H1
         _base_in_store = set(plist)
         _explicit_lbl = [p for p in plist if p in _PERIOD_LABELS]   # FE_PROPS naming period labels directly builds exactly those (2026-12-12)
         plist = [p for p in plist if p not in _PERIOD_LABELS] + (_explicit_lbl if _explicit_lbl else [pl for pl in _PERIOD_LABELS if pl.rsplit("_", 1)[0] in _base_in_store])
