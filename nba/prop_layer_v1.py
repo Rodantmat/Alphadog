@@ -483,6 +483,13 @@ def _apply_pr(conn, prop, d, out):
 
 def apply(conn, prop, d):
     """PL1 (+RC1 where configured elsewhere), then LL1, then LL2, then LL3, then LL5. Returns (new final_hp array, n_changed)."""
+    if prop in BOARD_CELLS and not d.empty:
+        # BOARD CELL (2026-12-13): the board market for these props is near-flat in model p (efficient), so the model's ladder is shrunk toward the
+        # board rate: z_over = a + b*logit(p_over); Under is the mirror (s = -1). Fit on the early half of the 26-27 board, confirmed on the late half.
+        c = BOARD_CELLS[prop]
+        s = np.where(d["side"].to_numpy() == "Over", 1.0, -1.0)
+        z = s * _logit(d["final_hp"].to_numpy(dtype=float))
+        return _sigmoid(s * (c["a"] + c["b"] * z)), int(len(d))
     if prop in os.environ.get("FE_LAYER_SKIP", "").split(","):
         # 2026-12-13: layers fitted on the OLD ladder baseline must not stack on a new per-prop baseline (double_double rolling-rate: PL1 dd shifted Over -0.023,
         # ll .3467 vs baseline .3442). Layers are refit on the new baseline in the final chain; until then the prop is skipped in twin replays only.
