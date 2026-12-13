@@ -32,7 +32,7 @@ cur = con.cursor()
 for key, flag, label in (("3", "a3", "quarters_3p_points"), ("5", "a5", "quarters_5p_points")):
     fc = [flag + "_8", flag + "_20", flag + "_all", "n" + key + "_20", "mn_20"]
     def feats(d): return np.column_stack([np.ones(len(d)), lg(d[flag + "_20"].values), lg(d[flag + "_8"].values), lg(d[flag + "_all"].values), d["n" + key + "_20"].values / 4, d.mn_20.values / 36])
-    D = G.dropna(subset=fc + [flag]); tr = D[D.season.isin(TRAIN) & (D.mn_20 >= 12)]
+    D = G.dropna(subset=fc); tr = D[D[flag].notna() & D.season.isin(TRAIN) & (D.mn_20 >= 12)]
     A = feats(tr); yv = tr[flag].values
     def nll(w_): z = A @ w_; return np.mean(np.logaddexp(0, z) - yv * z) + 1e-3 * np.sum(w_[1:] ** 2)
     def gr(w_): z = A @ w_; p = 1 / (1 + np.exp(-z)); return A.T @ (p - yv) / len(yv) + 2e-3 * np.r_[0, w_[1:]]
