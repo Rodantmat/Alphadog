@@ -40,7 +40,7 @@ for key, flag, label in (("3", "a3", "quarters_3p_points"), ("5", "a5", "quarter
     O = D[(D.game_date >= FROM) & (D.game_date <= TO)].copy(); O["p"] = np.clip(1 / (1 + np.exp(-(feats(O) @ w))), 0.0005, 0.9995)
     print(f"QCB|{label}|train_n={len(tr):,}|coef={','.join(f'{c:.3f}' for c in w)}|out_rows={len(O):,}|mean_p={O.p.mean():.4f}|hit={O[flag].mean():.4f}", flush=True)
     if not WRITE: continue
-    cur.execute("DELETE FROM nba_score.baseline_history_v2 WHERE prop=%s AND period='FULL' AND game_date BETWEEN %s AND %s", (label, FROM, TO))
+    cur.execute(f"DELETE FROM {TBL} WHERE prop=%s AND period='FULL' AND game_date BETWEEN %s AND %s", (label, FROM, TO))
     rows = [(r.season.replace("_", "-"), r.game_date.date(), r.pid, r.game_id, label, "FULL", 3.5, 3.5, 0, round(float(r.p), 4), round(1 - float(r.p), 4), round(float(r.p), 4), tier(r.mn_20), False, RECIPE) for r in O.itertuples()]
     cur.executemany("INSERT INTO nba_score.baseline_history_v2 (season,game_date,player_id,game_id,prop,period,line,anchor,ladder_offset,p_more,p_less,p_raw,role_tier,used_emp,recipe,loaded_at) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now()) ON CONFLICT DO NOTHING", rows)
     con.commit(); print(f"QCB|{label}|written={len(rows):,}", flush=True)
