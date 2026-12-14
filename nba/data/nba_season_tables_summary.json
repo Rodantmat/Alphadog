@@ -4,22 +4,22 @@
   ],
   "summary": {
     "matchups_2026-27": {
-      "rows": 54360,
-      "mb": 21.97,
+      "rows": 58297,
+      "mb": 23.57,
       "missing": []
     },
     "pt_defend_2026-27": {
-      "rows": 484,
+      "rows": 489,
       "mb": 0.11,
       "missing": []
     },
     "hustle_2026-27": {
-      "rows": 484,
+      "rows": 488,
       "mb": 0.19,
       "missing": []
     },
     "clutch_2026-27": {
-      "rows": 373,
+      "rows": 377,
       "mb": 0.1,
       "missing": []
     },

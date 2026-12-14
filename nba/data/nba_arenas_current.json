@@ -17,20 +17,20 @@
       "year_founded": 1976
     },
     {
+      "team_id": 1610612738,
+      "arena_name": "TD Garden",
+      "arena_capacity": "18624",
+      "city": "Boston",
+      "owner": "Bill Chisholm",
+      "year_founded": 1946
+    },
+    {
       "team_id": 1610612745,
       "arena_name": "Toyota Center",
       "arena_capacity": "18104",
       "city": "Houston",
       "owner": "Tilman Fertitta",
       "year_founded": 1967
-    },
-    {
-      "team_id": 1610612748,
-      "arena_name": "Kaseya Center",
-      "arena_capacity": "19600",
-      "city": "Miami",
-      "owner": "Micky Arison",
-      "year_founded": 1988
     },
     {
       "team_id": 1610612747,
@@ -41,20 +41,12 @@
       "year_founded": 1948
     },
     {
-      "team_id": 1610612738,
-      "arena_name": "TD Garden",
-      "arena_capacity": "18624",
-      "city": "Boston",
-      "owner": "Bill Chisholm",
-      "year_founded": 1946
-    },
-    {
-      "team_id": 1610612737,
-      "arena_name": "State Farm Arena",
-      "arena_capacity": "18729",
-      "city": "Atlanta",
-      "owner": "Tony Ressler",
-      "year_founded": 1949
+      "team_id": 1610612748,
+      "arena_name": "Kaseya Center",
+      "arena_capacity": "19600",
+      "city": "Miami",
+      "owner": "Micky Arison",
+      "year_founded": 1988
     },
     {
       "team_id": 1610612750,
@@ -63,6 +55,14 @@
       "city": "Minnesota",
       "owner": "Marc Lore & Alex Rodriguez",
       "year_founded": 1989
+    },
+    {
+      "team_id": 1610612737,
+      "arena_name": "State Farm Arena",
+      "arena_capacity": "18729",
+      "city": "Atlanta",
+      "owner": "Tony Ressler",
+      "year_founded": 1949
     },
     {
       "team_id": 1610612763,
@@ -97,12 +97,12 @@
       "year_founded": 1989
     },
     {
-      "team_id": 1610612743,
-      "arena_name": "Ball Arena",
+      "team_id": 1610612744,
+      "arena_name": "Chase Center",
       "arena_capacity": null,
-      "city": "Denver",
-      "owner": "Stan Kroenke",
-      "year_founded": 1976
+      "city": "Golden State",
+      "owner": "Joe Lacob",
+      "year_founded": 1946
     },
     {
       "team_id": 1610612752,
@@ -113,28 +113,12 @@
       "year_founded": 1946
     },
     {
-      "team_id": 1610612739,
-      "arena_name": "Rocket Arena",
-      "arena_capacity": "20562",
-      "city": "Cleveland",
-      "owner": "Dan Gilbert",
-      "year_founded": 1970
-    },
-    {
       "team_id": 1610612742,
       "arena_name": "American Airlines Center",
       "arena_capacity": "19200",
       "city": "Dallas",
       "owner": "Patrick Dumont",
       "year_founded": 1980
-    },
-    {
-      "team_id": 1610612744,
-      "arena_name": "Chase Center",
-      "arena_capacity": null,
-      "city": "Golden State",
-      "owner": "Joe Lacob",
-      "year_founded": 1946
     },
     {
       "team_id": 1610612761,
@@ -145,12 +129,12 @@
       "year_founded": 1995
     },
     {
-      "team_id": 1610612760,
-      "arena_name": "Paycom Center",
+      "team_id": 1610612743,
+      "arena_name": "Ball Arena",
       "arena_capacity": null,
-      "city": "Oklahoma City",
-      "owner": "Clay Bennett",
-      "year_founded": 1967
+      "city": "Denver",
+      "owner": "Stan Kroenke",
+      "year_founded": 1976
     },
     {
       "team_id": 1610612741,
@@ -161,12 +145,20 @@
       "year_founded": 1966
     },
     {
-      "team_id": 1610612754,
-      "arena_name": "Gainbridge Fieldhouse ",
-      "arena_capacity": "18345",
-      "city": "Indiana",
-      "owner": "Herb Simon",
-      "year_founded": 1976
+      "team_id": 1610612739,
+      "arena_name": "Rocket Arena",
+      "arena_capacity": "20562",
+      "city": "Cleveland",
+      "owner": "Dan Gilbert",
+      "year_founded": 1970
+    },
+    {
+      "team_id": 1610612760,
+      "arena_name": "Paycom Center",
+      "arena_capacity": null,
+      "city": "Oklahoma City",
+      "owner": "Clay Bennett",
+      "year_founded": 1967
     },
     {
       "team_id": 1610612756,
@@ -177,12 +169,12 @@
       "year_founded": 1968
     },
     {
-      "team_id": 1610612764,
-      "arena_name": "Capital One Arena",
-      "arena_capacity": "20647",
-      "city": "Washington",
-      "owner": "Ted Leonsis",
-      "year_founded": 1961
+      "team_id": 1610612754,
+      "arena_name": "Gainbridge Fieldhouse ",
+      "arena_capacity": "18345",
+      "city": "Indiana",
+      "owner": "Herb Simon",
+      "year_founded": 1976
     },
     {
       "team_id": 1610612740,
@@ -193,12 +185,12 @@
       "year_founded": 2002
     },
     {
-      "team_id": 1610612751,
-      "arena_name": "Barclays Center",
-      "arena_capacity": null,
-      "city": "Brooklyn",
-      "owner": "Joe Tsai",
-      "year_founded": 1976
+      "team_id": 1610612764,
+      "arena_name": "Capital One Arena",
+      "arena_capacity": "20647",
+      "city": "Washington",
+      "owner": "Ted Leonsis",
+      "year_founded": 1961
     },
     {
       "team_id": 1610612762,
@@ -209,12 +201,12 @@
       "year_founded": 1974
     },
     {
-      "team_id": 1610612766,
-      "arena_name": "Spectrum Center",
-      "arena_capacity": "19026",
-      "city": "Charlotte",
-      "owner": "Rick Schnall & Gabe Plotkin",
-      "year_founded": 1988
+      "team_id": 1610612751,
+      "arena_name": "Barclays Center",
+      "arena_capacity": null,
+      "city": "Brooklyn",
+      "owner": "Joe Tsai",
+      "year_founded": 1976
     },
     {
       "team_id": 1610612746,
@@ -225,12 +217,12 @@
       "year_founded": 1970
     },
     {
-      "team_id": 1610612749,
-      "arena_name": "Fiserv Forum",
-      "arena_capacity": "17500",
-      "city": "Milwaukee",
-      "owner": "Wesley Edens",
-      "year_founded": 1968
+      "team_id": 1610612766,
+      "arena_name": "Spectrum Center",
+      "arena_capacity": "19026",
+      "city": "Charlotte",
+      "owner": "Rick Schnall & Gabe Plotkin",
+      "year_founded": 1988
     },
     {
       "team_id": 1610612758,
@@ -239,6 +231,14 @@
       "city": "Sacramento",
       "owner": "Vivek Ranadive",
       "year_founded": 1948
+    },
+    {
+      "team_id": 1610612749,
+      "arena_name": "Fiserv Forum",
+      "arena_capacity": "17500",
+      "city": "Milwaukee",
+      "owner": "Wesley Edens",
+      "year_founded": 1968
     }
   ]
 }

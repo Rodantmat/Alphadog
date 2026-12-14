@@ -2,21 +2,21 @@
   "players": [
     {
       "player_id": 1643407,
-      "avg_speed": 4.52,
-      "avg_speed_off": 4.83,
-      "avg_speed_def": 4.22,
+      "avg_speed": 4.51,
+      "avg_speed_off": 4.84,
+      "avg_speed_def": 4.21,
       "dist_miles": 2.6,
       "dist_miles_off": 1.4,
       "dist_miles_def": 1.2
     },
     {
       "player_id": 1631260,
-      "avg_speed": 4.69,
+      "avg_speed": 4.71,
       "avg_speed_off": 5.04,
-      "avg_speed_def": 4.37,
+      "avg_speed_def": 4.35,
       "dist_miles": 1.2,
       "dist_miles_off": 0.6,
-      "dist_miles_def": 0.6
+      "dist_miles_def": 0.5
     },
     {
       "player_id": 1642358,
@@ -29,63 +29,63 @@
     },
     {
       "player_id": 203932,
-      "avg_speed": 4.12,
-      "avg_speed_off": 4.34,
-      "avg_speed_def": 3.89,
+      "avg_speed": 4.14,
+      "avg_speed_off": 4.36,
+      "avg_speed_def": 3.92,
       "dist_miles": 2.0,
-      "dist_miles_off": 1.1,
+      "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1630174,
-      "avg_speed": 4.6,
-      "avg_speed_off": 4.96,
-      "avg_speed_def": 4.26,
+      "avg_speed": 4.61,
+      "avg_speed_off": 4.97,
+      "avg_speed_def": 4.28,
       "dist_miles": 2.2,
-      "dist_miles_off": 1.1,
+      "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1630598,
-      "avg_speed": 4.71,
-      "avg_speed_off": 5.27,
-      "avg_speed_def": 4.24,
+      "avg_speed": 4.69,
+      "avg_speed_off": 5.22,
+      "avg_speed_def": 4.22,
       "dist_miles": 2.0,
-      "dist_miles_off": 1.0,
+      "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1642846,
       "avg_speed": 4.25,
-      "avg_speed_off": 4.31,
-      "avg_speed_def": 4.18,
+      "avg_speed_off": 4.3,
+      "avg_speed_def": 4.19,
       "dist_miles": 2.2,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1643530,
-      "avg_speed": 4.15,
-      "avg_speed_off": 4.38,
-      "avg_speed_def": 3.95,
+      "avg_speed": 4.14,
+      "avg_speed_off": 4.34,
+      "avg_speed_def": 3.94,
       "dist_miles": 1.6,
       "dist_miles_off": 0.8,
-      "dist_miles_def": 0.7
+      "dist_miles_def": 0.8
     },
     {
       "player_id": 1641737,
-      "avg_speed": 4.49,
-      "avg_speed_off": 4.65,
-      "avg_speed_def": 4.32,
+      "avg_speed": 4.52,
+      "avg_speed_off": 4.69,
+      "avg_speed_def": 4.33,
       "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1642876,
-      "avg_speed": 4.68,
-      "avg_speed_off": 4.84,
-      "avg_speed_def": 4.51,
+      "avg_speed": 4.65,
+      "avg_speed_off": 4.86,
+      "avg_speed_def": 4.43,
       "dist_miles": 0.6,
       "dist_miles_off": 0.3,
       "dist_miles_def": 0.3
@@ -101,20 +101,20 @@
     },
     {
       "player_id": 201143,
-      "avg_speed": 4.14,
-      "avg_speed_off": 4.38,
-      "avg_speed_def": 3.9,
+      "avg_speed": 4.13,
+      "avg_speed_off": 4.37,
+      "avg_speed_def": 3.91,
       "dist_miles": 1.2,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1627936,
-      "avg_speed": 4.49,
-      "avg_speed_off": 4.86,
-      "avg_speed_def": 4.15,
-      "dist_miles": 1.6,
-      "dist_miles_off": 0.8,
+      "avg_speed": 4.5,
+      "avg_speed_off": 4.82,
+      "avg_speed_def": 4.2,
+      "dist_miles": 1.7,
+      "dist_miles_off": 0.9,
       "dist_miles_def": 0.8
     },
     {
@@ -138,87 +138,96 @@
     {
       "player_id": 1642259,
       "avg_speed": 4.49,
-      "avg_speed_off": 4.87,
-      "avg_speed_def": 4.12,
-      "dist_miles": 1.9,
+      "avg_speed_off": 4.89,
+      "avg_speed_def": 4.11,
+      "dist_miles": 2.0,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1642918,
-      "avg_speed": 4.55,
-      "avg_speed_off": 4.72,
-      "avg_speed_def": 4.38,
+      "avg_speed": 4.56,
+      "avg_speed_off": 4.71,
+      "avg_speed_def": 4.37,
       "dist_miles": 1.0,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1643512,
-      "avg_speed": 4.45,
-      "avg_speed_off": 4.58,
-      "avg_speed_def": 4.32,
+      "avg_speed": 4.47,
+      "avg_speed_off": 4.6,
+      "avg_speed_def": 4.35,
       "dist_miles": 1.4,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1630578,
-      "avg_speed": 3.96,
+      "avg_speed": 3.97,
       "avg_speed_off": 4.09,
-      "avg_speed_def": 3.83,
+      "avg_speed_def": 3.85,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1643813,
-      "avg_speed": 4.74,
-      "avg_speed_off": 4.63,
-      "avg_speed_def": 4.85,
-      "dist_miles": 0.6,
+      "avg_speed": 4.75,
+      "avg_speed_off": 4.67,
+      "avg_speed_def": 4.63,
+      "dist_miles": 0.5,
       "dist_miles_off": 0.3,
       "dist_miles_def": 0.3
     },
     {
+      "player_id": 1642873,
+      "avg_speed": 3.99,
+      "avg_speed_off": 4.48,
+      "avg_speed_def": 3.6,
+      "dist_miles": 0.2,
+      "dist_miles_off": 0.1,
+      "dist_miles_def": 0.1
+    },
+    {
       "player_id": 1641708,
-      "avg_speed": 4.38,
-      "avg_speed_off": 4.58,
-      "avg_speed_def": 4.17,
+      "avg_speed": 4.39,
+      "avg_speed_off": 4.61,
+      "avg_speed_def": 4.18,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 203083,
-      "avg_speed": 4.17,
-      "avg_speed_off": 4.17,
-      "avg_speed_def": 4.16,
+      "avg_speed": 4.16,
+      "avg_speed_off": 4.14,
+      "avg_speed_def": 4.19,
       "dist_miles": 0.9,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1629614,
-      "avg_speed": 4.33,
-      "avg_speed_off": 4.77,
-      "avg_speed_def": 3.93,
-      "dist_miles": 2.4,
+      "avg_speed": 4.34,
+      "avg_speed_off": 4.73,
+      "avg_speed_def": 3.99,
+      "dist_miles": 2.3,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 203952,
       "avg_speed": 4.34,
-      "avg_speed_off": 4.69,
-      "avg_speed_def": 4.02,
+      "avg_speed_off": 4.67,
+      "avg_speed_def": 4.04,
       "dist_miles": 1.8,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1629014,
-      "avg_speed": 4.45,
+      "avg_speed": 4.44,
       "avg_speed_off": 4.52,
       "avg_speed_def": 4.36,
       "dist_miles": 1.6,
@@ -227,18 +236,18 @@
     },
     {
       "player_id": 1641710,
-      "avg_speed": 4.45,
-      "avg_speed_off": 4.74,
-      "avg_speed_def": 4.15,
+      "avg_speed": 4.43,
+      "avg_speed_off": 4.72,
+      "avg_speed_def": 4.14,
       "dist_miles": 2.3,
-      "dist_miles_off": 1.3,
+      "dist_miles_off": 1.2,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 203076,
       "avg_speed": 3.91,
-      "avg_speed_off": 4.11,
-      "avg_speed_def": 3.72,
+      "avg_speed_off": 4.12,
+      "avg_speed_def": 3.71,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.1
@@ -272,7 +281,7 @@
     },
     {
       "player_id": 1641709,
-      "avg_speed": 4.47,
+      "avg_speed": 4.48,
       "avg_speed_off": 4.76,
       "avg_speed_def": 4.21,
       "dist_miles": 2.2,
@@ -283,7 +292,7 @@
       "player_id": 1630559,
       "avg_speed": 4.02,
       "avg_speed_off": 4.38,
-      "avg_speed_def": 3.66,
+      "avg_speed_def": 3.64,
       "dist_miles": 2.4,
       "dist_miles_off": 1.4,
       "dist_miles_def": 1.1
@@ -291,38 +300,38 @@
     {
       "player_id": 1630245,
       "avg_speed": 4.45,
-      "avg_speed_off": 4.77,
-      "avg_speed_def": 4.14,
+      "avg_speed_off": 4.75,
+      "avg_speed_def": 4.15,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1642394,
-      "avg_speed": 4.57,
-      "avg_speed_off": 5.14,
-      "avg_speed_def": 4.11,
+      "avg_speed": 4.58,
+      "avg_speed_off": 5.18,
+      "avg_speed_def": 4.08,
       "dist_miles": 0.6,
-      "dist_miles_off": 0.4,
+      "dist_miles_off": 0.3,
       "dist_miles_def": 0.3
     },
     {
       "player_id": 1628389,
-      "avg_speed": 4.25,
-      "avg_speed_off": 4.63,
-      "avg_speed_def": 3.9,
-      "dist_miles": 2.4,
+      "avg_speed": 4.24,
+      "avg_speed_off": 4.64,
+      "avg_speed_def": 3.87,
+      "dist_miles": 2.3,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1631248,
-      "avg_speed": 4.41,
+      "avg_speed": 4.43,
       "avg_speed_off": 4.56,
-      "avg_speed_def": 4.25,
+      "avg_speed_def": 4.31,
       "dist_miles": 1.4,
       "dist_miles_off": 0.7,
-      "dist_miles_def": 0.6
+      "dist_miles_def": 0.7
     },
     {
       "player_id": 1642879,
@@ -354,9 +363,9 @@
     {
       "player_id": 1642892,
       "avg_speed": 4.5,
-      "avg_speed_off": 4.95,
-      "avg_speed_def": 4.06,
-      "dist_miles": 1.4,
+      "avg_speed_off": 4.93,
+      "avg_speed_def": 4.08,
+      "dist_miles": 1.5,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
     },
@@ -364,7 +373,7 @@
       "player_id": 1641731,
       "avg_speed": 4.48,
       "avg_speed_off": 4.62,
-      "avg_speed_def": 4.34,
+      "avg_speed_def": 4.35,
       "dist_miles": 1.8,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.9
@@ -380,18 +389,18 @@
     },
     {
       "player_id": 1626171,
-      "avg_speed": 4.41,
-      "avg_speed_off": 4.76,
-      "avg_speed_def": 4.11,
+      "avg_speed": 4.4,
+      "avg_speed_off": 4.74,
+      "avg_speed_def": 4.1,
       "dist_miles": 1.4,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 203992,
-      "avg_speed": 4.39,
+      "avg_speed": 4.38,
       "avg_speed_off": 4.57,
-      "avg_speed_def": 4.2,
+      "avg_speed_def": 4.17,
       "dist_miles": 0.9,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
@@ -407,53 +416,53 @@
     },
     {
       "player_id": 1630538,
-      "avg_speed": 4.62,
-      "avg_speed_off": 4.98,
-      "avg_speed_def": 4.25,
+      "avg_speed": 4.59,
+      "avg_speed_off": 4.96,
+      "avg_speed_def": 4.2,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1643552,
-      "avg_speed": 5.03,
+      "avg_speed": 5.01,
       "avg_speed_off": 5.62,
-      "avg_speed_def": 4.47,
-      "dist_miles": 1.4,
+      "avg_speed_def": 4.49,
+      "dist_miles": 1.2,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1642382,
-      "avg_speed": 4.5,
-      "avg_speed_off": 4.99,
-      "avg_speed_def": 4.14,
+      "avg_speed": 4.51,
+      "avg_speed_off": 4.98,
+      "avg_speed_def": 4.08,
       "dist_miles": 0.6,
       "dist_miles_off": 0.3,
       "dist_miles_def": 0.3
     },
     {
       "player_id": 1641764,
-      "avg_speed": 4.52,
-      "avg_speed_off": 4.93,
-      "avg_speed_def": 4.08,
+      "avg_speed": 4.53,
+      "avg_speed_off": 4.94,
+      "avg_speed_def": 4.09,
       "dist_miles": 2.5,
       "dist_miles_off": 1.4,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1627742,
-      "avg_speed": 3.98,
-      "avg_speed_off": 4.2,
-      "avg_speed_def": 3.75,
-      "dist_miles": 2.1,
+      "avg_speed": 3.93,
+      "avg_speed_off": 4.21,
+      "avg_speed_def": 3.69,
+      "dist_miles": 2.2,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1641706,
-      "avg_speed": 4.17,
-      "avg_speed_off": 4.5,
+      "avg_speed": 4.18,
+      "avg_speed_off": 4.51,
       "avg_speed_def": 3.82,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
@@ -461,8 +470,8 @@
     },
     {
       "player_id": 1630314,
-      "avg_speed": 4.76,
-      "avg_speed_off": 5.2,
+      "avg_speed": 4.74,
+      "avg_speed_off": 5.12,
       "avg_speed_def": 4.31,
       "dist_miles": 1.2,
       "dist_miles_off": 0.7,
@@ -470,17 +479,17 @@
     },
     {
       "player_id": 1643415,
-      "avg_speed": 4.69,
+      "avg_speed": 4.68,
       "avg_speed_off": 4.97,
-      "avg_speed_def": 4.4,
+      "avg_speed_def": 4.38,
       "dist_miles": 1.8,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.8
     },
     {
       "player_id": 1641729,
-      "avg_speed": 4.35,
-      "avg_speed_off": 4.65,
+      "avg_speed": 4.36,
+      "avg_speed_off": 4.67,
       "avg_speed_def": 4.04,
       "dist_miles": 1.5,
       "dist_miles_off": 0.8,
@@ -497,7 +506,7 @@
     },
     {
       "player_id": 201572,
-      "avg_speed": 4.05,
+      "avg_speed": 4.04,
       "avg_speed_off": 4.17,
       "avg_speed_def": 3.91,
       "dist_miles": 1.6,
@@ -507,18 +516,18 @@
     {
       "player_id": 1642964,
       "avg_speed": 4.67,
-      "avg_speed_off": 5.0,
-      "avg_speed_def": 4.34,
-      "dist_miles": 0.5,
+      "avg_speed_off": 4.93,
+      "avg_speed_def": 4.4,
+      "dist_miles": 0.4,
       "dist_miles_off": 0.2,
       "dist_miles_def": 0.2
     },
     {
       "player_id": 1643570,
-      "avg_speed": 4.1,
-      "avg_speed_off": 3.98,
-      "avg_speed_def": 4.24,
-      "dist_miles": 0.3,
+      "avg_speed": 4.05,
+      "avg_speed_off": 3.92,
+      "avg_speed_def": 4.2,
+      "dist_miles": 0.2,
       "dist_miles_off": 0.1,
       "dist_miles_def": 0.1
     },
@@ -533,9 +542,9 @@
     },
     {
       "player_id": 1631121,
-      "avg_speed": 4.48,
-      "avg_speed_off": 4.61,
-      "avg_speed_def": 4.35,
+      "avg_speed": 4.5,
+      "avg_speed_off": 4.56,
+      "avg_speed_def": 4.38,
       "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
@@ -551,9 +560,9 @@
     },
     {
       "player_id": 1627741,
-      "avg_speed": 4.82,
-      "avg_speed_off": 5.3,
-      "avg_speed_def": 4.34,
+      "avg_speed": 4.81,
+      "avg_speed_off": 5.31,
+      "avg_speed_def": 4.32,
       "dist_miles": 1.6,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.7
@@ -587,9 +596,9 @@
     },
     {
       "player_id": 1628997,
-      "avg_speed": 4.65,
-      "avg_speed_off": 5.14,
-      "avg_speed_def": 4.17,
+      "avg_speed": 4.64,
+      "avg_speed_off": 5.15,
+      "avg_speed_def": 4.18,
       "dist_miles": 1.7,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.8
@@ -614,19 +623,19 @@
     },
     {
       "player_id": 1642285,
-      "avg_speed": 4.54,
+      "avg_speed": 4.53,
       "avg_speed_off": 4.96,
-      "avg_speed_def": 4.12,
-      "dist_miles": 1.8,
+      "avg_speed_def": 4.1,
+      "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.8
     },
     {
       "player_id": 1630560,
-      "avg_speed": 4.65,
-      "avg_speed_off": 5.17,
-      "avg_speed_def": 4.08,
-      "dist_miles": 1.3,
+      "avg_speed": 4.67,
+      "avg_speed_off": 5.2,
+      "avg_speed_def": 4.14,
+      "dist_miles": 1.2,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.5
     },
@@ -659,18 +668,18 @@
     },
     {
       "player_id": 1629661,
-      "avg_speed": 4.19,
-      "avg_speed_off": 4.49,
+      "avg_speed": 4.22,
+      "avg_speed_off": 4.54,
       "avg_speed_def": 3.91,
       "dist_miles": 2.0,
-      "dist_miles_off": 1.1,
-      "dist_miles_def": 1.0
+      "dist_miles_off": 1.0,
+      "dist_miles_def": 0.9
     },
     {
       "player_id": 1627747,
-      "avg_speed": 4.51,
+      "avg_speed": 4.47,
       "avg_speed_off": 4.67,
-      "avg_speed_def": 4.34,
+      "avg_speed_def": 4.26,
       "dist_miles": 0.6,
       "dist_miles_off": 0.3,
       "dist_miles_def": 0.3
@@ -678,18 +687,18 @@
     {
       "player_id": 1643721,
       "avg_speed": 4.17,
-      "avg_speed_off": 4.52,
-      "avg_speed_def": 3.86,
-      "dist_miles": 0.5,
+      "avg_speed_off": 4.8,
+      "avg_speed_def": 3.9,
+      "dist_miles": 0.6,
       "dist_miles_off": 0.3,
       "dist_miles_def": 0.3
     },
     {
       "player_id": 1642868,
-      "avg_speed": 4.61,
-      "avg_speed_off": 4.54,
+      "avg_speed": 4.6,
+      "avg_speed_off": 4.53,
       "avg_speed_def": 4.67,
-      "dist_miles": 1.0,
+      "dist_miles": 1.1,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.5
     },
@@ -704,9 +713,9 @@
     },
     {
       "player_id": 1642907,
-      "avg_speed": 4.41,
+      "avg_speed": 4.4,
       "avg_speed_off": 4.78,
-      "avg_speed_def": 4.05,
+      "avg_speed_def": 4.04,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
@@ -714,28 +723,28 @@
     {
       "player_id": 1643052,
       "avg_speed": 4.48,
-      "avg_speed_off": 4.43,
-      "avg_speed_def": 4.49,
-      "dist_miles": 1.2,
+      "avg_speed_off": 4.48,
+      "avg_speed_def": 4.47,
+      "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1629646,
-      "avg_speed": 4.38,
-      "avg_speed_off": 4.58,
-      "avg_speed_def": 4.18,
-      "dist_miles": 1.2,
+      "avg_speed": 4.37,
+      "avg_speed_off": 4.56,
+      "avg_speed_def": 4.17,
+      "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1642404,
-      "avg_speed": 4.58,
-      "avg_speed_off": 5.09,
-      "avg_speed_def": 4.1,
-      "dist_miles": 0.7,
-      "dist_miles_off": 0.4,
+      "avg_speed": 4.51,
+      "avg_speed_off": 5.08,
+      "avg_speed_def": 4.07,
+      "dist_miles": 0.6,
+      "dist_miles_off": 0.3,
       "dist_miles_def": 0.3
     },
     {
@@ -767,54 +776,54 @@
     },
     {
       "player_id": 1642959,
-      "avg_speed": 4.53,
-      "avg_speed_off": 4.94,
-      "avg_speed_def": 4.17,
+      "avg_speed": 4.6,
+      "avg_speed_off": 4.95,
+      "avg_speed_def": 4.29,
       "dist_miles": 0.9,
       "dist_miles_off": 0.5,
-      "dist_miles_def": 0.4
+      "dist_miles_def": 0.5
     },
     {
       "player_id": 1643515,
       "avg_speed": 4.62,
-      "avg_speed_off": 4.67,
-      "avg_speed_def": 4.55,
+      "avg_speed_off": 4.7,
+      "avg_speed_def": 4.53,
       "dist_miles": 1.2,
-      "dist_miles_off": 0.7,
+      "dist_miles_off": 0.6,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1631128,
-      "avg_speed": 4.43,
-      "avg_speed_off": 4.67,
-      "avg_speed_def": 4.19,
+      "avg_speed": 4.44,
+      "avg_speed_off": 4.69,
+      "avg_speed_def": 4.21,
       "dist_miles": 2.5,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.2
     },
     {
       "player_id": 203991,
-      "avg_speed": 4.21,
-      "avg_speed_off": 4.31,
-      "avg_speed_def": 4.23,
-      "dist_miles": 0.9,
-      "dist_miles_off": 0.5,
+      "avg_speed": 4.25,
+      "avg_speed_off": 4.23,
+      "avg_speed_def": 4.17,
+      "dist_miles": 0.8,
+      "dist_miles_off": 0.4,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1629632,
-      "avg_speed": 4.34,
-      "avg_speed_off": 4.63,
-      "avg_speed_def": 4.04,
-      "dist_miles": 1.7,
-      "dist_miles_off": 0.9,
+      "avg_speed": 4.31,
+      "avg_speed_off": 4.64,
+      "avg_speed_def": 3.97,
+      "dist_miles": 1.8,
+      "dist_miles_off": 1.0,
       "dist_miles_def": 0.8
     },
     {
       "player_id": 1642262,
-      "avg_speed": 4.71,
-      "avg_speed_off": 4.6,
-      "avg_speed_def": 4.83,
+      "avg_speed": 4.76,
+      "avg_speed_off": 4.61,
+      "avg_speed_def": 4.76,
       "dist_miles": 0.4,
       "dist_miles_off": 0.2,
       "dist_miles_def": 0.2
@@ -830,9 +839,9 @@
     },
     {
       "player_id": 1631221,
-      "avg_speed": 4.68,
+      "avg_speed": 4.69,
       "avg_speed_off": 5.08,
-      "avg_speed_def": 4.3,
+      "avg_speed_def": 4.31,
       "dist_miles": 2.0,
       "dist_miles_off": 1.1,
       "dist_miles_def": 0.9
@@ -840,17 +849,17 @@
     {
       "player_id": 1642867,
       "avg_speed": 4.45,
-      "avg_speed_off": 4.77,
+      "avg_speed_off": 4.76,
       "avg_speed_def": 4.19,
-      "dist_miles": 1.8,
+      "dist_miles": 1.7,
       "dist_miles_off": 0.9,
-      "dist_miles_def": 0.9
+      "dist_miles_def": 0.8
     },
     {
       "player_id": 1629012,
-      "avg_speed": 4.41,
+      "avg_speed": 4.4,
       "avg_speed_off": 4.63,
-      "avg_speed_def": 4.17,
+      "avg_speed_def": 4.16,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
@@ -858,7 +867,7 @@
     {
       "player_id": 1642843,
       "avg_speed": 4.42,
-      "avg_speed_off": 5.0,
+      "avg_speed_off": 5.01,
       "avg_speed_def": 3.85,
       "dist_miles": 2.5,
       "dist_miles_off": 1.4,
@@ -866,12 +875,21 @@
     },
     {
       "player_id": 1630557,
-      "avg_speed": 4.71,
-      "avg_speed_off": 5.51,
-      "avg_speed_def": 4.06,
+      "avg_speed": 4.7,
+      "avg_speed_off": 5.44,
+      "avg_speed_def": 4.08,
       "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
+    },
+    {
+      "player_id": 1642504,
+      "avg_speed": 4.47,
+      "avg_speed_off": 6.03,
+      "avg_speed_def": 5.03,
+      "dist_miles": 0.4,
+      "dist_miles_off": 0.3,
+      "dist_miles_def": 0.2
     },
     {
       "player_id": 1641854,
@@ -893,21 +911,21 @@
     },
     {
       "player_id": 1631342,
-      "avg_speed": 4.72,
-      "avg_speed_off": 5.06,
-      "avg_speed_def": 4.38,
-      "dist_miles": 0.9,
-      "dist_miles_off": 0.5,
+      "avg_speed": 4.73,
+      "avg_speed_off": 5.07,
+      "avg_speed_def": 4.34,
+      "dist_miles": 0.8,
+      "dist_miles_off": 0.4,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1643517,
-      "avg_speed": 4.64,
-      "avg_speed_off": 5.01,
-      "avg_speed_def": 4.26,
-      "dist_miles": 0.6,
-      "dist_miles_off": 0.3,
-      "dist_miles_def": 0.2
+      "avg_speed": 4.56,
+      "avg_speed_off": 5.09,
+      "avg_speed_def": 4.06,
+      "dist_miles": 0.7,
+      "dist_miles_off": 0.4,
+      "dist_miles_def": 0.3
     },
     {
       "player_id": 1631207,
@@ -920,12 +938,12 @@
     },
     {
       "player_id": 1642261,
-      "avg_speed": 4.45,
-      "avg_speed_off": 4.67,
-      "avg_speed_def": 4.18,
-      "dist_miles": 0.6,
-      "dist_miles_off": 0.4,
-      "dist_miles_def": 0.3
+      "avg_speed": 4.58,
+      "avg_speed_off": 4.91,
+      "avg_speed_def": 4.17,
+      "dist_miles": 0.5,
+      "dist_miles_off": 0.3,
+      "dist_miles_def": 0.2
     },
     {
       "player_id": 203081,
@@ -938,8 +956,8 @@
     },
     {
       "player_id": 1629655,
-      "avg_speed": 4.38,
-      "avg_speed_off": 4.71,
+      "avg_speed": 4.37,
+      "avg_speed_off": 4.7,
       "avg_speed_def": 4.05,
       "dist_miles": 1.7,
       "dist_miles_off": 0.9,
@@ -947,8 +965,8 @@
     },
     {
       "player_id": 1642450,
-      "avg_speed": 4.68,
-      "avg_speed_off": 5.03,
+      "avg_speed": 4.69,
+      "avg_speed_off": 5.05,
       "avg_speed_def": 4.35,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
@@ -956,19 +974,19 @@
     },
     {
       "player_id": 1642874,
-      "avg_speed": 4.57,
-      "avg_speed_off": 5.01,
-      "avg_speed_def": 4.13,
-      "dist_miles": 1.7,
+      "avg_speed": 4.54,
+      "avg_speed_off": 4.98,
+      "avg_speed_def": 4.12,
+      "dist_miles": 1.8,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.8
     },
     {
       "player_id": 1643411,
-      "avg_speed": 4.33,
-      "avg_speed_off": 4.82,
+      "avg_speed": 4.34,
+      "avg_speed_off": 4.85,
       "avg_speed_def": 3.83,
-      "dist_miles": 2.6,
+      "dist_miles": 2.7,
       "dist_miles_off": 1.5,
       "dist_miles_def": 1.2
     },
@@ -976,52 +994,52 @@
       "player_id": 1629636,
       "avg_speed": 4.12,
       "avg_speed_off": 4.55,
-      "avg_speed_def": 3.68,
+      "avg_speed_def": 3.69,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1643408,
-      "avg_speed": 4.69,
+      "avg_speed": 4.7,
       "avg_speed_off": 5.01,
-      "avg_speed_def": 4.33,
-      "dist_miles": 2.4,
+      "avg_speed_def": 4.36,
+      "dist_miles": 2.5,
       "dist_miles_off": 1.4,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1642357,
       "avg_speed": 4.19,
-      "avg_speed_off": 4.48,
-      "avg_speed_def": 4.5,
+      "avg_speed_off": 4.21,
+      "avg_speed_def": 4.16,
       "dist_miles": 0.2,
       "dist_miles_off": 0.1,
       "dist_miles_def": 0.1
     },
     {
       "player_id": 1630558,
-      "avg_speed": 4.4,
-      "avg_speed_off": 4.96,
-      "avg_speed_def": 3.91,
+      "avg_speed": 4.37,
+      "avg_speed_off": 4.93,
+      "avg_speed_def": 3.88,
       "dist_miles": 2.6,
       "dist_miles_off": 1.4,
       "dist_miles_def": 1.2
     },
     {
       "player_id": 1630549,
-      "avg_speed": 4.46,
-      "avg_speed_off": 4.7,
-      "avg_speed_def": 4.22,
-      "dist_miles": 1.8,
+      "avg_speed": 4.44,
+      "avg_speed_off": 4.71,
+      "avg_speed_def": 4.18,
+      "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1628368,
       "avg_speed": 4.46,
-      "avg_speed_off": 4.75,
-      "avg_speed_def": 4.19,
+      "avg_speed_off": 4.74,
+      "avg_speed_def": 4.2,
       "dist_miles": 2.2,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.1
@@ -1030,16 +1048,16 @@
       "player_id": 1629631,
       "avg_speed": 4.17,
       "avg_speed_off": 4.53,
-      "avg_speed_def": 3.82,
+      "avg_speed_def": 3.81,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1629001,
-      "avg_speed": 4.52,
+      "avg_speed": 4.53,
       "avg_speed_off": 4.86,
-      "avg_speed_def": 4.18,
+      "avg_speed_def": 4.19,
       "dist_miles": 1.7,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.8
@@ -1055,8 +1073,8 @@
     },
     {
       "player_id": 201942,
-      "avg_speed": 3.9,
-      "avg_speed_off": 4.07,
+      "avg_speed": 3.92,
+      "avg_speed_off": 4.11,
       "avg_speed_def": 3.73,
       "dist_miles": 1.4,
       "dist_miles_off": 0.7,
@@ -1082,12 +1100,12 @@
     },
     {
       "player_id": 1627749,
-      "avg_speed": 4.37,
-      "avg_speed_off": 4.62,
+      "avg_speed": 4.41,
+      "avg_speed_off": 4.7,
       "avg_speed_def": 4.13,
-      "dist_miles": 2.3,
-      "dist_miles_off": 1.2,
-      "dist_miles_def": 1.1
+      "dist_miles": 2.1,
+      "dist_miles_off": 1.1,
+      "dist_miles_def": 1.0
     },
     {
       "player_id": 1630166,
@@ -1100,36 +1118,36 @@
     },
     {
       "player_id": 203471,
-      "avg_speed": 4.51,
-      "avg_speed_off": 4.7,
-      "avg_speed_def": 4.29,
-      "dist_miles": 2.2,
-      "dist_miles_off": 1.2,
-      "dist_miles_def": 1.0
+      "avg_speed": 4.5,
+      "avg_speed_off": 4.69,
+      "avg_speed_def": 4.28,
+      "dist_miles": 2.0,
+      "dist_miles_off": 1.1,
+      "dist_miles_def": 0.9
     },
     {
       "player_id": 1642852,
       "avg_speed": 3.95,
-      "avg_speed_off": 4.13,
-      "avg_speed_def": 3.74,
-      "dist_miles": 1.4,
+      "avg_speed_off": 4.12,
+      "avg_speed_def": 3.78,
+      "dist_miles": 1.5,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1627884,
-      "avg_speed": 4.42,
-      "avg_speed_off": 4.56,
-      "avg_speed_def": 4.28,
+      "avg_speed": 4.41,
+      "avg_speed_off": 4.58,
+      "avg_speed_def": 4.24,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1628401,
-      "avg_speed": 4.37,
+      "avg_speed": 4.36,
       "avg_speed_off": 4.77,
-      "avg_speed_def": 3.93,
+      "avg_speed_def": 3.95,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
@@ -1137,7 +1155,7 @@
     {
       "player_id": 1630217,
       "avg_speed": 4.16,
-      "avg_speed_off": 4.49,
+      "avg_speed_off": 4.51,
       "avg_speed_def": 3.8,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
@@ -1145,8 +1163,8 @@
     },
     {
       "player_id": 1626164,
-      "avg_speed": 4.08,
-      "avg_speed_off": 4.55,
+      "avg_speed": 4.09,
+      "avg_speed_off": 4.57,
       "avg_speed_def": 3.62,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
@@ -1163,9 +1181,9 @@
     },
     {
       "player_id": 1630170,
-      "avg_speed": 4.47,
-      "avg_speed_off": 4.89,
-      "avg_speed_def": 4.08,
+      "avg_speed": 4.46,
+      "avg_speed_off": 4.88,
+      "avg_speed_def": 4.07,
       "dist_miles": 2.3,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.1
@@ -1173,8 +1191,8 @@
     {
       "player_id": 1628415,
       "avg_speed": 4.28,
-      "avg_speed_off": 4.55,
-      "avg_speed_def": 4.03,
+      "avg_speed_off": 4.56,
+      "avg_speed_def": 4.0,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
@@ -1190,36 +1208,36 @@
     },
     {
       "player_id": 1627734,
-      "avg_speed": 4.33,
-      "avg_speed_off": 4.67,
-      "avg_speed_def": 4.01,
+      "avg_speed": 4.36,
+      "avg_speed_off": 4.7,
+      "avg_speed_def": 4.0,
       "dist_miles": 2.3,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1631230,
-      "avg_speed": 4.56,
-      "avg_speed_off": 4.57,
-      "avg_speed_def": 4.45,
+      "avg_speed": 4.61,
+      "avg_speed_off": 4.67,
+      "avg_speed_def": 4.53,
       "dist_miles": 1.5,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1642270,
-      "avg_speed": 4.13,
-      "avg_speed_off": 4.6,
-      "avg_speed_def": 3.67,
+      "avg_speed": 4.15,
+      "avg_speed_off": 4.59,
+      "avg_speed_def": 3.71,
       "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1628378,
-      "avg_speed": 4.1,
-      "avg_speed_off": 4.65,
-      "avg_speed_def": 3.57,
+      "avg_speed": 4.11,
+      "avg_speed_off": 4.66,
+      "avg_speed_def": 3.59,
       "dist_miles": 2.3,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.0
@@ -1244,25 +1262,25 @@
     },
     {
       "player_id": 203110,
-      "avg_speed": 3.9,
+      "avg_speed": 3.91,
       "avg_speed_off": 4.09,
-      "avg_speed_def": 3.71,
+      "avg_speed_def": 3.73,
       "dist_miles": 1.7,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.8
     },
     {
       "player_id": 1630696,
-      "avg_speed": 4.75,
-      "avg_speed_off": 5.23,
-      "avg_speed_def": 4.36,
-      "dist_miles": 0.6,
-      "dist_miles_off": 0.3,
+      "avg_speed": 4.65,
+      "avg_speed_off": 5.06,
+      "avg_speed_def": 4.28,
+      "dist_miles": 0.7,
+      "dist_miles_off": 0.4,
       "dist_miles_def": 0.3
     },
     {
       "player_id": 1629130,
-      "avg_speed": 4.57,
+      "avg_speed": 4.56,
       "avg_speed_off": 5.03,
       "avg_speed_def": 4.09,
       "dist_miles": 2.2,
@@ -1280,10 +1298,10 @@
     },
     {
       "player_id": 1642928,
-      "avg_speed": 4.14,
-      "avg_speed_off": 4.42,
-      "avg_speed_def": 3.84,
-      "dist_miles": 1.0,
+      "avg_speed": 4.15,
+      "avg_speed_off": 4.43,
+      "avg_speed_def": 3.86,
+      "dist_miles": 0.9,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
     },
@@ -1292,13 +1310,13 @@
       "avg_speed": 4.43,
       "avg_speed_off": 4.73,
       "avg_speed_def": 4.14,
-      "dist_miles": 2.3,
-      "dist_miles_off": 1.2,
+      "dist_miles": 2.2,
+      "dist_miles_off": 1.1,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1630700,
-      "avg_speed": 4.54,
+      "avg_speed": 4.53,
       "avg_speed_off": 4.82,
       "avg_speed_def": 4.28,
       "dist_miles": 2.4,
@@ -1307,18 +1325,18 @@
     },
     {
       "player_id": 1643536,
-      "avg_speed": 4.6,
-      "avg_speed_off": 5.38,
-      "avg_speed_def": 3.79,
-      "dist_miles": 0.3,
-      "dist_miles_off": 0.2,
-      "dist_miles_def": 0.1
+      "avg_speed": 4.66,
+      "avg_speed_off": 4.95,
+      "avg_speed_def": 4.35,
+      "dist_miles": 0.6,
+      "dist_miles_off": 0.3,
+      "dist_miles_def": 0.3
     },
     {
       "player_id": 1642856,
-      "avg_speed": 4.84,
-      "avg_speed_off": 5.6,
-      "avg_speed_def": 4.12,
+      "avg_speed": 4.87,
+      "avg_speed_off": 5.58,
+      "avg_speed_def": 4.19,
       "dist_miles": 1.8,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.8
@@ -1328,15 +1346,15 @@
       "avg_speed": 4.52,
       "avg_speed_off": 4.74,
       "avg_speed_def": 4.31,
-      "dist_miles": 0.9,
+      "dist_miles": 0.8,
       "dist_miles_off": 0.4,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1643567,
       "avg_speed": 4.28,
-      "avg_speed_off": 4.27,
-      "avg_speed_def": 4.25,
+      "avg_speed_off": 4.29,
+      "avg_speed_def": 4.28,
       "dist_miles": 1.2,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.6
@@ -1352,9 +1370,9 @@
     },
     {
       "player_id": 1630596,
-      "avg_speed": 4.24,
-      "avg_speed_off": 4.69,
-      "avg_speed_def": 3.82,
+      "avg_speed": 4.25,
+      "avg_speed_off": 4.7,
+      "avg_speed_def": 3.83,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
@@ -1371,16 +1389,16 @@
     {
       "player_id": 1630532,
       "avg_speed": 4.61,
-      "avg_speed_off": 5.19,
-      "avg_speed_def": 4.01,
-      "dist_miles": 2.8,
+      "avg_speed_off": 5.18,
+      "avg_speed_def": 4.02,
+      "dist_miles": 2.7,
       "dist_miles_off": 1.6,
       "dist_miles_def": 1.2
     },
     {
       "player_id": 1627832,
-      "avg_speed": 4.2,
-      "avg_speed_off": 4.48,
+      "avg_speed": 4.19,
+      "avg_speed_off": 4.46,
       "avg_speed_def": 3.88,
       "dist_miles": 2.1,
       "dist_miles_off": 1.2,
@@ -1397,19 +1415,19 @@
     },
     {
       "player_id": 1629216,
-      "avg_speed": 4.6,
-      "avg_speed_off": 5.02,
-      "avg_speed_def": 3.99,
-      "dist_miles": 0.9,
+      "avg_speed": 4.47,
+      "avg_speed_off": 4.94,
+      "avg_speed_def": 4.01,
+      "dist_miles": 1.0,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1627780,
       "avg_speed": 4.97,
-      "avg_speed_off": 5.22,
-      "avg_speed_def": 4.73,
-      "dist_miles": 1.2,
+      "avg_speed_off": 5.2,
+      "avg_speed_def": 4.74,
+      "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.6
     },
@@ -1424,30 +1442,30 @@
     },
     {
       "player_id": 1627777,
-      "avg_speed": 4.47,
-      "avg_speed_off": 4.84,
-      "avg_speed_def": 4.06,
-      "dist_miles": 1.3,
-      "dist_miles_off": 0.7,
+      "avg_speed": 4.46,
+      "avg_speed_off": 4.85,
+      "avg_speed_def": 4.08,
+      "dist_miles": 1.4,
+      "dist_miles_off": 0.8,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 203507,
-      "avg_speed": 4.08,
-      "avg_speed_off": 4.62,
-      "avg_speed_def": 3.62,
+      "avg_speed": 4.07,
+      "avg_speed_off": 4.61,
+      "avg_speed_def": 3.59,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1629048,
-      "avg_speed": 4.43,
-      "avg_speed_off": 4.72,
+      "avg_speed": 4.44,
+      "avg_speed_off": 4.73,
       "avg_speed_def": 4.14,
-      "dist_miles": 1.2,
-      "dist_miles_off": 0.6,
-      "dist_miles_def": 0.5
+      "dist_miles": 1.3,
+      "dist_miles_off": 0.7,
+      "dist_miles_def": 0.6
     },
     {
       "player_id": 1641711,
@@ -1460,45 +1478,45 @@
     },
     {
       "player_id": 1643633,
-      "avg_speed": 4.19,
-      "avg_speed_off": 4.44,
-      "avg_speed_def": 3.95,
-      "dist_miles": 0.7,
+      "avg_speed": 4.23,
+      "avg_speed_off": 4.46,
+      "avg_speed_def": 4.01,
+      "dist_miles": 0.6,
       "dist_miles_off": 0.3,
       "dist_miles_def": 0.3
     },
     {
       "player_id": 1641761,
-      "avg_speed": 4.28,
-      "avg_speed_off": 4.46,
-      "avg_speed_def": 4.1,
+      "avg_speed": 4.29,
+      "avg_speed_off": 4.47,
+      "avg_speed_def": 4.11,
       "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1629684,
-      "avg_speed": 3.97,
-      "avg_speed_off": 4.12,
-      "avg_speed_def": 3.82,
+      "avg_speed": 3.99,
+      "avg_speed_off": 4.11,
+      "avg_speed_def": 3.86,
       "dist_miles": 1.4,
       "dist_miles_off": 0.7,
-      "dist_miles_def": 0.7
+      "dist_miles_def": 0.6
     },
     {
       "player_id": 1628960,
-      "avg_speed": 4.27,
-      "avg_speed_off": 4.59,
-      "avg_speed_def": 3.91,
-      "dist_miles": 1.9,
+      "avg_speed": 4.25,
+      "avg_speed_off": 4.57,
+      "avg_speed_def": 3.9,
+      "dist_miles": 2.0,
       "dist_miles_off": 1.1,
-      "dist_miles_def": 0.8
+      "dist_miles_def": 0.9
     },
     {
       "player_id": 1630611,
       "avg_speed": 4.59,
-      "avg_speed_off": 4.98,
-      "avg_speed_def": 4.21,
+      "avg_speed_off": 4.92,
+      "avg_speed_def": 4.23,
       "dist_miles": 1.5,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
@@ -1514,8 +1532,8 @@
     },
     {
       "player_id": 203084,
-      "avg_speed": 4.47,
-      "avg_speed_off": 4.72,
+      "avg_speed": 4.45,
+      "avg_speed_off": 4.69,
       "avg_speed_def": 4.21,
       "dist_miles": 1.0,
       "dist_miles_off": 0.6,
@@ -1532,27 +1550,27 @@
     },
     {
       "player_id": 1630529,
-      "avg_speed": 4.38,
+      "avg_speed": 4.37,
       "avg_speed_off": 4.53,
-      "avg_speed_def": 4.23,
-      "dist_miles": 1.9,
-      "dist_miles_off": 1.0,
+      "avg_speed_def": 4.22,
+      "dist_miles": 1.8,
+      "dist_miles_off": 0.9,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1642864,
-      "avg_speed": 4.7,
-      "avg_speed_off": 4.69,
-      "avg_speed_def": 4.71,
+      "avg_speed": 4.72,
+      "avg_speed_off": 4.7,
+      "avg_speed_def": 4.73,
       "dist_miles": 1.1,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1630193,
-      "avg_speed": 4.38,
-      "avg_speed_off": 4.92,
-      "avg_speed_def": 3.86,
+      "avg_speed": 4.39,
+      "avg_speed_off": 4.9,
+      "avg_speed_def": 3.88,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.1
@@ -1561,16 +1579,16 @@
       "player_id": 1642403,
       "avg_speed": 4.1,
       "avg_speed_off": 4.15,
-      "avg_speed_def": 3.97,
-      "dist_miles": 0.2,
+      "avg_speed_def": 3.95,
+      "dist_miles": 0.1,
       "dist_miles_off": 0.1,
       "dist_miles_def": 0.1
     },
     {
       "player_id": 1630171,
-      "avg_speed": 4.61,
-      "avg_speed_off": 4.79,
-      "avg_speed_def": 4.43,
+      "avg_speed": 4.59,
+      "avg_speed_off": 4.81,
+      "avg_speed_def": 4.38,
       "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
@@ -1578,26 +1596,26 @@
     {
       "player_id": 1642268,
       "avg_speed": 4.47,
-      "avg_speed_off": 5.05,
-      "avg_speed_def": 3.92,
-      "dist_miles": 1.2,
+      "avg_speed_off": 5.03,
+      "avg_speed_def": 3.91,
+      "dist_miles": 1.1,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1642384,
-      "avg_speed": 4.36,
-      "avg_speed_off": 4.46,
-      "avg_speed_def": 4.25,
-      "dist_miles": 0.4,
+      "avg_speed": 4.32,
+      "avg_speed_off": 4.41,
+      "avg_speed_def": 4.23,
+      "dist_miles": 0.3,
       "dist_miles_off": 0.2,
       "dist_miles_def": 0.2
     },
     {
       "player_id": 1642912,
-      "avg_speed": 4.27,
-      "avg_speed_off": 4.32,
-      "avg_speed_def": 4.21,
+      "avg_speed": 4.21,
+      "avg_speed_off": 4.37,
+      "avg_speed_def": 4.02,
       "dist_miles": 0.2,
       "dist_miles_off": 0.1,
       "dist_miles_def": 0.1
@@ -1605,7 +1623,7 @@
     {
       "player_id": 1628392,
       "avg_speed": 4.52,
-      "avg_speed_off": 4.91,
+      "avg_speed_off": 4.89,
       "avg_speed_def": 4.14,
       "dist_miles": 2.0,
       "dist_miles_off": 1.1,
@@ -1613,26 +1631,26 @@
     },
     {
       "player_id": 1630543,
-      "avg_speed": 4.34,
-      "avg_speed_off": 4.68,
-      "avg_speed_def": 3.99,
+      "avg_speed": 4.38,
+      "avg_speed_off": 4.73,
+      "avg_speed_def": 4.02,
       "dist_miles": 1.2,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1630198,
-      "avg_speed": 4.82,
-      "avg_speed_off": 5.38,
-      "avg_speed_def": 4.26,
-      "dist_miles": 1.9,
+      "avg_speed": 4.84,
+      "avg_speed_off": 5.45,
+      "avg_speed_def": 4.25,
+      "dist_miles": 2.0,
       "dist_miles_off": 1.1,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1630191,
-      "avg_speed": 4.2,
-      "avg_speed_off": 4.56,
+      "avg_speed": 4.19,
+      "avg_speed_off": 4.59,
       "avg_speed_def": 3.82,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
@@ -1640,26 +1658,26 @@
     },
     {
       "player_id": 1627826,
-      "avg_speed": 4.1,
-      "avg_speed_off": 4.27,
-      "avg_speed_def": 3.94,
-      "dist_miles": 1.7,
+      "avg_speed": 4.09,
+      "avg_speed_off": 4.23,
+      "avg_speed_def": 3.96,
+      "dist_miles": 1.8,
       "dist_miles_off": 0.9,
-      "dist_miles_def": 0.8
+      "dist_miles_def": 0.9
     },
     {
       "player_id": 1629630,
-      "avg_speed": 4.46,
-      "avg_speed_off": 4.85,
-      "avg_speed_def": 4.05,
-      "dist_miles": 2.0,
+      "avg_speed": 4.43,
+      "avg_speed_off": 4.79,
+      "avg_speed_def": 4.1,
+      "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1642266,
-      "avg_speed": 4.59,
-      "avg_speed_off": 4.88,
+      "avg_speed": 4.58,
+      "avg_speed_off": 4.87,
       "avg_speed_def": 4.3,
       "dist_miles": 2.4,
       "dist_miles_off": 1.2,
@@ -1667,18 +1685,18 @@
     },
     {
       "player_id": 1643551,
-      "avg_speed": 4.74,
-      "avg_speed_off": 5.48,
-      "avg_speed_def": 4.43,
-      "dist_miles": 0.5,
-      "dist_miles_off": 0.3,
-      "dist_miles_def": 0.2
+      "avg_speed": 4.78,
+      "avg_speed_off": 5.02,
+      "avg_speed_def": 4.55,
+      "dist_miles": 0.7,
+      "dist_miles_off": 0.4,
+      "dist_miles_def": 0.3
     },
     {
       "player_id": 1631095,
-      "avg_speed": 4.18,
+      "avg_speed": 4.17,
       "avg_speed_off": 4.35,
-      "avg_speed_def": 3.99,
+      "avg_speed_def": 3.97,
       "dist_miles": 2.3,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
@@ -1686,8 +1704,8 @@
     {
       "player_id": 1631133,
       "avg_speed": 4.32,
-      "avg_speed_off": 4.51,
-      "avg_speed_def": 4.12,
+      "avg_speed_off": 4.48,
+      "avg_speed_def": 4.13,
       "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
@@ -1721,8 +1739,8 @@
     },
     {
       "player_id": 1630183,
-      "avg_speed": 4.68,
-      "avg_speed_off": 4.95,
+      "avg_speed": 4.67,
+      "avg_speed_off": 4.93,
       "avg_speed_def": 4.41,
       "dist_miles": 2.6,
       "dist_miles_off": 1.4,
@@ -1730,27 +1748,27 @@
     },
     {
       "player_id": 1630256,
-      "avg_speed": 4.19,
-      "avg_speed_off": 4.47,
-      "avg_speed_def": 3.89,
-      "dist_miles": 0.3,
+      "avg_speed": 4.13,
+      "avg_speed_off": 4.4,
+      "avg_speed_def": 3.86,
+      "dist_miles": 0.2,
       "dist_miles_off": 0.1,
       "dist_miles_def": 0.1
     },
     {
       "player_id": 1642942,
-      "avg_speed": 4.55,
-      "avg_speed_off": 4.65,
-      "avg_speed_def": 4.44,
-      "dist_miles": 0.8,
+      "avg_speed": 4.59,
+      "avg_speed_off": 4.7,
+      "avg_speed_def": 4.49,
+      "dist_miles": 0.9,
       "dist_miles_off": 0.4,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1631170,
-      "avg_speed": 4.87,
+      "avg_speed": 4.86,
       "avg_speed_off": 5.31,
-      "avg_speed_def": 4.45,
+      "avg_speed_def": 4.43,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
@@ -1758,7 +1776,7 @@
     {
       "player_id": 1631222,
       "avg_speed": 4.66,
-      "avg_speed_off": 4.89,
+      "avg_speed_off": 4.9,
       "avg_speed_def": 4.42,
       "dist_miles": 2.0,
       "dist_miles_off": 1.1,
@@ -1766,19 +1784,19 @@
     },
     {
       "player_id": 1627751,
-      "avg_speed": 4.46,
-      "avg_speed_off": 4.73,
-      "avg_speed_def": 4.2,
+      "avg_speed": 4.45,
+      "avg_speed_off": 4.71,
+      "avg_speed_def": 4.18,
       "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1628973,
-      "avg_speed": 4.39,
+      "avg_speed": 4.38,
       "avg_speed_off": 4.88,
       "avg_speed_def": 3.85,
-      "dist_miles": 2.5,
+      "dist_miles": 2.6,
       "dist_miles_off": 1.5,
       "dist_miles_def": 1.1
     },
@@ -1793,9 +1811,9 @@
     },
     {
       "player_id": 1630224,
-      "avg_speed": 4.61,
-      "avg_speed_off": 5.11,
-      "avg_speed_def": 4.11,
+      "avg_speed": 4.6,
+      "avg_speed_off": 5.05,
+      "avg_speed_def": 4.15,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
@@ -1803,8 +1821,8 @@
     {
       "player_id": 1630552,
       "avg_speed": 4.49,
-      "avg_speed_off": 5.03,
-      "avg_speed_def": 4.0,
+      "avg_speed_off": 5.04,
+      "avg_speed_def": 4.02,
       "dist_miles": 2.5,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.2
@@ -1820,28 +1838,28 @@
     },
     {
       "player_id": 1641771,
-      "avg_speed": 4.61,
-      "avg_speed_off": 4.94,
-      "avg_speed_def": 4.33,
+      "avg_speed": 4.63,
+      "avg_speed_off": 4.93,
+      "avg_speed_def": 4.34,
       "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1630188,
-      "avg_speed": 4.45,
-      "avg_speed_off": 4.74,
-      "avg_speed_def": 4.16,
+      "avg_speed": 4.42,
+      "avg_speed_off": 4.73,
+      "avg_speed_def": 4.1,
       "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1630591,
-      "avg_speed": 4.59,
-      "avg_speed_off": 4.95,
-      "avg_speed_def": 4.23,
-      "dist_miles": 2.2,
+      "avg_speed": 4.61,
+      "avg_speed_off": 4.98,
+      "avg_speed_def": 4.24,
+      "dist_miles": 2.1,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
@@ -1858,24 +1876,24 @@
       "player_id": 1631288,
       "avg_speed": 4.54,
       "avg_speed_off": 4.61,
-      "avg_speed_def": 4.46,
+      "avg_speed_def": 4.48,
       "dist_miles": 1.0,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1627750,
-      "avg_speed": 4.26,
-      "avg_speed_off": 4.76,
-      "avg_speed_def": 3.78,
+      "avg_speed": 4.27,
+      "avg_speed_off": 4.78,
+      "avg_speed_def": 3.79,
       "dist_miles": 2.6,
       "dist_miles_off": 1.4,
       "dist_miles_def": 1.2
     },
     {
       "player_id": 1642347,
-      "avg_speed": 4.3,
-      "avg_speed_off": 4.78,
+      "avg_speed": 4.29,
+      "avg_speed_off": 4.76,
       "avg_speed_def": 3.84,
       "dist_miles": 1.7,
       "dist_miles_off": 0.9,
@@ -1883,17 +1901,17 @@
     },
     {
       "player_id": 1631123,
-      "avg_speed": 4.26,
-      "avg_speed_off": 4.68,
-      "avg_speed_def": 4.1,
+      "avg_speed": 4.35,
+      "avg_speed_off": 4.78,
+      "avg_speed_def": 3.96,
       "dist_miles": 0.4,
       "dist_miles_off": 0.2,
       "dist_miles_def": 0.2
     },
     {
       "player_id": 201935,
-      "avg_speed": 3.68,
-      "avg_speed_off": 3.98,
+      "avg_speed": 3.69,
+      "avg_speed_off": 4.0,
       "avg_speed_def": 3.39,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
@@ -1901,35 +1919,35 @@
     },
     {
       "player_id": 1630164,
-      "avg_speed": 4.54,
-      "avg_speed_off": 4.69,
-      "avg_speed_def": 4.38,
+      "avg_speed": 4.58,
+      "avg_speed_off": 4.71,
+      "avg_speed_def": 4.34,
       "dist_miles": 0.7,
       "dist_miles_off": 0.4,
       "dist_miles_def": 0.3
     },
     {
       "player_id": 1642419,
-      "avg_speed": 4.54,
-      "avg_speed_off": 4.78,
-      "avg_speed_def": 4.29,
+      "avg_speed": 4.52,
+      "avg_speed_off": 4.77,
+      "avg_speed_def": 4.28,
       "dist_miles": 1.5,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1641716,
-      "avg_speed": 4.38,
-      "avg_speed_off": 4.7,
-      "avg_speed_def": 4.04,
-      "dist_miles": 1.3,
-      "dist_miles_off": 0.7,
+      "avg_speed": 4.37,
+      "avg_speed_off": 4.69,
+      "avg_speed_def": 4.06,
+      "dist_miles": 1.2,
+      "dist_miles_off": 0.6,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1642272,
-      "avg_speed": 4.49,
-      "avg_speed_off": 4.99,
+      "avg_speed": 4.48,
+      "avg_speed_off": 4.95,
       "avg_speed_def": 4.03,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
@@ -1965,27 +1983,27 @@
     {
       "player_id": 1628386,
       "avg_speed": 4.21,
-      "avg_speed_off": 4.41,
-      "avg_speed_def": 3.99,
+      "avg_speed_off": 4.4,
+      "avg_speed_def": 4.0,
       "dist_miles": 2.0,
       "dist_miles_off": 1.0,
-      "dist_miles_def": 1.0
+      "dist_miles_def": 0.9
     },
     {
       "player_id": 1642859,
       "avg_speed": 4.96,
-      "avg_speed_off": 5.21,
-      "avg_speed_def": 4.7,
-      "dist_miles": 1.4,
+      "avg_speed_off": 5.2,
+      "avg_speed_def": 4.71,
+      "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1642914,
-      "avg_speed": 4.58,
-      "avg_speed_off": 4.76,
-      "avg_speed_def": 4.41,
-      "dist_miles": 1.5,
+      "avg_speed": 4.57,
+      "avg_speed_off": 4.79,
+      "avg_speed_def": 4.4,
+      "dist_miles": 1.4,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.7
     },
@@ -2001,18 +2019,18 @@
     {
       "player_id": 1629637,
       "avg_speed": 3.96,
-      "avg_speed_off": 4.21,
-      "avg_speed_def": 3.69,
+      "avg_speed_off": 4.24,
+      "avg_speed_def": 3.7,
       "dist_miles": 1.6,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1630643,
-      "avg_speed": 4.41,
-      "avg_speed_off": 4.78,
-      "avg_speed_def": 4.02,
-      "dist_miles": 1.1,
+      "avg_speed": 4.43,
+      "avg_speed_off": 4.76,
+      "avg_speed_def": 4.05,
+      "dist_miles": 1.0,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
     },
@@ -2040,50 +2058,50 @@
       "avg_speed_off": 4.54,
       "avg_speed_def": 4.62,
       "dist_miles": 2.0,
-      "dist_miles_off": 1.0,
+      "dist_miles_off": 0.9,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1643637,
-      "avg_speed": 4.28,
-      "avg_speed_off": 4.35,
-      "avg_speed_def": 4.21,
-      "dist_miles": 0.7,
+      "avg_speed": 4.29,
+      "avg_speed_off": 4.43,
+      "avg_speed_def": 4.16,
+      "dist_miles": 0.9,
       "dist_miles_off": 0.4,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1631119,
       "avg_speed": 4.05,
-      "avg_speed_off": 4.3,
-      "avg_speed_def": 3.8,
-      "dist_miles": 1.2,
+      "avg_speed_off": 4.28,
+      "avg_speed_def": 3.81,
+      "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1642281,
-      "avg_speed": 4.59,
+      "avg_speed": 4.58,
       "avg_speed_off": 4.96,
-      "avg_speed_def": 4.22,
-      "dist_miles": 1.8,
+      "avg_speed_def": 4.2,
+      "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1643257,
-      "avg_speed": 4.71,
-      "avg_speed_off": 4.72,
+      "avg_speed": 4.7,
+      "avg_speed_off": 4.63,
       "avg_speed_def": 4.69,
-      "dist_miles": 0.9,
-      "dist_miles_off": 0.4,
-      "dist_miles_def": 0.4
+      "dist_miles": 1.0,
+      "dist_miles_off": 0.5,
+      "dist_miles_def": 0.5
     },
     {
       "player_id": 1628369,
-      "avg_speed": 3.89,
-      "avg_speed_off": 4.29,
-      "avg_speed_def": 3.47,
+      "avg_speed": 3.88,
+      "avg_speed_off": 4.26,
+      "avg_speed_def": 3.48,
       "dist_miles": 2.2,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.0
@@ -2091,26 +2109,26 @@
     {
       "player_id": 203924,
       "avg_speed": 4.41,
-      "avg_speed_off": 4.67,
-      "avg_speed_def": 4.16,
+      "avg_speed_off": 4.69,
+      "avg_speed_def": 4.18,
       "dist_miles": 1.6,
-      "dist_miles_off": 0.9,
+      "dist_miles_off": 0.8,
       "dist_miles_def": 0.8
     },
     {
       "player_id": 1642847,
-      "avg_speed": 4.5,
+      "avg_speed": 4.49,
       "avg_speed_off": 4.82,
-      "avg_speed_def": 4.16,
+      "avg_speed_def": 4.15,
       "dist_miles": 2.3,
-      "dist_miles_off": 1.3,
-      "dist_miles_def": 1.1
+      "dist_miles_off": 1.2,
+      "dist_miles_def": 1.0
     },
     {
       "player_id": 1630579,
-      "avg_speed": 4.34,
-      "avg_speed_off": 4.58,
-      "avg_speed_def": 4.1,
+      "avg_speed": 4.37,
+      "avg_speed_off": 4.61,
+      "avg_speed_def": 4.13,
       "dist_miles": 0.7,
       "dist_miles_off": 0.4,
       "dist_miles_def": 0.3
@@ -2126,11 +2144,11 @@
     },
     {
       "player_id": 1628975,
-      "avg_speed": 4.6,
+      "avg_speed": 4.58,
       "avg_speed_off": 4.85,
-      "avg_speed_def": 4.34,
-      "dist_miles": 1.1,
-      "dist_miles_off": 0.6,
+      "avg_speed_def": 4.31,
+      "dist_miles": 1.0,
+      "dist_miles_off": 0.5,
       "dist_miles_def": 0.5
     },
     {
@@ -2144,27 +2162,27 @@
     },
     {
       "player_id": 1629111,
-      "avg_speed": 4.45,
-      "avg_speed_off": 4.89,
+      "avg_speed": 4.48,
+      "avg_speed_off": 4.85,
       "avg_speed_def": 4.07,
       "dist_miles": 1.1,
-      "dist_miles_off": 0.5,
+      "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 203954,
-      "avg_speed": 3.75,
-      "avg_speed_off": 3.82,
-      "avg_speed_def": 3.67,
+      "avg_speed": 3.74,
+      "avg_speed_off": 3.84,
+      "avg_speed_def": 3.64,
       "dist_miles": 2.0,
       "dist_miles_off": 1.1,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1628381,
-      "avg_speed": 4.41,
-      "avg_speed_off": 4.8,
-      "avg_speed_def": 4.03,
+      "avg_speed": 4.4,
+      "avg_speed_off": 4.81,
+      "avg_speed_def": 4.01,
       "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
@@ -2172,20 +2190,20 @@
     {
       "player_id": 1642910,
       "avg_speed": 4.88,
-      "avg_speed_off": 5.04,
-      "avg_speed_def": 4.74,
+      "avg_speed_off": 4.99,
+      "avg_speed_def": 4.78,
       "dist_miles": 0.3,
       "dist_miles_off": 0.2,
       "dist_miles_def": 0.2
     },
     {
       "player_id": 1641780,
-      "avg_speed": 2.42,
-      "avg_speed_off": 3.74,
-      "avg_speed_def": 0.0,
-      "dist_miles": 0.1,
-      "dist_miles_off": 0.1,
-      "dist_miles_def": 0.0
+      "avg_speed": 4.38,
+      "avg_speed_off": 4.46,
+      "avg_speed_def": 3.81,
+      "dist_miles": 0.7,
+      "dist_miles_off": 0.4,
+      "dist_miles_def": 0.3
     },
     {
       "player_id": 1643265,
@@ -2199,7 +2217,7 @@
     {
       "player_id": 1630228,
       "avg_speed": 4.4,
-      "avg_speed_off": 4.57,
+      "avg_speed_off": 4.55,
       "avg_speed_def": 4.24,
       "dist_miles": 2.3,
       "dist_miles_off": 1.2,
@@ -2225,8 +2243,8 @@
     },
     {
       "player_id": 1630692,
-      "avg_speed": 4.56,
-      "avg_speed_off": 4.64,
+      "avg_speed": 4.55,
+      "avg_speed_off": 4.62,
       "avg_speed_def": 4.49,
       "dist_miles": 1.6,
       "dist_miles_off": 0.8,
@@ -2234,36 +2252,36 @@
     },
     {
       "player_id": 1641722,
-      "avg_speed": 4.78,
-      "avg_speed_off": 5.21,
-      "avg_speed_def": 4.35,
-      "dist_miles": 1.1,
-      "dist_miles_off": 0.6,
+      "avg_speed": 4.75,
+      "avg_speed_off": 5.19,
+      "avg_speed_def": 4.27,
+      "dist_miles": 1.2,
+      "dist_miles_off": 0.7,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1629162,
       "avg_speed": 4.69,
-      "avg_speed_off": 4.94,
-      "avg_speed_def": 4.43,
+      "avg_speed_off": 4.91,
+      "avg_speed_def": 4.47,
       "dist_miles": 0.8,
-      "dist_miles_off": 0.4,
+      "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1629673,
       "avg_speed": 4.11,
-      "avg_speed_off": 4.47,
+      "avg_speed_off": 4.5,
       "avg_speed_def": 3.71,
       "dist_miles": 1.5,
       "dist_miles_off": 0.8,
-      "dist_miles_def": 0.7
+      "dist_miles_def": 0.6
     },
     {
       "player_id": 1641775,
-      "avg_speed": 4.58,
+      "avg_speed": 4.6,
       "avg_speed_off": 4.56,
-      "avg_speed_def": 4.6,
+      "avg_speed_def": 4.64,
       "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.6
@@ -2271,8 +2289,8 @@
     {
       "player_id": 1630631,
       "avg_speed": 4.68,
-      "avg_speed_off": 4.8,
-      "avg_speed_def": 4.56,
+      "avg_speed_off": 4.81,
+      "avg_speed_def": 4.59,
       "dist_miles": 0.9,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
@@ -2288,8 +2306,8 @@
     },
     {
       "player_id": 1630581,
-      "avg_speed": 4.45,
-      "avg_speed_off": 4.92,
+      "avg_speed": 4.44,
+      "avg_speed_off": 4.9,
       "avg_speed_def": 4.0,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
@@ -2306,29 +2324,29 @@
     },
     {
       "player_id": 1628404,
-      "avg_speed": 4.27,
+      "avg_speed": 4.26,
       "avg_speed_off": 4.52,
-      "avg_speed_def": 4.02,
+      "avg_speed_def": 3.99,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1631169,
-      "avg_speed": 4.62,
-      "avg_speed_off": 5.03,
-      "avg_speed_def": 4.25,
-      "dist_miles": 0.5,
+      "avg_speed": 4.56,
+      "avg_speed_off": 4.91,
+      "avg_speed_def": 4.24,
+      "dist_miles": 0.4,
       "dist_miles_off": 0.2,
       "dist_miles_def": 0.2
     },
     {
       "player_id": 1629006,
-      "avg_speed": 4.43,
-      "avg_speed_off": 4.41,
-      "avg_speed_def": 4.49,
+      "avg_speed": 4.45,
+      "avg_speed_off": 4.4,
+      "avg_speed_def": 4.5,
       "dist_miles": 1.3,
-      "dist_miles_off": 0.7,
+      "dist_miles_off": 0.6,
       "dist_miles_def": 0.6
     },
     {
@@ -2351,11 +2369,11 @@
     },
     {
       "player_id": 1630577,
-      "avg_speed": 4.39,
-      "avg_speed_off": 4.68,
+      "avg_speed": 4.37,
+      "avg_speed_off": 4.66,
       "avg_speed_def": 4.1,
       "dist_miles": 2.0,
-      "dist_miles_off": 1.0,
+      "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
     {
@@ -2369,9 +2387,9 @@
     },
     {
       "player_id": 1631124,
-      "avg_speed": 4.76,
-      "avg_speed_off": 5.06,
-      "avg_speed_def": 4.47,
+      "avg_speed": 4.74,
+      "avg_speed_off": 5.09,
+      "avg_speed_def": 4.41,
       "dist_miles": 1.4,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.7
@@ -2379,8 +2397,8 @@
     {
       "player_id": 203944,
       "avg_speed": 4.17,
-      "avg_speed_off": 4.51,
-      "avg_speed_def": 3.82,
+      "avg_speed_off": 4.52,
+      "avg_speed_def": 3.81,
       "dist_miles": 2.3,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.1
@@ -2396,18 +2414,18 @@
     },
     {
       "player_id": 1642348,
-      "avg_speed": 4.29,
-      "avg_speed_off": 4.41,
-      "avg_speed_def": 4.16,
+      "avg_speed": 4.33,
+      "avg_speed_off": 4.47,
+      "avg_speed_def": 4.18,
       "dist_miles": 0.5,
       "dist_miles_off": 0.3,
       "dist_miles_def": 0.2
     },
     {
       "player_id": 203994,
-      "avg_speed": 3.76,
-      "avg_speed_off": 4.04,
-      "avg_speed_def": 3.46,
+      "avg_speed": 3.83,
+      "avg_speed_off": 4.12,
+      "avg_speed_def": 3.52,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
@@ -2423,8 +2441,8 @@
     },
     {
       "player_id": 1626157,
-      "avg_speed": 3.9,
-      "avg_speed_off": 3.96,
+      "avg_speed": 3.89,
+      "avg_speed_off": 3.94,
       "avg_speed_def": 3.83,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
@@ -2459,27 +2477,27 @@
     },
     {
       "player_id": 1643413,
-      "avg_speed": 4.36,
-      "avg_speed_off": 4.78,
-      "avg_speed_def": 3.91,
+      "avg_speed": 4.37,
+      "avg_speed_off": 4.82,
+      "avg_speed_def": 3.9,
       "dist_miles": 1.5,
-      "dist_miles_off": 0.9,
+      "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1631099,
-      "avg_speed": 4.2,
-      "avg_speed_off": 4.43,
+      "avg_speed": 4.22,
+      "avg_speed_off": 4.45,
       "avg_speed_def": 3.98,
       "dist_miles": 2.2,
-      "dist_miles_off": 1.1,
-      "dist_miles_def": 1.0
+      "dist_miles_off": 1.2,
+      "dist_miles_def": 1.1
     },
     {
       "player_id": 1642276,
-      "avg_speed": 4.23,
+      "avg_speed": 4.22,
       "avg_speed_off": 4.45,
-      "avg_speed_def": 4.01,
+      "avg_speed_def": 4.0,
       "dist_miles": 1.5,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
@@ -2487,8 +2505,8 @@
     {
       "player_id": 1629640,
       "avg_speed": 4.42,
-      "avg_speed_off": 4.69,
-      "avg_speed_def": 4.15,
+      "avg_speed_off": 4.67,
+      "avg_speed_def": 4.17,
       "dist_miles": 1.7,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.8
@@ -2496,26 +2514,26 @@
     {
       "player_id": 1626162,
       "avg_speed": 4.54,
-      "avg_speed_off": 4.78,
-      "avg_speed_def": 4.31,
-      "dist_miles": 1.9,
+      "avg_speed_off": 4.75,
+      "avg_speed_def": 4.33,
+      "dist_miles": 2.0,
       "dist_miles_off": 1.0,
-      "dist_miles_def": 0.9
+      "dist_miles_def": 1.0
     },
     {
       "player_id": 1629026,
-      "avg_speed": 4.26,
-      "avg_speed_off": 4.57,
-      "avg_speed_def": 3.98,
-      "dist_miles": 1.5,
+      "avg_speed": 4.24,
+      "avg_speed_off": 4.52,
+      "avg_speed_def": 3.97,
+      "dist_miles": 1.6,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 203484,
       "avg_speed": 4.19,
-      "avg_speed_off": 4.12,
-      "avg_speed_def": 4.27,
+      "avg_speed_off": 4.13,
+      "avg_speed_def": 4.26,
       "dist_miles": 1.7,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.8
@@ -2523,47 +2541,47 @@
     {
       "player_id": 1631165,
       "avg_speed": 4.58,
-      "avg_speed_off": 4.69,
-      "avg_speed_def": 4.44,
+      "avg_speed_off": 4.67,
+      "avg_speed_def": 4.47,
       "dist_miles": 1.5,
-      "dist_miles_off": 0.8,
+      "dist_miles_off": 0.7,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1642352,
-      "avg_speed": 4.22,
-      "avg_speed_off": 4.4,
-      "avg_speed_def": 3.9,
-      "dist_miles": 0.2,
+      "avg_speed": 4.7,
+      "avg_speed_off": 4.35,
+      "avg_speed_def": 5.11,
+      "dist_miles": 0.3,
       "dist_miles_off": 0.1,
       "dist_miles_def": 0.1
     },
     {
       "player_id": 201142,
-      "avg_speed": 3.77,
-      "avg_speed_off": 3.93,
-      "avg_speed_def": 3.59,
+      "avg_speed": 3.76,
+      "avg_speed_off": 3.94,
+      "avg_speed_def": 3.58,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1628989,
-      "avg_speed": 4.51,
-      "avg_speed_off": 4.99,
-      "avg_speed_def": 4.04,
+      "avg_speed": 4.52,
+      "avg_speed_off": 5.01,
+      "avg_speed_def": 4.03,
       "dist_miles": 2.0,
       "dist_miles_off": 1.1,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1629645,
-      "avg_speed": 4.62,
-      "avg_speed_off": 5.16,
-      "avg_speed_def": 4.15,
-      "dist_miles": 1.0,
-      "dist_miles_off": 0.5,
-      "dist_miles_def": 0.5
+      "avg_speed": 4.75,
+      "avg_speed_off": 5.19,
+      "avg_speed_def": 4.31,
+      "dist_miles": 1.3,
+      "dist_miles_off": 0.7,
+      "dist_miles_def": 0.6
     },
     {
       "player_id": 1626172,
@@ -2576,9 +2594,9 @@
     },
     {
       "player_id": 1641718,
-      "avg_speed": 4.31,
-      "avg_speed_off": 4.73,
-      "avg_speed_def": 3.86,
+      "avg_speed": 4.32,
+      "avg_speed_off": 4.74,
+      "avg_speed_def": 3.85,
       "dist_miles": 2.5,
       "dist_miles_off": 1.4,
       "dist_miles_def": 1.1
@@ -2594,48 +2612,48 @@
     },
     {
       "player_id": 1642863,
-      "avg_speed": 4.45,
-      "avg_speed_off": 4.76,
-      "avg_speed_def": 4.15,
+      "avg_speed": 4.44,
+      "avg_speed_off": 4.77,
+      "avg_speed_def": 4.11,
       "dist_miles": 1.4,
-      "dist_miles_off": 0.7,
+      "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 203114,
       "avg_speed": 4.21,
-      "avg_speed_off": 4.54,
-      "avg_speed_def": 3.88,
-      "dist_miles": 1.0,
+      "avg_speed_off": 4.64,
+      "avg_speed_def": 3.84,
+      "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1643412,
-      "avg_speed": 4.63,
-      "avg_speed_off": 5.14,
-      "avg_speed_def": 4.18,
-      "dist_miles": 1.8,
-      "dist_miles_off": 0.9,
+      "avg_speed": 4.64,
+      "avg_speed_off": 5.12,
+      "avg_speed_def": 4.19,
+      "dist_miles": 1.9,
+      "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 202691,
       "avg_speed": 4.37,
-      "avg_speed_off": 4.86,
-      "avg_speed_def": 3.93,
+      "avg_speed_off": 4.87,
+      "avg_speed_def": 3.92,
       "dist_miles": 1.8,
       "dist_miles_off": 0.9,
-      "dist_miles_def": 0.9
+      "dist_miles_def": 0.8
     },
     {
       "player_id": 1643520,
-      "avg_speed": 4.52,
-      "avg_speed_off": 4.94,
-      "avg_speed_def": 4.35,
+      "avg_speed": 4.64,
+      "avg_speed_off": 5.0,
+      "avg_speed_def": 4.3,
       "dist_miles": 0.3,
       "dist_miles_off": 0.2,
-      "dist_miles_def": 0.1
+      "dist_miles_def": 0.2
     },
     {
       "player_id": 1641738,
@@ -2659,9 +2677,9 @@
       "player_id": 1642920,
       "avg_speed": 4.51,
       "avg_speed_off": 4.88,
-      "avg_speed_def": 4.15,
+      "avg_speed_def": 4.13,
       "dist_miles": 1.4,
-      "dist_miles_off": 0.8,
+      "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
@@ -2675,19 +2693,19 @@
     },
     {
       "player_id": 1627739,
-      "avg_speed": 4.43,
-      "avg_speed_off": 4.66,
-      "avg_speed_def": 4.2,
+      "avg_speed": 4.44,
+      "avg_speed_off": 4.68,
+      "avg_speed_def": 4.19,
       "dist_miles": 1.8,
-      "dist_miles_off": 1.0,
-      "dist_miles_def": 0.9
+      "dist_miles_off": 0.9,
+      "dist_miles_def": 0.8
     },
     {
       "player_id": 1631200,
-      "avg_speed": 4.61,
-      "avg_speed_off": 4.69,
-      "avg_speed_def": 4.54,
-      "dist_miles": 1.3,
+      "avg_speed": 4.64,
+      "avg_speed_off": 4.72,
+      "avg_speed_def": 4.56,
+      "dist_miles": 1.4,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.7
     },
@@ -2702,35 +2720,35 @@
     },
     {
       "player_id": 1642271,
-      "avg_speed": 4.45,
-      "avg_speed_off": 4.7,
+      "avg_speed": 4.43,
+      "avg_speed_off": 4.67,
       "avg_speed_def": 4.17,
       "dist_miles": 0.8,
       "dist_miles_off": 0.4,
-      "dist_miles_def": 0.4
+      "dist_miles_def": 0.3
     },
     {
       "player_id": 1628398,
-      "avg_speed": 4.57,
-      "avg_speed_off": 4.91,
-      "avg_speed_def": 4.25,
+      "avg_speed": 4.56,
+      "avg_speed_off": 4.9,
+      "avg_speed_def": 4.22,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 202681,
-      "avg_speed": 4.19,
-      "avg_speed_off": 4.58,
-      "avg_speed_def": 3.77,
+      "avg_speed": 4.18,
+      "avg_speed_off": 4.59,
+      "avg_speed_def": 3.76,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1642273,
-      "avg_speed": 4.57,
-      "avg_speed_off": 4.97,
+      "avg_speed": 4.59,
+      "avg_speed_off": 5.0,
       "avg_speed_def": 4.19,
       "dist_miles": 2.6,
       "dist_miles_off": 1.4,
@@ -2739,9 +2757,9 @@
     {
       "player_id": 1643018,
       "avg_speed": 4.38,
-      "avg_speed_off": 4.7,
-      "avg_speed_def": 4.03,
-      "dist_miles": 0.8,
+      "avg_speed_off": 4.68,
+      "avg_speed_def": 3.98,
+      "dist_miles": 0.7,
       "dist_miles_off": 0.4,
       "dist_miles_def": 0.3
     },
@@ -2756,9 +2774,9 @@
     },
     {
       "player_id": 1642889,
-      "avg_speed": 4.59,
-      "avg_speed_off": 4.87,
-      "avg_speed_def": 4.39,
+      "avg_speed": 4.62,
+      "avg_speed_off": 4.82,
+      "avg_speed_def": 4.42,
       "dist_miles": 0.6,
       "dist_miles_off": 0.3,
       "dist_miles_def": 0.3
@@ -2766,26 +2784,26 @@
     {
       "player_id": 1629013,
       "avg_speed": 4.7,
-      "avg_speed_off": 5.06,
-      "avg_speed_def": 4.31,
+      "avg_speed_off": 5.05,
+      "avg_speed_def": 4.33,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1626204,
-      "avg_speed": 4.4,
-      "avg_speed_off": 4.79,
-      "avg_speed_def": 4.02,
+      "avg_speed": 4.38,
+      "avg_speed_off": 4.73,
+      "avg_speed_def": 4.05,
       "dist_miles": 0.9,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1628374,
-      "avg_speed": 4.5,
-      "avg_speed_off": 4.96,
-      "avg_speed_def": 3.98,
+      "avg_speed": 4.52,
+      "avg_speed_off": 5.02,
+      "avg_speed_def": 3.99,
       "dist_miles": 2.3,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.0
@@ -2803,15 +2821,15 @@
       "player_id": 2544,
       "avg_speed": 3.81,
       "avg_speed_off": 4.01,
-      "avg_speed_def": 3.62,
+      "avg_speed_def": 3.6,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1641778,
-      "avg_speed": 4.51,
-      "avg_speed_off": 4.69,
+      "avg_speed": 4.55,
+      "avg_speed_off": 4.74,
       "avg_speed_def": 4.33,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
@@ -2819,9 +2837,9 @@
     },
     {
       "player_id": 1631159,
-      "avg_speed": 4.77,
-      "avg_speed_off": 5.32,
-      "avg_speed_def": 4.27,
+      "avg_speed": 4.75,
+      "avg_speed_off": 5.28,
+      "avg_speed_def": 4.22,
       "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
@@ -2855,9 +2873,9 @@
     },
     {
       "player_id": 1630568,
-      "avg_speed": 4.49,
+      "avg_speed": 4.45,
       "avg_speed_off": 4.66,
-      "avg_speed_def": 4.26,
+      "avg_speed_def": 4.23,
       "dist_miles": 0.9,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
@@ -2873,8 +2891,8 @@
     },
     {
       "player_id": 1628436,
-      "avg_speed": 4.58,
-      "avg_speed_off": 4.92,
+      "avg_speed": 4.57,
+      "avg_speed_off": 4.9,
       "avg_speed_def": 4.23,
       "dist_miles": 1.1,
       "dist_miles_off": 0.6,
@@ -2891,9 +2909,9 @@
     },
     {
       "player_id": 1642502,
-      "avg_speed": 4.81,
-      "avg_speed_off": 5.39,
-      "avg_speed_def": 4.26,
+      "avg_speed": 4.8,
+      "avg_speed_off": 5.3,
+      "avg_speed_def": 4.31,
       "dist_miles": 0.4,
       "dist_miles_off": 0.2,
       "dist_miles_def": 0.2
@@ -2909,9 +2927,9 @@
     },
     {
       "player_id": 1628370,
-      "avg_speed": 4.39,
-      "avg_speed_off": 4.96,
-      "avg_speed_def": 3.79,
+      "avg_speed": 4.38,
+      "avg_speed_off": 4.93,
+      "avg_speed_def": 3.81,
       "dist_miles": 1.2,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.5
@@ -2936,9 +2954,9 @@
     },
     {
       "player_id": 203935,
-      "avg_speed": 3.86,
-      "avg_speed_off": 3.97,
-      "avg_speed_def": 3.74,
+      "avg_speed": 3.87,
+      "avg_speed_off": 3.99,
+      "avg_speed_def": 3.75,
       "dist_miles": 1.4,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.7
@@ -2955,7 +2973,7 @@
     {
       "player_id": 1628963,
       "avg_speed": 4.43,
-      "avg_speed_off": 4.59,
+      "avg_speed_off": 4.58,
       "avg_speed_def": 4.27,
       "dist_miles": 0.9,
       "dist_miles_off": 0.5,
@@ -2972,17 +2990,17 @@
     },
     {
       "player_id": 1641824,
-      "avg_speed": 4.63,
-      "avg_speed_off": 5.05,
-      "avg_speed_def": 4.23,
+      "avg_speed": 4.59,
+      "avg_speed_off": 5.03,
+      "avg_speed_def": 4.19,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1629680,
-      "avg_speed": 4.25,
-      "avg_speed_off": 4.15,
+      "avg_speed": 4.24,
+      "avg_speed_off": 4.14,
       "avg_speed_def": 4.37,
       "dist_miles": 1.7,
       "dist_miles_off": 0.8,
@@ -2990,10 +3008,10 @@
     },
     {
       "player_id": 1631108,
-      "avg_speed": 4.71,
-      "avg_speed_off": 5.26,
-      "avg_speed_def": 4.14,
-      "dist_miles": 1.4,
+      "avg_speed": 4.69,
+      "avg_speed_off": 5.27,
+      "avg_speed_def": 4.11,
+      "dist_miles": 1.3,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.6
     },
@@ -3008,18 +3026,18 @@
     },
     {
       "player_id": 1642875,
-      "avg_speed": 4.45,
-      "avg_speed_off": 4.94,
-      "avg_speed_def": 4.01,
-      "dist_miles": 1.0,
-      "dist_miles_off": 0.5,
-      "dist_miles_def": 0.5
+      "avg_speed": 4.47,
+      "avg_speed_off": 4.75,
+      "avg_speed_def": 4.04,
+      "dist_miles": 1.3,
+      "dist_miles_off": 0.7,
+      "dist_miles_def": 0.6
     },
     {
       "player_id": 1643509,
-      "avg_speed": 4.96,
-      "avg_speed_off": 5.47,
-      "avg_speed_def": 4.45,
+      "avg_speed": 4.95,
+      "avg_speed_off": 5.49,
+      "avg_speed_def": 4.44,
       "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
@@ -3027,26 +3045,26 @@
     {
       "player_id": 1642877,
       "avg_speed": 4.67,
-      "avg_speed_off": 4.86,
-      "avg_speed_def": 4.49,
-      "dist_miles": 1.4,
+      "avg_speed_off": 4.88,
+      "avg_speed_def": 4.47,
+      "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1630695,
-      "avg_speed": 4.69,
-      "avg_speed_off": 4.84,
-      "avg_speed_def": 4.54,
+      "avg_speed": 4.71,
+      "avg_speed_off": 4.91,
+      "avg_speed_def": 4.5,
       "dist_miles": 0.7,
       "dist_miles_off": 0.4,
       "dist_miles_def": 0.3
     },
     {
       "player_id": 1629008,
-      "avg_speed": 4.16,
-      "avg_speed_off": 4.49,
-      "avg_speed_def": 3.82,
+      "avg_speed": 4.15,
+      "avg_speed_off": 4.45,
+      "avg_speed_def": 3.83,
       "dist_miles": 2.3,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.1
@@ -3055,70 +3073,70 @@
       "player_id": 1628969,
       "avg_speed": 4.74,
       "avg_speed_off": 5.07,
-      "avg_speed_def": 4.39,
-      "dist_miles": 2.2,
-      "dist_miles_off": 1.2,
+      "avg_speed_def": 4.38,
+      "dist_miles": 2.3,
+      "dist_miles_off": 1.3,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 201144,
-      "avg_speed": 4.48,
-      "avg_speed_off": 4.88,
+      "avg_speed": 4.51,
+      "avg_speed_off": 4.91,
       "avg_speed_def": 4.2,
-      "dist_miles": 0.7,
+      "dist_miles": 0.8,
       "dist_miles_off": 0.4,
       "dist_miles_def": 0.3
     },
     {
       "player_id": 1643414,
-      "avg_speed": 4.52,
-      "avg_speed_off": 4.99,
-      "avg_speed_def": 4.04,
-      "dist_miles": 1.8,
-      "dist_miles_off": 1.0,
+      "avg_speed": 4.5,
+      "avg_speed_off": 4.98,
+      "avg_speed_def": 4.02,
+      "dist_miles": 1.9,
+      "dist_miles_off": 1.1,
       "dist_miles_def": 0.8
     },
     {
       "player_id": 1628970,
-      "avg_speed": 4.24,
-      "avg_speed_off": 4.53,
+      "avg_speed": 4.25,
+      "avg_speed_off": 4.56,
       "avg_speed_def": 3.96,
-      "dist_miles": 2.1,
+      "dist_miles": 2.0,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1630540,
-      "avg_speed": 4.54,
-      "avg_speed_off": 4.79,
-      "avg_speed_def": 4.32,
-      "dist_miles": 1.3,
+      "avg_speed": 4.53,
+      "avg_speed_off": 4.77,
+      "avg_speed_def": 4.29,
+      "dist_miles": 1.4,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1629011,
-      "avg_speed": 4.08,
-      "avg_speed_off": 4.19,
-      "avg_speed_def": 3.96,
-      "dist_miles": 1.2,
+      "avg_speed": 4.06,
+      "avg_speed_off": 4.15,
+      "avg_speed_def": 3.97,
+      "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1628964,
       "avg_speed": 4.11,
-      "avg_speed_off": 4.23,
-      "avg_speed_def": 3.98,
+      "avg_speed_off": 4.22,
+      "avg_speed_def": 4.0,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1642885,
-      "avg_speed": 4.49,
-      "avg_speed_off": 4.69,
-      "avg_speed_def": 4.29,
+      "avg_speed": 4.48,
+      "avg_speed_off": 4.71,
+      "avg_speed_def": 4.22,
       "dist_miles": 0.8,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
@@ -3126,11 +3144,11 @@
     {
       "player_id": 1643516,
       "avg_speed": 4.63,
-      "avg_speed_off": 4.89,
-      "avg_speed_def": 4.33,
+      "avg_speed_off": 4.93,
+      "avg_speed_def": 4.37,
       "dist_miles": 1.4,
       "dist_miles_off": 0.7,
-      "dist_miles_def": 0.6
+      "dist_miles_def": 0.7
     },
     {
       "player_id": 1629021,
@@ -3143,18 +3161,18 @@
     },
     {
       "player_id": 1630619,
-      "avg_speed": 4.23,
-      "avg_speed_off": 4.24,
-      "avg_speed_def": 3.91,
+      "avg_speed": 4.13,
+      "avg_speed_off": 4.26,
+      "avg_speed_def": 3.98,
       "dist_miles": 0.2,
       "dist_miles_off": 0.1,
       "dist_miles_def": 0.1
     },
     {
       "player_id": 1631217,
-      "avg_speed": 4.5,
+      "avg_speed": 4.49,
       "avg_speed_off": 4.79,
-      "avg_speed_def": 4.2,
+      "avg_speed_def": 4.18,
       "dist_miles": 2.3,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.0
@@ -3170,17 +3188,17 @@
     },
     {
       "player_id": 1642066,
-      "avg_speed": 4.98,
-      "avg_speed_off": 5.27,
-      "avg_speed_def": 4.72,
-      "dist_miles": 0.8,
-      "dist_miles_off": 0.4,
+      "avg_speed": 4.97,
+      "avg_speed_off": 5.28,
+      "avg_speed_def": 4.69,
+      "dist_miles": 0.9,
+      "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1630230,
       "avg_speed": 4.39,
-      "avg_speed_off": 4.84,
+      "avg_speed_off": 4.87,
       "avg_speed_def": 3.95,
       "dist_miles": 1.7,
       "dist_miles_off": 0.9,
@@ -3189,34 +3207,34 @@
     {
       "player_id": 1643417,
       "avg_speed": 4.62,
-      "avg_speed_off": 4.81,
-      "avg_speed_def": 4.44,
+      "avg_speed_off": 4.82,
+      "avg_speed_def": 4.41,
       "dist_miles": 1.4,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1642927,
-      "avg_speed": 4.43,
-      "avg_speed_off": 4.76,
-      "avg_speed_def": 4.06,
-      "dist_miles": 0.7,
-      "dist_miles_off": 0.4,
+      "avg_speed": 4.51,
+      "avg_speed_off": 4.98,
+      "avg_speed_def": 3.98,
+      "dist_miles": 0.6,
+      "dist_miles_off": 0.3,
       "dist_miles_def": 0.3
     },
     {
       "player_id": 1629675,
-      "avg_speed": 4.22,
-      "avg_speed_off": 4.54,
-      "avg_speed_def": 3.88,
-      "dist_miles": 2.2,
+      "avg_speed": 4.2,
+      "avg_speed_off": 4.51,
+      "avg_speed_def": 3.86,
+      "dist_miles": 2.3,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1629674,
       "avg_speed": 4.29,
-      "avg_speed_off": 4.48,
+      "avg_speed_off": 4.47,
       "avg_speed_def": 4.1,
       "dist_miles": 1.7,
       "dist_miles_off": 0.9,
@@ -3224,8 +3242,8 @@
     },
     {
       "player_id": 1629651,
-      "avg_speed": 4.27,
-      "avg_speed_off": 4.53,
+      "avg_speed": 4.26,
+      "avg_speed_off": 4.49,
       "avg_speed_def": 4.0,
       "dist_miles": 1.5,
       "dist_miles_off": 0.8,
@@ -3242,9 +3260,9 @@
     },
     {
       "player_id": 1630208,
-      "avg_speed": 4.56,
-      "avg_speed_off": 4.46,
-      "avg_speed_def": 3.75,
+      "avg_speed": 4.26,
+      "avg_speed_off": 4.59,
+      "avg_speed_def": 3.9,
       "dist_miles": 0.2,
       "dist_miles_off": 0.1,
       "dist_miles_def": 0.1
@@ -3252,44 +3270,44 @@
     {
       "player_id": 1629638,
       "avg_speed": 4.83,
-      "avg_speed_off": 5.39,
+      "avg_speed_off": 5.4,
       "avg_speed_def": 4.34,
-      "dist_miles": 2.5,
+      "dist_miles": 2.6,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.2
     },
     {
       "player_id": 203999,
-      "avg_speed": 3.83,
-      "avg_speed_off": 4.17,
-      "avg_speed_def": 3.51,
-      "dist_miles": 2.4,
-      "dist_miles_off": 1.3,
+      "avg_speed": 3.84,
+      "avg_speed_off": 4.18,
+      "avg_speed_def": 3.53,
+      "dist_miles": 2.3,
+      "dist_miles_off": 1.2,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1631107,
       "avg_speed": 4.51,
-      "avg_speed_off": 4.98,
-      "avg_speed_def": 4.0,
-      "dist_miles": 0.9,
+      "avg_speed_off": 4.99,
+      "avg_speed_def": 4.01,
+      "dist_miles": 1.0,
       "dist_miles_off": 0.5,
-      "dist_miles_def": 0.4
+      "dist_miles_def": 0.5
     },
     {
       "player_id": 1642260,
-      "avg_speed": 4.77,
-      "avg_speed_off": 5.41,
-      "avg_speed_def": 4.16,
-      "dist_miles": 0.9,
-      "dist_miles_off": 0.5,
-      "dist_miles_def": 0.4
+      "avg_speed": 4.73,
+      "avg_speed_off": 5.22,
+      "avg_speed_def": 4.26,
+      "dist_miles": 0.7,
+      "dist_miles_off": 0.4,
+      "dist_miles_def": 0.3
     },
     {
       "player_id": 202696,
-      "avg_speed": 4.23,
-      "avg_speed_off": 4.39,
-      "avg_speed_def": 4.06,
+      "avg_speed": 4.24,
+      "avg_speed_off": 4.38,
+      "avg_speed_def": 4.03,
       "dist_miles": 0.9,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
@@ -3297,29 +3315,29 @@
     {
       "player_id": 1642363,
       "avg_speed": 4.77,
-      "avg_speed_off": 5.12,
-      "avg_speed_def": 4.39,
+      "avg_speed_off": 5.13,
+      "avg_speed_def": 4.37,
       "dist_miles": 0.9,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1642855,
-      "avg_speed": 4.81,
-      "avg_speed_off": 4.91,
-      "avg_speed_def": 4.72,
-      "dist_miles": 1.0,
+      "avg_speed": 4.75,
+      "avg_speed_off": 4.89,
+      "avg_speed_def": 4.63,
+      "dist_miles": 1.1,
       "dist_miles_off": 0.5,
-      "dist_miles_def": 0.5
+      "dist_miles_def": 0.6
     },
     {
       "player_id": 1641730,
-      "avg_speed": 4.39,
+      "avg_speed": 4.38,
       "avg_speed_off": 4.73,
-      "avg_speed_def": 4.06,
-      "dist_miles": 1.6,
+      "avg_speed_def": 4.03,
+      "dist_miles": 1.7,
       "dist_miles_off": 0.9,
-      "dist_miles_def": 0.7
+      "dist_miles_def": 0.8
     },
     {
       "player_id": 1642849,
@@ -3333,53 +3351,53 @@
     {
       "player_id": 1641807,
       "avg_speed": 4.48,
-      "avg_speed_off": 4.86,
-      "avg_speed_def": 4.23,
-      "dist_miles": 0.9,
-      "dist_miles_off": 0.5,
-      "dist_miles_def": 0.4
-    },
-    {
-      "player_id": 1626181,
-      "avg_speed": 4.29,
-      "avg_speed_off": 4.91,
-      "avg_speed_def": 3.71,
-      "dist_miles": 2.1,
-      "dist_miles_off": 1.2,
-      "dist_miles_def": 0.9
-    },
-    {
-      "player_id": 1628384,
-      "avg_speed": 4.22,
-      "avg_speed_off": 4.35,
-      "avg_speed_def": 4.08,
-      "dist_miles": 2.4,
-      "dist_miles_off": 1.3,
-      "dist_miles_def": 1.1
-    },
-    {
-      "player_id": 1630167,
-      "avg_speed": 4.8,
-      "avg_speed_off": 5.34,
-      "avg_speed_def": 4.29,
-      "dist_miles": 1.6,
-      "dist_miles_off": 0.8,
-      "dist_miles_def": 0.7
-    },
-    {
-      "player_id": 1641765,
-      "avg_speed": 4.69,
-      "avg_speed_off": 4.94,
-      "avg_speed_def": 4.44,
+      "avg_speed_off": 4.73,
+      "avg_speed_def": 4.22,
       "dist_miles": 1.0,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.5
     },
     {
+      "player_id": 1626181,
+      "avg_speed": 4.28,
+      "avg_speed_off": 4.9,
+      "avg_speed_def": 3.69,
+      "dist_miles": 2.1,
+      "dist_miles_off": 1.1,
+      "dist_miles_def": 0.9
+    },
+    {
+      "player_id": 1628384,
+      "avg_speed": 4.22,
+      "avg_speed_off": 4.34,
+      "avg_speed_def": 4.09,
+      "dist_miles": 2.4,
+      "dist_miles_off": 1.2,
+      "dist_miles_def": 1.1
+    },
+    {
+      "player_id": 1630167,
+      "avg_speed": 4.82,
+      "avg_speed_off": 5.32,
+      "avg_speed_def": 4.34,
+      "dist_miles": 1.6,
+      "dist_miles_off": 0.9,
+      "dist_miles_def": 0.7
+    },
+    {
+      "player_id": 1641765,
+      "avg_speed": 4.68,
+      "avg_speed_off": 4.93,
+      "avg_speed_def": 4.44,
+      "dist_miles": 0.9,
+      "dist_miles_off": 0.5,
+      "dist_miles_def": 0.4
+    },
+    {
       "player_id": 1630168,
       "avg_speed": 4.14,
-      "avg_speed_off": 4.48,
-      "avg_speed_def": 3.83,
+      "avg_speed_off": 4.47,
+      "avg_speed_def": 3.84,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
@@ -3396,7 +3414,7 @@
     {
       "player_id": 1642345,
       "avg_speed": 4.35,
-      "avg_speed_off": 4.65,
+      "avg_speed_off": 4.66,
       "avg_speed_def": 4.07,
       "dist_miles": 1.7,
       "dist_miles_off": 0.9,
@@ -3404,18 +3422,18 @@
     },
     {
       "player_id": 1631172,
-      "avg_speed": 4.32,
+      "avg_speed": 4.31,
       "avg_speed_off": 4.59,
-      "avg_speed_def": 4.01,
+      "avg_speed_def": 4.04,
       "dist_miles": 1.2,
       "dist_miles_off": 0.6,
-      "dist_miles_def": 0.6
+      "dist_miles_def": 0.5
     },
     {
       "player_id": 1629023,
       "avg_speed": 4.26,
-      "avg_speed_off": 4.61,
-      "avg_speed_def": 3.93,
+      "avg_speed_off": 4.62,
+      "avg_speed_def": 3.91,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
@@ -3432,10 +3450,10 @@
     {
       "player_id": 1642359,
       "avg_speed": 4.81,
-      "avg_speed_off": 4.91,
-      "avg_speed_def": 4.69,
+      "avg_speed_off": 4.95,
+      "avg_speed_def": 4.76,
       "dist_miles": 0.8,
-      "dist_miles_off": 0.5,
+      "dist_miles_off": 0.4,
       "dist_miles_def": 0.4
     },
     {
@@ -3449,38 +3467,38 @@
     },
     {
       "player_id": 1627783,
-      "avg_speed": 4.3,
-      "avg_speed_off": 4.93,
-      "avg_speed_def": 3.72,
-      "dist_miles": 2.3,
-      "dist_miles_off": 1.3,
+      "avg_speed": 4.31,
+      "avg_speed_off": 4.9,
+      "avg_speed_def": 3.74,
+      "dist_miles": 2.2,
+      "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1630311,
-      "avg_speed": 4.51,
-      "avg_speed_off": 4.91,
-      "avg_speed_def": 4.12,
+      "avg_speed": 4.41,
+      "avg_speed_off": 4.57,
+      "avg_speed_def": 4.26,
       "dist_miles": 0.3,
-      "dist_miles_off": 0.2,
+      "dist_miles_off": 0.1,
       "dist_miles_def": 0.1
     },
     {
       "player_id": 1630172,
-      "avg_speed": 4.38,
-      "avg_speed_off": 4.69,
-      "avg_speed_def": 4.08,
+      "avg_speed": 4.36,
+      "avg_speed_off": 4.67,
+      "avg_speed_def": 4.06,
       "dist_miles": 1.4,
-      "dist_miles_off": 0.8,
+      "dist_miles_off": 0.7,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 202331,
       "avg_speed": 4.23,
-      "avg_speed_off": 4.49,
-      "avg_speed_def": 3.93,
+      "avg_speed_off": 4.5,
+      "avg_speed_def": 3.95,
       "dist_miles": 2.1,
-      "dist_miles_off": 1.1,
+      "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
@@ -3494,8 +3512,8 @@
     },
     {
       "player_id": 1630202,
-      "avg_speed": 4.33,
-      "avg_speed_off": 4.73,
+      "avg_speed": 4.32,
+      "avg_speed_off": 4.71,
       "avg_speed_def": 3.89,
       "dist_miles": 2.0,
       "dist_miles_off": 1.2,
@@ -3503,26 +3521,26 @@
     },
     {
       "player_id": 1641796,
-      "avg_speed": 4.67,
-      "avg_speed_off": 5.16,
-      "avg_speed_def": 4.24,
-      "dist_miles": 2.2,
+      "avg_speed": 4.66,
+      "avg_speed_off": 5.13,
+      "avg_speed_def": 4.26,
+      "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1631250,
-      "avg_speed": 4.52,
-      "avg_speed_off": 4.96,
-      "avg_speed_def": 4.05,
-      "dist_miles": 1.3,
-      "dist_miles_off": 0.7,
+      "avg_speed": 4.51,
+      "avg_speed_off": 4.87,
+      "avg_speed_def": 4.12,
+      "dist_miles": 1.4,
+      "dist_miles_off": 0.8,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1631212,
-      "avg_speed": 4.61,
-      "avg_speed_off": 4.99,
+      "avg_speed": 4.6,
+      "avg_speed_off": 4.95,
       "avg_speed_def": 4.25,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
@@ -3530,20 +3548,20 @@
     },
     {
       "player_id": 1630173,
-      "avg_speed": 4.27,
-      "avg_speed_off": 4.52,
-      "avg_speed_def": 4.05,
+      "avg_speed": 4.28,
+      "avg_speed_off": 4.5,
+      "avg_speed_def": 4.06,
       "dist_miles": 1.6,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.8
     },
     {
       "player_id": 1629656,
-      "avg_speed": 4.18,
-      "avg_speed_off": 4.41,
-      "avg_speed_def": 3.94,
+      "avg_speed": 4.17,
+      "avg_speed_off": 4.43,
+      "avg_speed_def": 3.92,
       "dist_miles": 2.0,
-      "dist_miles_off": 1.0,
+      "dist_miles_off": 1.1,
       "dist_miles_def": 0.9
     },
     {
@@ -3557,28 +3575,28 @@
     },
     {
       "player_id": 1642366,
-      "avg_speed": 4.42,
-      "avg_speed_off": 4.61,
-      "avg_speed_def": 4.22,
-      "dist_miles": 0.8,
+      "avg_speed": 4.4,
+      "avg_speed_off": 4.62,
+      "avg_speed_def": 4.23,
+      "dist_miles": 0.7,
       "dist_miles_off": 0.4,
-      "dist_miles_def": 0.4
+      "dist_miles_def": 0.3
     },
     {
       "player_id": 1629628,
-      "avg_speed": 4.29,
-      "avg_speed_off": 4.7,
-      "avg_speed_def": 3.89,
+      "avg_speed": 4.33,
+      "avg_speed_off": 4.75,
+      "avg_speed_def": 3.94,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1642853,
-      "avg_speed": 4.45,
-      "avg_speed_off": 4.73,
-      "avg_speed_def": 4.19,
-      "dist_miles": 0.5,
+      "avg_speed": 4.53,
+      "avg_speed_off": 4.84,
+      "avg_speed_def": 4.25,
+      "dist_miles": 0.4,
       "dist_miles_off": 0.2,
       "dist_miles_def": 0.2
     },
@@ -3612,11 +3630,11 @@
     {
       "player_id": 1642263,
       "avg_speed": 4.34,
-      "avg_speed_off": 4.59,
-      "avg_speed_def": 4.08,
+      "avg_speed_off": 4.58,
+      "avg_speed_def": 4.12,
       "dist_miles": 1.4,
       "dist_miles_off": 0.8,
-      "dist_miles_def": 0.7
+      "dist_miles_def": 0.6
     },
     {
       "player_id": 1642434,
@@ -3629,8 +3647,8 @@
     },
     {
       "player_id": 1629057,
-      "avg_speed": 4.33,
-      "avg_speed_off": 4.68,
+      "avg_speed": 4.34,
+      "avg_speed_off": 4.64,
       "avg_speed_def": 4.04,
       "dist_miles": 1.2,
       "dist_miles_off": 0.6,
@@ -3647,20 +3665,20 @@
     },
     {
       "player_id": 1631199,
-      "avg_speed": 4.26,
-      "avg_speed_off": 4.53,
-      "avg_speed_def": 4.1,
+      "avg_speed": 4.27,
+      "avg_speed_off": 4.44,
+      "avg_speed_def": 4.09,
       "dist_miles": 0.5,
       "dist_miles_off": 0.3,
-      "dist_miles_def": 0.2
+      "dist_miles_def": 0.3
     },
     {
       "player_id": 1641842,
       "avg_speed": 4.61,
       "avg_speed_off": 4.86,
-      "avg_speed_def": 4.36,
+      "avg_speed_def": 4.37,
       "dist_miles": 1.2,
-      "dist_miles_off": 0.6,
+      "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
@@ -3674,36 +3692,36 @@
     },
     {
       "player_id": 203497,
-      "avg_speed": 4.29,
-      "avg_speed_off": 4.57,
-      "avg_speed_def": 4.02,
+      "avg_speed": 4.3,
+      "avg_speed_off": 4.55,
+      "avg_speed_def": 4.03,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1629060,
-      "avg_speed": 4.35,
-      "avg_speed_off": 4.77,
-      "avg_speed_def": 3.94,
+      "avg_speed": 4.34,
+      "avg_speed_off": 4.78,
+      "avg_speed_def": 3.91,
       "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1643553,
-      "avg_speed": 4.75,
-      "avg_speed_off": 4.99,
-      "avg_speed_def": 4.53,
-      "dist_miles": 1.5,
+      "avg_speed": 4.74,
+      "avg_speed_off": 4.98,
+      "avg_speed_def": 4.5,
+      "dist_miles": 1.6,
       "dist_miles_off": 0.8,
-      "dist_miles_def": 0.7
+      "dist_miles_def": 0.8
     },
     {
       "player_id": 1642346,
-      "avg_speed": 4.64,
-      "avg_speed_off": 4.75,
-      "avg_speed_def": 4.49,
+      "avg_speed": 4.63,
+      "avg_speed_off": 4.78,
+      "avg_speed_def": 4.48,
       "dist_miles": 1.2,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.6
@@ -3711,17 +3729,17 @@
     {
       "player_id": 1641750,
       "avg_speed": 4.41,
-      "avg_speed_off": 4.62,
-      "avg_speed_def": 4.16,
+      "avg_speed_off": 4.63,
+      "avg_speed_def": 4.14,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1642948,
-      "avg_speed": 4.63,
-      "avg_speed_off": 5.0,
-      "avg_speed_def": 4.28,
+      "avg_speed": 4.58,
+      "avg_speed_off": 4.95,
+      "avg_speed_def": 4.24,
       "dist_miles": 0.9,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.5
@@ -3729,17 +3747,17 @@
     {
       "player_id": 1631157,
       "avg_speed": 4.62,
-      "avg_speed_off": 4.78,
-      "avg_speed_def": 4.46,
-      "dist_miles": 2.0,
+      "avg_speed_off": 4.76,
+      "avg_speed_def": 4.49,
+      "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1630180,
       "avg_speed": 4.15,
-      "avg_speed_off": 4.33,
-      "avg_speed_def": 3.98,
+      "avg_speed_off": 4.31,
+      "avg_speed_def": 4.0,
       "dist_miles": 2.1,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
@@ -3748,7 +3766,7 @@
       "player_id": 1630573,
       "avg_speed": 4.71,
       "avg_speed_off": 5.09,
-      "avg_speed_def": 4.31,
+      "avg_speed_def": 4.3,
       "dist_miles": 1.6,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.7
@@ -3756,26 +3774,26 @@
     {
       "player_id": 1630241,
       "avg_speed": 4.66,
-      "avg_speed_off": 4.94,
-      "avg_speed_def": 4.39,
+      "avg_speed_off": 4.93,
+      "avg_speed_def": 4.4,
       "dist_miles": 1.8,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1630572,
-      "avg_speed": 4.42,
-      "avg_speed_off": 4.67,
-      "avg_speed_def": 4.15,
+      "avg_speed": 4.43,
+      "avg_speed_off": 4.69,
+      "avg_speed_def": 4.16,
       "dist_miles": 1.6,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1630583,
-      "avg_speed": 4.59,
+      "avg_speed": 4.57,
       "avg_speed_off": 5.05,
-      "avg_speed_def": 4.14,
+      "avg_speed_def": 4.1,
       "dist_miles": 1.1,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.5
@@ -3784,25 +3802,25 @@
       "player_id": 1630703,
       "avg_speed": 4.59,
       "avg_speed_off": 4.77,
-      "avg_speed_def": 4.41,
+      "avg_speed_def": 4.42,
       "dist_miles": 1.9,
       "dist_miles_off": 1.0,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1630567,
-      "avg_speed": 4.32,
-      "avg_speed_off": 4.65,
-      "avg_speed_def": 4.04,
+      "avg_speed": 4.31,
+      "avg_speed_off": 4.63,
+      "avg_speed_def": 4.01,
       "dist_miles": 2.5,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.2
     },
     {
       "player_id": 1630590,
-      "avg_speed": 4.89,
-      "avg_speed_off": 5.2,
-      "avg_speed_def": 4.71,
+      "avg_speed": 4.97,
+      "avg_speed_off": 5.3,
+      "avg_speed_def": 4.65,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
@@ -3818,39 +3836,39 @@
     },
     {
       "player_id": 1628983,
-      "avg_speed": 4.07,
-      "avg_speed_off": 4.53,
-      "avg_speed_def": 3.62,
+      "avg_speed": 4.06,
+      "avg_speed_off": 4.5,
+      "avg_speed_def": 3.63,
       "dist_miles": 2.3,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1631321,
-      "avg_speed": 4.27,
-      "avg_speed_off": 4.39,
-      "avg_speed_def": 4.15,
+      "avg_speed": 4.26,
+      "avg_speed_off": 4.36,
+      "avg_speed_def": 4.16,
       "dist_miles": 1.8,
       "dist_miles_off": 0.9,
       "dist_miles_def": 0.9
     },
     {
       "player_id": 1631323,
-      "avg_speed": 4.8,
-      "avg_speed_off": 5.36,
-      "avg_speed_def": 4.23,
-      "dist_miles": 0.7,
+      "avg_speed": 4.77,
+      "avg_speed_off": 5.39,
+      "avg_speed_def": 4.18,
+      "dist_miles": 0.8,
       "dist_miles_off": 0.4,
       "dist_miles_def": 0.3
     },
     {
       "player_id": 1642883,
       "avg_speed": 4.57,
-      "avg_speed_off": 4.91,
-      "avg_speed_def": 4.22,
-      "dist_miles": 2.0,
-      "dist_miles_off": 1.1,
-      "dist_miles_def": 0.9
+      "avg_speed_off": 4.9,
+      "avg_speed_def": 4.23,
+      "dist_miles": 1.8,
+      "dist_miles_off": 1.0,
+      "dist_miles_def": 0.8
     },
     {
       "player_id": 1642461,
@@ -3863,61 +3881,61 @@
     },
     {
       "player_id": 201939,
-      "avg_speed": 4.33,
-      "avg_speed_off": 4.81,
-      "avg_speed_def": 3.85,
+      "avg_speed": 4.31,
+      "avg_speed_off": 4.77,
+      "avg_speed_def": 3.84,
       "dist_miles": 1.9,
-      "dist_miles_off": 1.0,
+      "dist_miles_off": 1.1,
       "dist_miles_def": 0.8
     },
     {
       "player_id": 1642264,
-      "avg_speed": 4.4,
-      "avg_speed_off": 4.67,
-      "avg_speed_def": 4.13,
+      "avg_speed": 4.39,
+      "avg_speed_off": 4.65,
+      "avg_speed_def": 4.12,
       "dist_miles": 2.3,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 203500,
-      "avg_speed": 3.91,
-      "avg_speed_off": 3.96,
-      "avg_speed_def": 3.84,
-      "dist_miles": 0.8,
+      "avg_speed": 3.94,
+      "avg_speed_off": 3.97,
+      "avg_speed_def": 3.9,
+      "dist_miles": 0.9,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1629004,
-      "avg_speed": 4.43,
-      "avg_speed_off": 4.79,
-      "avg_speed_def": 4.0,
+      "avg_speed": 4.44,
+      "avg_speed_off": 4.82,
+      "avg_speed_def": 4.03,
       "dist_miles": 1.5,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 204456,
-      "avg_speed": 4.72,
-      "avg_speed_off": 5.23,
-      "avg_speed_def": 4.23,
+      "avg_speed": 4.76,
+      "avg_speed_off": 5.19,
+      "avg_speed_def": 4.32,
       "dist_miles": 1.2,
-      "dist_miles_off": 0.6,
+      "dist_miles_off": 0.7,
       "dist_miles_def": 0.5
     },
     {
       "player_id": 1629605,
-      "avg_speed": 3.9,
-      "avg_speed_off": 3.94,
-      "avg_speed_def": 3.87,
-      "dist_miles": 0.5,
-      "dist_miles_off": 0.3,
+      "avg_speed": 3.79,
+      "avg_speed_off": 3.89,
+      "avg_speed_def": 3.68,
+      "dist_miles": 0.4,
+      "dist_miles_off": 0.2,
       "dist_miles_def": 0.2
     },
     {
       "player_id": 1631106,
-      "avg_speed": 4.42,
+      "avg_speed": 4.43,
       "avg_speed_off": 4.58,
       "avg_speed_def": 4.27,
       "dist_miles": 1.7,
@@ -3926,8 +3944,8 @@
     },
     {
       "player_id": 1643542,
-      "avg_speed": 4.36,
-      "avg_speed_off": 4.46,
+      "avg_speed": 4.34,
+      "avg_speed_off": 4.54,
       "avg_speed_def": 4.25,
       "dist_miles": 0.5,
       "dist_miles_off": 0.3,
@@ -3944,30 +3962,30 @@
     },
     {
       "player_id": 1641707,
-      "avg_speed": 4.31,
-      "avg_speed_off": 4.59,
-      "avg_speed_def": 4.05,
+      "avg_speed": 4.33,
+      "avg_speed_off": 4.62,
+      "avg_speed_def": 4.06,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1629611,
-      "avg_speed": 4.56,
-      "avg_speed_off": 4.75,
-      "avg_speed_def": 4.27,
+      "avg_speed": 4.52,
+      "avg_speed_off": 4.77,
+      "avg_speed_def": 4.28,
       "dist_miles": 0.8,
       "dist_miles_off": 0.4,
       "dist_miles_def": 0.4
     },
     {
       "player_id": 1630545,
-      "avg_speed": 4.49,
-      "avg_speed_off": 4.83,
-      "avg_speed_def": 4.12,
+      "avg_speed": 4.47,
+      "avg_speed_off": 4.82,
+      "avg_speed_def": 4.13,
       "dist_miles": 1.9,
       "dist_miles_off": 1.0,
-      "dist_miles_def": 0.9
+      "dist_miles_def": 0.8
     },
     {
       "player_id": 1628418,
@@ -3980,12 +3998,12 @@
     },
     {
       "player_id": 1642275,
-      "avg_speed": 4.51,
-      "avg_speed_off": 4.7,
+      "avg_speed": 4.53,
+      "avg_speed_off": 4.71,
       "avg_speed_def": 4.3,
       "dist_miles": 1.0,
       "dist_miles_off": 0.5,
-      "dist_miles_def": 0.5
+      "dist_miles_def": 0.4
     },
     {
       "player_id": 203501,
@@ -4015,13 +4033,22 @@
       "dist_miles_def": 0.1
     },
     {
+      "player_id": 202699,
+      "avg_speed": 4.67,
+      "avg_speed_off": 4.64,
+      "avg_speed_def": 3.92,
+      "dist_miles": 1.2,
+      "dist_miles_off": 0.6,
+      "dist_miles_def": 0.5
+    },
+    {
       "player_id": 1642449,
-      "avg_speed": 4.56,
-      "avg_speed_off": 4.84,
-      "avg_speed_def": 4.29,
-      "dist_miles": 0.4,
-      "dist_miles_off": 0.2,
-      "dist_miles_def": 0.2
+      "avg_speed": 4.53,
+      "avg_speed_off": 4.91,
+      "avg_speed_def": 4.28,
+      "dist_miles": 0.6,
+      "dist_miles_off": 0.3,
+      "dist_miles_def": 0.3
     },
     {
       "player_id": 1628396,
@@ -4034,9 +4061,9 @@
     },
     {
       "player_id": 1641739,
-      "avg_speed": 4.66,
-      "avg_speed_off": 4.83,
-      "avg_speed_def": 4.51,
+      "avg_speed": 4.67,
+      "avg_speed_off": 4.84,
+      "avg_speed_def": 4.52,
       "dist_miles": 2.4,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.2
@@ -4044,7 +4071,7 @@
     {
       "player_id": 1629027,
       "avg_speed": 4.25,
-      "avg_speed_off": 4.7,
+      "avg_speed_off": 4.73,
       "avg_speed_def": 3.8,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
@@ -4071,17 +4098,17 @@
     {
       "player_id": 1642848,
       "avg_speed": 4.28,
-      "avg_speed_off": 4.55,
-      "avg_speed_def": 4.0,
+      "avg_speed_off": 4.57,
+      "avg_speed_def": 3.99,
       "dist_miles": 1.4,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1630200,
-      "avg_speed": 4.66,
+      "avg_speed": 4.64,
       "avg_speed_off": 5.1,
-      "avg_speed_def": 4.24,
+      "avg_speed_def": 4.19,
       "dist_miles": 1.6,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
@@ -4097,27 +4124,27 @@
     },
     {
       "player_id": 1630570,
-      "avg_speed": 4.14,
-      "avg_speed_off": 4.46,
-      "avg_speed_def": 3.83,
-      "dist_miles": 1.3,
+      "avg_speed": 4.13,
+      "avg_speed_off": 4.41,
+      "avg_speed_def": 3.84,
+      "dist_miles": 1.2,
       "dist_miles_off": 0.7,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1642350,
-      "avg_speed": 4.44,
+      "avg_speed": 4.45,
       "avg_speed_off": 4.6,
-      "avg_speed_def": 4.29,
+      "avg_speed_def": 4.31,
       "dist_miles": 1.3,
       "dist_miles_off": 0.6,
       "dist_miles_def": 0.6
     },
     {
       "player_id": 1626168,
-      "avg_speed": 4.46,
-      "avg_speed_off": 4.74,
-      "avg_speed_def": 4.17,
+      "avg_speed": 4.44,
+      "avg_speed_off": 4.7,
+      "avg_speed_def": 4.18,
       "dist_miles": 1.5,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
@@ -4126,10 +4153,10 @@
       "player_id": 1630530,
       "avg_speed": 4.22,
       "avg_speed_off": 4.49,
-      "avg_speed_def": 3.93,
+      "avg_speed_def": 3.94,
       "dist_miles": 2.3,
-      "dist_miles_off": 1.3,
-      "dist_miles_def": 1.0
+      "dist_miles_off": 1.2,
+      "dist_miles_def": 1.1
     },
     {
       "player_id": 1642400,
@@ -4142,9 +4169,9 @@
     },
     {
       "player_id": 1641783,
-      "avg_speed": 4.58,
-      "avg_speed_off": 4.91,
-      "avg_speed_def": 4.25,
+      "avg_speed": 4.6,
+      "avg_speed_off": 4.95,
+      "avg_speed_def": 4.23,
       "dist_miles": 2.3,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
@@ -4159,10 +4186,19 @@
       "dist_miles_def": 0.9
     },
     {
+      "player_id": 1643548,
+      "avg_speed": 4.4,
+      "avg_speed_off": 5.25,
+      "avg_speed_def": 4.62,
+      "dist_miles": 0.3,
+      "dist_miles_off": 0.2,
+      "dist_miles_def": 0.1
+    },
+    {
       "player_id": 1629639,
-      "avg_speed": 4.58,
+      "avg_speed": 4.57,
       "avg_speed_off": 5.0,
-      "avg_speed_def": 4.15,
+      "avg_speed_def": 4.14,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.1
@@ -4170,9 +4206,9 @@
     {
       "player_id": 1642278,
       "avg_speed": 4.65,
-      "avg_speed_off": 5.13,
-      "avg_speed_def": 4.16,
-      "dist_miles": 0.9,
+      "avg_speed_off": 5.12,
+      "avg_speed_def": 4.17,
+      "dist_miles": 1.0,
       "dist_miles_off": 0.5,
       "dist_miles_def": 0.4
     },
@@ -4187,18 +4223,18 @@
     },
     {
       "player_id": 1630169,
-      "avg_speed": 4.55,
-      "avg_speed_off": 5.12,
-      "avg_speed_def": 3.98,
-      "dist_miles": 2.2,
+      "avg_speed": 4.54,
+      "avg_speed_off": 5.09,
+      "avg_speed_def": 3.97,
+      "dist_miles": 2.1,
       "dist_miles_off": 1.2,
-      "dist_miles_def": 1.0
+      "dist_miles_def": 0.9
     },
     {
       "player_id": 1630178,
       "avg_speed": 4.41,
       "avg_speed_off": 4.75,
-      "avg_speed_def": 4.04,
+      "avg_speed_def": 4.05,
       "dist_miles": 2.6,
       "dist_miles_off": 1.5,
       "dist_miles_def": 1.1
@@ -4206,20 +4242,20 @@
     {
       "player_id": 1642878,
       "avg_speed": 4.54,
-      "avg_speed_off": 4.91,
-      "avg_speed_def": 4.15,
+      "avg_speed_off": 4.9,
+      "avg_speed_def": 4.17,
       "dist_miles": 1.5,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1626145,
-      "avg_speed": 4.54,
+      "avg_speed": 4.55,
       "avg_speed_off": 4.82,
-      "avg_speed_def": 4.25,
-      "dist_miles": 0.8,
+      "avg_speed_def": 4.27,
+      "dist_miles": 0.7,
       "dist_miles_off": 0.4,
-      "dist_miles_def": 0.4
+      "dist_miles_def": 0.3
     },
     {
       "player_id": 1642845,
@@ -4232,10 +4268,10 @@
     },
     {
       "player_id": 1641705,
-      "avg_speed": 4.11,
+      "avg_speed": 4.1,
       "avg_speed_off": 4.51,
       "avg_speed_def": 3.74,
-      "dist_miles": 2.1,
+      "dist_miles": 2.2,
       "dist_miles_off": 1.1,
       "dist_miles_def": 1.0
     },
@@ -4251,7 +4287,7 @@
     {
       "player_id": 1631117,
       "avg_speed": 4.34,
-      "avg_speed_off": 4.5,
+      "avg_speed_off": 4.52,
       "avg_speed_def": 4.15,
       "dist_miles": 2.3,
       "dist_miles_off": 1.2,
@@ -4259,8 +4295,8 @@
     },
     {
       "player_id": 1642383,
-      "avg_speed": 4.56,
-      "avg_speed_off": 4.99,
+      "avg_speed": 4.57,
+      "avg_speed_off": 5.01,
       "avg_speed_def": 4.14,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
@@ -4268,30 +4304,30 @@
     },
     {
       "player_id": 1628976,
-      "avg_speed": 4.22,
+      "avg_speed": 4.21,
       "avg_speed_off": 4.49,
-      "avg_speed_def": 3.95,
-      "dist_miles": 2.3,
+      "avg_speed_def": 3.93,
+      "dist_miles": 2.2,
       "dist_miles_off": 1.2,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1642954,
-      "avg_speed": 4.29,
-      "avg_speed_off": 4.37,
-      "avg_speed_def": 4.22,
+      "avg_speed": 4.31,
+      "avg_speed_off": 4.35,
+      "avg_speed_def": 4.23,
       "dist_miles": 1.3,
       "dist_miles_off": 0.7,
-      "dist_miles_def": 0.7
+      "dist_miles_def": 0.6
     },
     {
       "player_id": 1642860,
       "avg_speed": 4.72,
-      "avg_speed_off": 5.17,
-      "avg_speed_def": 4.28,
-      "dist_miles": 0.7,
+      "avg_speed_off": 5.14,
+      "avg_speed_def": 4.33,
+      "dist_miles": 0.8,
       "dist_miles_off": 0.4,
-      "dist_miles_def": 0.3
+      "dist_miles_def": 0.4
     },
     {
       "player_id": 1642905,
@@ -4313,26 +4349,26 @@
     },
     {
       "player_id": 1642865,
-      "avg_speed": 4.31,
-      "avg_speed_off": 4.72,
-      "avg_speed_def": 3.88,
+      "avg_speed": 4.29,
+      "avg_speed_off": 4.69,
+      "avg_speed_def": 3.86,
       "dist_miles": 2.3,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.0
     },
     {
       "player_id": 1642274,
-      "avg_speed": 4.34,
-      "avg_speed_off": 4.61,
-      "avg_speed_def": 4.07,
-      "dist_miles": 1.6,
-      "dist_miles_off": 0.9,
+      "avg_speed": 4.39,
+      "avg_speed_off": 4.59,
+      "avg_speed_def": 4.22,
+      "dist_miles": 1.5,
+      "dist_miles_off": 0.8,
       "dist_miles_def": 0.7
     },
     {
       "player_id": 1642258,
-      "avg_speed": 4.85,
-      "avg_speed_off": 5.05,
+      "avg_speed": 4.86,
+      "avg_speed_off": 5.04,
       "avg_speed_def": 4.68,
       "dist_miles": 1.9,
       "dist_miles_off": 1.0,
@@ -4340,11 +4376,11 @@
     },
     {
       "player_id": 1628380,
-      "avg_speed": 4.38,
-      "avg_speed_off": 4.7,
-      "avg_speed_def": 4.04,
+      "avg_speed": 4.35,
+      "avg_speed_off": 4.69,
+      "avg_speed_def": 4.0,
       "dist_miles": 0.8,
-      "dist_miles_off": 0.5,
+      "dist_miles_off": 0.4,
       "dist_miles_def": 0.4
     },
     {
@@ -4359,43 +4395,43 @@
     {
       "player_id": 203897,
       "avg_speed": 4.43,
-      "avg_speed_off": 4.87,
-      "avg_speed_def": 3.99,
+      "avg_speed_off": 4.89,
+      "avg_speed_def": 3.98,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
       "dist_miles_def": 1.1
     },
     {
       "player_id": 1643113,
-      "avg_speed": 4.48,
-      "avg_speed_off": 3.57,
-      "avg_speed_def": 5.4,
-      "dist_miles": 0.2,
-      "dist_miles_off": 0.1,
-      "dist_miles_def": 0.1
+      "avg_speed": 4.57,
+      "avg_speed_off": 4.39,
+      "avg_speed_def": 4.78,
+      "dist_miles": 0.4,
+      "dist_miles_off": 0.2,
+      "dist_miles_def": 0.2
     },
     {
       "player_id": 1630192,
-      "avg_speed": 4.49,
-      "avg_speed_off": 4.91,
-      "avg_speed_def": 4.18,
+      "avg_speed": 4.35,
+      "avg_speed_off": 4.94,
+      "avg_speed_def": 3.89,
       "dist_miles": 0.3,
       "dist_miles_off": 0.1,
       "dist_miles_def": 0.1
     },
     {
       "player_id": 1630533,
-      "avg_speed": 4.15,
-      "avg_speed_off": 4.13,
-      "avg_speed_def": 4.21,
+      "avg_speed": 4.16,
+      "avg_speed_off": 4.12,
+      "avg_speed_def": 4.2,
       "dist_miles": 1.6,
       "dist_miles_off": 0.8,
       "dist_miles_def": 0.8
     },
     {
       "player_id": 1629627,
-      "avg_speed": 4.37,
-      "avg_speed_off": 4.72,
+      "avg_speed": 4.36,
+      "avg_speed_off": 4.71,
       "avg_speed_def": 4.02,
       "dist_miles": 2.4,
       "dist_miles_off": 1.3,
@@ -4403,21 +4439,21 @@
     },
     {
       "player_id": 1643544,
-      "avg_speed": 4.59,
-      "avg_speed_off": 4.99,
-      "avg_speed_def": 4.27,
+      "avg_speed": 4.6,
+      "avg_speed_off": 4.97,
+      "avg_speed_def": 4.29,
       "dist_miles": 1.1,
       "dist_miles_off": 0.5,
-      "dist_miles_def": 0.5
+      "dist_miles_def": 0.6
     },
     {
       "player_id": 1642389,
-      "avg_speed": 4.69,
-      "avg_speed_off": 5.12,
-      "avg_speed_def": 4.42,
-      "dist_miles": 0.6,
-      "dist_miles_off": 0.4,
-      "dist_miles_def": 0.3
+      "avg_speed": 4.75,
+      "avg_speed_off": 5.05,
+      "avg_speed_def": 4.44,
+      "dist_miles": 0.8,
+      "dist_miles_off": 0.5,
+      "dist_miles_def": 0.4
     }
   ]
 }

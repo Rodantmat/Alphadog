@@ -1,39 +1,39 @@
 {
-  "fetched_at": "2026-12-07T19:09:41Z",
+  "fetched_at": "2026-12-14T19:09:05Z",
   "per_type": {
     "Passing": {
-      "count": 491,
+      "count": 495,
       "error": null
     },
     "Rebounding": {
-      "count": 478,
+      "count": 482,
       "error": null
     },
     "Drives": {
-      "count": 491,
+      "count": 495,
       "error": null
     },
     "CatchShoot": {
-      "count": 491,
+      "count": 495,
       "error": null
     },
     "PullUpShot": {
-      "count": 491,
+      "count": 495,
       "error": null
     },
     "ElbowTouch": {
-      "count": 491,
+      "count": 495,
       "error": null
     },
     "PostTouch": {
-      "count": 491,
+      "count": 495,
       "error": null
     },
     "PaintTouch": {
-      "count": 491,
+      "count": 495,
       "error": null
     }
   },
-  "total_record_count": 3915,
+  "total_record_count": 3947,
   "error": null
 }
