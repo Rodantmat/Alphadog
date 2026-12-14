@@ -4759,6 +4759,19 @@
       "team_abbreviation": "UTA"
     },
     {
+      "id": 1641809,
+      "full_name": "Drew Peterson",
+      "last_comma_first": "Peterson, Drew",
+      "roster_status": 1,
+      "from_year": "2023",
+      "to_year": "2026",
+      "player_code": "drew_peterson",
+      "team_id": 1610612741,
+      "team_city": "Chicago",
+      "team_name": "Bulls",
+      "team_abbreviation": "CHI"
+    },
+    {
       "id": 1641763,
       "full_name": "Julian Phillips",
       "last_comma_first": "Phillips, Julian",
