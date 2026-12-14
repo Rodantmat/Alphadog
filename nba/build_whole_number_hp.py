@@ -65,6 +65,13 @@ COLS = ("season, game_date, game_id, player_id, prop, line, side, ladder_offset,
 
 
 SQL = SQL.replace("nba_score.final_hp_all", T_ALL)
+# PERIOD LABELS (2026-12-13, WN_PERIODS=1): period legs (pra_h1 = prop pra / period H1 on the board) are priced from their own label's rungs in final_hp (prop 'pra_h1').
+# Only labels listed in selection_certified_depth are taken, so period props without a whole-number route (points_q1 ...) stay untouched.
+PERIODS = os.environ.get("WN_PERIODS", "0") == "1"
+_LBL = "CASE WHEN period = 'FULL' THEN prop ELSE prop || '_' || lower(period) END"
+if PERIODS:
+    SQL = SQL.replace("SELECT DISTINCT player_id, prop, line FROM nba_market.board_rung_keys WHERE game_date = %(d)s AND period = 'FULL' AND line = floor(line)",
+                      f"SELECT DISTINCT player_id, {_LBL} AS prop, line FROM nba_market.board_rung_keys WHERE game_date = %(d)s AND ({_LBL}) IN ('pra_h1','points_h1','pra_q1','two_pointers_made','two_pointers_attempted','dunks') AND line = floor(line)")
 
 
 def sig(z):
