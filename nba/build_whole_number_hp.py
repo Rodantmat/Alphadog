@@ -71,7 +71,7 @@ PERIODS = os.environ.get("WN_PERIODS", "0") == "1"
 _LBL = "CASE WHEN period = 'FULL' THEN prop ELSE prop || '_' || lower(period) END"
 if PERIODS:
     SQL = SQL.replace("SELECT DISTINCT player_id, prop, line FROM nba_market.board_rung_keys WHERE game_date = %(d)s AND period = 'FULL' AND line = floor(line)",
-                      f"SELECT DISTINCT player_id, {_LBL} AS prop, line FROM nba_market.board_rung_keys WHERE game_date = %(d)s AND ({_LBL}) IN ('pra_h1','points_h1','pra_q1','two_pointers_made','two_pointers_attempted','dunks') AND line = floor(line)")
+                      f"SELECT DISTINCT player_id, {_LBL} AS prop, line FROM nba_market.board_rung_keys WHERE game_date = %(d)s AND (period = 'FULL' OR ({_LBL}) IN ('pra_h1','points_h1','pra_q1')) AND line = floor(line)")
 
 
 def sig(z):
