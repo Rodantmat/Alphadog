@@ -573,4 +573,7 @@ def apply(conn, prop, d):
     if player_enabled() and any(prop == k[0] for k in PR_KEYS) and not d.empty:
         out, n5 = _apply_pr(conn, prop, d, out)
         n = max(n, n5)
+    if final_bin_enabled() and any(prop == k[0] for k in FB_KEYS) and not d.empty:
+        out, n6 = _apply_fb(conn, prop, d, out)
+        n = max(n, n6)
     return out, n
