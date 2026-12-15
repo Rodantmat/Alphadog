@@ -625,6 +625,11 @@ def main():
                 _p = CM.apply_for_dates(CMAP_SETS, cm)
                 d["final_hp"] = np.where(_has, _p, d["baseline_hp"].values.astype(float))
                 d["cal_chain"] = np.where(_has, np.where(_nostd, CM.FORMULA_VERSION + "_nostd", CM.FORMULA_VERSION), "identity")
+                if _CMV == "3" and getattr(CM, "IDENT_SIDES", None):
+                    _idm = np.array([(prop, s_) in CM.IDENT_SIDES for s_ in d["side"].values]) & _has
+                    if _idm.any():
+                        d["final_hp"] = np.where(_idm, d["baseline_hp"].values.astype(float), d["final_hp"].values)
+                        d["cal_chain"] = np.where(_idm, CM.FORMULA_VERSION, d["cal_chain"])
                 d["cal_shift"] = logit(np.clip(d["final_hp"].values, 1e-6, 1 - 1e-6)) - logit(np.clip(d["baseline_hp"].values.astype(float), 1e-6, 1 - 1e-6))
                 print(f"    {prop}: cmap1 {int(_has.sum()):,} of {len(d):,} legs ({int((_has & _nostd).sum()):,} without a standard line)", flush=True)
             elif CMAP and _CMV == "3":
