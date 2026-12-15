@@ -1,4 +1,4 @@
--- DUMP OF THE NBA DATABASE FUNCTIONS (2026-12-08, nba/dump_db_sql.py). The database is the running copy; this file is the
+-- DUMP OF THE NBA DATABASE FUNCTIONS (2026-12-15, nba/dump_db_sql.py). The database is the running copy; this file is the
 -- record (round-2 P3#16: critical-path SQL must be certifiable from source and recoverable from git).
 -- Do not hand-edit: change the database (or the hand-maintained source files in this folder), then re-dump.
 
@@ -860,13 +860,16 @@ BEGIN
       ('player_turnovers','turnovers','FULL'),('player_points_rebounds_assists','pra','FULL'),
       ('player_points_rebounds','pts_reb','FULL'),('player_points_assists','pts_ast','FULL'),
       ('player_rebounds_assists','reb_ast','FULL'),('player_blocks_steals','stocks','FULL'),
-      ('player_double_double','double_double','FULL'),('player_fantasy_points','fantasy_score','FULL'),
+      ('player_double_double','double_double','FULL'),('player_to_record_a_double_double','double_double','FULL'),('player_triple_double','triple_double','FULL'),('player_to_record_a_triple_double','triple_double','FULL'),('player_quarters_with_3+_points','quarters_3p_points','FULL'),('player_quarters_with_5+_points','quarters_5p_points','FULL'),('player_fantasy_points','fantasy_score','FULL'),
       ('player_ftm','ftm','FULL'),('player_fga','fga','FULL'),('player_fgm','fgm','FULL'),('player_fta','fta','FULL'),
       ('player_threes_attempted','fg3a','FULL'),('player_oreb','oreb','FULL'),('player_dreb','dreb','FULL'),
       ('player_personal_fouls','personal_fouls','FULL'),
+      ('player_two_pointers_made','two_pointers_made','FULL'),
+      ('player_two_pointers_attempted','two_pointers_attempted','FULL'),
+      ('player_two_pointers_attempts','two_pointers_attempted','FULL'),
       ('player_points_q1','points','Q1'),('player_rebounds_q1','rebounds','Q1'),('player_assists_q1','assists','Q1'),
       ('player_threes_q1','threes_made','Q1'),
-      ('player_points_h1','points','H1'),('player_rebounds_h1','rebounds','H1'),('player_assists_h1','assists','H1'),
+      ('player_points_h1','points','H1'),('player_pra_h1','pra','H1'),('player_1h_pts_+_rebs_+_asts','pra','H1'),('player_pra_q1','pra','Q1'),('player_1q_pts_+_rebs_+_asts','pra','Q1'),('player_dunks','dunks','FULL'),('player_rebounds_h1','rebounds','H1'),('player_assists_h1','assists','H1'),
       ('player_threes_h1','threes_made','H1'),
       ('player_points_h2','points','H2'),('player_rebounds_h2','rebounds','H2'),('player_assists_h2','assists','H2'),
       ('player_threes_h2','threes_made','H2'),
