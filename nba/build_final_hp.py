@@ -627,6 +627,13 @@ def main():
                 d["cal_chain"] = np.where(_has, np.where(_nostd, CM.FORMULA_VERSION + "_nostd", CM.FORMULA_VERSION), "identity")
                 d["cal_shift"] = logit(np.clip(d["final_hp"].values, 1e-6, 1 - 1e-6)) - logit(np.clip(d["baseline_hp"].values.astype(float), 1e-6, 1 - 1e-6))
                 print(f"    {prop}: cmap1 {int(_has.sum()):,} of {len(d):,} legs ({int((_has & _nostd).sum()):,} without a standard line)", flush=True)
+            elif CMAP and _CMV == "3":
+                # cmap3 IDENTITY-BY-DESIGN props (double_double, triple_double, quarters_3p/5p points: rolling-rate baselines, no map cells):
+                # the SAME formula (identity map), labelled with the formula version instead of the retired 'asof' shift chain (2026-12-15, one formula, no exceptions).
+                d["final_hp"] = d["baseline_hp"].astype(float).values
+                d["cal_chain"] = CM.FORMULA_VERSION
+                d["cal_shift"] = 0.0
+                print(f"    {prop}: cmap3 identity map {len(d):,} legs (no map cells by design)", flush=True)
 
             # PROP-LINE LAYER pl1 (owner main guide 2026-12-04: prop-line-focused formulas, one formula for back data and live).
             # nba/prop_layer_v1.py: per-prop projection layer on the calibrated final_hp, strictly as-of; identity for a prop with no
