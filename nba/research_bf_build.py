@@ -3,7 +3,7 @@ Same fit as LL2 (research_bl_build.py): month m trains on ladder_offset 0 legs o
 Per 0.05 bin b: d_b = sum(y - p) / (sum p(1-p) + K); mp_b = mean p in the bin; applied z' = z + interp(p; mp_b -> d_b).
 Study 2026-12-15 (research_bin_layer.py on the final store, log-loss delta e-4, negative better): turnovers Over K=300 24-25 -0.84 / 25-26 -5.12 / 26-27 -6.12 (all 3 seasons negative); K=1000 -1.04/-3.63/-0.69.
 Every other prop/side was mixed (a season worse). BF_INVERT=0: stored final_hp_v2 is PRE-LL6 (pool as is). BF_INVERT=1: stored is POST-LL6, inverted with the applied table.
-Env: BF_FROM (2024-10-22), BF_TO (2026-12-31), BF_INVERT (0/1).\"\"\"
+Env: BF_FROM (2024-10-22), BF_TO (2026-12-31), BF_INVERT (0/1)."""
 import os, time, psycopg
 import numpy as np, pandas as pd
 BFK = {("turnovers", "Over"): (300.0, 0)}   # (prop, side): (K, MIN pool)
