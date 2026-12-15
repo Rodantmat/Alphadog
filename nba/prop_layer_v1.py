@@ -484,8 +484,62 @@ def _apply_pr(conn, prop, d, out):
     return out, n_chg
 
 
+# ---- LL6: per-(prop, side) smooth probability-bin recalibration applied LAST, after LL5 (nba/research_bf_build.py builds nba_score.bin_final_coef) ----
+# wired key (study 2026-12-15 on the final store): turnovers Over K=300 (24-25 -0.84 / 25-26 -5.12 / 26-27 -6.12 e-4, all 3 seasons). Off unless FE_FINAL_BIN_LAYER=1.
+FB_KEYS = (("turnovers", "Over"),)
+_FBC = {}
+
+
+def final_bin_enabled():
+    return enabled() and os.environ.get("FE_FINAL_BIN_LAYER", "0") == "1"
+
+
+def _fb_table(conn):
+    if not _FBC:
+        cur = conn.cursor()
+        try:
+            cur.execute("SELECT prop, side, mo, b, mp, d FROM nba_score.bin_final_coef ORDER BY prop, side, mo, b")
+            rows = cur.fetchall()
+        except Exception:
+            conn.rollback() if not getattr(conn, "autocommit", False) else None
+            rows = []
+        tmp = {}
+        for p, s, mo, b, mp, dd in rows:
+            tmp.setdefault((p, s), {}).setdefault(mo, []).append((float(mp), float(dd)))
+        for k, v in tmp.items():
+            _FBC[k] = sorted((mo, np.array([x[0] for x in lst]), np.array([x[1] for x in lst])) for mo, lst in v.items())
+        _FBC["_loaded"] = True
+    return _FBC
+
+
+def _apply_fb(conn, prop, d, out):
+    tab = _fb_table(conn)
+    n_chg = 0
+    for (kp, side) in FB_KEYS:
+        if kp != prop:
+            continue
+        lst = tab.get((prop, side))
+        if not lst:
+            continue
+        for i, (gd, sd) in enumerate(zip(d["game_date"], d["side"])):
+            if sd != side:
+                continue
+            m0 = gd.replace(day=1)
+            co = None
+            for mo, mps, ds in lst:
+                if mo <= m0:
+                    co = (mps, ds)
+                else:
+                    break
+            if co is None:
+                continue
+            p = float(np.clip(out[i], 1e-4, 1 - 1e-4))
+            out[i] = float(_sigmoid(float(_logit(p)) + float(np.interp(p, co[0], co[1])))); n_chg += 1
+    return out, n_chg
+
+
 def apply(conn, prop, d):
-    """PL1 (+RC1 where configured elsewhere), then LL1, then LL2, then LL3, then LL5. Returns (new final_hp array, n_changed)."""
+    """PL1 (+RC1 where configured elsewhere), then LL1, then LL2, then LL3, then LL5, then LL6. Returns (new final_hp array, n_changed)."""
     if prop in BOARD_CELLS and not d.empty:
         # BOARD CELL (2026-12-13): the board market for these props is near-flat in model p (efficient), so the model's ladder is shrunk toward the
         # board rate: z_over = a + b*logit(p_over); Under is the mirror (s = -1). Fit on the early half of the 26-27 board, confirmed on the late half.
