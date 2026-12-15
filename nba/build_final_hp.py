@@ -625,6 +625,12 @@ def main():
                 _p = CM.apply_for_dates(CMAP_SETS, cm)
                 d["final_hp"] = np.where(_has, _p, d["baseline_hp"].values.astype(float))
                 d["cal_chain"] = np.where(_has, np.where(_nostd, CM.FORMULA_VERSION + "_nostd", CM.FORMULA_VERSION), "identity")
+                if _CMV == "3" and _nostd.any():
+                    # 2026-12-15 NO-STANDARD-LINE legs = IDENTITY (cmap3 only). The map's offset cells are defined from the board standard line L0; a leg without one used
+                    # its OWN line as L0 ('R' cell for every rung), which pushed rungs 1-4 above the centre to ~.4 (assists nostd 25-26: base .082 / final .394 / real .097;
+                    # ll .6107 vs base .5230). A ladder-centre proxy L0 (rung nearest p=.5) cut it to .21 but still above the baseline (ll .3838 vs .3087), so the raw
+                    # baseline (already calibrated on these legs) is kept: same formula back + live, label cmap3_nostd. A nostd-specific fitted map is a later granular lane.
+                    d["final_hp"] = np.where(_nostd, d["baseline_hp"].values.astype(float), d["final_hp"].values)
                 if _CMV == "3" and getattr(CM, "IDENT_SIDES", None):
                     _idm = np.array([(prop, s_) in CM.IDENT_SIDES for s_ in d["side"].values]) & _has
                     if _idm.any():
