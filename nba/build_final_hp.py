@@ -616,6 +616,16 @@ def main():
                 cm["l0"] = [STD[(g_, p_, prop)][0] if (g_, p_, prop) in STD else np.nan for g_, p_ in zip(_gd, d["player_id"].astype(str).values)]
                 _nostd = cm["l0"].isna().values
                 cm.loc[_nostd, "l0"] = cm.loc[_nostd, "line"]
+                if _CMV == "3" and _nostd.any():
+                    # 2026-12-15 NO-STANDARD-LINE FIX (cmap3 only): a leg without a board standard line used its OWN line as L0 (offset 0 / 'R' cell for every rung),
+                    # which pushed rungs 1-4 above the centre to ~.4 (assists nostd off 2: base .082 / final .394 / real .097; ll .6107 vs base .5230).
+                    # L0 proxy = the ladder rung nearest p = .5 (the same player-prop-day ladder, so back data and live agree); offsets/lt cells then mean the same as on standard legs.
+                    _po = np.where(d["side"].values == "Over", d["baseline_hp"].astype(float).values, 1.0 - d["baseline_hp"].astype(float).values)
+                    _tt = pd.DataFrame({"gd": _gd, "pid": d["player_id"].astype(str).values, "line": d["line"].astype(float).values, "dist": np.abs(_po - 0.5)})
+                    _cc = _tt.sort_values(["gd", "pid", "dist", "line"]).drop_duplicates(["gd", "pid"])
+                    _cmap_ctr = {(g_, p_): l_ for g_, p_, l_ in zip(_cc["gd"].values, _cc["pid"].values, _cc["line"].values)}
+                    _ctr = np.array([_cmap_ctr[(g_, p_)] for g_, p_ in zip(_tt["gd"].values, _tt["pid"].values)], dtype=float)
+                    cm.loc[_nostd, "l0"] = _ctr[_nostd]
                 cm = CM.prepare(cm)
                 _has = np.array([CM.asof_for(g_) in CMAP_SETS for g_ in _gd])
                 # fail LOUD, never silently price a day on the identity map: a day after the first fitted set must have its as-of Monday set
