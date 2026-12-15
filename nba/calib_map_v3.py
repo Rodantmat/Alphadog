@@ -20,6 +20,9 @@ FAM.update({"pra_h1": "split", "pra_q1": "split", "dunks": "split"})
 # double_double / triple_double: NOT calibrated by cmap3 (2026-12-13). The rolling-rate binary baseline (swap_build_dd_baseline.py) is already calibrated
 # (board Over 26-27: hp .1408 vs hit .1403); the thin-data cmap cells made it worse (ll Over .3442 -> .3476, Under .3836 -> .3895, 26-27 board legs).
 # Identity map = one formula back + live. Revisit when more board legs accrue (wire rule: every season negative).
+# 2026-12-15 per-(prop,side) IDENTITY cells: two_pointers_made Over. Family-shrunk cell moved Over AWAY from the hit rate (26-27, ladder 0: baseline .4323 / real .4526 / cmap3 .4051;
+# ll .69088 -> .69806 worse, Under improves .69418 -> .68968 so Under keeps the map). Same formula back + live (identity on this cell). Re-grade when more legs accrue.
+IDENT_SIDES = {("two_pointers_made", "Over")}
 D_STEP = 0.05
 ZG = np.round(np.arange(Z_LO, Z_HI + 1e-9, 0.05), 4)
 
