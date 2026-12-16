@@ -576,4 +576,8 @@ def apply(conn, prop, d):
     if final_bin_enabled() and any(prop == k[0] for k in FB_KEYS) and not d.empty:
         out, n6 = _apply_fb(conn, prop, d, out)
         n = max(n, n6)
+    if final_bin_enabled() and prop in FB_TEMP and not d.empty:
+        # LL6 temperature: z' = alpha * z on the whole-chain output (study 2026-12-16 research_blocks_tail.py: blocks alpha=0.90 both sides, log-loss e-4 24-25 -12.1 / 25-26 -4.8 / 26-27 -7.5)
+        zz = _logit(np.asarray(out, dtype=float)) * FB_TEMP[prop]
+        out = _sigmoid(zz); n = max(n, int(len(d)))
     return out, n
