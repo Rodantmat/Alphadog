@@ -37,7 +37,7 @@ def main():
     for t in TABLES:
         if t in missing:
             continue
-        a = conn.execute(f"SELECT count(*), count(DISTINCT game_date) FROM nba_score.{t}" if t not in ("final_hp_board_cal", "confidence_model", "ladder_calibration_asof")
+        a = conn.execute(f"SELECT count(*), count(DISTINCT game_date) FROM nba_score.{t}" if t not in NODATE
                          else f"SELECT count(*), NULL FROM nba_score.{t}").fetchone()
         b = conn.execute(f"SELECT count(*), count(DISTINCT game_date) FROM nba_score.{t}_v2" if t not in ("final_hp_board_cal", "confidence_model", "ladder_calibration_asof")
                          else f"SELECT count(*), NULL FROM nba_score.{t}_v2").fetchone()
