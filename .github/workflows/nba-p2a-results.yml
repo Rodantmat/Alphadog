@@ -389,6 +389,15 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           WN_WRITE: "1"
+          FE_CMAP_VER: "3"
+          FE_SCORE_MODE: pure
+          FE_CONF_CUTS: "0.913,0.9253,0.9396"
+          FE_PROP_LAYER: "1"
+          FE_BIN_LAYER: "1"
+          FE_TIER_LAYER: "1"
+          FE_PLAYER_LAYER: "1"
+          FE_FINAL_BIN_LAYER: "1"
+          FE_PL1_SKIP: double_double,two_pointers_made
         run: |
           export WN_DATE="${{ steps.d.outputs.yday }}"
           python -u nba/build_whole_number_hp.py
