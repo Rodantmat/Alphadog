@@ -42,7 +42,7 @@ def main():
         b = conn.execute(f"SELECT count(*), count(DISTINCT game_date) FROM nba_score.{t}_v2" if t not in NODATE
                          else f"SELECT count(*), NULL FROM nba_score.{t}_v2").fetchone()
         print(f"SW|{t:24s} production rows {a[0]:>11,} dates {a[1]} | v2 rows {b[0]:>11,} dates {b[1]}", flush=True)
-    gap = conn.execute("""SELECT count(*) FROM (SELECT DISTINCT game_date FROM nba_score.baseline_history) p
+    gap = conn.execute("""SELECT count(*) FROM (SELECT DISTINCT game_date FROM nba_score.baseline_history WHERE game_date < (now() AT TIME ZONE 'America/Los_Angeles')::date) p
                           WHERE NOT EXISTS (SELECT 1 FROM nba_score.baseline_history_v2 v WHERE v.game_date = p.game_date)""").fetchone()[0]
     print(f"SW|production slate dates missing from baseline_history_v2: {gap}", flush=True)
     print(f"SW|indexes to create on _v2 tables: {len(plan_idx)}", flush=True)
