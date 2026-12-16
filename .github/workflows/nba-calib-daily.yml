@@ -59,7 +59,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RS_INCR: "1"
-          RS_SRC: "board_roi_v2"   # switches to board_roi at the production swap
+          RS_SRC: "board_roi"   # production swap applied 2026-12-16
         run: |
           set -euo pipefail
           if [ "$(date -u +%u)" = "1" ]; then
