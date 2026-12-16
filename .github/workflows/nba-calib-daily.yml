@@ -46,7 +46,7 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           RC_INCR: "1"
-          RC_SRC: "board_roi_v2"   # switches to board_roi at the production swap (the v2 store becomes production)
+          RC_SRC: "board_roi"   # production swap applied 2026-12-16: the one-formula store is production
         run: |
           set -euo pipefail
           if [ "$(date -u +%u)" = "1" ]; then
