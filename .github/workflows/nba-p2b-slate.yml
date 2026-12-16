@@ -465,7 +465,7 @@ jobs:
 
       - name: Refit the confidence deduction model
         if: ${{ steps.d.outputs.has_games == '1' }}
-        timeout-minutes: 45   # Fix 7: baseline 10.7-16.3 min (10-22..10-29); the 10-21 run stalled for hours with no ceiling
+        timeout-minutes: 120   # Fix 7: was 45 (baseline 10.7-16.3 min on 10-22..10-29); 2026-12-16: the one-formula store (3 seasons, full ladders) refits in 40-80 min, ceiling raised so a slow day is not a failed slate
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           C3_SEASONS: ${{ github.event.inputs.season }}
