@@ -487,6 +487,7 @@ def _apply_pr(conn, prop, d, out):
 # ---- LL6: per-(prop, side) smooth probability-bin recalibration applied LAST, after LL5 (nba/research_bf_build.py builds nba_score.bin_final_coef) ----
 # wired key (study 2026-12-15 on the final store): turnovers Over K=300 (24-25 -0.84 / 25-26 -5.12 / 26-27 -6.12 e-4, all 3 seasons). Off unless FE_FINAL_BIN_LAYER=1.
 FB_KEYS = (("turnovers", "Over"),)
+FB_TEMP = {"blocks": 0.90}   # per-prop logit temperature applied last (same FE_FINAL_BIN_LAYER switch)
 _FBC = {}
 
 
