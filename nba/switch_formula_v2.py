@@ -14,7 +14,8 @@ import re
 import psycopg
 
 TABLES = ("baseline_history", "final_hp", "final_hp_derived", "board_scored", "ladder_calibration_asof", "final_hp_board_cal", "confidence_model",
-          "availability_delta")
+          "availability_delta", "board_roi", "calib_map_v3")
+NODATE = ("final_hp_board_cal", "confidence_model", "ladder_calibration_asof", "calib_map_v3")
 
 
 def main():
