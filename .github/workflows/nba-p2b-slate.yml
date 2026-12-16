@@ -495,7 +495,7 @@ jobs:
           CB_TO: ${{ steps.d.outputs.asof }}
         run: |
           python -m pip install --quiet scipy pandas numpy "psycopg[binary]"
-          python -u nba/swap_build_calib_map_v1.py
+          python -u nba/swap_build_calib_map_v3.py
 
       # 6b) FINAL_HP for the slate - AFTER both refits (it reads the calibration and the confidence model).
       - name: Build final_hp for the slate
