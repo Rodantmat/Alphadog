@@ -41,7 +41,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${TO_DATE:-}" ]; then export CB_TO="$TO_DATE"; fi
-          python -u nba/swap_build_calib_map_v1.py
+          python -u nba/swap_build_calib_map_v3.py
       - name: Weekly ROI-layer coefficients (Mondays, as-of, incremental - earlier weeks never change)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
