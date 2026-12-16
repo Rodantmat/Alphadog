@@ -3,57 +3,74 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-15T21:18:07Z",
-  "egress": {
-    "ip": "23.114.201.37",
-    "hostname": "23-114-201-37.lightspeed.sndgca.sbcglobal.net",
-    "city": "San Diego",
-    "region": "California",
-    "country": "US",
-    "loc": "32.7969,-117.2405",
-    "org": "AS7018 AT&T Enterprises, LLC",
-    "postal": "92109",
-    "timezone": "America/Los_Angeles",
-    "readme": "https://ipinfo.io/missingauth"
-  },
+  "fetched_at": "2026-12-16T22:44:20Z",
+  "egress": null,
   "proxy_used": true,
-  "rows": 1850,
-  "row_count": 1850,
+  "rows": 12078,
+  "row_count": 12078,
   "total_pages": 1,
-  "future_pickable": 1850,
-  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
+  "future_pickable": 12078,
+  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
       "http_status": 403,
-      "bytes": 5663,
+      "bytes": 501,
       "error": "blocked"
     },
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 403,
-      "bytes": 5662,
+      "bytes": 480,
       "error": "blocked"
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
       "http_status": 403,
-      "bytes": 5663,
+      "bytes": 5662,
       "error": "blocked"
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
+      "http_status": 403,
+      "bytes": 5663,
+      "error": "blocked"
+    },
+    {
+      "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
+      "attempt": 2,
+      "http_status": 403,
+      "bytes": 501,
+      "error": "blocked"
+    },
+    {
+      "url": "https://api.prizepicks.com/projections?league_id=7&per_page=5000",
+      "attempt": 2,
+      "http_status": 403,
+      "bytes": 480,
+      "error": "blocked"
+    },
+    {
+      "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
+      "attempt": 2,
       "http_status": 200,
-      "bytes": 2178599,
+      "bytes": 14145286,
       "total_pages": 1,
       "ok": true,
-      "rows": 1850,
-      "future_pickable": 1850
+      "rows": 12078,
+      "future_pickable": 12078
+    },
+    {
+      "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
+      "attempt": 2,
+      "http_status": 403,
+      "bytes": 5663,
+      "error": "blocked"
     }
   ],
-  "github_run_id": "49649343477"
+  "github_run_id": "49923473407"
 }
