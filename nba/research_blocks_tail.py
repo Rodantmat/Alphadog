@@ -9,6 +9,7 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import prop_layer_v1 as PL
 PROP = os.environ.get("TL_PROP", "blocks"); COL = os.environ.get("TL_COL", "blk")
+COL = {"stocks": "(stl + blk)", "reb_ast": "(COALESCE(reb,0)+COALESCE(ast,0))"}.get(COL, COL)
 A = os.environ.get("TL_FROM", "2024-10-22"); B = os.environ.get("TL_TO", "2026-12-02")
 conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
 cur = conn.cursor()
