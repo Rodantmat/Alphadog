@@ -1,0 +1,83 @@
+# ORIGINAL DIRECTIVE - SLIPS AND STRATEGIES PHASE (owner, 2026-12-17 15:58 Bogota) - verbatim, read on "realign with my original directives"
+
+ok, this is what i want you to do with strategies:
+first part is rankings and trailings.
+
+rankings:
+you will get all possible ranking strategies and you will try one by one to find positive roi and profit, that includes: our baseline from P2, the final HP, final score, final hit rate, final ROI. you have to see if there is any additional internal ranking numbers that worth a try. do a deep online research and also a deep internal data analysis to see if anything else is worth a try.
+They are to be run individually, each one of them and in each one them, run the each one of the prop lines individually as well on each one of the ranks. Not all prop lines will be positive, but many of them sure will. You must keep track of each one of them that are over break even or near breakeven for further enrichment that can bring it positive. On each one of the ranks, we will have a strong hit rate vs multiplier that will generate positive roi and it will wash out when we go deeper on the ranking, so you have to find the sweet spot for each rank and propline, I call it "top", so find out how deep the top goes that holds strong ROI.
+Many of the tops will have multiple strong bands, like Top 5 holds 95% hit rate and x.x multiplier and brings x roi (very positive) or/and top 15 holds 85% hit rate and x.x multiplier and brings x roi (positive), exemplifying multiple bands of positive ROI, there can be many many more, we need to keep track of all of them, because further layering and signal enrichment can bring either band stronger, as well as the hurdles and gates can have other factors that will later bring them positive or use better a deeper band with more legs instead of a stronger shallow band.
+
+Trailings:
+pretty much the same of the rankings but a different approach, using any kind of trailing data, for example, which legs/players show that hit often and trail and measure it.
+pure hit rate: get the legs that hit the highest overall, no matter the internal number, trail and simulate them to see if they hold ROI.
+player form: a specific leg hits 90%-100% when on board, if we trail and measure, does it hold ROI?
+also research and find all possible trailings possible and backtest them to see if they hold positive ROI.
+deep research, multiple passes until we exhaust possibilities. that is for rankings and trailings. absolute no exceptions or excuses.
+
+once we have the trailings and ranks backtested, simulated and measured we will apply layering and signals.
+layering is using other rankings and trailings on top one another and see if stacking one or multiples bring enhancement on the ROI.
+Signals, use all internal signals to find enhancement and ROI improvement as well. Referee, form, condition, tiredness, injury report, any possible signal, any possible individual factor that can be tested, use each one of the enrichment factors, research online for more possible signals that can be used, also a high count of passes, until we completely exhaust possible signals.
+
+for each one of these steps you must use real board snapshots, real legs, real data, real backtest using first samples, then expanding to the full 3 seasons (current and 2 complete previous ones).
+do not apply implied, guessed or assumptions, use real data, day by day, leg by leg, board by board, season by season. That is mandatory for any step of the slip/strategy study. Absolutely no exceptions and no excuses!
+
+Slip composition:
+out if all the proplines on its proper ranking/trailing strategy, create slip composition and backtest, calculate and simulate how they behave together and find the best composition. Different compostions will bring different ROI, that is the way to find stronger ROI.
+
+Slip structure:
+the apps have 2/3/4/5/6 flex and power (name may change on each app but the idea is the same).
+you will try different strategies on their best compositions to find the best slip structure.
+Here we have to consider all of them but my personal preference is for 2 and 3 picks power and/or 2/3/4 picks flex, but again, i will consider any of them.
+
+gates and hurdles:
+tools, logic, tests, tecniques that will help understand if the strategies are strong and survive all types of conditions.
+
+final decisions:
+to elect the final strategies / slips, i am looking for anywhere from 6 to 40 slips a day, sometimes more or less slips, will bring better ROI.
+we must also consider other important aspects as drawdown, droughts and losing days. That is why preference is for smaller slips and flex structures because they have lower numbers on all of them. Again, we are not looking just at them, we are looking at everything, all strategies and structures, but preferably smaller slips and flex.
+
+For all the steps, deep and exhaustive online research is extremely important, there sure many aspects we are not having into consideration that can have a significant impact on the final numbers.
+
+slip backtesting must use real legs, real slips, real boards, all data MUST be real, not simulated or statically replicated, otherwise the data is not reliable, that is why we have all boards, all days, all players, all individual factors and everything else, TO USE REAL DATA!
+
+this is to be done TO ALL APPS, ALL PROP LINES, DEMONS, GOBLINS, REGULARS, LOW MULTIPLIER, HIGH MULTIPLIER, THERE IS ABSOLUTELY NO EXCEPTIONS!!!
+
+document everything you have open to do, so you do not lose previous work to be done, create a detailed and strong plan, without losing any of the steps i gave to you, NONE OF THEM, including online research for each aspect.
+
+the online research must be done to validate what we already have and know, as well as expand other possibilities that we are not seeing here.
+research on reliable sources, extremely high count of them, strong systems like ours, strong articles, strong studies, anywhere that we can possible gather valuable and reliable information.
+
+this work is to be done continuous and autonomous, meaning that you execute a run, you will schedule a check, analyze what you need to and execute the next step, schedule the next check. ABSOLUTELY NO IDLING, NO STOPPING, NO HUMAN INTERVENTION, NO USELESS WAITING.
+
+You must also whenever possible run parallel tasks and multiple runs to save time and maximize processing.
+
+save this is a extremely important original directive.
+whenever i tell "realign with my original directives" you must access, read and respect this message.
+
+more directives may come and must be included to these directives.
+
+do not summarize, compact, skip, drop anything! everything must be done, if you have hard time or trouble doing any step, that is where online research is a must!
+
+create you plan, divide into phases, each phase into small steps, understand what can be done in parallel and start working.
+give me a estimate time to execute it.
+
+also check the existing documentation, there are tons of data on exactly what you are gonna do.
+the information in the documentation is not absolute truth but it is extremely valuable.
+do limit yourself to the documentation only, research only, single research rounds or any single piece of information or shallow research, you must have all into consideration and research rounds must the extensive and exhaustive!
+
+keep documentation everything you do and realigning yourself to these directives and any additional directives along the way.
+
+YOU MUST READ AND ABSORB THE ALL THE INFORMATION ON THIS MESSAGE, KEEP READING AND UNDERSTANDING IT UNTIL YOU HAVE ABSORBED AND UNDERSTOOD ALL, ONLY THEM START WORKING. ABSOLUTELY NOTHING CAN BE LEFT BEHIND.
+
+ALSO NO DO NOT FORGET WHAT YOU ALREADY HAVE SCHEDULED AND YOUR OPEN TASKS TO CLOSE THE PHASES PRE SLIPS/STRATEGIES.
+
+DO NOT WAIT SCHEDULED RUNS, ANYTIME YOU NEED TO TEST, SIMULATE, BACKTEST OR ANY OTHER TYPE OF DATA GETTING, EXECUTE IT, WE CANNOT AFFORD TO WAIT FOR SCHEDULED RUNS (BESIDES THE LIVE P3 THAT IS ABOUT TO RUN, BECAUSE IT HAS BEEN MANUALLY TESTED BUT MUST PASS THE SCHEDULED TEST AS WELL).
+
+MULTIPLIER ARE NO EXCUSE FOR MISTAKES, WE HAVE ALREADY DONE AND FIGURED OUT ALL ABOUT THE MULTIPLIERS FOR ALL APPS AND ALL KINDS OF LEGS, ANY UNCERTAINTY, YOU HAVE ALL ACCESS AND TOOLS TO FIND OUT ANY ADDITIONAL OR MISSING INFORMATION YOU NEED, OTHERWISE EXPLICITLY AND IMMEDIATELLY TELL ME AND I WILL GIVE YOU THE NEEDED ACCESS TO FIGURE OUT WHAT YOU NEED.
+
+EVERY SINGLE STEP MUST BE DEEPLY VALIDATED AND CERTIFIED, WE CANNOT CONTINUE UNTIL WE ARE COMPLETELY SHUT THAT THAT SPECIFIC STEP HAVE A EXTREMELY RELIABLE DATASET, VALIDATED AND CERTIFIED IN MULTIPLE WAYS AND FORMULAS TO BE SURE THERE ARE 0% ERRORS OR MISTAKES.
+
+AFTER ALL THIS PHASE WE WILL HAVE THE FINAL CANDIDATES, WHICH I WILL HELP DECIDE THE ELECTED ONES AND WE WILL WIRE ON THE SYSTEM.
+
+START NOW!
