@@ -333,7 +333,8 @@ jobs:
           # not as late games of the previous one (nba/ensure_season_files.py - certification round 2); never committed.
           python nba/ensure_season_files.py
           for PAIR in "points,rebounds" "assists,threes_made" "fga,fg3a" "ftm,fta" \
-                      "fgm,dreb" "steals,blocks" "turnovers,personal_fouls" "oreb"; do
+                      "fgm,dreb" "steals,blocks" "turnovers,personal_fouls" "oreb" \
+                      "two_pointers_made,two_pointers_attempted"; do
             echo "=== baseline pair: $PAIR"
             BT_PROPS="$PAIR" python nba/baseline/build_baseline_ladder.py
           done
