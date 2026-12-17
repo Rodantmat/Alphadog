@@ -577,7 +577,9 @@ export async function apiFilters(sql, cfg, slate, version) {
     pbs AS (SELECT * FROM (VALUES ('Points','points'),('Pts+Rebs','pts_reb'),('Pts+Rebs+Asts','pra'),('Rebounds','rebounds'),('Pts+Asts','pts_ast'),('Rebs+Asts','reb_ast'),
            ('Assists','assists'),('3-PT Made','threes_made'),('Steals','steals'),('Fantasy Score','fantasy_score'),('Blocked Shots','blocks'),('Blks+Stls','stocks'),
            ('Double-Double','double_double'),('FG Attempted','fga'),('Offensive Rebounds','oreb'),('FG Made','fgm'),('3-PT Attempted','fg3a'),('Free Throws Made','ftm'),
-           ('Turnovers','turnovers'),('Free Throws Attempted','fta'),('Personal Fouls','personal_fouls'),('Defensive Rebounds','dreb')) v(stat, prop)),
+           ('Turnovers','turnovers'),('Free Throws Attempted','fta'),('Personal Fouls','personal_fouls'),('Defensive Rebounds','dreb'),
+           ('Quarters with 3+ Points','quarters_3p_points'),('Quarters with 5+ Points','quarters_5p_points'),('Triple-Double','triple_double'),
+           ('Two Pointers Made','two_pointers_made'),('Two Pointers Attempted','two_pointers_attempted')) v(stat, prop)),
     pbr AS MATERIALIZED (SELECT DISTINCT ON (p.player, s.prop, p.line) p.player, s.prop, p.line, p.odds
            FROM nba_market.pp_board_row p JOIN pbs s ON s.stat = p.stat
            WHERE p.run_file >= 'pp_payout_map_' || to_char($1::date - 3, 'YYYYMMDD') AND p.run_file < 'pp_payout_map_' || to_char($1::date + 3, 'YYYYMMDD')
