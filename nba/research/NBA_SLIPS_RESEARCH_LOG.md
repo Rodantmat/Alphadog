@@ -1,0 +1,12 @@
+# SLIPS PHASE - ONLINE RESEARCH LOG (append-only; each round: sources -> findings -> what we test)
+
+## Round 1 (2026-12-17 21:10Z) - ranking / trailing / signals basics
+Sources read: upside.tools/research/unders-vs-overs-player-props; unabated.com/post/art-and-science-of-dfs-pickem-strategy; blog.statsbench.com/nba-player-prop-trends-last-10-games; donaghyeffect.com/nba/referees/explained; wizardofodds.com/article/common-fallacies-in-player-prop-analysis. Also surfaced (not yet read): sickfade.com/overs-vs-unders, heatcheckhq.io hit-rate guide, betbank.ai hit-rate article, arxiv 2006.14609 (hot hand in game situations), arxiv 1908.01406 (streaky alternatives), mdpi 2078-2489/17/1/56 (uncertainty-aware NBA ML), github omedakbari/nba-edge-model (GBM per-stat + calibration), nbabettingsystem.com/strategy, turtleevlabs prizepicks tips.
+Findings:
+- Break-even per leg depends on structure (2-man needs ~58%, 6-man ~53.7% on PP/UD); push handling matters -> our per-leg real mult approach is right; rank metric should be edge = chance - breakeven at the leg's real mult.
+- Hot hand: real but small; short windows (5-10 games) carry little weight. Recommended: shrinkage w = n_recent/(n_recent+k), k 30-50, Bayesian updating, n>=30 before trusting a split -> test trailing windows with shrinkage k grid (10..80), not raw last-N.
+- Last-10 fails because minutes, usage, opponent, injuries change: filters worth testing = projected minutes vs trailing minutes, shot attempts/usage trend, opponent-defence split (last N vs top-10 defences), outlier trimming, lineup/injury changes.
+- Referees: no measured effect sizes found online; only our own data can test (crew foul rate, total, pace -> assists/rebounds/FT props) with out-of-sample.
+- Unders/overs: market-level devigged probabilities are near-symmetric; no published ROI evidence of a side bias -> our own side splits stay per prop.
+What we test from this round (added to phases): 1A edge ranks (done: edge_hp_be, hp_x_mult, edge_hre_be); 1B shrunk trailing hit rate (k grid), trailing edge vs line, minutes-stability, usage/attempt trend, outlier-trimmed trailing means; Phase 3 signals: referee, pace/total/spread, opponent split, lineup-change.
+Next rounds queued: sharp-systems (Unabated/PickEm tools, OddsJam, Sharp Sports), academic (arXiv/MDPI NBA prop prediction, calibration), Reddit r/sportsbook/r/dfsports pick'em threads, fatigue/back-to-back studies, goblin/demon pricing studies, correlation, Kelly/structure choice.
