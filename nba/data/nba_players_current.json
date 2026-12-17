@@ -1698,10 +1698,10 @@
       "from_year": "2016",
       "to_year": "2026",
       "player_code": "kris_dunn",
-      "team_id": 1610612746,
-      "team_city": "LA",
-      "team_name": "Clippers",
-      "team_abbreviation": "LAC"
+      "team_id": 1610612743,
+      "team_city": "Denver",
+      "team_name": "Nuggets",
+      "team_abbreviation": "DEN"
     },
     {
       "id": 1642346,
@@ -2257,10 +2257,10 @@
       "from_year": "2014",
       "to_year": "2026",
       "player_code": "aaron_gordon",
-      "team_id": 1610612743,
-      "team_city": "Denver",
-      "team_name": "Nuggets",
-      "team_abbreviation": "DEN"
+      "team_id": 1610612746,
+      "team_city": "LA",
+      "team_name": "Clippers",
+      "team_abbreviation": "LAC"
     },
     {
       "id": 203924,
@@ -2387,10 +2387,10 @@
       "from_year": "2019",
       "to_year": "2026",
       "player_code": "rui_hachimura",
-      "team_id": 1610612746,
-      "team_city": "LA",
-      "team_name": "Clippers",
-      "team_abbreviation": "LAC"
+      "team_id": 1610612743,
+      "team_city": "Denver",
+      "team_name": "Nuggets",
+      "team_abbreviation": "DEN"
     },
     {
       "id": 1630169,
@@ -3271,10 +3271,10 @@
       "from_year": "2016",
       "to_year": "2026",
       "player_code": "derrick_jones_jr",
-      "team_id": 1610612746,
-      "team_city": "LA",
-      "team_name": "Clippers",
-      "team_abbreviation": "LAC"
+      "team_id": 1610612743,
+      "team_city": "Denver",
+      "team_name": "Nuggets",
+      "team_abbreviation": "DEN"
     },
     {
       "id": 201599,
@@ -4545,10 +4545,10 @@
       "from_year": "2020",
       "to_year": "2026",
       "player_code": "zeke_nnaji",
-      "team_id": 1610612743,
-      "team_city": "Denver",
-      "team_name": "Nuggets",
-      "team_abbreviation": "DEN"
+      "team_id": 1610612746,
+      "team_city": "LA",
+      "team_name": "Clippers",
+      "team_abbreviation": "LAC"
     },
     {
       "id": 203994,
