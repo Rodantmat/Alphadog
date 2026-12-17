@@ -209,6 +209,15 @@ def main():
         rho = float(np.corrcoef(np.argsort(np.argsort(m1[idx])), np.argsort(np.argsort(m2[idx])))[0, 1])
         top = idx[np.argsort(-m1[idx])][:25]
         print(f"walk-forward H1->H2: rank corr {rho:+.2f}; top25 by H1: {int((m2[top] > 0).sum())}/25 positive in H2, median {100*np.median(m2[top]):+.0f}%, mean {100*np.mean(m2[top]):+.0f}%")
+    def w5(i):
+        x = G[i][~np.isnan(G[i])]
+        return float(np.sort(x)[:-5].mean()) if len(x) > 10 else float('nan')
+    hv = [i for i in np.where(both & ~rnd)[0] if w5(i) >= 0]
+    hr = [i for i in np.where(both & rnd)[0] if w5(i) >= 0]
+    print(f"HARVEST {APP}: robust real {int((both & ~rnd).sum())}; also positive without 5 best days real {len(hv)} of {int((ok & ~rnd).sum())} vs RANDOM {len(hr)} of {int((ok & rnd).sum())}")
+    for i in sorted(hv, key=lambda i: -min(m1[i], m2[i]))[:40]:
+        s_, p_, gc_, dp_, n_, st_ = cells[i]; xa = G[i][~np.isnan(G[i])]; dd_, neg_, run_ = risk(xa)
+        print(f"  HV {s_}|{p_}|g{gc_}{'|dp' if dp_ else ''} {n_}{st_[0].upper()}  H1 {100*m1[i]:+.0f}% ({int(n1[i])}d) H2 {100*m2[i]:+.0f}% ({int(n2[i])}d) Nov8+ {100*m8[i]:+.0f}% w5 {100*w5(i):+.0f}% neg {neg_} run {run_} dd {dd_:.1f}u units {xa.sum():+.1f}")
     for i in np.where(both & ~rnd)[0][np.argsort(-np.minimum(m1, m2)[both & ~rnd])][:15]:
         s, p, gc, dp, n, st = cells[i]
         print(f"  {s}|{p}|g{gc}{'|dp' if dp else ''} {n}{st[0].upper()}  H1 {100*m1[i]:+.0f}% ({int(n1[i])}d) H2 {100*m2[i]:+.0f}% ({int(n2[i])}d) Nov8+ {100*m8[i]:+.0f}%")
