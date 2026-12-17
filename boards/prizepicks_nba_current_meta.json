@@ -3,14 +3,24 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-16T22:44:20Z",
-  "egress": null,
+  "fetched_at": "2026-12-17T02:13:09Z",
+  "egress": {
+    "ip": "216.44.51.225",
+    "city": "Los Angeles",
+    "region": "California",
+    "country": "US",
+    "loc": "34.0522,-118.2437",
+    "org": "AS2914 NTT America, Inc.",
+    "postal": "90013",
+    "timezone": "America/Los_Angeles",
+    "readme": "https://ipinfo.io/missingauth"
+  },
   "proxy_used": true,
-  "rows": 12078,
-  "row_count": 12078,
+  "rows": 1070,
+  "row_count": 1070,
   "total_pages": 1,
-  "future_pickable": 12078,
-  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
+  "future_pickable": 1070,
+  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
   "candidates": [
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
@@ -23,14 +33,14 @@
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 403,
-      "bytes": 480,
+      "bytes": 5663,
       "error": "blocked"
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
       "http_status": 403,
-      "bytes": 5662,
+      "bytes": 5663,
       "error": "blocked"
     },
     {
@@ -44,33 +54,33 @@
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 2,
       "http_status": 403,
-      "bytes": 501,
+      "bytes": 5663,
       "error": "blocked"
     },
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 2,
       "http_status": 403,
-      "bytes": 480,
+      "bytes": 5663,
       "error": "blocked"
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 2,
-      "http_status": 200,
-      "bytes": 14145286,
-      "total_pages": 1,
-      "ok": true,
-      "rows": 12078,
-      "future_pickable": 12078
+      "http_status": 403,
+      "bytes": 5663,
+      "error": "blocked"
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 2,
-      "http_status": 403,
-      "bytes": 5663,
-      "error": "blocked"
+      "http_status": 200,
+      "bytes": 1257609,
+      "total_pages": 1,
+      "ok": true,
+      "rows": 1070,
+      "future_pickable": 1070
     }
   ],
-  "github_run_id": "49923473407"
+  "github_run_id": "49957000650"
 }
