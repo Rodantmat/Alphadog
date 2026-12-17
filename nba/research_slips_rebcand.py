@@ -106,7 +106,7 @@ def main():
     POOLS = {"reb": lambda l: l["prop"] == "rebounds", "reb+pts": lambda l: l["prop"] in ("rebounds", "points"), "reb+ast": lambda l: l["prop"] in ("rebounds", "assists"),
              "pts": lambda l: l["prop"] == "points", "ast": lambda l: l["prop"] == "assists", "thr": lambda l: l["prop"] == "threes_made", "all": lambda l: True}
     RK = {"blend": R["blend"], "avg": R["avg"], "model": R["ph"], "pb": R["pb"]}
-    STR = [(n, "max") for n in range(3, 8)] + ([(n, "flex") for n in range(3, 8)] if APP == "SL" else [])
+    STR = [(n, "max") for n in range(3, 8)] + ([(n, "flex") for n in range(3, 7)] if APP == "SL" else [])
     SRC = {"ppo": lambda d: half(dP[d]), "udo": lambda d: dU[d], "both": lambda d: half(dP[d]) + dU[d]}
     cells = [(s, p, rk, gc, n, st) for s in SRC for p in POOLS for rk in RK for gc in (1, 2) for n, st in STR]
     G = np.full((len(cells), len(ds)), np.nan)
