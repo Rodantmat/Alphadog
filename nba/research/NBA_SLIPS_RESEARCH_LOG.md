@@ -30,3 +30,8 @@ Findings:
 - Minutes: starter at 22 vs 32 min produces ~2/3 of usual; closing spread >8 = high blowout risk, <5 holds, 5-8 partial; foul-trouble +25% with heavy crew (unsourced); project minutes from last 10 weighting last 5 -> signals: minutes trailing, spread bands, crew foul rate (test on our data; our live skips already use spread>8 and rest).
 - Correlation: same-game same-team pairs often blocked; cross-team pace/usage stacks claimed +3-5 pts hit rate (unsourced) -> Phase 4 composition test of cross-team pairs, injured-star usage stack (teammate out).
 - Method: arxiv 2303.06021 argues calibration, not accuracy, should drive model selection for betting -> every rank also gets calibration (hit rate by decile vs probability) in the certification step.
+
+## Round 4 (2026-12-17 ~21:50Z) - minutes/usage/consensus gap
+- Stokastic DFS research: minutes swing widely (foul trouble); recent games outweigh season avg when role changes; usage shifts most for high-usage teammate absence; no effect sizes published. Gap: no prop-level data.
+- WagerWisdom (vendor/unverified numbers): lines reprice role changes in ~3 games (Stat Pick, no data); secondary scorer share can rise 15-18% -> 25-30% when primary scorer sits (Action Network); blowout risk = star points over negatively correlated with big win; stale lines after injury report 8-15 min (unverified). CLV benchmark: beat close by >=0.5pt on ~60% of bets (VSiN).
+- Implications for Phase 1A.3: add ranks line-minus-consensus gap, role/minutes delta (last3 vs season), teammate-out usage delta (player_onoff_profile), spread/blowout risk; all as-of; test each per app/prop. Treat vendor numbers as hypotheses only.
