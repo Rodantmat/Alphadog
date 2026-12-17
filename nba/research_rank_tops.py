@@ -10,10 +10,13 @@ Env: DATABASE_URL, APPS (default all), MINN.
 import os, sys, time
 from collections import defaultdict
 import numpy as np, psycopg
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 T0 = time.time()
 def log(m): print(f"[{time.time()-T0:6.0f}s] {m}", flush=True)
 APPS = (os.environ.get("APPS") or "underdog,prizepicks,sleeper,fliff").split(",")
 MINN = int(os.environ.get("MINN") or 40)
+DER = (os.environ.get("DERIVED_AS") or "").lower()      # sleeper|fliff|betr: PP/UD prior-season legs re-priced at that app's per-leg multiplier
+BETR_EQ = {"Under": 6 ** (1 / 3) * 0 + 5.5 ** (1 / 3), "Over": 6 ** (1 / 3)}   # Betr Perfect 3-pick per-leg equivalent (all-LESS table when every pick is Under)
 CUM = [1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 10**6]
 SL = [(1, 3), (4, 6), (7, 10), (11, 15), (16, 25), (26, 40), (41, 70)]
 def season(d):
@@ -23,10 +26,21 @@ def main():
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     for app in APPS:
         log(f"load {app}")
+        tm = {}
+        if DER and DER != "betr":
+            tm = {(p_, lt_): m_ for p_, lt_, m_ in conn.execute("SELECT prop, line_type, percentile_cont(0.5) WITHIN GROUP (ORDER BY mult) FROM nba_score.board_roi WHERE app=%s AND side='Under' AND mult IS NOT NULL GROUP BY 1,2", (DER,)).fetchall()}
         rows = conn.execute("""SELECT r.game_date, r.line_type, r.side, r.prop, r.hit_prob, r.score_certified, r.hit_rate_est, r.hit_rate_d, r.roi, r.roi_floor, r.score_roi,
               r.breakeven, r.mult, r.sample_n, t.won
               FROM nba_score.board_roi r JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
               WHERE r.app=%s AND r.mult IS NOT NULL AND t.won IS NOT NULL""", (app,)).fetchall()
+        if DER:
+            rows = [r for r in rows if r[0].isoformat() < ("2026-10-20" if DER != "betr" else "2026-10-20")]   # prior seasons only (target app has its own real rows since Oct 2026)
+            if DER == "betr":
+                rows = [r[:12] + (BETR_EQ.get(r[2], 1.8),) + r[13:] for r in rows]
+            else:
+                rows = [r[:12] + (tm.get((r[3], r[1]), tm.get((r[3], "regular"))),) + r[13:] for r in rows]
+            rows = [r[:11] + (1.0 / r[12],) + r[12:] for r in rows if r[12] is not None]
+            app = f"{app}->{DER}"
         log(f"{app}: {len(rows)} graded real legs")
         f = lambda i: np.array([np.nan if r[i] is None else float(r[i]) for r in rows])
         dates = [r[0] for r in rows]; lt = np.array([r[1] for r in rows]); sd = np.array([r[2] for r in rows]); pr = np.array([r[3] for r in rows])
