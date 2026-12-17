@@ -1,0 +1,86 @@
+#!/usr/bin/env python3
+"""
+RESEARCH (READ-ONLY) - PHASE 1A RANKINGS: every rank x every app x line_type x side x prop line, TOP DEPTH BANDS on REAL board legs (owner directive 2026-12-17 15:58 Bogota).
+Legs = nba_score.board_roi (real daily board, real mult), graded by nba_score.cal_truth (no row = void, excluded). Leg metric = won*mult-1 (hit rate vs the leg's real multiplier).
+Per day, legs of the (app, line_type, side, prop|ALL) set are ordered by each rank; cumulative tops (1..50) and slices (1-3, 4-6, ...) are measured per season
+(24-25, 25-26, 26-27) and without the 5 best days. Prints TB| lines for every band with >=40 legs that is positive or near break-even (>= -3%) in the total.
+Ranks: hit_prob (final HP), score_certified (final score), hit_rate_est, hit_rate_d, roi, roi_floor, score_roi, edge=hit_prob-breakeven, hp*mult, hre-breakeven, sample_n.
+Env: DATABASE_URL, APPS (default all), MINN.
+"""
+import os, sys, time
+from collections import defaultdict
+import numpy as np, psycopg
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+T0 = time.time()
+def log(m): print(f"[{time.time()-T0:6.0f}s] {m}", flush=True)
+APPS = (os.environ.get("APPS") or "underdog,prizepicks,sleeper,fliff").split(",")
+MINN = int(os.environ.get("MINN") or 40)
+DER = (os.environ.get("DERIVED_AS") or "").lower()      # sleeper|fliff|betr: PP/UD prior-season legs re-priced at that app's per-leg multiplier
+BETR_EQ = {"Under": 6 ** (1 / 3) * 0 + 5.5 ** (1 / 3), "Over": 6 ** (1 / 3)}   # Betr Perfect 3-pick per-leg equivalent (all-LESS table when every pick is Under)
+CUM = [1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 10**6]
+SL = [(1, 3), (4, 6), (7, 10), (11, 15), (16, 25), (26, 40), (41, 70)]
+def season(d):
+    s = d.isoformat()
+    return 0 if s < "2025-07-01" else (1 if s < "2026-07-01" else 2)
+def main():
+    conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
+    for app in ["betr"]:
+        log(f"load {app}")
+        tm = {}
+        if DER and DER != "betr":
+            tm = {(p_, lt_): m_ for p_, lt_, m_ in conn.execute("SELECT prop, line_type, percentile_cont(0.5) WITHIN GROUP (ORDER BY mult) FROM nba_score.board_roi WHERE app=%s AND side='Under' AND mult IS NOT NULL GROUP BY 1,2", (DER,)).fetchall()}
+        import betr_live_slip_engine as BE
+        days = [r[0] for r in conn.execute("SELECT DISTINCT game_date FROM nba_market.board_snapshots WHERE bookmaker='betr' ORDER BY 1").fetchall()]
+        rows = []
+        for d in days:
+            legs, last, why = BE.board_legs(conn, d, guard=False)
+            for l in legs:
+                w = conn.execute("SELECT won FROM nba_score.cal_truth WHERE game_date=%s AND player_id::text=%s AND prop=%s AND line=%s AND side=%s", (d, l["player_id"], l["prop"], l["line"], l["side"])).fetchone()
+                if w is None or w[0] is None: continue
+                m_ = BETR_EQ.get(l["side"], 1.8); pf_ = l.get("pf")
+                rows.append((d, "regular", l["side"], l["prop"], l["p"], l.get("sc"), pf_, None, None, None, None, 1.0 / m_, m_, None, w[0]))
+        if False:
+            rows = [r for r in rows if r[0].isoformat() < ("2026-10-20" if DER != "betr" else "2026-10-20")]   # prior seasons only (target app has its own real rows since Oct 2026)
+            if DER == "betr":
+                rows = [r[:12] + (BETR_EQ.get(r[2], 1.8),) + r[13:] for r in rows]
+            else:
+                rows = [r[:12] + (tm.get((r[3], r[1]), tm.get((r[3], "regular"))),) + r[13:] for r in rows]
+            rows = [r[:11] + (1.0 / r[12],) + r[12:] for r in rows if r[12] is not None]
+            app = f"{app}->{DER}"
+        log(f"{app}: {len(rows)} graded real legs")
+        f = lambda i: np.array([np.nan if r[i] is None else float(r[i]) for r in rows])
+        dates = [r[0] for r in rows]; lt = np.array([r[1] for r in rows]); sd = np.array([r[2] for r in rows]); pr = np.array([r[3] for r in rows])
+        hp, sc, hre, hrd, roi, rf, sroi, be, mult, sn = f(4), f(5), f(6), f(7), f(8), f(9), f(10), f(11), f(12), f(13)
+        won = np.array([float(r[14]) for r in rows]); pnl = won * mult - 1.0
+        ssn = np.array([season(d) for d in dates]); dix = {d: i for i, d in enumerate(sorted(set(dates)))}; di = np.array([dix[d] for d in dates]); nd = len(dix)
+        RK = {"hit_prob": hp, "score_certified": sc, "books_chance": hre, "hit_rate_d": hrd, "roi": roi, "roi_floor": rf, "score_roi": sroi,
+              "edge_hp_be": hp - be, "hp_x_mult": hp * mult, "edge_books_be": hre - be, "sample_n": sn}
+        for L in sorted(set(lt)):
+            for S in sorted(set(sd)):
+                base = (lt == L) & (sd == S)
+                if base.sum() < MINN: continue
+                for P in ["ALL"] + sorted(set(pr[base])):
+                    m = base if P == "ALL" else base & (pr == P)
+                    idx = np.where(m)[0]
+                    if len(idx) < MINN: continue
+                    for rn, v in RK.items():
+                        ok = idx[~np.isnan(v[idx])]
+                        if len(ok) < MINN: continue
+                        o = ok[np.lexsort((-v[ok], di[ok]))]          # by day, value desc
+                        dd = di[o]; first = np.r_[0, np.where(np.diff(dd) != 0)[0] + 1]
+                        pos = np.arange(len(o)) - np.repeat(first, np.diff(np.r_[first, len(o)])) + 1
+                        bands = [(f"top{n if n < 10**6 else 'all'}", pos <= n) for n in CUM] + [(f"r{a}-{b}", (pos >= a) & (pos <= b)) for a, b in SL]
+                        for bn, bm in bands:
+                            sel = o[bm]
+                            if len(sel) < MINN: continue
+                            x = pnl[sel]; roi_t = x.mean()
+                            if roi_t < -0.03: continue
+                            per = []
+                            for s_ in (0, 1, 2):
+                                k = sel[ssn[sel] == s_]
+                                per.append(f"{100*pnl[k].mean():+.0f}%/{len(k)}" if len(k) >= 15 else "-")
+                            dday = np.bincount(di[sel], weights=pnl[sel], minlength=nd); dn = np.bincount(di[sel], minlength=nd); act = dn > 0
+                            ds = np.sort(dday[act]); w5 = (ds[:-5].sum() / max(1, (dn[act].sum() - 0))) if act.sum() > 10 else float("nan")
+                            print(f"TB|{app}|{L}|{S}|{P}|{rn}|{bn}|n={len(sel)}|days={int(act.sum())}|hit={100*won[sel].mean():.1f}%|mult={mult[sel].mean():.2f}|roi={100*roi_t:+.1f}%|s24={per[0]}|s25={per[1]}|s26={per[2]}|w5={100*w5:+.1f}%", flush=True)
+    log("done")
+if __name__ == "__main__": main()
