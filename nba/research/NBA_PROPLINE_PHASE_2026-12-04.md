@@ -120,6 +120,13 @@ research_ll_build.py (and bt/pr builders) DELETE the whole coefficient table and
 - Backfill: nba-replay-roi store=prod 10-20..12-15 x3 chunks, merged ~55k new rows into board_roi (steals 12.9k, stocks 9.4k, fantasy 4.2k, blocks 4.1k, DD 3.2k, turnovers 2.7k, dunks 2.3k ...). Coverage check since 11-15: every stored PP goblin/demon Over row with >=30 legs has ROI. Longshot rule (breakeven<0.12, factor >~4.67) still withholds ROI by design (Q5+ demons, PP TD demons, Fliff TD Over).
 - Also: nba-final-hp-fast.yml refuses write=1; canonical one-formula env added to prop-layer-dryrun, p3-scoring-timing, engine-test (final_hp+board), sim-slate (final_hp). prop_lane s4 marked done for the repriced props. Sportsbook-app legs and Betr have no ROI by design (flat-entry table in the slips phase).
 
+### 2026-12-17 06:50Z CLOSING CHECKS (selection bias, exceptions, C4, per-app table, workflow env)
+- Selection bias (board_roi x cal_truth, regular lines since 10-20, quintiles of score_roi per app): top-quintile gap actual-minus-estimate PP +0.25pt (est .522 hit .524), UD -0.26pt, Sleeper -0.48pt, Fliff -0.56pt: no over-claim of top-scored legs.
+- Exception re-grades PP regular Under, monthly z: assists Oct +2.0 / Nov -0.8 / Dec -1.7; steals -0.2 / -0.1 / +1.0: sign flips, noise, no LL2/LL3 change.
+- C4 re-check in the new store: no PP regular (prop, side, est-decile) cell with >=100 legs at |z|>=2.5 since 10-20.
+- Per-app per-prop table (props with >=300 regular legs since 10-20): hit within ~1pt of estimate everywhere; average ROI per leg: PP -10.7..-12.2%, UD -10.6..-11.9%, Fliff -8.0..-10.4%, Sleeper -12..-30%. Calibrated, but regular lines carry no positive ROI by themselves.
+- Workflow env: absence-panel, prop-layer-dryrun, p3-scoring-timing, engine-test, sim-slate now carry the one-formula env; g2-routing-verify/g2-deep-gate/board-routing-verify are scratch/rolled-back research and left as is. nba-honest-referee: head -> sed (BrokenPipe under pipefail). audit_formula_parity.py / audit_calib_live_parity.py are legacy (compare pre-swap stores / need slips) - not a live-vs-back test.
+
 ### 2026-12-17 02:55Z LIVE GAPS FOUND AFTER GO-LIVE (phase NOT closed; owner 21:20 Bogota asked, answer = no)
 - 2PT live gap: P2B per-pair baseline loop lacked "two_pointers_made,two_pointers_attempted" (back data had it) -> today's board had 2,164 two-pointer snapshots and 0 scored legs. FIX 44321f26 (pair added). Forced P2B 49943248398 success; forced P3 49957000650 success: board_scored 12-16 two_pointers 621 legs (PP 437, Betr 184), final_hp 814 rows.
 - Binary L0 guard c195e141: materialize_std_lines forces line 0.5 for double_double/triple_double (board_std_line already clean: 33,625 + 917 rows at 0.5).
