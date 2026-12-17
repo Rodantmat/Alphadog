@@ -63,7 +63,7 @@ def extra_ranks(conn, dates, pids, props, sides, lines):
     """Phase 1A.3: INTERNAL numbers as-of strictly before the leg's day from nba_stats.player_game_log: form vs the ACTUAL line (gap, z-gap, over/under rate vs line), minutes trend/level/volatility, rest days."""
     cols = ["pts", "reb", "ast", "fg3m", "stl", "blk", "tov", "nba_fantasy_pts", "ftm", "fga", "fta", "fgm", "fg3a", "oreb", "dreb", "pf"]
     G = defaultdict(list)
-    for r in conn.execute("SELECT player_id::text, game_date, min, " + ",".join(cols) + " FROM nba_stats.player_game_log WHERE game_date IS NOT NULL ORDER BY game_date").fetchall():
+    for r in conn.execute("SELECT replace(player_id::text,'nba_',''), game_date, min, " + ",".join(cols) + " FROM nba_stats.player_game_log WHERE game_date IS NOT NULL ORDER BY game_date").fetchall():
         G[r[0]].append(r)
     IDX = {}
     for pid, v in G.items():
@@ -102,7 +102,7 @@ CMAP = {"player_points": "points", "player_rebounds": "rebounds", "player_assist
         "player_rebounds_assists": "reb_ast", "player_blocks_steals": "stocks"}
 def cons_ranks(conn, dates, pids, props, sides, lines, hp, be):
     """Phase 1A.3: sportsbook CONSENSUS at the P3 'window' snapshot (as the live pipeline sees it), exact-line match, side-adjusted: cons_p, cons_edge (vs break-even), cons_gap (vs our final HP), cons_books."""
-    nm = {pid: n.lower() for pid, n in conn.execute("SELECT player_id::text, full_name FROM nba_ref.players").fetchall() if n}
+    nm = {pid: n.lower() for pid, n in conn.execute("SELECT replace(player_id::text,'nba_',''), full_name FROM nba_ref.players").fetchall() if n}
     C = {}
     for d, pl, mk, ln, p, b in conn.execute("SELECT game_date, lower(player), regexp_replace(market_key,'_alternate$',''), line, p_over_mean, books FROM nba_market.market_consensus WHERE snapshot_label='window' AND p_over_mean IS NOT NULL").fetchall():
         pr_ = CMAP.get(mk)
