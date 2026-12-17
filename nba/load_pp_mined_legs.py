@@ -97,6 +97,17 @@ def main():
             ra, rb, nk, npr = cur.fetchone()
         conn.commit()
         print(f"REFRESH|rescued_a={ra}|rescued_b={rb}|new_keys={nk}|new_prices={npr}", flush=True)
+        # 2026-12-17: PrizePicks goblin / demon legs with no standard line (quarters, triple/double-double, dunks, 2PT demon-only)
+        # are priced from PP's own mined quotes fitted on our final_hp (nba_market.pp_hp_price_fit, read by pp_hp_factor); refit as quotes accrue
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SELECT nba_market.pp_hp_price_refit()")
+                nfit = cur.fetchone()[0]
+            conn.commit()
+            print(f"HP_PRICE_REFIT|props_refit={nfit}", flush=True)
+        except Exception as e:
+            conn.rollback()
+            print(f"HP_PRICE_REFIT|skipped|{e}", flush=True)
     conn.close()
     return 0
 
