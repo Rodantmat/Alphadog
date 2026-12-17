@@ -278,6 +278,8 @@ def materialize_std_lines(conn, a, b):
                     src text, built_at timestamptz DEFAULT now(), PRIMARY KEY (game_date, player_id, prop))""")
     rows = [(d, pid, MARKETS[mk], line, src) for d, pid, mk, line, src in conn.execute(
         STD_LINE_SQL.format(scope="b.game_date BETWEEN %(a)s AND %(b)s"), {"a": a, "b": b, "mk": list(MARKETS)})]
+    # binary markets have exactly one line: never let a sentinel (-1) or a stray value reach the cmap offset input
+    rows = [(d, pid, p, (0.5 if p in ("double_double", "triple_double") else line), src) for d, pid, p, line, src in rows]
     with conn.transaction():
         conn.execute("DELETE FROM nba_score.board_std_line WHERE game_date BETWEEN %s AND %s", (a, b))
         with conn.cursor() as cur:
