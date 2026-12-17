@@ -77,6 +77,15 @@ jobs:
           FE_SEASONS: ${{ github.event.inputs.season }}
           FE_WRITE: "1"
           FE_POSTSEASON: "1"
+          FE_CMAP_VER: "3"
+          FE_SCORE_MODE: pure
+          FE_CONF_CUTS: "0.913,0.9253,0.9396"
+          FE_PROP_LAYER: "1"
+          FE_BIN_LAYER: "1"
+          FE_TIER_LAYER: "1"
+          FE_PLAYER_LAYER: "1"
+          FE_FINAL_BIN_LAYER: "1"
+          FE_PL1_SKIP: double_double,two_pointers_made
         run: python nba/build_final_hp.py
 
       - name: Factor freshness
