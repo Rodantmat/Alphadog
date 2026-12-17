@@ -15,10 +15,44 @@ T0 = time.time()
 def log(m): print(f"[{time.time()-T0:6.0f}s] {m}", flush=True)
 APPS = (os.environ.get("APPS") or "underdog,prizepicks,sleeper,fliff").split(",")
 MINN = int(os.environ.get("MINN") or 40)
+TRAIL = os.environ.get("TRAIL") == "1"
 DER = (os.environ.get("DERIVED_AS") or "").lower()      # sleeper|fliff|betr: PP/UD prior-season legs re-priced at that app's per-leg multiplier
 BETR_EQ = {"Under": 6 ** (1 / 3) * 0 + 5.5 ** (1 / 3), "Over": 6 ** (1 / 3)}   # Betr Perfect 3-pick per-leg equivalent (all-LESS table when every pick is Under)
 CUM = [1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 10**6]
 SL = [(1, 3), (4, 6), (7, 10), (11, 15), (16, 25), (26, 40), (41, 70)]
+
+def trail_ranks(conn, dates, pids, props, sides):
+    """Phase 1B: trailing features as-of each leg's day (strictly before), keyed by (player, prop, side), from ALL real graded board legs (cal_truth, any app/line)."""
+    from bisect import bisect_left
+    prior = {}; hist = defaultdict(list)
+    for d, pid, prop, side, w in conn.execute("SELECT game_date, player_id::text, prop, side, avg(won::int)::float8 FROM nba_score.cal_truth WHERE won IS NOT NULL GROUP BY 1,2,3,4 ORDER BY 1").fetchall():
+        hist[(pid, prop, side)].append((d, w))
+    tot = defaultdict(lambda: [0.0, 0])
+    for k, v in hist.items():
+        for d, w in v: tot[(k[1], k[2])][0] += w; tot[(k[1], k[2])][1] += 1
+    prior = {k: s / n for k, (s, n) in tot.items()}
+    idx = {k: (np.array([x[0].toordinal() for x in v]), np.concatenate([[0.0], np.cumsum([x[1] for x in v])]), np.array([x[1] for x in v])) for k, v in hist.items()}
+    out = {n: np.full(len(dates), np.nan) for n in ["tr5", "tr10", "tr20", "tr40", "trAll", "shr10", "shr30", "shr60", "streak", "n_on_board", "tr10_min", "tr20_min"]}
+    for i, (d, pid, prop, side) in enumerate(zip(dates, pids, props, sides)):
+        h = idx.get((pid, prop, side))
+        if h is None: continue
+        o, cs, ws = h; p = int(np.searchsorted(o, d.toordinal(), side="left"))
+        if p == 0: continue
+        out["n_on_board"][i] = p
+        for N, nm in ((5, "tr5"), (10, "tr10"), (20, "tr20"), (40, "tr40")):
+            if p >= N: out[nm][i] = (cs[p] - cs[p - N]) / N
+        if p >= 10: out["trAll"][i] = cs[p] / p
+        pr = prior.get((prop, side), 0.5)
+        for k_, nm in ((10, "shr10"), (30, "shr30"), (60, "shr60")): out[nm][i] = (cs[p] + k_ * pr) / (p + k_)
+        s_ = 0
+        for j in range(p - 1, -1, -1):
+            if ws[j] >= 0.999: s_ += 1
+            else: break
+        out["streak"][i] = s_ if p >= 5 else np.nan
+        if p >= 10: out["tr10_min"][i] = float(np.min(ws[p - 10:p]))
+        if p >= 20: out["tr20_min"][i] = float(np.min(ws[p - 20:p]))
+    return out
+
 def season(d):
     s = d.isoformat()
     return 0 if s < "2025-07-01" else (1 if s < "2026-07-01" else 2)
@@ -30,7 +64,7 @@ def main():
         if DER and DER != "betr":
             tm = {(p_, lt_): m_ for p_, lt_, m_ in conn.execute("SELECT prop, line_type, percentile_cont(0.5) WITHIN GROUP (ORDER BY mult) FROM nba_score.board_roi WHERE app=%s AND side='Under' AND mult IS NOT NULL GROUP BY 1,2", (DER,)).fetchall()}
         rows = conn.execute("""SELECT r.game_date, r.line_type, r.side, r.prop, r.hit_prob, r.score_certified, r.hit_rate_est, r.hit_rate_d, r.roi, r.roi_floor, r.score_roi,
-              r.breakeven, r.mult, r.sample_n, t.won
+              r.breakeven, r.mult, r.sample_n, t.won, r.player_id
               FROM nba_score.board_roi r JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
               WHERE r.app=%s AND r.mult IS NOT NULL AND t.won IS NOT NULL""", (app,)).fetchall()
         if DER:
@@ -47,8 +81,12 @@ def main():
         hp, sc, hre, hrd, roi, rf, sroi, be, mult, sn = f(4), f(5), f(6), f(7), f(8), f(9), f(10), f(11), f(12), f(13)
         won = np.array([float(r[14]) for r in rows]); pnl = won * mult - 1.0
         ssn = np.array([season(d) for d in dates]); dix = {d: i for i, d in enumerate(sorted(set(dates)))}; di = np.array([dix[d] for d in dates]); nd = len(dix)
-        RK = {"hit_prob": hp, "score_certified": sc, "hit_rate_est": hre, "hit_rate_d": hrd, "roi": roi, "roi_floor": rf, "score_roi": sroi,
-              "edge_hp_be": hp - be, "hp_x_mult": hp * mult, "edge_hre_be": hre - be, "sample_n": sn}
+        if TRAIL:
+            TF = trail_ranks(conn, dates, [r[15] for r in rows], list(pr), list(sd))
+            RK = {k: v for k, v in TF.items()}
+        else:
+          RK = {"hit_prob": hp, "score_certified": sc, "hit_rate_est": hre, "hit_rate_d": hrd, "roi": roi, "roi_floor": rf, "score_roi": sroi,
+                "edge_hp_be": hp - be, "hp_x_mult": hp * mult, "edge_hre_be": hre - be, "sample_n": sn}
         for L in sorted(set(lt)):
             for S in sorted(set(sd)):
                 base = (lt == L) & (sd == S)
