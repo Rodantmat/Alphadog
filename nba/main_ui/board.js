@@ -421,7 +421,7 @@ c AS MATERIALIZED (SELECT b0.app, b0.player_id, b0.player, b0.prop, b0.line, b0.
         AND NOT ${UD_HIDE("b0")} ${NOT_STARTED("b0")}),
 ${lookupCtes("c", "'underdog', 'sleeper', 'fliff'")}
 SELECT c.app, c.player_id, c.player, c.prop, c.line::float line, c.side, c.final_hp::float final_hp, c.confidence::float confidence, c.score::float score,
-       pk.kind pp_kind, pk.tier pp_tier, pf.factor::float pp_factor, um.multiplier::float app_mult, um.price app_price
+       pk.kind pp_kind, pk.tier pp_tier, COALESCE(pf.factor, CASE WHEN c.app = 'prizepicks' AND pk.kind IN ('goblin','demon') AND c.side = 'Over' THEN nba_market.pp_hp_factor(c.prop, c.final_hp::float8) END)::float pp_factor, um.multiplier::float app_mult, um.price app_price
 FROM c
 LEFT JOIN pk ON c.app = 'prizepicks' AND pk.k = c.k
 LEFT JOIN pf ON c.app = 'prizepicks' AND pf.k = c.k
