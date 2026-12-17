@@ -178,8 +178,12 @@ def main():
     # ---------------- grid with placebo
     import random
     sources = {"tl": lambda U, P, tl: tl, "ppo_blend": lambda U, P, tl: P, "ppo_avg": lambda U, P, tl: byrank(P, R["avg"]), "ppo_model": lambda U, P, tl: byrank(P, R["ph"]),
-               "ud_blend": lambda U, P, tl: U, "ud_model": lambda U, P, tl: byrank(U, R["ph"]), "rnd": None}
-    pools = {"all": lambda l: True, "noast": lambda l: l["prop"] != "assists", "reb": lambda l: l["prop"] == "rebounds", "m18": lambda l: l["m"] >= 1.8, "lt10": lambda l: l["line"] < 10}
+               "ud_blend": lambda U, P, tl: U, "ud_model": lambda U, P, tl: byrank(U, R["ph"]),
+               "ppo_pb": lambda U, P, tl: byrank(P, R["pb"]), "ppo_geo": lambda U, P, tl: byrank(P, R["geo"]), "ppo_est": lambda U, P, tl: byrank(P, R["est"]), "ppo_rf": lambda U, P, tl: byrank(P, R["rf"]),
+               "ud_pb": lambda U, P, tl: byrank(U, R["pb"]), "ud_avg": lambda U, P, tl: byrank(U, R["avg"]), "ud_geo": lambda U, P, tl: byrank(U, R["geo"]), "rnd": None}
+    pools = {"all": lambda l: True, "noast": lambda l: l["prop"] != "assists", "reb": lambda l: l["prop"] == "rebounds", "m18": lambda l: l["m"] >= 1.8, "lt10": lambda l: l["line"] < 10,
+             "reb+ast": lambda l: l["prop"] in ("rebounds", "assists"), "reb+pts": lambda l: l["prop"] in ("rebounds", "points"), "pts": lambda l: l["prop"] == "points", "thr": lambda l: l["prop"] == "threes_made",
+             "def": lambda l: l["prop"] in ("rebounds", "steals", "blocks"), "lt10na": lambda l: l["line"] < 10 and l["prop"] != "assists", "home": lambda l: bool(l.get("home")), "bench": lambda l: l.get("am") is not None and l["am"] < 22, "starter": lambda l: (l.get("am") or 0) >= 28}
     STR = [(n, "max") for n in range(2, 7)] + ([(n, "flex") for n in range(3, 7)] if APP == "SL" else [])
     cells = [(s, p, gc, dp, n, st) for s in sources for p in pools for gc in (1, 2) for dp in (False, True) for n, st in STR]
     G = np.full((len(cells), len(ds)), np.nan)
