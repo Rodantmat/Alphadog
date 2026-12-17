@@ -3,24 +3,25 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-17T02:13:09Z",
+  "fetched_at": "2026-12-17T21:18:12Z",
   "egress": {
-    "ip": "216.44.51.225",
-    "city": "Los Angeles",
+    "ip": "99.132.74.158",
+    "hostname": "99-132-74-158.lightspeed.sndgca.sbcglobal.net",
+    "city": "San Diego",
     "region": "California",
     "country": "US",
-    "loc": "34.0522,-118.2437",
-    "org": "AS2914 NTT America, Inc.",
-    "postal": "90013",
+    "loc": "32.7972,-117.1708",
+    "org": "AS7018 AT&T Enterprises, LLC",
+    "postal": "92111",
     "timezone": "America/Los_Angeles",
     "readme": "https://ipinfo.io/missingauth"
   },
   "proxy_used": true,
-  "rows": 1070,
-  "row_count": 1070,
+  "rows": 2743,
+  "row_count": 2743,
   "total_pages": 1,
-  "future_pickable": 1070,
-  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
+  "future_pickable": 2743,
+  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
@@ -33,54 +34,24 @@
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 403,
-      "bytes": 5663,
+      "bytes": 480,
       "error": "blocked"
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
-      "http_status": 403,
-      "bytes": 5663,
-      "error": "blocked"
-    },
-    {
-      "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
-      "attempt": 1,
-      "http_status": 403,
-      "bytes": 5663,
-      "error": "blocked"
-    },
-    {
-      "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
-      "attempt": 2,
-      "http_status": 403,
-      "bytes": 5663,
-      "error": "blocked"
-    },
-    {
-      "url": "https://api.prizepicks.com/projections?league_id=7&per_page=5000",
-      "attempt": 2,
-      "http_status": 403,
-      "bytes": 5663,
-      "error": "blocked"
-    },
-    {
-      "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
-      "attempt": 2,
-      "http_status": 403,
-      "bytes": 5663,
-      "error": "blocked"
-    },
-    {
-      "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
-      "attempt": 2,
       "http_status": 200,
-      "bytes": 1257609,
+      "bytes": 3222867,
       "total_pages": 1,
       "ok": true,
-      "rows": 1070,
-      "future_pickable": 1070
+      "rows": 2743,
+      "future_pickable": 2743
+    },
+    {
+      "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
+      "attempt": 1,
+      "error": "Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-er"
     }
   ],
-  "github_run_id": "49957000650"
+  "github_run_id": "50159540224"
 }
