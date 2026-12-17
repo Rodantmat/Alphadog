@@ -149,3 +149,32 @@ Filter: n>=100 legs, ROI>=+3%, positive without the 5 best days, every season wi
 | regular | Under | blocks | cons_p | top5 | 172 | 69.2% | 1.64 | +10.6% | [11.0] | +1.8% |
 | regular | Under | blocks | cons_books | top5 | 172 | 62.8% | 1.82 | +10.5% | [10.0] | +0.4% |
 | regular | Under | threes_made | cons_p | r11-15 | 214 | 66.4% | 1.63 | +7.7% | [8.0] | +0.7% |
+
+## Underdog / form/minutes/rest: 1331 bands >= -3%, 63 robust (52 distinct)
+| line type | side | prop | rank | band | n | hit | mult | ROI | seasons | w/o 5 best |
+|---|---|---|---|---|---|---|---|---|---|---|
+| lower_payout | Under | points_q1 | min_l10 | r4-6 | 105 | 70.5% | 1.61 | +13.6% | [14.0] | +4.2% |
+| lower_payout | Under | turnovers | min_stab | top1 | 110 | 62.7% | 1.79 | +12.0% | [12.0] | +8.4% |
+| higher_payout | Under | reb_ast | rate10 | top1 | 260 | 59.6% | 1.87 | +11.5% | [12.0, 5.0] | +9.5% |
+| lower_payout | Under | stocks | gap_sea | top1 | 209 | 69.4% | 1.64 | +11.0% | [13.0, 4.0] | +9.1% |
+| regular | Under | stocks | min_stab | r4-6 | 103 | 62.1% | 1.79 | +11.0% | [11.0] | +1.0% |
+| lower_payout | Under | turnovers | gap5 | r1-3 | 291 | 61.2% | 1.79 | +9.2% | [9.0] | +5.2% |
+| lower_payout | Under | turnovers | gap5 | top3 | 291 | 61.2% | 1.79 | +9.2% | [9.0] | +5.2% |
+| higher_payout | Under | reb_ast | gap5 | top1 | 260 | 58.1% | 1.88 | +8.8% | [5.0, 26.0] | +6.7% |
+| lower_payout | Under | turnovers | min_stab | top2 | 206 | 60.7% | 1.79 | +8.4% | [8.0] | +4.5% |
+| lower_payout | Under | turnovers | gap10 | r1-3 | 291 | 60.5% | 1.79 | +8.0% | [8.0] | +4.0% |
+| lower_payout | Under | turnovers | gap10 | top3 | 291 | 60.5% | 1.79 | +8.0% | [8.0] | +4.0% |
+| regular | Under | blocks | min_delta | top1 | 129 | 60.5% | 1.79 | +8.0% | [10.0] | +4.9% |
+| lower_payout | Under | stocks | gapz10 | top1 | 209 | 67.5% | 1.64 | +7.9% | [9.0, 5.0] | +6.0% |
+| regular | Under | stocks | min_delta | top1 | 194 | 60.3% | 1.79 | +7.7% | [7.0, 19.0] | +5.7% |
+| higher_payout | Under | reb_ast | gapz10 | top1 | 260 | 57.3% | 1.87 | +7.6% | [5.0, 15.0] | +5.4% |
+
+## Underdog / consensus: 330 bands >= -3%, 6 robust (6 distinct)
+| line type | side | prop | rank | band | n | hit | mult | ROI | seasons | w/o 5 best |
+|---|---|---|---|---|---|---|---|---|---|---|
+| higher_payout | Under | reb_ast | cons_books | top1 | 256 | 58.2% | 1.87 | +8.8% | [7.0, 26.0] | +6.8% |
+| lower_payout | Under | rebounds | cons_edge | top1 | 472 | 64.6% | 1.67 | +7.5% | [14.0, 2.0, 5.0] | +6.7% |
+| lower_payout | Under | stocks | cons_books | top1 | 126 | 59.5% | 1.76 | +5.2% | [8.0] | +2.1% |
+| regular | Under | blocks | cons_gap | top1 | 104 | 58.7% | 1.79 | +4.7% | [9.0] | +1.0% |
+| lower_payout | Under | blocks | cons_books | top1 | 133 | 62.4% | 1.69 | +4.0% | [1.0, 13.0] | +1.1% |
+| regular | Under | threes_made | cons_books | r4-6 | 418 | 57.7% | 1.79 | +3.0% | [2.0] | +0.1% |
