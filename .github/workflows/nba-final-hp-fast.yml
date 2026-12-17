@@ -60,4 +60,7 @@ jobs:
           [[ "$FB_PROPS" =~ ^[a-z_,]*$ ]] || { echo "refused props"; exit 1; }
           [[ "$FB_WRITE" =~ ^[01]$ && "$FB_COMPARE" =~ ^[01]$ ]] || { echo "refused flags"; exit 1; }
           [[ "$FB_CAL_TABLE" =~ ^nba_score\.final_hp_board_cal(_hold)?$ ]] || { echo "refused table"; exit 1; }
+          # RETIRED WRITE PATH (2026-12-17, owner: ONE formula for back data and live): this old board-centred chain is NOT the one
+          # formula (cmap3 + layers). Writing with it would put a second formula into final_hp. Use nba-final-hp-rebuild.yml.
+          if [ "$FB_WRITE" = "1" ]; then echo "refused: write=1 is retired - use nba-final-hp-rebuild.yml (the one formula)"; exit 1; fi
           python -u nba/rebuild_final_hp_board.py
