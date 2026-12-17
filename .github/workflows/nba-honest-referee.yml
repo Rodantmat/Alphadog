@@ -49,5 +49,5 @@ jobs:
           now=$(TZ=America/Los_Angeles date +%H%M)
           if [ "$now" -gt 0610 ] && [ "$now" -lt 0930 ]; then echo "started at $now PT - too close to P2B, skipped today"; exit 0; fi
           for app in underdog prizepicks sleeper fliff; do LM_APP=$app LM_WRITE=1 python -u nba/research_leg_model_h.py | grep -v "LM|  " ; done
-          python -u nba/research_legs_honest_store.py | head -12
+          python -u nba/research_legs_honest_store.py | sed -n '1,12p'
           python -u nba/audit_top_list_tracker.py
