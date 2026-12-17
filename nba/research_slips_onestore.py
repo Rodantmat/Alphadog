@@ -52,9 +52,10 @@ def season_of(d):
 def load(conn):
     if APP == "BT":
         cur = conn.execute("""
-      SELECT r.game_date, r.player_id::text, r.prop, r.line::float, r.side, r.final_hp::float, r.final_hp::float, r.score::float, t.won, r.game_id
+      SELECT r.game_date, r.player_id::text, r.prop, r.line::float, r.side, r.final_hp::float, r.final_hp::float, r.score::float, t.won, g.game_id
       FROM nba_score.board_scored r
       LEFT JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
+      LEFT JOIN LATERAL (SELECT game_id FROM nba_stats.player_game_log g WHERE g.game_date=r.game_date AND g.nba_player_id::text=r.player_id::text LIMIT 1) g ON true
       WHERE r.app='betr' AND r.final_hp IS NOT NULL AND r.prop = ANY(%s)""", (list(GRP),))
         days = defaultdict(list)
         for d, pid, prop, line, side, p, roi, sc, won, gid in cur.fetchall():
