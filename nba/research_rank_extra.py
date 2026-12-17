@@ -5,7 +5,7 @@ Legs = nba_score.board_roi (real daily board, real mult), graded by nba_score.ca
 Per day, legs of the (app, line_type, side, prop|ALL) set are ordered by each rank; cumulative tops (1..50) and slices (1-3, 4-6, ...) are measured per season
 (24-25, 25-26, 26-27) and without the 5 best days. Prints TB| lines for every band with >=40 legs that is positive or near break-even (>= -3%) in the total.
 Ranks: hit_prob (final HP), score_certified (final score), hit_rate_est, hit_rate_d, roi, roi_floor, score_roi, edge=hit_prob-breakeven, hp*mult, hre-breakeven, sample_n.
-Env: DATABASE_URL, APPS (default all), MINN, TRAIL=1, EXTRA=1 (internal form/minutes/rest ranks), DERIVED_AS.
+Env: DATABASE_URL, APPS (default all), MINN, TRAIL=1, EXTRA=1 (internal form/minutes/rest ranks), CONS=1 (sportsbook consensus ranks), DERIVED_AS.
 """
 import os, sys, time
 from collections import defaultdict
@@ -17,6 +17,7 @@ APPS = (os.environ.get("APPS") or "underdog,prizepicks,sleeper,fliff").split(","
 MINN = int(os.environ.get("MINN") or 40)
 TRAIL = os.environ.get("TRAIL") == "1"
 EXTRA = os.environ.get("EXTRA") == "1"
+CONS = os.environ.get("CONS") == "1"
 DER = (os.environ.get("DERIVED_AS") or "").lower()      # sleeper|fliff|betr: PP/UD prior-season legs re-priced at that app's per-leg multiplier
 BETR_EQ = {"Under": 6 ** (1 / 3) * 0 + 5.5 ** (1 / 3), "Over": 6 ** (1 / 3)}   # Betr Perfect 3-pick per-leg equivalent (all-LESS table when every pick is Under)
 CUM = [1, 2, 3, 5, 8, 10, 15, 20, 30, 50, 10**6]
@@ -96,6 +97,27 @@ def extra_ranks(conn, dates, pids, props, sides, lines):
         if len(sea) >= 15: out["gap_sea"][i] = sg * (sea.mean() - line)
     return out
 
+CMAP = {"player_points": "points", "player_rebounds": "rebounds", "player_assists": "assists", "player_threes": "threes_made", "player_blocks": "blocks", "player_steals": "steals",
+        "player_turnovers": "turnovers", "player_points_rebounds_assists": "pra", "player_points_rebounds": "pts_reb", "player_points_assists": "pts_ast",
+        "player_rebounds_assists": "reb_ast", "player_blocks_steals": "stocks"}
+def cons_ranks(conn, dates, pids, props, sides, lines, hp, be):
+    """Phase 1A.3: sportsbook CONSENSUS at the P3 'window' snapshot (as the live pipeline sees it), exact-line match, side-adjusted: cons_p, cons_edge (vs break-even), cons_gap (vs our final HP), cons_books."""
+    nm = {pid: n.lower() for pid, n in conn.execute("SELECT player_id::text, full_name FROM nba_ref.players").fetchall() if n}
+    C = {}
+    for d, pl, mk, ln, p, b in conn.execute("SELECT game_date, lower(player), regexp_replace(market_key,'_alternate$',''), line, p_over_mean, books FROM nba_market.market_consensus WHERE snapshot_label='window' AND p_over_mean IS NOT NULL").fetchall():
+        pr_ = CMAP.get(mk)
+        if pr_ is None: continue
+        k = (d, pl, pr_, float(ln))
+        if k not in C or (b or 0) > C[k][1]: C[k] = (float(p), b or 0)
+    n = len(dates); out = {k: np.full(n, np.nan) for k in ["cons_p", "cons_edge", "cons_gap", "cons_books"]}
+    for i, (d, pid, prop, side, line) in enumerate(zip(dates, pids, props, sides, lines)):
+        if line is None: continue
+        v = C.get((d, nm.get(pid), prop, float(line)))
+        if v is None: continue
+        p = v[0] if side == "Over" else 1.0 - v[0]
+        out["cons_p"][i] = p; out["cons_edge"][i] = p - be[i]; out["cons_gap"][i] = p - hp[i]; out["cons_books"][i] = v[1]
+    return out
+
 def season(d):
     s = d.isoformat()
     return 0 if s < "2025-07-01" else (1 if s < "2026-07-01" else 2)
@@ -124,7 +146,9 @@ def main():
         hp, sc, hre, hrd, roi, rf, sroi, be, mult, sn = f(4), f(5), f(6), f(7), f(8), f(9), f(10), f(11), f(12), f(13)
         won = np.array([float(r[14]) for r in rows]); pnl = won * mult - 1.0
         ssn = np.array([season(d) for d in dates]); dix = {d: i for i, d in enumerate(sorted(set(dates)))}; di = np.array([dix[d] for d in dates]); nd = len(dix)
-        if EXTRA:
+        if CONS:
+            RK = cons_ranks(conn, dates, [str(r[15]) for r in rows], list(pr), list(sd), [r[16] for r in rows], hp, be)
+        elif EXTRA:
             RK = extra_ranks(conn, dates, [str(r[15]) for r in rows], list(pr), list(sd), [r[16] for r in rows])
         elif TRAIL:
             TF = trail_ranks(conn, dates, [r[15] for r in rows], list(pr), list(sd))
