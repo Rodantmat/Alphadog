@@ -137,7 +137,7 @@ SELECT bs.game_date::text game_date, bs.app, bs.player_id, bs.player, bs.prop, b
        bs.interpolated, bs.built_at, tm.team_id, tm.position, t.abbreviation team_abbr, t.full_name team_name, gc.n games_365,
        g.game_id, g.game_datetime_utc, g.home_team_id, g.away_team_id, ht.full_name home_name, at.full_name away_name,
        g.home_team_tricode, g.away_team_tricode, g.arena_name, g.arena_city, g.game_status, g.game_status_text,
-       pk.kind pp_kind, pk.tier pp_tier, pk.anchor_line::float anchor_line, pf.factor::float pp_factor, pf.implied_p::float pp_implied_p,
+       pk.kind pp_kind, pk.tier pp_tier, pk.anchor_line::float anchor_line, COALESCE(pf.factor, CASE WHEN bs.app = 'prizepicks' AND pk.kind IN ('goblin','demon') AND bs.side = 'Over' THEN nba_market.pp_hp_factor(bs.prop, bs.final_hp::float8) END)::float pp_factor, pf.implied_p::float pp_implied_p,
        um.multiplier::float app_mult, um.price app_price
 FROM bs
 LEFT JOIN tm ON tm.player_id = bs.player_id
