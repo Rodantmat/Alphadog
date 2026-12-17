@@ -424,20 +424,25 @@ def main():
         for li, (sc, rc) in enumerate(LAYERS):
             X = G[:, j, li, :]
             na, ma = stats(X[:, A]); nb, mb = stats(X[:, B]); nc, mc = stats(X[:, C]); nn, mn = stats(X[:, N8]); npre, mpre = stats(X[:, pre])
-            elig = (na >= MINA) & (nb >= MINA) & (nc >= MINC)
-            rob = elig & (ma > 0) & (mb > 0) & (mc > 0) & (mn >= 0)
+            useA = (APP != "UD")      # UD 24-25 has no true regular lines (reconstructed ladder): judged on 25-26, 26-27, Nov8+ only
+            elig = ((na >= MINA) | (not useA)) & (nb >= MINA) & (nc >= MINC)
+            rob = elig & ((ma > 0) | (not useA)) & (mb > 0) & (mc > 0) & (mn >= 0)
             ir, ig = rob & rnd, rob & ~rnd
             print(f"\n== {n}{st[0].upper()} layer spread>{sc} rest>={rc}: eligible {int(elig.sum())} (random-rank cells {int((elig&rnd).sum())}) | robust (+24-25,+25-26,+26-27,Nov8+>=0): real {int(ig.sum())} of {int((elig&~rnd).sum())} = {100*ig.sum()/max(1,(elig&~rnd).sum()):.1f}% vs RANDOM {int(ir.sum())} of {int((elig&rnd).sum())} = {100*ir.sum()/max(1,(elig&rnd).sum()):.1f}%")
             # walk-forward: select on 24-25 + 25-26 -> judge 26-27 and Nov 8+
-            sel = np.minimum(ma, mb); ok = elig & ~rnd
+            sel = np.minimum(ma, mb) if useA else mb; ok = elig & ~rnd
             if ok.sum() > 10:
                 idx = np.where(ok)[0]; top = idx[np.argsort(-sel[idx])][:25]
                 rho = float(np.corrcoef(np.argsort(np.argsort(sel[idx])), np.argsort(np.argsort(mc[idx])))[0, 1])
                 rho8 = float(np.corrcoef(np.argsort(np.argsort(sel[idx])), np.argsort(np.argsort(np.nan_to_num(mn[idx]))))[0, 1])
                 print(f"   walk-forward: top25 by weaker history season -> 26-27 {int((mc[top]>0).sum())}/25 positive (median {100*np.median(mc[top]):+.0f}%), Nov8+ {int((mn[top]>0).sum())}/25 (median {100*np.median(np.nan_to_num(mn[top])):+.0f}%); rank corr {rho:+.2f} / Nov8+ {rho8:+.2f}")
+            if ig.sum():
+                w5all = wo5(X)
+                hv = np.where(ig & (w5all >= 0))[0]
+                print(f"   HARVEST {n}{st[0].upper()} layer {li}: robust real {int(ig.sum())}; also positive without 5 best days {len(hv)}; list: " + "; ".join(f"{cname(cb[i], n, st)} [{100*mb[i]:+.0f}/{100*mc[i]:+.0f}/{100*mn[i]:+.0f} w5 {100*w5all[i]:+.0f}]" for i in hv[np.argsort(-np.minimum(mb[hv], mc[hv]))][:12]))
             if ig.sum() and li in (0, 1, 2, 3):
                 idx = np.where(ig)[0]
-                order = idx[np.argsort(-np.minimum(np.minimum(ma[idx], mb[idx]), mc[idx]))][:6]
+                order = idx[np.argsort(-np.minimum(np.minimum(ma[idx] if useA else mb[idx], mb[idx]), mc[idx]))][:6]
                 for i in order:
                     x = X[i]; dd, neg, run = risk(x[C]); w = wo5(X[i:i + 1])[0]
                     print(f"   {cname(cb[i], n, st):<42} 24-25 {100*ma[i]:+4.0f}% ({int(na[i])}d) | 25-26 {100*mb[i]:+4.0f}% ({int(nb[i])}d) | 26-27 {100*mc[i]:+4.0f}% ({int(nc[i])}d) | Nov8+ {100*mn[i]:+4.0f}% ({int(nn[i])}d) | w/o5 {100*w:+4.0f}% | 26-27 neg {neg} run {run} dd {dd:.1f}u")
