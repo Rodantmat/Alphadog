@@ -17,11 +17,16 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 T0 = time.time()
 APP = (os.environ.get("APP") or "PP").upper()
 MINN = int(os.environ.get("MINN") or 60)
-BK = {"PP": "prizepicks", "UD": "underdog"}[APP]
-if APP == "PP":
+BK = {"PP": "prizepicks", "UD": "underdog", "SL": "sleeper", "FL": "fliff", "BT": "betr"}[APP]
+BR = None
+if APP in ("SL", "FL"):
+    STRUCTS = [(n, "prod") for n in range(2, 7)]
+elif APP == "BT":
+    STRUCTS = [(n, "perfect") for n in range(2, 7)] + [(n, "dynamic") for n in range(2, 7)]
+elif APP == "PP":
     import build_slip_engine as SE
     STRUCTS = [(n, "power") for n in range(2, 7)] + [(n, "flex") for n in range(3, 7)]
-else:
+if APP == "UD":
     import ud_live_slip_engine as UDL
     STRUCTS = [(n, "standard") for n in range(2, 9)] + [(n, "flex") for n in range(3, 9)]
 MAXSZ = max(n for n, _ in STRUCTS)
@@ -32,7 +37,7 @@ PROPSETS = {"all": None, "points": {"points"}, "rebounds": {"rebounds"}, "assist
 SIDES = {"O": ("Over",), "U": ("Under",), "B": ("Over", "Under")}
 RANKS = ("p", "roi", "score")
 FLOORS = (0.0, 0.55, 0.60, 0.65, 0.70)
-GCAPS = (1, 2) if APP == "PP" else (1,)
+GCAPS = (1, 2) if APP in ("PP", "BT", "SL", "FL") else (1,)
 
 
 def log(m):
@@ -45,19 +50,32 @@ def season_of(d):
 
 
 def load(conn):
+    if APP == "BT":
+        cur = conn.execute("""
+      SELECT r.game_date, r.player_id::text, r.prop, r.line::float, r.side, r.final_hp::float, r.final_hp::float, r.score::float, t.won, r.game_id
+      FROM nba_score.board_scored r
+      LEFT JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
+      WHERE r.app='betr' AND r.final_hp IS NOT NULL AND r.prop = ANY(%s)""", (list(GRP),))
+        days = defaultdict(list)
+        for d, pid, prop, line, side, p, roi, sc, won, gid in cur.fetchall():
+            if gid is None:
+                continue
+            days[d].append(dict(pid=pid, prop=prop, grp=GRP[prop], side=side, p=p, roi=p, score=sc if sc is not None else -9,
+                                hit=None if won is None else int(won), gid=gid, mult=1.0))
+        return days
     cur = conn.execute("""
-      SELECT r.game_date, r.player_id::text, r.prop, r.line::float, r.side, r.hit_prob::float, r.roi::float, r.score_roi::float, t.won, g.game_id
+      SELECT r.game_date, r.player_id::text, r.prop, r.line::float, r.side, r.hit_prob::float, r.roi::float, r.score_roi::float, t.won, g.game_id, r.mult::float
       FROM nba_score.board_roi r
       LEFT JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
       LEFT JOIN LATERAL (SELECT game_id FROM nba_stats.player_game_log g WHERE g.game_date=r.game_date AND g.nba_player_id::text=r.player_id::text LIMIT 1) g ON true
       WHERE r.app=%s AND r.line_type='regular' AND r.hit_prob IS NOT NULL
         AND r.prop = ANY(%s)""", (BK, list(GRP)))
     days = defaultdict(list)
-    for d, pid, prop, line, side, p, roi, sc, won, gid in cur.fetchall():
+    for d, pid, prop, line, side, p, roi, sc, won, gid, mu in cur.fetchall():
         if gid is None:
             continue
         days[d].append(dict(pid=pid, prop=prop, grp=GRP[prop], side=side, p=p, roi=roi if roi is not None else -9, score=sc if sc is not None else -9,
-                            hit=None if won is None else int(won), gid=gid))
+                            hit=None if won is None else int(won), gid=gid, mult=mu or 1.0))
     return days
 
 
@@ -67,6 +85,13 @@ def pay(slip, st):
     if k < 2:
         return 1.0
     h = sum(l["hit"] for l in live)
+    if APP in ("SL", "FL"):
+        return math.prod(l["mult"] for l in live) if h == k else 0.0
+    if APP == "BT":
+        allless = all(l["side"] == "Under" for l in live)
+        if st == "perfect":
+            return float(BR["perfect_all_less" if allless else "perfect_regular"][str(k)]) if h == k else 0.0
+        return float(BR["dynamic_all_less" if allless else "dynamic_regular"][str(k)].get(str(h), 0.0))
     if APP == "PP":
         v = SE.pp_payout(k, h, st, 1.0, False, False)
         return float(v)
@@ -131,6 +156,10 @@ def nm(c, n, st):
 
 def main():
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
+    global BR
+    if APP == "BT":
+        BR = conn.execute("SELECT rule_json FROM nba_config.pp_slip_rules WHERE rule_key='betr_payout_v1'").fetchone()[0]
+        BR = BR if isinstance(BR, dict) else __import__("json").loads(BR)
     days = load(conn)
     ds = sorted(days)
     log(f"{APP}: {len(ds)} slates, {sum(len(v) for v in days.values()):,} regular legs")
@@ -149,6 +178,9 @@ def main():
     for j, (n, st) in enumerate(STRUCTS):
         rows = np.arange(j, P.shape[0], len(STRUCTS))
         X = P[rows]
+        if A.sum() < 20 or B.sum() < 20:
+            # short history (apps with only this season): halves of the open season
+            ix = np.where(C)[0]; A = np.zeros(len(seas), bool); B = np.zeros(len(seas), bool); A[ix[:len(ix)//2]] = True; B[ix[len(ix)//2:]] = True
         na, ma, la = lbs(X[:, A]); nb, mb, lb = lbs(X[:, B]); nc, mc, _ = lbs(X[:, C])
         ok = (na >= MINN) & (nb >= MINN) & (la > 0) & (lb > 0)
         idx = np.where(ok)[0]
