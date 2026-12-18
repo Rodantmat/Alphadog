@@ -21,7 +21,7 @@ on:
         description: "limit (brands for dsld, pages for sitemap)"
         default: "1000000000"
       cmd:
-        description: "run job: command run inside the public repo checkout (write *.jsonl.gz to ../out)"
+        description: "run job: command run inside the public repo checkout; Alphadog ext/ is at ../ext (write *.jsonl.gz to ../out)"
         default: ""
 permissions:
   contents: read
@@ -32,6 +32,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ext
       - uses: actions/checkout@v4
         with:
           repository: Rodantmat/colombia-product-db
@@ -59,6 +62,7 @@ jobs:
           name: cpdb-${{ github.event.inputs.job }}-${{ github.event.inputs.id }}-${{ github.run_id }}
           path: |
             out/
+            *.json
             cpdb/*.json
             cpdb/*.txt
             cpdb/*.jsonl.gz
