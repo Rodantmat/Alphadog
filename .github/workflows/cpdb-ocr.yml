@@ -6,10 +6,10 @@ on:
     inputs:
       max_products:
         description: "products per shard"
-        default: "300"
+        default: "2000"
       shards:
-        description: "number of parallel shards (1-4)"
-        default: "1"
+        description: "number of parallel shards (1-10)"
+        default: "4"
 permissions:
   contents: read
 concurrency:
@@ -21,11 +21,11 @@ jobs:
       list: ${{ steps.m.outputs.list }}
     steps:
       - id: m
-        run: python3 -c "import json;n=int('${{ github.event.inputs.shards }}' or 1);print('list='+json.dumps(list(range(max(1,min(n,4))))))" >> $GITHUB_OUTPUT
+        run: python3 -c "import json;n=int('${{ github.event.inputs.shards }}' or 1);print('list='+json.dumps(list(range(max(1,min(n,10))))))" >> $GITHUB_OUTPUT
   ocr:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       matrix:
