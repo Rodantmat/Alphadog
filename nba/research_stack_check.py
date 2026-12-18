@@ -45,6 +45,10 @@ def main():
     RK = {"hit_prob": hp, "score_certified": sc, "hit_rate_est": hre, "hit_rate_d": hrd, "roi": roi, "roi_floor": rf, "score_roi": sroi, "edge_hp_be": hp - be, "sample_n": sn}
     RK.update(RX.trail_ranks(conn, dates, [r[15] for r in rows], list(pr), list(sd)))
     RK.update(RX.cons_ranks(conn, dates, pids, list(pr), list(sd), lines, hp, be))
+    import research_refcrew as RC
+    _rc = RC.build(conn); _nan = float("nan")
+    _cp = np.array([(_rc.get((d, str(r[15])), (_nan, _nan))[0]) for d, r in zip(dates, rows)]); _cf = np.array([(_rc.get((d, str(r[15])), (_nan, _nan))[1]) for d, r in zip(dates, rows)])
+    RK["ref_pf"] = np.nan_to_num(_cp, nan=-9.0); RK["ref_fta"] = np.nan_to_num(_cf, nan=-9.0); RK["ref_pf_lo"] = np.nan_to_num(-_cp, nan=-9.0); RK["ref_fta_lo"] = np.nan_to_num(-_cf, nan=-9.0)
     rng = np.random.default_rng(11)
     def report(tag, sel):
         n = len(sel); 
