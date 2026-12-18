@@ -29,7 +29,7 @@ WITH need AS (
   SELECT l.ean, u.url, u.ord, l.source,
          CASE WHEN u.url ~* '(nutrition|ingredients|nutri|tabla|label|etiqueta|reverso|back|posterior)' THEN 0 ELSE 1 END pri
   FROM cpdb.listings l JOIN need n USING (ean), unnest(l.images) WITH ORDINALITY u(url, ord)
-  WHERE u.ord >= 2 OR l.source IN ('off','obf','opf','opff','dsld')
+  WHERE u.ord >= 2 OR l.source IN ('off','obf','opf','opff','dsld','web_found') OR l.source LIKE 'intl\\_%%' OR l.specs->>'matched_by' = 'brand_match'
 ), fresh AS (
   SELECT i.* FROM imgs i
   WHERE NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = i.ean AND r.image_url = i.url)
