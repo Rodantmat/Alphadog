@@ -1,0 +1,147 @@
+"""Polite product-page crawler for brand/store sites that publish sitemaps (robots.txt respected, ~1 req/s).
+Reads schema.org Product JSON-LD when present, plus the page text: barcode, ingredients text, nutrition-table text,
+gallery images (back/label shots feed our own OCR). Pages without a barcode are kept (ean null) for name matching.
+
+Usage: python page_crawl.py <source_id> <domain> <url_regex> <out.jsonl.gz> [max_pages]
+"""
+import gzip, json, re, sys, time, urllib.robotparser
+from datetime import datetime, timezone
+from urllib.parse import urljoin
+import requests
+
+source, dom, rx, out = sys.argv[1], sys.argv[2], re.compile(sys.argv[3], re.I), sys.argv[4]
+MAX = int(sys.argv[5]) if len(sys.argv) > 5 else 30000
+UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
+S = requests.Session(); S.headers.update({"User-Agent": UA})
+base = dom if dom.startswith("http") else "https://" + dom
+now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def get(u):
+    for i in range(3):
+        try:
+            r = S.get(u, timeout=40)
+            time.sleep(1.0)
+            if r.status_code == 200:
+                return r
+            if r.status_code in (429, 500, 502, 503):
+                time.sleep(15 * (i + 1)); continue
+            return None
+        except requests.RequestException:
+            time.sleep(5)
+    return None
+
+
+def locs(u, depth=0):
+    r = get(u)
+    if not r:
+        return []
+    b = r.content
+    if u.endswith(".gz"):
+        try:
+            b = gzip.decompress(b)
+        except OSError:
+            pass
+    urls = []
+    for f in re.findall(rb"<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*</loc>", b):
+        f = f.decode("utf-8", "ignore")
+        if depth < 3 and (f.split("?")[0].endswith((".xml", ".xml.gz")) or "sitemap" in f.lower()):
+            urls += locs(f, depth + 1)
+        else:
+            urls.append(f)
+    return urls
+
+
+def plain(h):
+    h = re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>", " ", h)
+    h = re.sub(r"(?i)<br\s*/?>|</p>|</li>|</tr>|</td>|</th>|</div>", "\n", h)
+    t = re.sub(r"<[^>]+>", " ", h)
+    t = re.sub(r"&nbsp;", " ", t); t = re.sub(r"&amp;", "&", t)
+    return re.sub(r"[ \t]+", " ", t)
+
+
+def section(t, head_rx, n=1500):
+    m = re.search(head_rx, t, re.I)
+    if not m:
+        return None
+    s = t[m.end():m.end() + n]
+    s = re.split(r"\n\s*\n\s*\n|modo de (uso|empleo)|instrucciones|advertencias?:|precauci[oó]n|recomendaciones|condiciones de|productos relacionados|t[eé]rminos", s, flags=re.I)[0]
+    s = " ".join(s.split())
+    return s if len(s) >= 10 else None
+
+
+def products(html):
+    for m in re.finditer(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', html, re.S | re.I):
+        try:
+            d = json.loads(m.group(1).strip())
+        except ValueError:
+            continue
+        st = d if isinstance(d, list) else [d]
+        while st:
+            x = st.pop()
+            if isinstance(x, dict):
+                if isinstance(x.get("@graph"), list):
+                    st += x["@graph"]
+                t = x.get("@type")
+                if t == "Product" or (isinstance(t, list) and "Product" in t):
+                    yield x
+
+
+rb = get(base.rstrip("/") + "/robots.txt")
+rtxt = rb.text if rb else ""
+rp = urllib.robotparser.RobotFileParser(); rp.parse(rtxt.splitlines())
+smaps = re.findall(r"(?im)^\s*sitemap:\s*(\S+)", rtxt) or [base.rstrip("/") + "/sitemap.xml"]
+urls = []
+for sm in smaps:
+    urls += locs(sm)
+urls = [u for u in dict.fromkeys(urls) if rx.search(u) and rp.can_fetch(UA, u)][:MAX]
+print(f"[{source}] {len(urls)} product URLs from {len(smaps)} sitemaps", flush=True)
+n = n_ean = n_ing = n_nut = 0
+with gzip.open(out, "wt", encoding="utf-8") as f:
+    for i, u in enumerate(urls):
+        r = get(u)
+        if not r or "html" not in r.headers.get("content-type", "html"):
+            continue
+        h = r.text
+        ps = list(products(h))
+        p = ps[0] if ps else {}
+        t = plain(h)
+        code = str(p.get("gtin13") or p.get("gtin") or p.get("gtin12") or p.get("gtin8") or p.get("gtin14") or "").strip()
+        if not code:
+            m = re.search(r"(?:EAN|GTIN|UPC|C[oó]digo de barras|C[oó]digo EAN)\s*:?\s*(\d{8,14})\b", t, re.I)
+            code = m.group(1) if m else ""
+        name = p.get("name")
+        if not name:
+            m = re.search(r'<meta[^>]+property="og:title"[^>]+content="([^"]+)"', h) or re.search(r"<h1[^>]*>(.*?)</h1>", h, re.S)
+            name = re.sub(r"<[^>]+>", "", m.group(1)).strip() if m else None
+        if not name:
+            continue
+        img = p.get("image"); imgs = img if isinstance(img, list) else ([img] if img else [])
+        imgs = [x.get("url") if isinstance(x, dict) else x for x in imgs]
+        og = re.findall(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', h)
+        gal = re.findall(r'(?:https?:)?//[^"\'\s)]+?/(?:media/catalog/product|wp-content/uploads|cdn/shop/(?:files|products)|arquivos/ids)/[^"\'\s)?]+?\.(?:jpe?g|png|webp)', h, re.I)
+        seen, allimg = set(), []
+        for x in imgs + og + gal:
+            if not x:
+                continue
+            x = urljoin(u, "https:" + x if x.startswith("//") else x)
+            k = re.sub(r"-\d+x\d+(?=\.\w+$)", "", x.rsplit("/", 1)[-1].lower())
+            if k not in seen and "logo" not in k:
+                seen.add(k); allimg.append(x)
+        ing = section(t, r"ingredientes\s*:|ingredients\s*:|composici[oó]n\s*:")
+        nut = section(t, r"informaci[oó]n nutricional|tabla nutricional|nutrition facts|supplement facts|datos nutricionales", 1200)
+        br = p.get("brand"); br = br.get("name") if isinstance(br, dict) else br
+        off = p.get("offers"); off = off[0] if isinstance(off, list) and off else off
+        cat = p.get("category")
+        rec = {"source": source, "source_sku_id": str(p.get("sku") or u), "source_product_id": str(p.get("productID") or p.get("sku") or u),
+               "ean": code or None, "name": name, "brand": br, "categories": [cat] if isinstance(cat, str) else (cat or []),
+               "link": u, "images": allimg[:12], "description": (p.get("description") or "")[:4000] or None,
+               "specs": {"ingredients_text": ing, "nutrition_text": nut},
+               "measurement_unit": None, "unit_multiplier": None,
+               "price_cop": off.get("price") if isinstance(off, dict) else None, "seller": source, "crawled_at": now}
+        f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        n += 1; n_ean += bool(code); n_ing += bool(ing); n_nut += bool(nut)
+        if (i + 1) % 200 == 0:
+            print(f"[{source}] {i+1}/{len(urls)} pages: {n} products, {n_ean} barcode, {n_ing} ingredients, {n_nut} nutrition text", flush=True)
+stats = {"source": source, "base": base, "skus": n, "with_ean": n_ean, "with_ingredients": n_ing, "with_nutrition_text": n_nut, "finished_at": now}
+print(json.dumps(stats)); json.dump(stats, open(out + ".stats.json", "w"))
