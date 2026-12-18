@@ -10,7 +10,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: cpdb-load
+  group: cpdb-load-v2
 jobs:
   load:
     runs-on: ubuntu-latest
