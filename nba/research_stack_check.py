@@ -53,6 +53,9 @@ def main():
     _rc = RC.build(conn); _nan = float("nan")
     _cp = np.array([(_rc.get((d, str(r[15])), (_nan, _nan))[0]) for d, r in zip(dates, rows)]); _cf = np.array([(_rc.get((d, str(r[15])), (_nan, _nan))[1]) for d, r in zip(dates, rows)])
     RK["ref_pf"] = np.nan_to_num(_cp, nan=-9.0); RK["ref_fta"] = np.nan_to_num(_cf, nan=-9.0); RK["ref_pf_lo"] = np.nan_to_num(-_cp, nan=-9.0); RK["ref_fta_lo"] = np.nan_to_num(-_cf, nan=-9.0)
+    if os.environ.get("SIG") == "1":
+        import research_sigranks as SR
+        RK.update(SR.build(conn, dates, pids))
     rng = np.random.default_rng(11)
     def report(tag, sel):
         n = len(sel); 
