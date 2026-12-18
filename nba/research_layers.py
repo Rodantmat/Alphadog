@@ -18,6 +18,7 @@ SIDES = (os.environ.get("SIDES") or "Under,Over").split(",")
 MINN = int(os.environ.get("MINN") or 100)
 PLACEBO = os.environ.get("PLACEBO") == "1"   # replace every rank by random noise (same engine, same filters): measures the false-positive rate of the search
 LYMIN = float(os.environ.get("LYMIN") or 0.03)
+WF = os.environ.get("WF") == "1"  # select on first half only, so the second half is an honest test
 N1 = [int(x) for x in (os.environ.get("N1") or "5,10,20,40").split(",")]
 M2 = [int(x) for x in (os.environ.get("M2") or "1,2,3,5").split(",")]
 PROPS = (os.environ.get("PROPS") or "points,rebounds,assists,threes_made,pra,pts_reb,pts_ast,reb_ast,steals,blocks,stocks,turnovers,fantasy_score").split(",")
@@ -78,7 +79,10 @@ def main():
                                     sel = sub[p2 <= M]
                                     if len(sel) < MINN: continue
                                     x = pnl[sel]; rt = x.mean()
-                                    if rt < LYMIN: continue
+                                    h1p = pnl[sel[~half[sel]]]
+                                    if WF:
+                                        if len(h1p) < 40 or h1p.mean() < LYMIN: continue
+                                    elif rt < LYMIN: continue
                                     per = []
                                     for s_ in (0, 1, 2):
                                         k = sel[ssn[sel] == s_]
