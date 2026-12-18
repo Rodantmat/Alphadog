@@ -1,0 +1,60 @@
+name: cpdb-crawl
+# Colombia product DB: runs a crawler from the public repo Rodantmat/colombia-product-db on this repo's runners
+# and loads the result straight into Postgres (schema cpdb) - no browser or release upload needed.
+# Output is also kept as a run artifact (30 days).
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "dsld | sitemap | usda | off"
+        default: "dsld"
+      id:
+        description: "source id (sitemap job)"
+        default: ""
+      sitemap:
+        description: "sitemap URL (sitemap job)"
+        default: ""
+      rx:
+        description: "product URL regex (sitemap job)"
+        default: ""
+      max:
+        description: "limit (brands for dsld, pages for sitemap)"
+        default: "1000000000"
+permissions:
+  contents: read
+concurrency:
+  group: cpdb-crawl-${{ github.event.inputs.job }}-${{ github.event.inputs.id }}
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Rodantmat/colombia-product-db
+          path: cpdb
+      - run: pip install requests "psycopg[binary]"
+      - name: Crawl
+        env:
+          JOB: ${{ github.event.inputs.job }}
+          SID: ${{ github.event.inputs.id }}
+          SMAP: ${{ github.event.inputs.sitemap }}
+          RX: ${{ github.event.inputs.rx }}
+          MAX: ${{ github.event.inputs.max }}
+        run: |
+          mkdir -p out
+          case "$JOB" in
+            dsld)    python cpdb/crawler/dsld.py out/dsld.jsonl.gz "$MAX" ;;
+            sitemap) python cpdb/crawler/sitemap_jsonld.py "$SID" "$SMAP" "$RX" "out/$SID.jsonl.gz" "$MAX" ;;
+            *) echo "unknown job $JOB"; exit 1 ;;
+          esac
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cpdb-${{ github.event.inputs.job }}-${{ github.event.inputs.id }}-${{ github.run_id }}
+          path: out/
+          retention-days: 30
+      - name: Load into Postgres
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python cpdb/loader/load.py out/*.jsonl.gz
