@@ -155,7 +155,7 @@ def main():
                             if len(ch) == M: break
                         if len(ch) < M: continue
                         h = int(won[ch].sum()); w_ = W[int(bl[ch[0]])]
-                        pn += w_ * ((PWR[M] if h == M else 0.0) - 1.0); fn += w_ * (FLX.get(M, {}).get(h, 0.0) - 1.0); dn += w_
+                        ch = np.array(ch); pn += w_ * (pwr(ch, M, h) - 1.0); fn += w_ * (flx(ch, M, h) - 1.0); dn += w_
                     if dn: pws.append(100 * pn / dn); fws.append(100 * fn / dn)
                 if pws: print(f"STP|{S}|{P}|{a}|top{N}->{b2}|M{M}|placebo Pw mean={np.mean(pws):+.1f}% sd={np.std(pws):.1f} max={max(pws):+.1f}|Fw mean={np.mean(fws):+.1f}% max={max(fws):+.1f}", flush=True)
         # base population and matched random placebo (same legs per day count)
