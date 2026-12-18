@@ -29,3 +29,13 @@ nba_stats.game_officials covers all 3 seasons (4,082 games). First read: crew PF
 - Betr: no real legs; derived-data layering still to run.
 - Phase 0 multiplier audit per app and goblin Under board audit.
 - Spread/blowout (no current spread feed), starter status, on/off, shot quality.
+
+## Phase 0 multiplier audit (run 50258503953, ~03:43 Bogota)
+- PP goblin/demon: negative ROI in every multiplier band that has real size. Goblin Over 1.6-2.0 n=9.3k hit 54.4% vs implied 59.2% (-7.7%); goblin Over >= 2.0 has only ~300 legs. Demon Over mult >= 3: -27% to -30%.
+- PP goblin Under (17.4k legs, mult 1.6-6.3) exists ONLY in 2026-27 (none in 24-25/25-26); ROI -9.1% (Oct), -13.6% (Nov), -11.5% (Dec). Regime/artifact, no edge. Out of consideration.
+- PP regular: flat 1.79 every season (26-27 min 1.73, max 1.88); Under ROI -7.4% to -8.9%.
+- UD regular: flat 1.79 all seasons. UD 24-25 lower_payout ~1.79 (relabel certified); 25-26 and 26-27 lower_payout median ~1.5.
+- Sleeper Over mult up to 8.3 (p90 5.6) and UD higher_payout Over 26-27 median 2.61: payout tiers, not edge; Over sides lose 14-28%.
+
+## Betr derived-data ranks/trailings (run 50259389405, ~03:55 Bogota)
+- UD->Betr and PP->Betr regular lines, derived at Betr mult ~1.77. 966 regular bands printed at the >= +3% filter; 75 pass n>=100, roi>=+3%, w5>=0 and no negative season, but nearly all are single-season (25-26 only) Under threes_made / ALL top1 trailing bands (e.g. Under threes_made trAll top1 n210 +11.8% w5 +10.0%). Single season = weak lead only; need cross-season confirmation and placebo before use.
