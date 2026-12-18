@@ -1,7 +1,7 @@
 name: cpdb-autopilot
 # Colombia product DB autopilot: every 20 minutes, if no OCR batch is queued or running, start the next one
-# (8 shards x 2500 products). Every 6 hours re-runs brand matching; daily re-runs the database load.
-# Writes a one-line report to the run summary every time.
+# (8 shards x 2500 products). Every 6 hours re-runs brand matching; twice a day runs the Gemini source finder
+# (75 products each, within the free grounded-search allowance). Writes a report line to the run summary every time.
 on:
   schedule:
     - cron: "*/20 * * * *"
@@ -29,6 +29,13 @@ jobs:
         run: |
           h=$(date -u +%H); m=$(date -u +%M)
           if [ $((10#$h % 6)) = "1" ] && [ $((10#$m)) -lt 20 ]; then
-            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=brandmatch-auto -f cmd="python ../ext/brand_match.py colanta 'colanta|montefr'; python ../ext/brand_match.py nutramerican 'nutramerican|nutrex|bipro'; python ../ext/brand_match.py mamaia 'mama ?-?ia'"
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=brandmatch-auto -f cmd="python ../ext/brand_match.py colanta 'colanta|montefr'; python ../ext/brand_match.py nutramerican 'nutramerican|nutrex|bipro'; python ../ext/brand_match.py mamaia 'mama ?-?ia'; python ../ext/brand_match.py zenu 'zen[uú]|ranchera|pietr[aá]n'; python ../ext/brand_match.py frutalia 'frutalia'; python ../ext/brand_match.py coolechera 'coolechera'"
             echo "brand matching started" >> $GITHUB_STEP_SUMMARY
+          fi
+      - name: Gemini source finder twice a day
+        run: |
+          h=$(date -u +%H); m=$(date -u +%M)
+          if { [ "$h" = "05" ] || [ "$h" = "17" ]; } && [ $((10#$m)) -lt 20 ]; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=gemfinder-auto -f cmd="python ../ext/gemini_source_finder.py 75 ../out/web_found.jsonl.gz"
+            echo "source finder started (75)" >> $GITHUB_STEP_SUMMARY
           fi
