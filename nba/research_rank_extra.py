@@ -27,7 +27,7 @@ def trail_ranks(conn, dates, pids, props, sides):
     """Phase 1B: trailing features as-of each leg's day (strictly before), keyed by (player, prop, side), from ALL real graded board legs (cal_truth, any app/line)."""
     from bisect import bisect_left
     prior = {}; hist = defaultdict(list)
-    for d, pid, prop, side, w in conn.execute("SELECT game_date, player_id::text, prop, side, avg(won::int)::float8 FROM nba_score.cal_truth WHERE won IS NOT NULL GROUP BY 1,2,3,4 ORDER BY 1").fetchall():
+    for d, pid, prop, side, w in conn.execute("SELECT game_date, player_id, prop, side, w FROM nba_research.trail_day ORDER BY 1").fetchall():
         hist[(pid, prop, side)].append((d, w))
     tot = defaultdict(lambda: [0.0, 0])
     for k, v in hist.items():
