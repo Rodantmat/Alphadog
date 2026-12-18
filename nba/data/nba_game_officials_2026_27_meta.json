@@ -1,12 +1,12 @@
 {
-  "fetched_at": "2026-12-17T11:33:13Z",
+  "fetched_at": "2026-12-18T11:34:49Z",
   "season": "2026-27",
   "method": "delta",
-  "row_count": 1186,
-  "games_covered": 395,
+  "row_count": 1195,
+  "games_covered": 398,
   "last_delta": {
-    "attempted": 13,
-    "recovered_games": 13,
+    "attempted": 3,
+    "recovered_games": 3,
     "errors": [],
     "newly_empty": [],
     "via_fallback": [],
