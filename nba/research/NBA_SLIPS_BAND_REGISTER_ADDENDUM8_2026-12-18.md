@@ -25,4 +25,7 @@ No PP Flex positive in last season. Pool B is positive only in the current seaso
 | B | cur_pre | +34.9 | +50.6 | +39.1 |
 | B | last | -9.6 | -1.2 | -12.4 |
 | B | older | -7.5 | -11.4 | +19.0 |
-Lead (not a candidate): pool B Max3 season-weighted about +36% (weights 1/.25/.25/.1), carried by the current season; last season about break-even (-1.2%), older -11.4%. Must be tested on REAL Sleeper/Fliff boards (since 2026-10-20) with the apps' real per-leg Under prices, and walk-forward; the current-season uplift may be a regime or a price artefact.
+## CORRECTION (12:05 Bogota): REAL Sleeper/Fliff boards (2026-10-20+), real per-leg Under prices, top-3 distinct-team Under legs by hit_rate_est
+Real Under regular leg price is about 1.32-1.41, NOT 1.81 (favourites are priced low), so the flat-1.81 derived table above overstates every Max row. Real-board replay (days 31 post / 17 pre): Fliff Max2 -2.2/-10.3, Max3 +9.4/+1.0, Max4 -5.3/-26.8; Sleeper Max2 -2.8/-4.0, Max3 +18.1/+26.9, Max4 +18.9/-26.5 (3-pick hit 42-48%). Random-order placebo (8 salts): Fliff Max3 -5.5/-3.4 (range -62..+31, -66..+70), Sleeper Max3 -28.3/-11.1 (range -80..+67, -73..+56). The real result sits inside the placebo range: not significant on 48 days. Status: noise-level lead, NOT a candidate; re-check as days accrue.
+
+Lead (superseded by the correction above): pool B Max3 season-weighted about +36% (weights 1/.25/.25/.1), carried by the current season; last season about break-even (-1.2%), older -11.4%. Must be tested on REAL Sleeper/Fliff boards (since 2026-10-20) with the apps' real per-leg Under prices, and walk-forward; the current-season uplift may be a regime or a price artefact.
