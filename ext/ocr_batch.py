@@ -94,12 +94,24 @@ POWDER = None
 
 
 def plausible(n, name=""):
+    """Clean, then judge, a per-100 table read by OCR. Mutates n (fixes are stored with the read)."""
     import re
-    if n and n.get("energy_kcal") == 100 and not all(n.get(k) is not None for k in ("fat_g", "carbohydrates_g", "protein_g")):
-        n.pop("energy_kcal")   # '100 g' column header misread as energy
-    sold_solid = re.search(r"\d\s*(g|gr|grs|kg)\b", name or "", re.I) and not re.search(r"\d\s*(ml|l|lt|cc)\b", name or "", re.I)
-    if n and (re.search(r"polvo|formula|f[oó]rmula|instant|deshidrat|cereal|galleta|harina|chocolate en|klim|milo|nesquik|ensure|pediasure|nan |nido", name or "", re.I)
-              or (sold_solid and re.search(r"leche|bebida|refresco|modificador|avena|colada|sopa|crema de", name or "", re.I))):
+    if not n:
+        return False
+    macros = all(n.get(k) is not None for k in ("fat_g", "carbohydrates_g", "protein_g"))
+    if macros:
+        est = 9 * n["fat_g"] + 4 * n["carbohydrates_g"] + 4 * n["protein_g"] + 2 * (n.get("fiber_g") or 0) - 4 * (n.get("polyols_g") or 0) + 2.4 * (n.get("polyols_g") or 0)
+        k = n.get("energy_kcal")
+        # the '100 g' column header is often misread as the energy value; Colombian labels always state kcal,
+        # so a missing/100 energy is replaced by the Atwater estimate (flagged) when the macros are coherent
+        if (k is None or k == 100) and est > 0 and (k is None or abs(k - est) / est > 0.35):
+            n["energy_kcal"] = round(est); n["energy_estimated"] = True
+    elif n.get("energy_kcal") == 100:
+        n.pop("energy_kcal")
+    if n.get("added_sugars_g") is not None and n.get("sugars_g") is not None and n["added_sugars_g"] > n["sugars_g"] + 0.5:
+        n.pop("added_sugars_g")
+    if re.search(r"polvo|formula|f[oó]rmula|instant|deshidrat|cereal|galleta|harina|chocolate en|klim|milo|nesquik|ensure|pediasure|nan |nido", name or "", re.I) \
+            and not re.search(r"\d\s*(ml|l|lt|cc)\b|listo para|liquid|l[ií]quid", name or "", re.I):
         macro = sum(n.get(k) or 0 for k in ("fat_g", "carbohydrates_g", "protein_g"))
         if (n.get("energy_kcal") or 999) < 200 and macro < 40:
             return False   # per 100 ml prepared, not per 100 g of the product
@@ -164,6 +176,23 @@ def recheck(cur):
                            nutrition = CASE WHEN %s THEN NULL ELSE nutrition END, updated_at=now() WHERE ean=%s""",
                         (bad_ing, bad_nut, ean)); fixed += 1
     print("recheck: cleared", fixed, "earlier OCR fills", flush=True)
+    # rescore stored reads with today's rules (no new OCR): fill products that still lack nutrition/ingredients
+    cur.execute("""SELECT r.ean, r.image_url, r.result, p.name, p.ingredients IS NULL, p.nutrition IS NULL
+                   FROM cpdb.label_reads r JOIN cpdb.products p USING (ean)
+                   WHERE r.model='ocr-v1' AND (p.nutrition IS NULL OR p.ingredients IS NULL)
+                     AND (r.result ? 'nutrition_per_100' OR r.result ? 'ingredients')""")
+    filled = 0
+    for ean, url, res, name, need_ing, need_nut in cur.fetchall():
+        n = res.get("nutrition_per_100")
+        nut = None
+        if need_nut and n and plausible(n, name):
+            nut = json.dumps({"per_100": n, "per_serving": res.get("nutrition_per_serving"), "serving_size": res.get("serving_size"),
+                              "source": MODEL, "derived_from_serving": res.get("per_100_derived_from_serving", False)})
+        ing = res.get("ingredients") if need_ing and good_ingredients(res.get("ingredients")) else None
+        if nut or ing:
+            cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s), nutrition=coalesce(nutrition, %s::jsonb),
+                           updated_at=now() WHERE ean=%s""", (ing, nut, ean)); filled += 1
+    print("rescore: filled", filled, "products from stored reads", flush=True)
 
 
 def _ocr_text_is(cur, ean, ing):
