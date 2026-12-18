@@ -42,7 +42,8 @@ def ask(name, brand, ean):
     prompt = (f"Find web pages that show the ingredient list and/or the nutrition facts table (información nutricional) "
               f"for this exact Colombian product: '{name}' brand '{brand}', barcode {ean}. Prefer the brand's own product page, "
               f"Colombian retailer product pages, and technical sheets (ficha técnica PDF). "
-              f"Reply ONLY with JSON: {{\"urls\": [\"...\"]}} with up to 5 direct URLs. If none, {{\"urls\": []}}.")
+              f"Also find direct image URLs (jpg/png/webp) of the BACK of the package showing the ingredients or the nutrition table. "
+              f"Reply ONLY with JSON: {{\"urls\": [\"...\"], \"images\": [\"...\"]}} with up to 5 page URLs and up to 5 image URLs. If none, empty lists.")
     body = {"contents": [{"parts": [{"text": prompt}]}], "tools": [{"google_search": {}}], "generationConfig": {"temperature": 0}}
     r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key={KEY}", json=body, timeout=90)
     if r.status_code != 200:
@@ -130,6 +131,15 @@ def main():
     with gzip.open(OUT, "wt", encoding="utf-8") as f:
         for ean, name, brand in todo:
             urls, q = ask(name, brand, ean); stats["asked"] += 1; stats["queries"] += q
+            img_urls = [x for x in urls if re.search(r"\.(jpe?g|png|webp)(\?|$)", x, re.I) and not BLOCK.search(x)]
+            urls = [x for x in urls if x not in img_urls]
+            ok_imgs = [x for x in img_urls if allowed(x)][:5]
+            if ok_imgs:
+                stats["label_imgs"] += 1
+                f.write(json.dumps({"source": "web_found", "source_sku_id": f"{ean}|images", "source_product_id": ean, "ean": ean,
+                                    "name": name, "brand": brand, "categories": [], "link": None, "images": ok_imgs, "description": None,
+                                    "specs": {"found_by": "gemini_grounded_search_images"}, "measurement_unit": None, "unit_multiplier": None,
+                                    "price_cop": None, "seller": "web", "crawled_at": now}, ensure_ascii=False) + "\n")
             time.sleep(4)   # stay well under free-tier rate limits
             used = []
             for u in urls[:6]:
@@ -168,8 +178,9 @@ def main():
                     t = rec_text or ""
                 else:
                     t = plain(r.text)
-                    imgs = [urljoin(u, x) for x in re.findall(r'(?:src|href|data-src)="([^"]+\.(?:jpe?g|png|webp))', r.text, re.I)
-                            if re.search(r"nutri|tabla|label|etiqueta|ingred|reverso|back|trasera", x, re.I)]
+                    allimg = [urljoin(u, x) for x in re.findall(r'(?:src|href|data-src|content)="([^"]+?\.(?:jpe?g|png|webp))(?:\?[^"]*)?"', r.text, re.I)
+                              if not re.search(r"logo|icon|sprite|banner|favicon|avatar|payment|flag", x, re.I)]
+                    imgs = sorted(dict.fromkeys(allimg), key=lambda x: 0 if re.search(r"nutri|tabla|label|etiqueta|ingred|reverso|back|trasera|posterior", x, re.I) else 1)[:10]
                 # the page must be about this product: barcode, or most name words present
                 words = [w for w in re.findall(r"[a-záéíóúñ]{4,}", (name or "").lower())][:6]
                 if ean.lstrip("0") not in t and sum(w in t.lower() for w in words) < max(2, len(words) // 2 + 1):
