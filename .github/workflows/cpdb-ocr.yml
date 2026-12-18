@@ -1,0 +1,48 @@
+name: cpdb-ocr
+# Colombia product DB: own OCR (no paid AI) over back/label photos of products still missing ingredients or nutrition.
+# Reads each image once (cpdb.label_reads, model ocr-v1) and fills cpdb.products only with plausible values.
+on:
+  workflow_dispatch:
+    inputs:
+      max_products:
+        description: "products per shard"
+        default: "300"
+      shards:
+        description: "number of parallel shards (1-4)"
+        default: "1"
+permissions:
+  contents: read
+concurrency:
+  group: cpdb-ocr
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.m.outputs.list }}
+    steps:
+      - id: m
+        run: python3 -c "import json;n=int('${{ github.event.inputs.shards }}' or 1);print('list='+json.dumps(list(range(max(1,min(n,4))))))" >> $GITHUB_OUTPUT
+  ocr:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ext
+      - uses: actions/checkout@v4
+        with:
+          repository: Rodantmat/colombia-product-db
+          path: cpdb
+      - name: Install OCR
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-spa >/dev/null
+          pip install -q requests "psycopg[binary]" pytesseract opencv-python-headless numpy rapidocr_onnxruntime
+      - name: OCR batch
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python ext/ocr_batch.py ${{ matrix.shard }} ${{ strategy.job-total }} ${{ github.event.inputs.max_products }}
