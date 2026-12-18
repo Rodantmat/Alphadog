@@ -60,6 +60,9 @@ def main():
         if os.environ.get("SIG") == "1":
             import research_sigranks as SR
             RK.update(SR.build(conn, dates, pids))
+        if os.environ.get("SIG") == "2":
+            import research_sigranks2 as SR2
+            RK.update(SR2.build(conn, dates, pids))
         if PLACEBO:
             rng = np.random.default_rng(7); RK = {k: rng.random(len(v)) for k, v in RK.items()}
         names = [k for k, v in RK.items() if np.isfinite(v).sum() > 0.05 * len(v)]
