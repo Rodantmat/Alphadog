@@ -46,6 +46,7 @@ def main():
     pids = [str(r[15]) for r in rows]; lines = [r[16] for r in rows]
     RK = {"hit_prob": hp, "score_certified": sc, "hit_rate_est": hre, "hit_rate_d": hrd, "roi": roi, "roi_floor": rf, "score_roi": sroi, "edge_hp_be": hp - be, "sample_n": sn}
     RK.update(RX.trail_ranks(conn, dates, [r[15] for r in rows], list(pr), list(sd)))
+    RK.update(RX.extra_ranks(conn, dates, pids, list(pr), list(sd), lines))
     RK.update(RX.cons_ranks(conn, dates, pids, list(pr), list(sd), lines, hp, be))
     import research_refcrew as RC
     _rc = RC.build(conn); _nan = float("nan")
