@@ -144,7 +144,7 @@ def main():
             if TEAM is not None:
                 days_ = [dd for dd in np.unique(di[sel]) if (di[sel] == dd).sum() == M]
                 pws = []; fws = []
-                for rep_ in range(20):
+                for rep_ in range(int(os.environ.get("PLN") or 20)):
                     pn = fn = dn = 0.0
                     for dd in days_:
                         c = idx[di[idx] == dd]; c = c[rng.permutation(len(c))]; g_ = set(); ch = []
