@@ -137,6 +137,7 @@ def main():
                 run = best = 0
                 for v in pn_:
                     run = run + 1 if v < 0 else 0; best = max(best, run)
+                top5 = np.sort(pn_)[::-1][5:]; nb_ = np.array([x[1] for x in SDL if x[2] == 0]); print(f"DB5|{S}|{P}|{a}|top{N}->{b2}|M{M}|roi_without_best5days={100*top5.mean():+.1f}%|days={len(top5)}|first_half={100*pn_[:len(pn_)//2].mean():+.1f}%|second_half={100*pn_[len(pn_)//2:].mean():+.1f}%|thirds=" + "/".join(f"{100*c.mean():+.1f}" for c in np.array_split(pn_, 3)), flush=True)
                 hits = np.where(pn_ > 0)[0]; gap = int(np.diff(np.r_[-1, hits, len(pn_)]).max() - 1) if len(pn_) else 0
                 seasons = {}
                 for x in SDL: seasons.setdefault(x[2], []).append(x[1])
