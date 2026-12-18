@@ -84,6 +84,20 @@ def main():
         pa = pos_in_day(RK[a], idx, di); s1 = idx[pa <= N]
         pb = pos_in_day(RK[b2], s1, di); sel = s1[pb <= M]
         report(f"{S}|{P}|{a}|top{N}->{b2}|top{M}|{LT}", sel)
+        if os.environ.get("STRUCT") == "1" and M >= 2:
+            PWR = {2: 3.0, 3: 6.0, 4: 10.0, 5: 20.0}; FLX = {3: {3: 3.0, 2: 1.0}, 4: {4: 6.0, 3: 1.5}, 5: {5: 10.0, 4: 2.0, 3: 0.4}}
+            acc = {k: [0.0, 0.0, 0.0, 0.0] for k in range(4)}  # blk -> [days, power pnl, flex pnl, hits-all]
+            for dday in np.unique(di[sel]):
+                lg = sel[di[sel] == dday]
+                if len(lg) != M: continue
+                h = int(won[lg].sum()); k = int(bl[lg[0]])
+                acc[k][0] += 1; acc[k][1] += (PWR[M] if h == M else 0.0) - 1.0; acc[k][2] += FLX.get(M, {}).get(h, 0.0) - 1.0; acc[k][3] += (h == M)
+            parts = []; nw = dw = fw = 0.0
+            for k, nm in enumerate(["cur_post", "cur_pre", "last", "older"]):
+                d_, p_, f_, h_ = acc[k]
+                parts.append(f"{nm}=P{100*p_/d_:+.1f}%/F{100*f_/d_:+.1f}%/all{100*h_/d_:.0f}%/{int(d_)}d" if d_ else f"{nm}=-")
+                nw += W[k] * p_; fw += W[k] * f_; dw += W[k] * d_
+            print(f"ST|{S}|{P}|{a}|top{N}->{b2}|M{M}|Pw={100*nw/max(dw,1e-9):+.1f}%|Fw={100*fw/max(dw,1e-9):+.1f}%|{' '.join(parts)}", flush=True)
         # base population and matched random placebo (same legs per day count)
         report(f"BASE {S}|{P}|{LT}", idx)
         per = np.bincount(di[sel], minlength=len(udates)); rs = []
