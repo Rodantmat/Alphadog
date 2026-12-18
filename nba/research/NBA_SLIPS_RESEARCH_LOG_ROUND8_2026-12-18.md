@@ -1,0 +1,9 @@
+# Research round 8 (2026-12-18 ~12:30 Bogota). Sources: koogaprops.com B2B study (11,122 props, 2026-11-20..12-08), koogaprops overs/unders and blowout studies, ET Parlays minutes study (58,706 games 23-24..25-26), parlaytools B2B (21-22..25-26), oddsloft (147,660 props 25-26), r/algobetting regression post (unverified), betbank minutes.
+Findings (documentation is not absolute truth):
+- A player's own back-to-back does NOT lower the line-adjusted outcome on average (B2B over 49.1% vs 48.3-48.7% rested; scorers play the same minutes). Meaning: sg_b2b by itself should be weak; our PP result is likely a picking/selection effect.
+- The strong, repeated signal is the OPPONENT being on a back-to-back: rested team's players went over only 43.8% (n=1,088, books priced 50.0%; starters 39.0%, rebounds 35.9%). NEW SIGNAL TO TEST: sg_opp_b2b (player's team rested, opponent on 2nd night) - Under on every prop, esp. rebounds/starters; check on all 5 apps.
+- Blowouts: losing-team overs hit 37.5% in 20+ games; assists and threes held up; 24-30 min rotation players most exposed. Not known pre-game -> need spread/blowout-risk signal (needs spread feed; candidate source: odds history).
+- Minutes: 5+ min above own average beats scoring avg 78%; below 12%; assists track minutes 14% (weakest), so assists Unders are less minutes-driven than points - consistent with Under assists being the stable PP band.
+- Unders hit 51.3-51.5% overall; threes Under 53.8% (break-even 53.5%); blocks under 58.1% (vs 54%). Lines set slightly high; vig 6-8% on books - pick'em apps' flat 1.79 per-leg price means 55.9% breakeven for 2-pick Power legs 57.7%.
+- Plus-money overs are overpriced (37.9% vs 41.1%).
+Action list: add sg_opp_b2b, sg_blowout_risk (needs spread), line-size buckets (assists line <=3.5 Over 52.5% = Under weak on low lines), Under blocks/threes as props to test with real structure.
