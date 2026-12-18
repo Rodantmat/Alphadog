@@ -80,6 +80,9 @@ def main():
     if os.environ.get("SIG3") == "1":
         import research_sigranks3 as SR3
         RK.update(SR3.build(conn, dates, pids))
+    if os.environ.get("SIG4") == "1":
+        import research_sigranks4 as SR4
+        RK.update(SR4.build(conn, dates, pids))
     rng = np.random.default_rng(11)
     TEAM = None
     if os.environ.get("DISTINCT") == "1":
