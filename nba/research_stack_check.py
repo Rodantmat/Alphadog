@@ -68,6 +68,12 @@ def main():
         import research_sigranks2 as SR2
         RK.update(SR2.build(conn, dates, pids))
     rng = np.random.default_rng(11)
+    TEAM = None
+    if os.environ.get("DISTINCT") == "1":
+        tmm = {}
+        for p_, g_, t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log order by 1,2"):
+            tmm[(p_, g_)] = t_
+        TEAM = [tmm.get((p_, d_)) for p_, d_ in zip(pids, dates)]
     def report(tag, sel):
         n = len(sel); 
         if n == 0: print(f"SC|{tag}|n=0"); return
