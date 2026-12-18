@@ -1,6 +1,6 @@
 name: cpdb-load
 # Colombia product DB (public repo Rodantmat/colombia-product-db): loads every raw-* release (store catalogs + open data),
-# every labels-* release (free-tier label reads) and the newest ref-invima-* release into Postgres schema cpdb.
+# every labels-* release (free-tier label reads) and the newest ref-invima-* release (INVIMA RS/NSO + CUM) into Postgres schema cpdb.
 # Runs here only because this repo already holds DATABASE_URL; crawling and free label reading run in the public repo.
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   load:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,7 +28,7 @@ jobs:
           import json, urllib.request, os
           rels = json.load(urllib.request.urlopen("https://api.github.com/repos/Rodantmat/colombia-product-db/releases?per_page=100"))
           rels = sorted(rels, key=lambda r: r["created_at"])
-          latest, inv = {}, None
+          latest, ref = {}, {}
           for r in rels:
               for a in r["assets"]:
                   if not a["name"].endswith(".jsonl.gz"):
@@ -38,12 +38,12 @@ jobs:
                   elif r["tag_name"].startswith("labels-"):
                       urllib.request.urlretrieve(a["browser_download_url"], os.path.join("labels", r["tag_name"] + ".jsonl.gz"))
                   elif r["tag_name"].startswith("ref-invima-"):
-                      inv = a["browser_download_url"]
+                      ref[a["name"]] = a["browser_download_url"]
           for name, url in sorted(latest.items()):
               urllib.request.urlretrieve(url, os.path.join("raw", name))
               print("got", name)
-          if inv:
-              urllib.request.urlretrieve(inv, "ref/invima.jsonl.gz"); print("got invima")
+          for name, url in ref.items():
+              urllib.request.urlretrieve(url, os.path.join("ref", name)); print("got ref", name)
           PY
       - name: Load store catalogs and open data
         env:
@@ -54,8 +54,10 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           if ls labels/*.jsonl.gz >/dev/null 2>&1; then python cpdb/loader/load_labels.py labels/*.jsonl.gz; else echo "no label files yet"; fi
-      - name: Load INVIMA registrations
+      - name: Load INVIMA registrations, CUM drug registers, and link products
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          if [ -f ref/invima.jsonl.gz ]; then python cpdb/loader/load_invima.py ref/invima.jsonl.gz; else echo "no invima file yet"; fi
+          if [ -f ref/invima.jsonl.gz ]; then python cpdb/loader/load_invima.py ref/invima.jsonl.gz; fi
+          if [ -f ref/cum.jsonl.gz ]; then python cpdb/loader/load_cum.py ref/cum.jsonl.gz; fi
+          python cpdb/loader/link_invima.py
