@@ -1,0 +1,41 @@
+name: cpdb-load
+# Colombia product DB (public repo Rodantmat/colombia-product-db): loads every raw-* release into Postgres schema cpdb.
+# Runs here only because this repo already holds DATABASE_URL; the crawling itself runs in the public repo.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 11 * * *"   # daily 06:23 Bogota
+permissions:
+  contents: read
+concurrency:
+  group: cpdb-load
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Rodantmat/colombia-product-db
+          path: cpdb
+      - run: pip install "psycopg[binary]"
+      - name: Download every raw release asset (public, no token needed)
+        run: |
+          mkdir -p raw
+          python - <<'PY'
+          import json, urllib.request, os
+          rels = json.load(urllib.request.urlopen("https://api.github.com/repos/Rodantmat/colombia-product-db/releases?per_page=100"))
+          rels = sorted([r for r in rels if r["tag_name"].startswith("raw-")], key=lambda r: r["created_at"])
+          latest = {}
+          for r in rels:
+              for a in r["assets"]:
+                  if a["name"].endswith(".jsonl.gz"):
+                      latest[a["name"]] = a["browser_download_url"]
+          for name, url in sorted(latest.items()):
+              urllib.request.urlretrieve(url, os.path.join("raw", name))
+              print("got", name)
+          PY
+      - name: Load into Postgres (schema cpdb)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python cpdb/loader/load.py raw/*.jsonl.gz
