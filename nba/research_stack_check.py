@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""
+RESEARCH (READ-ONLY) - PRE-REGISTERED STACK CHECK (owner season weights, 2026-12-17).
+Re-measures a FIXED list of stacks (no searching) on real UD legs by season block / month, with the owner's season weights, plus a matched random placebo (same count of legs per day drawn from the same prop+side population).
+Stack spec = side|prop|rankA|N|rankB|M. Env: APPS (underdog), LT (regular), STACKS (semicolon list), W_POST1 W_PRE W_LAST W_OLD (weights), EQUIV=1 (treat UD 2024-25 lower_payout legs with mult>=1.75 as regular).
+Prints SC| lines.
+"""
+import os, sys, time, datetime as dt
+import numpy as np, psycopg
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import research_rank_extra as RX
+APP = (os.environ.get("APPS") or "underdog").split(",")[0]
+LT = os.environ.get("LT") or "regular"
+EQUIV = os.environ.get("EQUIV") == "1"
+W = [float(os.environ.get(k) or d) for k, d in (("W_POST", 1.0), ("W_PRE", 0.25), ("W_LAST", 0.25), ("W_OLD", 0.1))]
+STACKS = (os.environ.get("STACKS") or "Under|threes_made|cons_gap|10|shr10|2;Under|threes_made|cons_gap|10|trAll|2;Under|turnovers|tr40|5|hit_prob|2;Under|turnovers|tr40|5|score_certified|2").split(";")
+def D(s): return dt.date.fromisoformat(s)
+def sidx(d): return 0 if d < D("2025-07-01") else (1 if d < D("2026-07-01") else 2)
+def blk(d):
+    s = sidx(d)
+    if s == 2: return 0 if d >= D("2026-11-07") else 1
+    return 2 if s == 1 else 3
+def pos_in_day(v, idx, di):
+    out = np.full(len(idx), 10**9); ok = np.where(~np.isnan(v[idx]))[0]
+    if len(ok) == 0: return out
+    o = ok[np.lexsort((-v[idx][ok], di[idx][ok]))]; dd = di[idx][o]
+    first = np.r_[0, np.where(np.diff(dd) != 0)[0] + 1]
+    out[o] = np.arange(len(o)) - np.repeat(first, np.diff(np.r_[first, len(o)])) + 1
+    return out
+def main():
+    conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
+    rows = conn.execute("""SELECT r.game_date, r.line_type, r.side, r.prop, r.hit_prob, r.score_certified, r.hit_rate_est, r.hit_rate_d, r.roi, r.roi_floor, r.score_roi,
+          r.breakeven, r.mult, r.sample_n, t.won, r.player_id, r.line
+          FROM nba_score.board_roi r JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
+          WHERE r.app=%s AND r.mult IS NOT NULL AND t.won IS NOT NULL""", (APP,)).fetchall()
+    f = lambda i: np.array([np.nan if r[i] is None else float(r[i]) for r in rows])
+    dates = [r[0] for r in rows]; lt = np.array([r[1] for r in rows]); sd = np.array([r[2] for r in rows]); pr = np.array([r[3] for r in rows])
+    hp, sc, hre, hrd, roi, rf, sroi, be, mult, sn = f(4), f(5), f(6), f(7), f(8), f(9), f(10), f(11), f(12), f(13)
+    won = np.array([float(r[14]) for r in rows]); pnl = won * mult - 1.0
+    if EQUIV and APP == "underdog":
+        old = np.array([d < D("2025-07-01") for d in dates]); lt = np.where(old & (lt == "lower_payout") & (mult >= 1.75), "regular", lt)
+    udates = sorted(set(dates)); dix = {d: i for i, d in enumerate(udates)}; di = np.array([dix[d] for d in dates])
+    bl = np.array([blk(d) for d in dates]); mo = np.array([d.strftime("%Y-%m") for d in dates])
+    pids = [str(r[15]) for r in rows]; lines = [r[16] for r in rows]
+    RK = {"hit_prob": hp, "score_certified": sc, "hit_rate_est": hre, "hit_rate_d": hrd, "roi": roi, "roi_floor": rf, "score_roi": sroi, "edge_hp_be": hp - be, "sample_n": sn}
+    RK.update(RX.trail_ranks(conn, dates, [r[15] for r in rows], list(pr), list(sd)))
+    RK.update(RX.cons_ranks(conn, dates, pids, list(pr), list(sd), lines, hp, be))
+    rng = np.random.default_rng(11)
+    def report(tag, sel):
+        n = len(sel); 
+        if n == 0: print(f"SC|{tag}|n=0"); return
+        x = pnl[sel]; b = bl[sel]
+        parts = []; num = den = 0.0
+        for k, nm in enumerate(["cur_post", "cur_pre", "last", "older"]):
+            m = b == k
+            parts.append(f"{nm}={100*x[m].mean():+.1f}%/{int(m.sum())}" if m.sum() else f"{nm}=-")
+            num += W[k] * x[m].sum(); den += W[k] * m.sum()
+        mo_s = " ".join(f"{u[2:]}:{100*x[mo[sel]==u].mean():+.0f}/{int((mo[sel]==u).sum())}" for u in sorted(set(mo[sel])) if (mo[sel] == u).sum() >= 15 and u >= "2026-10")
+        print(f"SC|{tag}|n={n}|unw={100*x.mean():+.1f}%|weighted={100*num/max(den,1e-9):+.1f}%|{' '.join(parts)}|cur_months {mo_s}", flush=True)
+    for st in STACKS:
+        S, P, a, N, b2, M = st.split("|"); N = int(N); M = int(M)
+        idx = np.where((lt == LT) & (sd == S) & (pr == P))[0]
+        pa = pos_in_day(RK[a], idx, di); s1 = idx[pa <= N]
+        pb = pos_in_day(RK[b2], s1, di); sel = s1[pb <= M]
+        report(f"{S}|{P}|{a}|top{N}->{b2}|top{M}|{LT}", sel)
+        # base population and matched random placebo (same legs per day count)
+        report(f"BASE {S}|{P}|{LT}", idx)
+        per = np.bincount(di[sel], minlength=len(udates)); rs = []
+        for r in range(20):
+            pick = []
+            for dday in np.where(per > 0)[0]:
+                c = idx[di[idx] == dday]
+                if len(c): pick.extend(rng.choice(c, size=min(per[dday], len(c)), replace=False))
+            rs.append(np.array(pick))
+        pl = np.concatenate(rs); report(f"PLACEBO x20 matched {S}|{P}|{LT}", pl)
+if __name__ == "__main__": main()
