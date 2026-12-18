@@ -16,6 +16,7 @@ APPS = (os.environ.get("APPS") or "underdog").split(",")
 LTS = (os.environ.get("LTS") or "regular").split(",")
 SIDES = (os.environ.get("SIDES") or "Under,Over").split(",")
 MINN = int(os.environ.get("MINN") or 100)
+PLACEBO = os.environ.get("PLACEBO") == "1"   # replace every rank by random noise (same engine, same filters): measures the false-positive rate of the search
 LYMIN = float(os.environ.get("LYMIN") or 0.03)
 N1 = [int(x) for x in (os.environ.get("N1") or "5,10,20,40").split(",")]
 M2 = [int(x) for x in (os.environ.get("M2") or "1,2,3,5").split(",")]
@@ -46,12 +47,15 @@ def main():
         hp, sc, hre, hrd, roi, rf, sroi, be, mult, sn = f(4), f(5), f(6), f(7), f(8), f(9), f(10), f(11), f(12), f(13)
         won = np.array([float(r[14]) for r in rows]); pnl = won * mult - 1.0
         ssn = np.array([RX.season(d) for d in dates]); dix = {d: i for i, d in enumerate(sorted(set(dates)))}; di = np.array([dix[d] for d in dates]); nd = len(dix)
+        half = di >= (nd // 2)
         pids = [str(r[15]) for r in rows]; lines = [r[16] for r in rows]
         RK = {"hit_prob": hp, "score_certified": sc, "hit_rate_est": hre, "hit_rate_d": hrd, "roi": roi, "roi_floor": rf, "score_roi": sroi,
               "edge_hp_be": hp - be, "hp_x_mult": hp * mult, "edge_hre_be": hre - be, "sample_n": sn}
         RK.update(RX.trail_ranks(conn, dates, [r[15] for r in rows], list(pr), list(sd)))
         RK.update(RX.extra_ranks(conn, dates, pids, list(pr), list(sd), lines))
         RK.update(RX.cons_ranks(conn, dates, pids, list(pr), list(sd), lines, hp, be))
+        if PLACEBO:
+            rng = np.random.default_rng(7); RK = {k: rng.random(len(v)) for k, v in RK.items()}
         names = [k for k, v in RK.items() if np.isfinite(v).sum() > 0.05 * len(v)]
         log(f"{app}: {len(names)} ranks usable")
         for L in LTS:
@@ -81,6 +85,7 @@ def main():
                                         per.append(f"{100*pnl[k].mean():+.0f}%/{len(k)}" if len(k) >= 15 else "-")
                                     dday = np.bincount(di[sel], weights=pnl[sel], minlength=nd); dn = np.bincount(di[sel], minlength=nd); act = dn > 0
                                     ds = np.sort(dday[act]); w5 = (ds[:-5].sum() / max(1, dn[act].sum())) if act.sum() > 10 else float("nan")
-                                    print(f"LY|{app}|{L}|{S}|{P}|{a}|top{N}|{b}|top{M}|n={len(sel)}|days={int(act.sum())}|hit={100*won[sel].mean():.1f}%|mult={mult[sel].mean():.2f}|roi={100*rt:+.1f}%|s24={per[0]}|s25={per[1]}|s26={per[2]}|w5={100*w5:+.1f}%", flush=True)
+                                    h1 = pnl[sel[~half[sel]]]; h2 = pnl[sel[half[sel]]]
+                                    print(f"LY|{app}|{L}|{S}|{P}|{a}|top{N}|{b}|top{M}|n={len(sel)}|h1={100*h1.mean() if len(h1) else float('nan'):+.1f}%/{len(h1)}|h2={100*h2.mean() if len(h2) else float('nan'):+.1f}%/{len(h2)}|days={int(act.sum())}|hit={100*won[sel].mean():.1f}%|mult={mult[sel].mean():.2f}|roi={100*rt:+.1f}%|s24={per[0]}|s25={per[1]}|s26={per[2]}|w5={100*w5:+.1f}%", flush=True)
     log("done")
 if __name__ == "__main__": main()
