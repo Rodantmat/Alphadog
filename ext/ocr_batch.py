@@ -98,6 +98,32 @@ def plausible(n, name=""):
     import re
     if not n:
         return False
+    # OCR often drops the decimal comma ("92,9" -> 929): a gram value over 100 per 100 g is impossible.
+    # Main macros first (/10, /100), then dependent values must also fit under their parent
+    # (sugars/fiber/added sugars <= carbohydrates, saturated/trans <= fat). Repairs are flagged.
+    def fix(f, cap):
+        v = n.get(f)
+        if isinstance(v, (int, float)) and v > cap + 0.5:
+            for d in (10, 100, 1000):
+                if v / d <= cap + 0.5:
+                    n[f] = round(v / d, 3); n["decimal_repaired"] = True
+                    return
+    for f in ("fat_g", "carbohydrates_g", "protein_g"):
+        fix(f, 100)
+    carb, fat = n.get("carbohydrates_g"), n.get("fat_g")
+    for f in ("sugars_g", "added_sugars_g", "fiber_g", "polyols_g"):
+        fix(f, carb if isinstance(carb, (int, float)) else 100)
+    for f in ("saturated_fat_g", "trans_fat_g"):
+        fix(f, fat if isinstance(fat, (int, float)) else 100)
+    vals = [v for k, v in n.items() if k.endswith("_g") and isinstance(v, (int, float)) and v > 0]
+    if len(vals) >= 3 and max(vals.count(v) for v in vals) >= 3:
+        return False   # one number copied into many rows = OCR row/column mix-up
+    if sum(n.get(k) is not None for k in ("fat_g", "carbohydrates_g", "protein_g")) < 2:
+        return False
+    if isinstance(n.get("sodium_mg"), (int, float)) and n["sodium_mg"] > 10000:
+        n.pop("sodium_mg")
+    if isinstance(n.get("energy_kcal"), (int, float)) and n["energy_kcal"] > 950:
+        n["energy_kcal"] = round(n["energy_kcal"] / 10, 1); n["decimal_repaired"] = True
     macros = all(n.get(k) is not None for k in ("fat_g", "carbohydrates_g", "protein_g"))
     if macros:
         est = 9 * n["fat_g"] + 4 * n["carbohydrates_g"] + 4 * n["protein_g"] + 2 * (n.get("fiber_g") or 0) - 4 * (n.get("polyols_g") or 0) + 2.4 * (n.get("polyols_g") or 0)
