@@ -17,7 +17,7 @@ MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
 S = requests.Session(); S.headers.update({"User-Agent": UA})
 now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-BLOCK = re.compile(r"rappi|mercadolibre|amazon\.|facebook|instagram|tiktok|youtube|pinterest|twitter|x\.com|fitia|farmatodo|drogueriasanjorge|openfoodfacts", re.I)
+BLOCK = re.compile(r"rappi|mercadolibre|amazon\.|facebook|instagram|tiktok|youtube|pinterest|twitter|x\.com|fitia|farmatodo|drogueriasanjorge|openfoodfacts|incibeauty|vtexassets|vteximg", re.I)
 robots = {}
 
 
@@ -81,9 +81,45 @@ def section(t, rx, n=1500):
     return s if len(s) >= 10 else None
 
 
+VTEX_SEEN = {}
+
+
+def vtex_lookup(u, ean):
+    """Found URL is a VTEX product page (/p): ask that store's public catalog API for the barcode instead of
+    parsing the client-rendered page. Returns (ingredients, nutrition_text, images, name) or None."""
+    host = urlparse(u).scheme + "://" + urlparse(u).netloc
+    api = f"{host}/api/catalog_system/pub/products/search"
+    if not allowed(api + "?fq=alternateIds_Ean:" + ean):
+        return None
+    for v in dict.fromkeys([ean, ean.lstrip("0")]):
+        try:
+            r = S.get(api, params={"fq": f"alternateIds_Ean:{v}"}, timeout=25); time.sleep(1)
+            js = r.json() if r.status_code in (200, 206) else []
+        except (requests.RequestException, ValueError):
+            js = []
+        if js:
+            break
+    if not js:
+        return None
+    p = js[0]; ing = nut = None
+    for g in p.get("allSpecifications") or []:
+        val = p.get(g); txt = " ".join(val) if isinstance(val, list) else str(val or "")
+        if not ing and re.search(r"ingredient|composi|inci|componentes|f[oó]rmula", g, re.I) and len(txt) > 15:
+            ing = txt
+        if not nut and re.search(r"nutri|tabla|tabela", g, re.I) and len(txt) > 15:
+            nut = txt
+    desc = re.sub(r"<[^>]+>", " ", p.get("description") or "")
+    if not ing:
+        m = re.search(r"(?:ingredientes|ingredients|composici[oó]n)\s*:?\s*(.{15,1500})", desc, re.I | re.S)
+        ing = m.group(1).strip() if m else None
+    imgs = [im.get("imageUrl") for it in p.get("items") or [] for im in it.get("images") or [] if im.get("imageUrl")]
+    return ing, nut, list(dict.fromkeys(imgs))[:10], p.get("productName")
+
+
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); cur = con.cursor()
     cur.execute("""CREATE TABLE IF NOT EXISTS cpdb.source_finder (ean text PRIMARY KEY, asked_at timestamptz, urls text[], used text[], queries int)""")
+    cur.execute("""CREATE TABLE IF NOT EXISTS cpdb.found_domains (domain text PRIMARY KEY, hits int DEFAULT 0, first_seen timestamptz DEFAULT now())""")
     cur.execute("""SELECT p.ean, p.name, p.brand FROM cpdb.products p
                    WHERE (p.ingredients IS NULL OR p.nutrition IS NULL) AND NOT (left(p.ean,1)='2' AND length(p.ean)=13)
                      AND NOT EXISTS (SELECT 1 FROM cpdb.source_finder s WHERE s.ean=p.ean)
@@ -101,6 +137,20 @@ def main():
                 if not u or BLOCK.search(u) or not allowed(u):
                     continue
                 stats["urls"] += 1
+                cur.execute("INSERT INTO cpdb.found_domains (domain, hits) VALUES (%s, 1) ON CONFLICT (domain) DO UPDATE SET hits = cpdb.found_domains.hits + 1",
+                            (urlparse(u).netloc.lower().removeprefix("www."),))
+                if re.search(r"/p(?:$|[?#])", u):
+                    vt = vtex_lookup(u, ean)
+                    if vt and (vt[0] or vt[1] or vt[2]):
+                        ing, nut, imgs, pname = vt
+                        stats["pages"] += 1; stats["ing"] += bool(ing); stats["nut_text"] += bool(nut); stats["label_imgs"] += bool(imgs)
+                        used.append(u)
+                        f.write(json.dumps({"source": "web_found", "source_sku_id": f"{ean}|{u[:200]}", "source_product_id": ean, "ean": ean,
+                                            "name": pname or name, "brand": brand, "categories": [], "link": u, "images": imgs,
+                                            "description": None, "specs": {"ingredients_text": ing, "nutrition_text": nut, "found_by": "gemini_grounded_search+vtex_api"},
+                                            "measurement_unit": None, "unit_multiplier": None, "price_cop": None,
+                                            "seller": urlparse(u).netloc, "crawled_at": now}, ensure_ascii=False) + "\n")
+                    continue
                 try:
                     r = S.get(u, timeout=30); time.sleep(1)
                 except requests.RequestException:
