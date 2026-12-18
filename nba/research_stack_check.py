@@ -85,6 +85,15 @@ def main():
         idx = np.where((lt == LT) & (sd == S) & ((pr == P) | (P == "ALL")))[0]
         pa = pos_in_day(RK[a], idx, di); s1 = idx[pa <= N]
         pb = pos_in_day(RK[b2], s1, di); sel = s1[pb <= M]
+        if TEAM is not None and M >= 2:
+            o_ = np.lexsort((-np.nan_to_num(RK[b2][s1], nan=-1e9), di[s1])); got = {}; keep = []
+            for j in s1[o_]:
+                dd_ = di[j]; tt_ = TEAM[j]
+                if tt_ is None: continue
+                g_ = got.setdefault(dd_, set())
+                if len(g_) >= M or tt_ in g_: continue
+                g_.add(tt_); keep.append(j)
+            sel = np.array(sorted(keep), dtype=int)
         report(f"{S}|{P}|{a}|top{N}->{b2}|top{M}|{LT}", sel)
         if os.environ.get("STRUCT") == "1" and M >= 2:
             PWR = {2: 3.0, 3: 6.0, 4: 10.0, 5: 20.0}; FLX = {3: {3: 3.0, 2: 1.0}, 4: {4: 6.0, 3: 1.5}, 5: {5: 10.0, 4: 2.0, 3: 0.4}}
