@@ -2,8 +2,8 @@
   "ok": true,
   "source": "underdog lobby content (match_grouped_lines -> per-match lines + pills -> lines_with_stats) + v3 alternate_projections ladders",
   "sport": "NBA",
-  "started_at": "2026-12-17T21:18:15Z",
-  "fetched_at": "2026-12-17T21:19:06Z",
+  "started_at": "2026-12-18T21:17:56Z",
+  "fetched_at": "2026-12-18T21:20:36Z",
   "categories": [
     "1H 3-Pointers Made",
     "1H Assists",
@@ -36,89 +36,113 @@
   "calls": [
     [
       "match_grouped_lines[core]",
-      34
+      50
     ],
     [
       "matches",
-      22,
+      26,
       "today",
-      3,
+      12,
       "other",
-      19,
+      14,
       "target",
-      "2026-12-17"
+      "2026-12-18"
     ],
     [
-      "lines[match=212258]",
+      "lines[match=212260]",
       20
     ],
     [
-      "pills[match=212258]",
-      149
+      "pills[match=212260]",
+      133
     ],
     [
-      "lines[match=212257]",
+      "lines[match=212262]",
       20
     ],
     [
-      "pills[match=212257]",
-      142
+      "pills[match=212262]",
+      155
     ],
     [
-      "lines[match=212259]",
+      "lines[match=212264]",
       20
     ],
     [
-      "pills[match=212259]",
-      131
+      "pills[match=212264]",
+      116
     ],
     [
-      "lines[match=212260,other-day]",
-      0
-    ],
-    [
-      "lines[match=212262,other-day]",
-      0
-    ],
-    [
-      "lines[match=212264,other-day]",
-      0
-    ],
-    [
-      "lines[match=212263,other-day]",
-      0
-    ],
-    [
-      "lines[match=212265,other-day]",
-      0
-    ],
-    [
-      "lines[match=212266,other-day]",
-      0
-    ],
-    [
-      "lines[match=212261,other-day]",
-      0
-    ],
-    [
-      "lines[match=212267,other-day]",
-      0
-    ],
-    [
-      "lines[match=212268,other-day]",
+      "lines[match=212263]",
       20
     ],
     [
-      "lines[match=212269,other-day]",
-      0
+      "pills[match=212263]",
+      150
     ],
     [
-      "lines[match=212270,other-day]",
-      0
+      "lines[match=212265]",
+      20
     ],
     [
-      "lines[match=212271,other-day]",
-      0
+      "pills[match=212265]",
+      151
+    ],
+    [
+      "lines[match=212266]",
+      20
+    ],
+    [
+      "pills[match=212266]",
+      132
+    ],
+    [
+      "lines[match=212261]",
+      20
+    ],
+    [
+      "pills[match=212261]",
+      121
+    ],
+    [
+      "lines[match=212267]",
+      20
+    ],
+    [
+      "pills[match=212267]",
+      155
+    ],
+    [
+      "lines[match=212268]",
+      20
+    ],
+    [
+      "pills[match=212268]",
+      143
+    ],
+    [
+      "lines[match=212269]",
+      20
+    ],
+    [
+      "pills[match=212269]",
+      165
+    ],
+    [
+      "lines[match=212270]",
+      20
+    ],
+    [
+      "pills[match=212270]",
+      115
+    ],
+    [
+      "lines[match=212271]",
+      20
+    ],
+    [
+      "pills[match=212271]",
+      141
     ],
     [
       "lines[match=212272,other-day]",
@@ -149,16 +173,44 @@
       0
     ],
     [
+      "lines[match=212279,other-day]",
+      0
+    ],
+    [
+      "lines[match=212280,other-day]",
+      0
+    ],
+    [
+      "lines[match=212281,other-day]",
+      0
+    ],
+    [
+      "lines[match=212282,other-day]",
+      0
+    ],
+    [
+      "lines[match=212283,other-day]",
+      0
+    ],
+    [
+      "lines[match=212284,other-day]",
+      0
+    ],
+    [
+      "lines[match=212285,other-day]",
+      0
+    ],
+    [
       "lines_with_stats[players]",
       4,
-      47
+      170
     ],
     [
       "alternate_projections",
-      382,
-      1472,
+      1443,
+      5391,
       0,
-      "deduped 0"
+      "deduped 15"
     ],
     [
       "lines[mass=true]",
@@ -169,62 +221,62 @@
       0
     ]
   ],
-  "lines": 540,
-  "legs": 540,
-  "ladder_legs": 1472,
-  "ladder_lines_with_alternates": 382,
-  "players": 47,
-  "pregame_legs": 540,
+  "lines": 1971,
+  "legs": 1971,
+  "ladder_legs": 5391,
+  "ladder_lines_with_alternates": 1443,
+  "players": 170,
+  "pregame_legs": 1971,
   "live_legs": 0,
   "by_stat": {
-    "Steals": 47,
-    "Points": 45,
-    "Pts + Rebs + Asts": 45,
-    "3-Pointers Made": 45,
-    "Rebounds": 45,
-    "Points + Rebounds": 38,
-    "Rebounds + Assists": 35,
-    "To Record a Double Double": 35,
-    "Points + Assists": 34,
-    "Assists": 25,
-    "1Q Points": 23,
-    "Moneyline": 22,
-    "1Q Rebounds": 21,
-    "Fantasy Points": 15,
-    "Blocks + Steals": 14,
-    "Blocks": 11,
-    "To Record a Triple Double": 9,
-    "1H Points": 9,
-    "1H Pts + Rebs + Asts": 7,
-    "Margin of Victory": 6,
-    "Total Points": 6,
-    "1Q Assists": 3
+    "Points": 169,
+    "Pts + Rebs + Asts": 168,
+    "Steals": 167,
+    "Rebounds": 166,
+    "Points + Rebounds": 164,
+    "3-Pointers Made": 152,
+    "Points + Assists": 151,
+    "To Record a Double Double": 147,
+    "Rebounds + Assists": 128,
+    "Assists": 115,
+    "1Q Rebounds": 87,
+    "1Q Points": 75,
+    "To Record a Triple Double": 49,
+    "Blocks + Steals": 43,
+    "Blocks": 43,
+    "Fantasy Points": 43,
+    "Moneyline": 26,
+    "1H Pts + Rebs + Asts": 25,
+    "1H Points": 23,
+    "Margin of Victory": 12,
+    "Total Points": 12,
+    "1Q Assists": 6
   },
   "by_line_type": {
-    "balanced": 540
+    "balanced": 1971
   },
   "unresolved_player_names": 0,
   "multiplier_values": {
-    "1.0": 163,
-    "None": 28,
-    "1.08": 12,
-    "1.05": 12,
-    "0.95": 11,
-    "1.11": 9,
-    "0.93": 9,
-    "0.77": 8,
-    "0.81": 8,
-    "1.01": 8,
-    "0.84": 8,
-    "1.09": 8,
-    "0.88": 7,
-    "0.87": 7,
-    "1.1": 7
+    "1.0": 643,
+    "0.93": 58,
+    "0.95": 51,
+    "None": 38,
+    "1.05": 34,
+    "0.97": 34,
+    "0.99": 34,
+    "0.84": 32,
+    "1.08": 31,
+    "0.83": 30,
+    "20.87": 29,
+    "1.09": 27,
+    "1.1": 27,
+    "1.07": 24,
+    "0.8": 22
   },
-  "github_run_id": "50159540224",
-  "target_date_et": "2026-12-17",
+  "github_run_id": "50390034375",
+  "target_date_et": "2026-12-18",
   "budget_s": 240.0,
   "workers": 4,
   "partial": null,
-  "elapsed_s": 50.1
+  "elapsed_s": 159.5
 }
