@@ -83,6 +83,9 @@ def main():
     if os.environ.get("SIG3") == "1":
         import research_sigranks3 as SR3
         RK.update(SR3.build(conn, dates, pids))
+    if os.environ.get("SIG6") == "1":
+        import research_sigranks6 as SR6
+        RK.update(SR6.build(conn, dates, pids))
     if os.environ.get("SIG5") == "1":
         import research_sigranks5 as SR5
         RK.update(SR5.build(conn, dates, pids))
