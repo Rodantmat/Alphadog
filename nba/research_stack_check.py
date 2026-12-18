@@ -112,6 +112,7 @@ def main():
                 lg = sel[di[sel] == dday]
                 if len(lg) != M: continue
                 h = int(won[lg].sum()); k = int(bl[lg[0]])
+                SDL.append((dday, (PWR[M] if h == M else 0.0) - 1.0, int(bl[lg[0]])))
                 acc[k][0] += 1; acc[k][1] += (PWR[M] if h == M else 0.0) - 1.0; acc[k][2] += FLX.get(M, {}).get(h, 0.0) - 1.0; acc[k][3] += (h == M)
             parts = []; nw = dw = fw = 0.0
             for k, nm in enumerate(["cur_post", "cur_pre", "last", "older"]):
