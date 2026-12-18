@@ -68,7 +68,7 @@ def main():
     for ean, (pname, (sku, title, link, imgs, ing, L)) in best.items():
         tables = [u for u in imgs if re.search(r"tabla|nutri|label|etiqueta", u, re.I)]
         main = [u for u in imgs if u not in tables and not re.search(r"favicon|logo|receta|fondo|montanita|sello", u, re.I)]
-        images = main[:1] + tables[:6]
+        images = main[:1] + tables[:6] + main[1:8]   # every product photo goes to own OCR (it skips non-label photos)
         specs = {"ingredients_text": ing, "matched_line": title, "matched_by": "brand_match"}
         cur.execute("""INSERT INTO cpdb.listings (source, source_sku_id, source_product_id, ean, name, brand, categories, link, images,
                          description, specs, price_cop, seller, crawled_at)
