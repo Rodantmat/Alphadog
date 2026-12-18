@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: "dsld | sitemap | usda | off"
+        description: "dsld | sitemap | run (run = any command from the public repo, see cmd)"
         default: "dsld"
       id:
         description: "source id (sitemap job)"
@@ -20,6 +20,9 @@ on:
       max:
         description: "limit (brands for dsld, pages for sitemap)"
         default: "1000000000"
+      cmd:
+        description: "run job: command run inside the public repo checkout (write *.jsonl.gz to ../out)"
+        default: ""
 permissions:
   contents: read
 concurrency:
@@ -41,20 +44,26 @@ jobs:
           SMAP: ${{ github.event.inputs.sitemap }}
           RX: ${{ github.event.inputs.rx }}
           MAX: ${{ github.event.inputs.max }}
+          CMD: ${{ github.event.inputs.cmd }}
         run: |
           mkdir -p out
           case "$JOB" in
             dsld)    python cpdb/crawler/dsld.py out/dsld.jsonl.gz "$MAX" ;;
             sitemap) python cpdb/crawler/sitemap_jsonld.py "$SID" "$SMAP" "$RX" "out/$SID.jsonl.gz" "$MAX" ;;
+            run)     (cd cpdb && bash -c "$CMD") ;;
             *) echo "unknown job $JOB"; exit 1 ;;
           esac
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
           name: cpdb-${{ github.event.inputs.job }}-${{ github.event.inputs.id }}-${{ github.run_id }}
-          path: out/
+          path: |
+            out/
+            cpdb/*.json
+            cpdb/*.txt
+            cpdb/*.jsonl.gz
           retention-days: 30
       - name: Load into Postgres
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python cpdb/loader/load.py out/*.jsonl.gz
+        run: if ls out/*.jsonl.gz >/dev/null 2>&1; then python cpdb/loader/load.py out/*.jsonl.gz; else echo "nothing to load"; fi
