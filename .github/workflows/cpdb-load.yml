@@ -1,6 +1,6 @@
 name: cpdb-load
-# Colombia product DB (public repo Rodantmat/colombia-product-db): loads every raw-* release (store catalogs)
-# and every labels-* release (free-tier label reads) into Postgres schema cpdb.
+# Colombia product DB (public repo Rodantmat/colombia-product-db): loads every raw-* release (store catalogs + open data),
+# every labels-* release (free-tier label reads) and the newest ref-invima-* release into Postgres schema cpdb.
 # Runs here only because this repo already holds DATABASE_URL; crawling and free label reading run in the public repo.
 on:
   workflow_dispatch:
@@ -14,7 +14,7 @@ concurrency:
 jobs:
   load:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,12 +23,12 @@ jobs:
       - run: pip install "psycopg[binary]"
       - name: Download release assets (public, no token needed)
         run: |
-          mkdir -p raw labels
+          mkdir -p raw labels ref
           python - <<'PY'
           import json, urllib.request, os
           rels = json.load(urllib.request.urlopen("https://api.github.com/repos/Rodantmat/colombia-product-db/releases?per_page=100"))
           rels = sorted(rels, key=lambda r: r["created_at"])
-          latest = {}
+          latest, inv = {}, None
           for r in rels:
               for a in r["assets"]:
                   if not a["name"].endswith(".jsonl.gz"):
@@ -37,12 +37,15 @@ jobs:
                       latest[a["name"]] = a["browser_download_url"]
                   elif r["tag_name"].startswith("labels-"):
                       urllib.request.urlretrieve(a["browser_download_url"], os.path.join("labels", r["tag_name"] + ".jsonl.gz"))
+                  elif r["tag_name"].startswith("ref-invima-"):
+                      inv = a["browser_download_url"]
           for name, url in sorted(latest.items()):
               urllib.request.urlretrieve(url, os.path.join("raw", name))
               print("got", name)
+          if inv:
+              urllib.request.urlretrieve(inv, "ref/invima.jsonl.gz"); print("got invima")
           PY
-          ls labels | wc -l
-      - name: Load store catalogs
+      - name: Load store catalogs and open data
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python cpdb/loader/load.py raw/*.jsonl.gz
@@ -51,3 +54,8 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           if ls labels/*.jsonl.gz >/dev/null 2>&1; then python cpdb/loader/load_labels.py labels/*.jsonl.gz; else echo "no label files yet"; fi
+      - name: Load INVIMA registrations
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -f ref/invima.jsonl.gz ]; then python cpdb/loader/load_invima.py ref/invima.jsonl.gz; else echo "no invima file yet"; fi
