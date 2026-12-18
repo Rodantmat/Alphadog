@@ -38,10 +38,9 @@ def main():
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     for app in APPS:
         log(f"load {app}")
-        rows = conn.execute("""SELECT r.game_date, r.line_type, r.side, r.prop, r.hit_prob, r.score_certified, r.hit_rate_est, r.hit_rate_d, r.roi, r.roi_floor, r.score_roi,
-              r.breakeven, r.mult, r.sample_n, t.won, r.player_id, r.line
-              FROM nba_score.board_roi r JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
-              WHERE r.app=%s AND r.mult IS NOT NULL AND t.won IS NOT NULL""", (app,)).fetchall()
+        rows = conn.execute("""SELECT game_date, line_type, side, prop, hit_prob, score_certified, hit_rate_est, hit_rate_d, roi, roi_floor, score_roi,
+              breakeven, mult, sample_n, won, player_id, line
+              FROM nba_research.legs_graded WHERE app=%s""", (app,)).fetchall()
         log(f"{app}: {len(rows)} graded legs")
         f = lambda i: np.array([np.nan if r[i] is None else float(r[i]) for r in rows])
         dates = [r[0] for r in rows]; lt = np.array([r[1] for r in rows]); sd = np.array([r[2] for r in rows]); pr = np.array([r[3] for r in rows])
