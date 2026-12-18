@@ -85,6 +85,19 @@ def build(conn, dates, pids):
                 for ppg, apg, q in cache[key]:
                     if q != p and q in outs: tot += ppg; ta += apg
                 lead[i] = tot; outast[i] = ta
-    out = {"sg_lead_out": lead, "sg_out_ast": outast, "sg_opp_ast": oa, "sg_opp_pts": op, "sg_opp_pace": opace}
+    ob = np.full(n, nan); gap = np.full(n, nan)
+    def last_gap(t, d):
+        h = [x[0] for x in allowed.get(t, []) if x[0] < d]
+        return min(4, (d - h[-1]).days) if h else None
+    for i, (d, p) in enumerate(zip(dates, pids)):
+        tg = pteam_game.get((p, d))
+        if tg is None: continue
+        tm, gid = tg
+        opp = [t for t in game_team[gid] if t != tm]
+        if not opp: continue
+        ro = last_gap(opp[0], d); rt = last_gap(tm, d)
+        if ro is None or rt is None: continue
+        ob[i] = 1.0 if (ro <= 1 and rt > 1) else 0.0; gap[i] = rt - ro
+    out = {"sg_lead_out": lead, "sg_out_ast": outast, "sg_opp_ast": oa, "sg_opp_pts": op, "sg_opp_pace": opace, "sg_opp_b2b": ob, "sg_rest_gap": gap}
     for k in list(out): out[k + "_lo"] = -out[k]
     return out
