@@ -39,7 +39,7 @@ jobs:
         with:
           repository: Rodantmat/colombia-product-db
           path: cpdb
-      - run: pip install requests "psycopg[binary]"
+      - run: pip install requests "psycopg[binary]" pypdf
       - name: Crawl
         env:
           JOB: ${{ github.event.inputs.job }}
@@ -49,6 +49,7 @@ jobs:
           MAX: ${{ github.event.inputs.max }}
           CMD: ${{ github.event.inputs.cmd }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           mkdir -p out
           case "$JOB" in
