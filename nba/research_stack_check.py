@@ -107,6 +107,17 @@ def main():
             PWR = {2: 3.0, 3: 6.0, 4: 10.0, 5: 20.0}
             if APP == "underdog": PWR = {2: 3.5, 3: 6.5, 4: 12.0, 5: 20.0}
             FLX = {3: {3: 3.0, 2: 1.0}, 4: {4: 6.0, 3: 1.5}, 5: {5: 10.0, 4: 2.0, 3: 0.4}}
+            UFX = {3: (3.25, 1.09), 4: (7.2, 1.5), 5: (10.0, 2.5, 0.5), 6: (25.0, 2.6, 0.25)}  # from nba_market.ud_payout_quotes: all-hit = base x prod(mods); 1-loss ~ b1 x prod(surviving mods)
+            MM = mult / 1.7857
+            def pwr(lg, M, h):
+                if h != M: return 0.0
+                return PWR[M] * float(np.prod(MM[lg])) if APP == "underdog" else PWR[M]
+            def flx(lg, M, h):
+                if APP == "underdog" and M in UFX:
+                    t = UFX[M]; k = M - h
+                    if k >= len(t): return 0.0
+                    return t[k] * float(np.prod(MM[lg][won[lg] == 1] if k > 0 else MM[lg]))
+                return FLX.get(M, {}).get(h, 0.0)
             SDL = []
             acc = {k: [0.0, 0.0, 0.0, 0.0] for k in range(4)}  # blk -> [days, power pnl, flex pnl, hits-all]
             for dday in np.unique(di[sel]):
