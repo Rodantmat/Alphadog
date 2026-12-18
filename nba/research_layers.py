@@ -57,6 +57,9 @@ def main():
         RK.update(RX.trail_ranks(conn, dates, [r[15] for r in rows], list(pr), list(sd)))
         RK.update(RX.extra_ranks(conn, dates, pids, list(pr), list(sd), lines))
         RK.update(RX.cons_ranks(conn, dates, pids, list(pr), list(sd), lines, hp, be))
+        if os.environ.get("SIG") == "1":
+            import research_sigranks as SR
+            RK.update(SR.build(conn, dates, pids))
         if PLACEBO:
             rng = np.random.default_rng(7); RK = {k: rng.random(len(v)) for k, v in RK.items()}
         names = [k for k, v in RK.items() if np.isfinite(v).sum() > 0.05 * len(v)]
