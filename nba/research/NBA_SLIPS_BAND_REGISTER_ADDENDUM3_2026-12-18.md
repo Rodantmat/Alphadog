@@ -35,6 +35,9 @@ Caveats: team join covers 164 of 211 last-season days (not yet explained); ties 
 - Std/Flex 3-4 on distinct-team Overs: Std3 +40.6/+32.4/-3.4/+121.7; Flex3 -1.6/+15.1/-10.0/+36.5; Std4 +87.5/+41.2/-19.0/+134.0; Flex4 +43.1/+50.6/-5.0/+89.7 (cur_post / cur_pre / last / older). Sign flips: not certifiable.
 - Leakage check older: top1/day actual hit 63.4 vs predicted hit_rate_est 69.2 (over-predicted, no leakage signature); last 57.3 vs 54.8; cur_post 50.0 vs 58.1.
 
+## 3c. CORRECTION (Bogota 10:25): the pooled-Over current-season lead came from 2026-27-only props
+Pooled "ALL" props includes points_q1/h1, rebounds_q1/h1, fantasy_score etc., which exist only in 2026-27 (none in 24-25 or 25-26). Restricting to the 12 core props (points, rebounds, assists, threes_made, pra, pts_reb, pts_ast, reb_ast, stocks, steals, blocks, turnovers), UD Over top1 + best distinct-team Over, 3.4x: cur_post 31d both-hit 19.4% ROI -34.2%; cur_pre 17d +120% (94% anchor hit, tiny); last 164d +3.7%; older 163d +50.2%. So the current-season positives were driven by low-line period props (rebounds_q1 1.5, points_h1 10.5, fantasy_score), which also carry unknown modifiers (low-line Overs are priced as heavy favourites, modifier below 1). The UD pooled-Over pair is DOWNGRADED: not a lead for the core-prop universe in the current season.
+
 ## 4. Open
 - Find UD 2026-27 per-pick modifiers (market.underdog_ladder_current, nba_market.ud_payout_quotes).
 - Explain team join gaps; fix tie-break to one deterministic rule shared by both tools.
