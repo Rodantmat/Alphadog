@@ -14,7 +14,8 @@ LT = os.environ.get("LT") or "regular"
 EQUIV = os.environ.get("EQUIV") == "1"
 W = [float(os.environ.get(k) or d) for k, d in (("W_POST", 1.0), ("W_PRE", 0.25), ("W_LAST", 0.25), ("W_OLD", 0.1))]
 PP_STACKS = "Under|assists|tr20|40|hit_rate_est|1;Under|assists|tr20|20|hit_rate_est|1;Under|assists|tr20|10|hit_rate_est|1;Under|assists|tr20_min|40|hit_rate_est|1;Under|assists|tr20|40|hit_rate_est|2;Under|assists|tr20|40|hit_prob|1"
-STACKS = (os.environ.get("STACKS") or (PP_STACKS if os.environ.get("STACKSET") == "pp" else None) or "Under|threes_made|cons_gap|10|shr10|2;Under|threes_made|cons_gap|10|trAll|2;Under|turnovers|tr40|5|hit_prob|2;Under|turnovers|tr40|5|score_certified|2").split(";")
+PPREF = ";".join(f"Under|assists|tr20|{N}|{r}|{M}" for N in (40, 20) for r in ("ref_pf", "ref_pf_lo", "ref_fta", "ref_fta_lo") for M in (1, 2)) + ";Under|assists|tr20|40|hit_rate_est|1"
+STACKS = (os.environ.get("STACKS") or (PPREF if os.environ.get("STACKSET") == "ppref" else None) or (PP_STACKS if os.environ.get("STACKSET") == "pp" else None) or "Under|threes_made|cons_gap|10|shr10|2;Under|threes_made|cons_gap|10|trAll|2;Under|turnovers|tr40|5|hit_prob|2;Under|turnovers|tr40|5|score_certified|2").split(";")
 def D(s): return dt.date.fromisoformat(s)
 def sidx(d): return 0 if d < D("2025-07-01") else (1 if d < D("2026-07-01") else 2)
 def blk(d):
