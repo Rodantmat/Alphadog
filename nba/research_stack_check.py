@@ -107,6 +107,7 @@ def main():
             PWR = {2: 3.0, 3: 6.0, 4: 10.0, 5: 20.0}
             if APP == "underdog": PWR = {2: 3.5, 3: 6.5, 4: 12.0, 5: 20.0}
             FLX = {3: {3: 3.0, 2: 1.0}, 4: {4: 6.0, 3: 1.5}, 5: {5: 10.0, 4: 2.0, 3: 0.4}}
+            SDL = []
             acc = {k: [0.0, 0.0, 0.0, 0.0] for k in range(4)}  # blk -> [days, power pnl, flex pnl, hits-all]
             for dday in np.unique(di[sel]):
                 lg = sel[di[sel] == dday]
