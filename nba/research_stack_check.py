@@ -122,6 +122,7 @@ def main():
             CP = float(os.environ.get("CPRICE") or 1.788)  # real Sleeper/Fliff regular Under leg mult (avg 1.788/1.787 since 2026-10-20)
             def pwr(lg, M, h):
                 if h != M: return 0.0
+                if DER in ("sleeper_real", "fliff_real"): return float(np.prod(mult[lg])) * (SLB.get(M, 1.0) if DER == "sleeper_real" else 1.0)
                 if DER in ("sleeper", "fliff"): return (CP ** M) * (SLB.get(M, 1.0) if DER == "sleeper" else 1.0)
                 if DER == "betr": return {2: 3.0, 3: 6.0, 4: 10.0, 5: 20.0}.get(M, 0.0)
                 return PWR[M] * float(np.prod(MM[lg])) if APP == "underdog" else PWR[M]
