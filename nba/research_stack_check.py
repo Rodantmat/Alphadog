@@ -115,8 +115,13 @@ def main():
             FLX = {3: {3: 3.0, 2: 1.0}, 4: {4: 6.0, 3: 1.5}, 5: {5: 10.0, 4: 2.0, 3: 0.4}}
             UFX = {3: (3.25, 1.09), 4: (7.2, 1.5), 5: (10.0, 2.5, 0.5), 6: (25.0, 2.6, 0.25)}  # from nba_market.ud_payout_quotes: all-hit = base x prod(mods); 1-loss ~ b1 x prod(surviving mods)
             MM = mult / 1.7857
+            DER = os.environ.get("DERIVE") or ""
+            SLB = {2: 1.0, 3: 1.0797, 4: 1.102, 5: 1.1742, 6: 1.2755}
+            CP = float(os.environ.get("CPRICE") or 1.788)  # real Sleeper/Fliff regular Under leg mult (avg 1.788/1.787 since 2026-10-20)
             def pwr(lg, M, h):
                 if h != M: return 0.0
+                if DER in ("sleeper", "fliff"): return (CP ** M) * (SLB.get(M, 1.0) if DER == "sleeper" else 1.0)
+                if DER == "betr": return {2: 3.0, 3: 6.0, 4: 10.0, 5: 20.0}.get(M, 0.0)
                 return PWR[M] * float(np.prod(MM[lg])) if APP == "underdog" else PWR[M]
             def flx(lg, M, h):
                 if APP == "underdog" and M in UFX:
