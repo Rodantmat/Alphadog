@@ -1,0 +1,30 @@
+name: cpdb-barcode-test
+# Owner-requested test (2026-12-18): Gemini + Google Search grounding, barcode only, on the owner's 24 household products.
+on:
+  workflow_dispatch:
+    inputs:
+      eans:
+        description: "Space-separated barcodes"
+        required: true
+      model:
+        description: "Gemini model"
+        required: false
+        default: "gemini-3.1-flash-lite"
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Rodantmat/colombia-product-db
+          path: cpdb
+      - name: Lookup
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MODEL: ${{ github.event.inputs.model }}
+        run: python cpdb/labels/barcode_lookup.py result.json ${{ github.event.inputs.eans }}
+      - name: Print full result
+        run: cat result.json
