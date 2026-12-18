@@ -38,7 +38,10 @@ def main():
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     for app in APPS:
         log(f"load {app}")
-        rows = conn.execute("""SELECT game_date, line_type, side, prop, hit_prob, score_certified, hit_rate_est, hit_rate_d, roi, roi_floor, score_roi,
+        ltx = "line_type"
+        if os.environ.get("EQUIV") == "1" and app == "underdog":  # certified UD relabel: 24-25 lower_payout with mult>=1.75 is regular
+            ltx = "CASE WHEN game_date < DATE '2025-07-01' AND line_type='lower_payout' AND mult >= 1.75 THEN 'regular' ELSE line_type END"
+        rows = conn.execute("""SELECT game_date, """ + ltx + """, side, prop, hit_prob, score_certified, hit_rate_est, hit_rate_d, roi, roi_floor, score_roi,
               breakeven, mult, sample_n, won, player_id, line
               FROM nba_research.legs_graded WHERE app=%s""", (app,)).fetchall()
         log(f"{app}: {len(rows)} graded legs")
