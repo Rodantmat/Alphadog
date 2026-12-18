@@ -1,27 +1,13 @@
 name: cpdb-labels-batch
-# Colombia product DB: Gemini Batch API label reading (half price). Code in public repo Rodantmat/colombia-product-db.
-# submit: dispatch with mode=submit (budget_usd caps the estimated cost of the batch). collect: runs every 2 hours.
+# DISABLED for reading (owner decision 2026-12-18: no Gemini for label reading; own OCR instead).
+# Kept only to cancel/collect batches already submitted. No schedule.
 on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "submit or collect"
+        description: "cancel or collect"
         required: false
-        default: "collect"
-      products:
-        description: "Max products in the batch (submit)"
-        required: false
-        default: "5000"
-      budget_usd:
-        description: "Max estimated cost of this batch in USD (submit)"
-        required: false
-        default: "3.00"
-      model:
-        description: "Gemini model"
-        required: false
-        default: "gemini-3.1-flash-lite"
-  schedule:
-    - cron: "37 */2 * * *"
+        default: "cancel"
 permissions:
   contents: read
 concurrency:
@@ -29,22 +15,17 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           repository: Rodantmat/colombia-product-db
           path: cpdb
       - run: pip install "psycopg[binary]" pillow
-      - name: Label batch (${{ github.event.inputs.mode || 'collect' }})
+      - name: Label batch (${{ github.event.inputs.mode || 'cancel' }})
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          BUDGET_USD: ${{ github.event.inputs.budget_usd || '3.00' }}
         working-directory: cpdb/labels
         run: |
-          if [ "${{ github.event.inputs.mode }}" = "submit" ]; then
-            python label_batch.py submit "${{ github.event.inputs.products || '5000' }}" "${{ github.event.inputs.model || 'gemini-3.1-flash-lite' }}"
-          else
-            python label_batch.py collect
-          fi
+          if [ "${{ github.event.inputs.mode }}" = "collect" ]; then python label_batch.py collect; else python label_batch.py cancel; fi
