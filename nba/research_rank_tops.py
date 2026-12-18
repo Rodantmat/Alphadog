@@ -63,10 +63,9 @@ def main():
         tm = {}
         if DER and DER != "betr":
             tm = {(p_, lt_): m_ for p_, lt_, m_ in conn.execute("SELECT prop, line_type, percentile_cont(0.5) WITHIN GROUP (ORDER BY mult) FROM nba_score.board_roi WHERE app=%s AND side='Under' AND mult IS NOT NULL GROUP BY 1,2", (DER,)).fetchall()}
-        rows = conn.execute("""SELECT r.game_date, r.line_type, r.side, r.prop, r.hit_prob, r.score_certified, r.hit_rate_est, r.hit_rate_d, r.roi, r.roi_floor, r.score_roi,
-              r.breakeven, r.mult, r.sample_n, t.won, r.player_id
-              FROM nba_score.board_roi r JOIN nba_score.cal_truth t ON t.game_date=r.game_date AND t.player_id=r.player_id AND t.prop=r.prop AND t.line=r.line AND t.side=r.side
-              WHERE r.app=%s AND r.mult IS NOT NULL AND t.won IS NOT NULL""", (app,)).fetchall()
+        rows = conn.execute("""SELECT game_date, line_type, side, prop, hit_prob, score_certified, hit_rate_est, hit_rate_d, roi, roi_floor, score_roi,
+              breakeven, mult, sample_n, won, player_id
+              FROM nba_research.legs_graded WHERE app=%s""", (app,)).fetchall()
         if DER:
             rows = [r for r in rows if r[0].isoformat() < ("2026-10-20" if DER != "betr" else "2026-10-20")]   # prior seasons only (target app has its own real rows since Oct 2026)
             if DER == "betr":
