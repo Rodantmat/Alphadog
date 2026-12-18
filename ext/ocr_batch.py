@@ -5,9 +5,10 @@ No paid AI: Tesseract + RapidOCR via cpdb/labels/ocr_reader.py.
 Usage: python ocr_batch.py <shard> <nshards> <max_products>     Env: DATABASE_URL
 """
 import json, os, sys, time, concurrent.futures as cf
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")   # one core per worker process
 import requests, psycopg
 
-sys.path.insert(0, "cpdb/labels")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # ext/ocr_reader.py (improved copy)
 import ocr_reader  # noqa: E402
 
 SHARD, NSH, MAXP = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
@@ -17,7 +18,10 @@ S.headers.update({"User-Agent": "colombia-product-db/1.0 (+https://github.com/Ro
 
 PICK = """
 WITH need AS (
-  SELECT p.ean, (p.ingredients IS NULL) need_ing, (p.nutrition IS NULL) need_nut
+  SELECT p.ean, p.n_sources,
+         CASE WHEN coalesce(p.category,'') ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|confit|cereal|panader|carne|embutido|enlatado|salsa|condimento|cafe|arroz|pasta|harina|leche|yogur|queso|jugo|gaseosa|chocolate|helado|congelado|suplement|vitamin|bebe|infantil|mascota'
+              OR coalesce(p.name,'') ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolate|cafe|atun|avena|harina|bebida|gaseosa|snack|papas|mani|arequipe|mermelada|vitamina|proteina'
+              THEN 0 ELSE 1 END food_pri
   FROM cpdb.products p
   WHERE (p.ingredients IS NULL OR p.nutrition IS NULL)
     AND (hashtext(p.ean) & 2147483647) %% %s = %s
@@ -32,8 +36,9 @@ WITH need AS (
 ), ranked AS (
   SELECT DISTINCT ON (ean, url) ean, url, pri, ord, source FROM fresh ORDER BY ean, url, pri, ord
 )
-SELECT ean, (array_agg(url ORDER BY pri, ord, source))[1:4] urls
-FROM ranked GROUP BY ean ORDER BY min(pri), ean LIMIT %s
+SELECT r.ean, (array_agg(r.url ORDER BY r.pri, r.ord, r.source))[1:5] urls
+FROM ranked r JOIN need n USING (ean)
+GROUP BY r.ean, n.food_pri, n.n_sources ORDER BY n.food_pri, min(r.pri), n.n_sources DESC, r.ean LIMIT %s
 """
 
 
@@ -84,7 +89,13 @@ def read(job):
             out.append((ean, u, {"error": "download"}))
             continue
         try:
-            r = ocr_reader.parse_image(b)
+            t0 = time.time()
+            keep, quick = ocr_reader.quick_gate(b)
+            if keep:
+                r = ocr_reader.parse_image(b)
+            else:
+                r = {"gate": "no_label_text", "label_visible": False, "ocr_text": " ".join(quick.split())[:600]}
+            r["secs"] = round(time.time() - t0, 1)
         except Exception as e:  # never stop the batch
             r = {"error": str(e)[:200]}
         out.append((ean, u, r))
@@ -101,8 +112,8 @@ def main():
     print(f"shard {SHARD}/{NSH}: {len(jobs)} products to read", flush=True)
     stats = {"images": 0, "ing": 0, "nut": 0, "nut_rejected": 0, "reg": 0}
     t0 = time.time()
-    with cf.ThreadPoolExecutor(3) as ex:
-        for i, res in enumerate(ex.map(read, jobs)):
+    with cf.ProcessPoolExecutor(int(os.environ.get("WORKERS", "4"))) as ex:
+        for i, res in enumerate(ex.map(read, jobs, chunksize=2)):
             for ean, url, r in res:
                 stats["images"] += 1
                 ok_nut = plausible(r.get("nutrition_per_100"))
@@ -123,7 +134,7 @@ def main():
                         nutrition=coalesce(nutrition, %s::jsonb), updated_at=now() WHERE ean=%s""", (ing, nut, ean))
                     stats["ing"] += bool(ing); stats["nut"] += bool(nut)
                 stats["reg"] += bool(r.get("registro_sanitario"))
-            if (i + 1) % 100 == 0:
+            if (i + 1) % 25 == 0:
                 print(f"{i+1}/{len(jobs)} products, {stats}, {time.time()-t0:.0f}s", flush=True)
     print("DONE", json.dumps(stats), flush=True)
 
