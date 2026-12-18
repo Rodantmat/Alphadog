@@ -1,0 +1,132 @@
+"""Own-OCR batch: read back/label photos of products that still lack ingredients or nutrition, store every read in
+cpdb.label_reads (model 'ocr-v1', so no image is read twice) and fill cpdb.products only with plausible results.
+No paid AI: Tesseract + RapidOCR via cpdb/labels/ocr_reader.py.
+
+Usage: python ocr_batch.py <shard> <nshards> <max_products>     Env: DATABASE_URL
+"""
+import json, os, sys, time, concurrent.futures as cf
+import requests, psycopg
+
+sys.path.insert(0, "cpdb/labels")
+import ocr_reader  # noqa: E402
+
+SHARD, NSH, MAXP = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
+MODEL = "ocr-v1"
+S = requests.Session()
+S.headers.update({"User-Agent": "colombia-product-db/1.0 (+https://github.com/Rodantmat/colombia-product-db)"})
+
+PICK = """
+WITH need AS (
+  SELECT p.ean, (p.ingredients IS NULL) need_ing, (p.nutrition IS NULL) need_nut
+  FROM cpdb.products p
+  WHERE (p.ingredients IS NULL OR p.nutrition IS NULL)
+    AND (hashtext(p.ean) & 2147483647) %% %s = %s
+), imgs AS (
+  SELECT l.ean, u.url, u.ord, l.source,
+         CASE WHEN u.url ~* '(nutrition|ingredients|nutri|tabla|label|etiqueta|reverso|back|posterior)' THEN 0 ELSE 1 END pri
+  FROM cpdb.listings l JOIN need n USING (ean), unnest(l.images) WITH ORDINALITY u(url, ord)
+  WHERE u.ord >= 2 OR l.source IN ('off','obf','opf','opff','dsld')
+), fresh AS (
+  SELECT i.* FROM imgs i
+  WHERE NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = i.ean AND r.image_url = i.url)
+), ranked AS (
+  SELECT DISTINCT ON (ean, url) ean, url, pri, ord, source FROM fresh ORDER BY ean, url, pri, ord
+)
+SELECT ean, (array_agg(url ORDER BY pri, ord, source))[1:4] urls
+FROM ranked GROUP BY ean ORDER BY min(pri), ean LIMIT %s
+"""
+
+
+def fetch(url):
+    for i in range(3):
+        try:
+            r = S.get(url, timeout=30)
+            if r.status_code == 200 and len(r.content) > 2000:
+                return r.content
+            if r.status_code in (403, 404, 410):
+                return None
+        except requests.RequestException:
+            pass
+        time.sleep(2 * (i + 1))
+    return None
+
+
+def plausible(n):
+    """Reject per-100 tables that are physically impossible (OCR column mix-ups)."""
+    if not n:
+        return False
+    g = [n.get(k) for k in ("fat_g", "carbohydrates_g", "protein_g", "sugars_g", "saturated_fat_g", "fiber_g")]
+    if any(v is not None and (v < 0 or v > 100) for v in g):
+        return False
+    if (n.get("fat_g") or 0) + (n.get("carbohydrates_g") or 0) + (n.get("protein_g") or 0) > 105:
+        return False
+    if n.get("saturated_fat_g") and n.get("fat_g") is not None and n["saturated_fat_g"] > n["fat_g"] + 0.5:
+        return False
+    if n.get("sugars_g") and n.get("carbohydrates_g") is not None and n["sugars_g"] > n["carbohydrates_g"] + 0.5:
+        return False
+    kcal = n.get("energy_kcal")
+    if kcal is not None:
+        if kcal < 0 or kcal > 950:
+            return False
+        if all(n.get(k) is not None for k in ("fat_g", "carbohydrates_g", "protein_g")):
+            est = 9 * n["fat_g"] + 4 * n["carbohydrates_g"] + 4 * n["protein_g"]
+            if est > 20 and abs(kcal - est) / est > 0.35:
+                return False
+    return len([v for v in n.values() if isinstance(v, (int, float))]) >= 3
+
+
+def read(job):
+    ean, urls = job
+    out = []
+    for u in urls:
+        b = fetch(u)
+        if b is None:
+            out.append((ean, u, {"error": "download"}))
+            continue
+        try:
+            r = ocr_reader.parse_image(b)
+        except Exception as e:  # never stop the batch
+            r = {"error": str(e)[:200]}
+        out.append((ean, u, r))
+        if r.get("ingredients") and r.get("nutrition_per_100"):
+            break
+    return out
+
+
+def main():
+    con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    cur = con.cursor()
+    cur.execute(PICK, (NSH, SHARD, MAXP))
+    jobs = cur.fetchall()
+    print(f"shard {SHARD}/{NSH}: {len(jobs)} products to read", flush=True)
+    stats = {"images": 0, "ing": 0, "nut": 0, "nut_rejected": 0, "reg": 0}
+    t0 = time.time()
+    with cf.ThreadPoolExecutor(3) as ex:
+        for i, res in enumerate(ex.map(read, jobs)):
+            for ean, url, r in res:
+                stats["images"] += 1
+                ok_nut = plausible(r.get("nutrition_per_100"))
+                if r.get("nutrition_per_100") and not ok_nut:
+                    stats["nut_rejected"] += 1
+                    r["nutrition_rejected"] = True
+                cur.execute("""INSERT INTO cpdb.label_reads (ean, image_url, model, result) VALUES (%s,%s,%s,%s)
+                    ON CONFLICT (ean, image_url) DO UPDATE SET result=EXCLUDED.result, model=EXCLUDED.model, read_at=now()""",
+                            (ean, url, MODEL, json.dumps(r, ensure_ascii=False).replace("\\u0000", "")))
+                ing = r.get("ingredients") if r.get("ingredients") and len(r["ingredients"]) >= 15 else None
+                nut = None
+                if ok_nut:
+                    nut = json.dumps({"per_100": r["nutrition_per_100"], "per_serving": r.get("nutrition_per_serving"),
+                                      "serving_size": r.get("serving_size"), "source": MODEL,
+                                      "derived_from_serving": r.get("per_100_derived_from_serving", False)})
+                if ing or nut:
+                    cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s),
+                        nutrition=coalesce(nutrition, %s::jsonb), updated_at=now() WHERE ean=%s""", (ing, nut, ean))
+                    stats["ing"] += bool(ing); stats["nut"] += bool(nut)
+                stats["reg"] += bool(r.get("registro_sanitario"))
+            if (i + 1) % 100 == 0:
+                print(f"{i+1}/{len(jobs)} products, {stats}, {time.time()-t0:.0f}s", flush=True)
+    print("DONE", json.dumps(stats), flush=True)
+
+
+if __name__ == "__main__":
+    main()
