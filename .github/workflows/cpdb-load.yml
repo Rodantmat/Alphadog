@@ -14,7 +14,7 @@ concurrency:
 jobs:
   load:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -65,3 +65,7 @@ jobs:
           if [ -f ref/invima.jsonl.gz ]; then python cpdb/loader/load_invima.py ref/invima.jsonl.gz; fi
           if [ -f ref/cum.jsonl.gz ]; then python cpdb/loader/load_cum.py ref/cum.jsonl.gz; fi
           python cpdb/loader/link_invima.py
+      - name: Compute product flags (diets, allergens, intolerances, conditions) and profile schema
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python cpdb/loader/flags_job.py
