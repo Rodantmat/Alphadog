@@ -77,7 +77,7 @@ def main():
         print(f"SC|{tag}|n={n}|unw={100*x.mean():+.1f}%|weighted={100*num/max(den,1e-9):+.1f}%|{' '.join(parts)}|cur_months {mo_s}", flush=True)
     for st in STACKS:
         S, P, a, N, b2, M = st.split("|"); N = int(N); M = int(M)
-        idx = np.where((lt == LT) & (sd == S) & (pr == P))[0]
+        idx = np.where((lt == LT) & (sd == S) & ((pr == P) | (P == "ALL")))[0]
         pa = pos_in_day(RK[a], idx, di); s1 = idx[pa <= N]
         pb = pos_in_day(RK[b2], s1, di); sel = s1[pb <= M]
         report(f"{S}|{P}|{a}|top{N}->{b2}|top{M}|{LT}", sel)
