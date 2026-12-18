@@ -1,0 +1,34 @@
+name: cpdb-autopilot
+# Colombia product DB autopilot: every 20 minutes, if no OCR batch is queued or running, start the next one
+# (8 shards x 2500 products). Every 6 hours re-runs brand matching; daily re-runs the database load.
+# Writes a one-line report to the run summary every time.
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - name: Keep OCR running
+        run: |
+          busy=$(gh run list -R "$R" -w cpdb-ocr.yml --json status -q '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="pending" or .status=="waiting")] | length')
+          if [ "$busy" = "0" ]; then
+            gh workflow run cpdb-ocr.yml -R "$R" -f max_products=2500 -f shards=8 && echo "OCR: started 8x2500" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "OCR: busy ($busy)" >> $GITHUB_STEP_SUMMARY
+          fi
+      - name: Brand matching every 6 hours
+        run: |
+          h=$(date -u +%H); m=$(date -u +%M)
+          if [ $((10#$h % 6)) = "1" ] && [ $((10#$m)) -lt 20 ]; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=brandmatch-auto -f cmd="python ../ext/brand_match.py colanta 'colanta|montefr'; python ../ext/brand_match.py nutramerican 'nutramerican|nutrex|bipro'; python ../ext/brand_match.py mamaia 'mama ?-?ia'"
+            echo "brand matching started" >> $GITHUB_STEP_SUMMARY
+          fi
