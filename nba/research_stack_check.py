@@ -121,6 +121,15 @@ def main():
                 parts.append(f"{nm}=P{100*p_/d_:+.1f}%/F{100*f_/d_:+.1f}%/all{100*h_/d_:.0f}%/{int(d_)}d" if d_ else f"{nm}=-")
                 nw += W[k] * p_; fw += W[k] * f_; dw += W[k] * d_
             print(f"ST|{S}|{P}|{a}|top{N}->{b2}|M{M}|Pw={100*nw/max(dw,1e-9):+.1f}%|Fw={100*fw/max(dw,1e-9):+.1f}%|{' '.join(parts)}", flush=True)
+            if SDL:
+                pn_ = np.array([x[1] for x in SDL]); cs = np.cumsum(pn_); dd_ = float((np.maximum.accumulate(cs) - cs).max())
+                run = best = 0
+                for v in pn_:
+                    run = run + 1 if v < 0 else 0; best = max(best, run)
+                hits = np.where(pn_ > 0)[0]; gap = int(np.diff(np.r_[-1, hits, len(pn_)]).max() - 1) if len(pn_) else 0
+                seasons = {}
+                for x in SDL: seasons.setdefault(x[2], []).append(x[1])
+                print(f"SD|{S}|{P}|{a}|top{N}->{b2}|M{M}|days={len(pn_)}|roi={100*pn_.mean():+.1f}%|units={pn_.sum():+.1f}|maxDD={dd_:.1f}u|losing_day_share={100*(pn_<0).mean():.0f}%|longest_losing_run={best}d|longest_no_hit_gap={gap}d|" + " ".join(f"blk{k}:{np.mean(v):+.2f}u/d" for k, v in sorted(seasons.items())), flush=True)
             if TEAM is not None:
                 days_ = [dd for dd in np.unique(di[sel]) if (di[sel] == dd).sum() == M]
                 pws = []; fws = []
