@@ -58,6 +58,9 @@ def main():
     if os.environ.get("SIG") == "1":
         import research_sigranks as SR
         RK.update(SR.build(conn, dates, pids))
+    if os.environ.get("SIG") == "2":
+        import research_sigranks2 as SR2
+        RK.update(SR2.build(conn, dates, pids))
     rng = np.random.default_rng(11)
     def report(tag, sel):
         n = len(sel); 
