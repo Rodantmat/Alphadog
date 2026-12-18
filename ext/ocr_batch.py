@@ -56,7 +56,53 @@ def fetch(url):
     return None
 
 
-def plausible(n):
+VOCAB = set()
+WORD = None
+
+
+def build_vocab(cur):
+    """Words seen in >=3 known-good ingredient lists (store text, OFF, USDA, DSLD) - an OCR ingredient list is kept
+    only if most of its words are real ingredient words, so garbled OCR never reaches products."""
+    import re, unicodedata
+    global WORD
+    WORD = re.compile(r"[a-z]{3,}")
+    cur.execute("""SELECT w FROM (SELECT DISTINCT p.ean, w FROM cpdb.products p,
+                   regexp_split_to_table(lower(cpdb.unaccent_safe(p.ingredients)), '[^a-z]+') w
+                   WHERE p.ingredients IS NOT NULL AND length(w) >= 3
+                     AND NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean=p.ean AND r.model='ocr-v1')) x
+                   GROUP BY w HAVING count(*) >= 3""")
+    VOCAB.update(r[0] for r in cur.fetchall())
+    print("ingredient vocabulary:", len(VOCAB), flush=True)
+
+
+def norm_words(t):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
+    return WORD.findall(t)
+
+
+def good_ingredients(t):
+    if not t or len(t) < 15:
+        return False
+    w = norm_words(t)
+    if len(w) < 3:
+        return False
+    return sum(x in VOCAB for x in w) / len(w) >= 0.7
+
+
+POWDER = None
+
+
+def plausible(n, name=""):
+    import re
+    if n and n.get("energy_kcal") == 100 and not all(n.get(k) is not None for k in ("fat_g", "carbohydrates_g", "protein_g")):
+        n.pop("energy_kcal")   # '100 g' column header misread as energy
+    sold_solid = re.search(r"\d\s*(g|gr|grs|kg)\b", name or "", re.I) and not re.search(r"\d\s*(ml|l|lt|cc)\b", name or "", re.I)
+    if n and (re.search(r"polvo|formula|f[oó]rmula|instant|deshidrat|cereal|galleta|harina|chocolate en|klim|milo|nesquik|ensure|pediasure|nan |nido", name or "", re.I)
+              or (sold_solid and re.search(r"leche|bebida|refresco|modificador|avena|colada|sopa|crema de", name or "", re.I))):
+        macro = sum(n.get(k) or 0 for k in ("fat_g", "carbohydrates_g", "protein_g"))
+        if (n.get("energy_kcal") or 999) < 200 and macro < 40:
+            return False   # per 100 ml prepared, not per 100 g of the product
     """Reject per-100 tables that are physically impossible (OCR column mix-ups)."""
     if not n:
         return False
@@ -81,7 +127,7 @@ def plausible(n):
 
 
 def read(job):
-    ean, urls = job
+    ean, urls = job[0], job[1]
     out = []
     for u in urls:
         b = fetch(u)
@@ -104,11 +150,38 @@ def read(job):
     return out
 
 
+def recheck(cur):
+    """Undo earlier OCR fills that today's quality rules would reject (only products whose text came from ocr-v1)."""
+    cur.execute("""SELECT p.ean, p.name, p.ingredients, p.nutrition FROM cpdb.products p
+                   WHERE p.nutrition->>'source' = 'ocr-v1'
+                      OR EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean=p.ean AND r.model='ocr-v1' AND r.result->>'ingredients' = p.ingredients)""")
+    fixed = 0
+    for ean, name, ing, nut in cur.fetchall():
+        bad_ing = ing is not None and not good_ingredients(ing) and _ocr_text_is(cur, ean, ing)
+        bad_nut = nut is not None and nut.get("source") == "ocr-v1" and not plausible(dict(nut.get("per_100") or {}), name)
+        if bad_ing or bad_nut:
+            cur.execute("""UPDATE cpdb.products SET ingredients = CASE WHEN %s THEN NULL ELSE ingredients END,
+                           nutrition = CASE WHEN %s THEN NULL ELSE nutrition END, updated_at=now() WHERE ean=%s""",
+                        (bad_ing, bad_nut, ean)); fixed += 1
+    print("recheck: cleared", fixed, "earlier OCR fills", flush=True)
+
+
+def _ocr_text_is(cur, ean, ing):
+    cur.execute("SELECT 1 FROM cpdb.label_reads WHERE ean=%s AND model='ocr-v1' AND result->>'ingredients' = %s LIMIT 1", (ean, ing))
+    return cur.fetchone() is not None
+
+
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     cur = con.cursor()
+    cur.execute("""CREATE OR REPLACE FUNCTION cpdb.unaccent_safe(t text) RETURNS text LANGUAGE sql IMMUTABLE AS
+        $$ SELECT translate(t, 'áéíóúüñÁÉÍÓÚÜÑàèìòùâêîôûç', 'aeiouunAEIOUUNaeiouaeiouc') $$""")
+    build_vocab(cur)
+    recheck(cur)
     cur.execute(PICK, (NSH, SHARD, MAXP))
     jobs = cur.fetchall()
+    cur.execute("SELECT ean, name FROM cpdb.products WHERE ean = ANY(%s)", ([j[0] for j in jobs],))
+    names = dict(cur.fetchall())
     print(f"shard {SHARD}/{NSH}: {len(jobs)} products to read", flush=True)
     stats = {"images": 0, "ing": 0, "nut": 0, "nut_rejected": 0, "reg": 0}
     t0 = time.time()
@@ -116,14 +189,17 @@ def main():
         for i, res in enumerate(ex.map(read, jobs, chunksize=2)):
             for ean, url, r in res:
                 stats["images"] += 1
-                ok_nut = plausible(r.get("nutrition_per_100"))
+                ok_nut = plausible(r.get("nutrition_per_100"), names.get(ean, ""))
                 if r.get("nutrition_per_100") and not ok_nut:
                     stats["nut_rejected"] += 1
                     r["nutrition_rejected"] = True
                 cur.execute("""INSERT INTO cpdb.label_reads (ean, image_url, model, result) VALUES (%s,%s,%s,%s)
                     ON CONFLICT (ean, image_url) DO UPDATE SET result=EXCLUDED.result, model=EXCLUDED.model, read_at=now()""",
                             (ean, url, MODEL, json.dumps(r, ensure_ascii=False).replace("\\u0000", "")))
-                ing = r.get("ingredients") if r.get("ingredients") and len(r["ingredients"]) >= 15 else None
+                ing = r.get("ingredients") if good_ingredients(r.get("ingredients")) else None
+                if r.get("ingredients") and not ing:
+                    r["ingredients_low_quality"] = True
+                    cur.execute("UPDATE cpdb.label_reads SET result = result || '{\"ingredients_low_quality\": true}' WHERE ean=%s AND image_url=%s", (ean, url))
                 nut = None
                 if ok_nut:
                     nut = json.dumps({"per_100": r["nutrition_per_100"], "per_serving": r.get("nutrition_per_serving"),
