@@ -115,6 +115,23 @@ def main():
                 parts.append(f"{nm}=P{100*p_/d_:+.1f}%/F{100*f_/d_:+.1f}%/all{100*h_/d_:.0f}%/{int(d_)}d" if d_ else f"{nm}=-")
                 nw += W[k] * p_; fw += W[k] * f_; dw += W[k] * d_
             print(f"ST|{S}|{P}|{a}|top{N}->{b2}|M{M}|Pw={100*nw/max(dw,1e-9):+.1f}%|Fw={100*fw/max(dw,1e-9):+.1f}%|{' '.join(parts)}", flush=True)
+            if TEAM is not None:
+                days_ = [dd for dd in np.unique(di[sel]) if (di[sel] == dd).sum() == M]
+                pws = []; fws = []
+                for rep_ in range(20):
+                    pn = fn = dn = 0.0
+                    for dd in days_:
+                        c = idx[di[idx] == dd]; c = c[rng.permutation(len(c))]; g_ = set(); ch = []
+                        for j in c:
+                            t_ = TEAM[j]
+                            if t_ is None or t_ in g_: continue
+                            g_.add(t_); ch.append(j)
+                            if len(ch) == M: break
+                        if len(ch) < M: continue
+                        h = int(won[ch].sum()); w_ = W[int(bl[ch[0]])]
+                        pn += w_ * ((PWR[M] if h == M else 0.0) - 1.0); fn += w_ * (FLX.get(M, {}).get(h, 0.0) - 1.0); dn += w_
+                    if dn: pws.append(100 * pn / dn); fws.append(100 * fn / dn)
+                if pws: print(f"STP|{S}|{P}|{a}|top{N}->{b2}|M{M}|placebo Pw mean={np.mean(pws):+.1f}% sd={np.std(pws):.1f} max={max(pws):+.1f}|Fw mean={np.mean(fws):+.1f}% max={max(fws):+.1f}", flush=True)
         # base population and matched random placebo (same legs per day count)
         report(f"BASE {S}|{P}|{LT}", idx)
         per = np.bincount(di[sel], minlength=len(udates)); rs = []
