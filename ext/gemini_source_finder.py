@@ -45,9 +45,12 @@ def ask(name, brand, ean):
               f"Also find direct image URLs (jpg/png/webp) of the BACK of the package showing the ingredients or the nutrition table. "
               f"Reply ONLY with JSON: {{\"urls\": [\"...\"], \"images\": [\"...\"]}} with up to 5 page URLs and up to 5 image URLs. If none, empty lists.")
     body = {"contents": [{"parts": [{"text": prompt}]}], "tools": [{"google_search": {}}], "generationConfig": {"temperature": 0}}
-    r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key={KEY}", json=body, timeout=90)
+    try:
+        r = requests.post(f"https://generativelanguage.googleapis.com/v1beta/models/{MODEL}:generateContent?key={KEY}", json=body, timeout=120)
+    except requests.RequestException as e:
+        print("gemini error", str(e)[:120], flush=True); return None, 0
     if r.status_code != 200:
-        print("gemini", r.status_code, r.text[:200], flush=True); return [], 0
+        print("gemini", r.status_code, r.text[:200], flush=True); return None, 0
     j = r.json(); c = (j.get("candidates") or [{}])[0]
     txt = "".join(p.get("text", "") for p in (c.get("content") or {}).get("parts", []))
     urls = re.findall(r"https?://[^\s\"'\]\)<>]+", txt)
@@ -130,76 +133,83 @@ def main():
     stats = {"asked": 0, "urls": 0, "pages": 0, "ing": 0, "nut_text": 0, "label_imgs": 0, "queries": 0}
     with gzip.open(OUT, "wt", encoding="utf-8") as f:
         for ean, name, brand in todo:
-            urls, q = ask(name, brand, ean); stats["asked"] += 1; stats["queries"] += q
-            img_urls = [x for x in urls if re.search(r"\.(jpe?g|png|webp)(\?|$)", x, re.I) and not BLOCK.search(x)]
-            urls = [x for x in urls if x not in img_urls]
-            ok_imgs = [x for x in img_urls if allowed(x)][:5]
-            if ok_imgs:
-                stats["label_imgs"] += 1
-                f.write(json.dumps({"source": "web_found", "source_sku_id": f"{ean}|images", "source_product_id": ean, "ean": ean,
-                                    "name": name, "brand": brand, "categories": [], "link": None, "images": ok_imgs, "description": None,
-                                    "specs": {"found_by": "gemini_grounded_search_images"}, "measurement_unit": None, "unit_multiplier": None,
-                                    "price_cop": None, "seller": "web", "crawled_at": now}, ensure_ascii=False) + "\n")
-            time.sleep(4)   # stay well under free-tier rate limits
-            used = []
-            for u in urls[:6]:
-                u = resolve(u)
-                if not u or BLOCK.search(u) or not allowed(u):
-                    continue
-                stats["urls"] += 1
-                cur.execute("INSERT INTO cpdb.found_domains (domain, hits) VALUES (%s, 1) ON CONFLICT (domain) DO UPDATE SET hits = cpdb.found_domains.hits + 1",
-                            (urlparse(u).netloc.lower().removeprefix("www."),))
-                if re.search(r"/p(?:$|[?#])", u):
-                    vt = vtex_lookup(u, ean)
-                    if vt and (vt[0] or vt[1] or vt[2]):
-                        ing, nut, imgs, pname = vt
-                        stats["pages"] += 1; stats["ing"] += bool(ing); stats["nut_text"] += bool(nut); stats["label_imgs"] += bool(imgs)
-                        used.append(u)
-                        f.write(json.dumps({"source": "web_found", "source_sku_id": f"{ean}|{u[:200]}", "source_product_id": ean, "ean": ean,
-                                            "name": pname or name, "brand": brand, "categories": [], "link": u, "images": imgs,
-                                            "description": None, "specs": {"ingredients_text": ing, "nutrition_text": nut, "found_by": "gemini_grounded_search+vtex_api"},
-                                            "measurement_unit": None, "unit_multiplier": None, "price_cop": None,
-                                            "seller": urlparse(u).netloc, "crawled_at": now}, ensure_ascii=False) + "\n")
-                    continue
-                try:
-                    r = S.get(u, timeout=30); time.sleep(1)
-                except requests.RequestException:
-                    continue
-                if r.status_code != 200:
-                    continue
-                ctype = r.headers.get("content-type", "")
-                if "pdf" in ctype:
-                    rec_text, imgs = None, []
+            try:
+                urls, q = ask(name, brand, ean)
+                if urls is None:
+                    continue   # transient error: not recorded, asked again next run
+                stats["asked"] += 1; stats["queries"] += q
+                img_urls = [x for x in urls if re.search(r"\.(jpe?g|png|webp)(\?|$)", x, re.I) and not BLOCK.search(x)]
+                urls = [x for x in urls if x not in img_urls]
+                ok_imgs = [x for x in img_urls if allowed(x)][:5]
+                if ok_imgs:
+                    stats["label_imgs"] += 1
+                    f.write(json.dumps({"source": "web_found", "source_sku_id": f"{ean}|images", "source_product_id": ean, "ean": ean,
+                                        "name": name, "brand": brand, "categories": [], "link": None, "images": ok_imgs, "description": None,
+                                        "specs": {"found_by": "gemini_grounded_search_images"}, "measurement_unit": None, "unit_multiplier": None,
+                                        "price_cop": None, "seller": "web", "crawled_at": now}, ensure_ascii=False) + "\n")
+                time.sleep(4)   # stay well under free-tier rate limits
+                used = []
+                for u in urls[:6]:
+                    u = resolve(u)
+                    if not u or BLOCK.search(u) or not allowed(u):
+                        continue
+                    stats["urls"] += 1
+                    cur.execute("INSERT INTO cpdb.found_domains (domain, hits) VALUES (%s, 1) ON CONFLICT (domain) DO UPDATE SET hits = cpdb.found_domains.hits + 1",
+                                (urlparse(u).netloc.lower().removeprefix("www."),))
+                    if re.search(r"/p(?:$|[?#])", u):
+                        vt = vtex_lookup(u, ean)
+                        if vt and (vt[0] or vt[1] or vt[2]):
+                            ing, nut, imgs, pname = vt
+                            stats["pages"] += 1; stats["ing"] += bool(ing); stats["nut_text"] += bool(nut); stats["label_imgs"] += bool(imgs)
+                            used.append(u)
+                            f.write(json.dumps({"source": "web_found", "source_sku_id": f"{ean}|{u[:200]}", "source_product_id": ean, "ean": ean,
+                                                "name": pname or name, "brand": brand, "categories": [], "link": u, "images": imgs,
+                                                "description": None, "specs": {"ingredients_text": ing, "nutrition_text": nut, "found_by": "gemini_grounded_search+vtex_api"},
+                                                "measurement_unit": None, "unit_multiplier": None, "price_cop": None,
+                                                "seller": urlparse(u).netloc, "crawled_at": now}, ensure_ascii=False) + "\n")
+                        continue
                     try:
-                        import io, pypdf
-                        rec_text = "\n".join((pg.extract_text() or "") for pg in pypdf.PdfReader(io.BytesIO(r.content)).pages[:6])
-                    except Exception:
-                        rec_text = None
-                    t = rec_text or ""
-                else:
-                    t = plain(r.text)
-                    allimg = [urljoin(u, x) for x in re.findall(r'(?:src|href|data-src|content)="([^"]+?\.(?:jpe?g|png|webp))(?:\?[^"]*)?"', r.text, re.I)
-                              if not re.search(r"logo|icon|sprite|banner|favicon|avatar|payment|flag", x, re.I)]
-                    imgs = sorted(dict.fromkeys(allimg), key=lambda x: 0 if re.search(r"nutri|tabla|label|etiqueta|ingred|reverso|back|trasera|posterior", x, re.I) else 1)[:10]
-                # the page must be about this product: barcode, or most name words present
-                words = [w for w in re.findall(r"[a-záéíóúñ]{4,}", (name or "").lower())][:6]
-                if ean.lstrip("0") not in t and sum(w in t.lower() for w in words) < max(2, len(words) // 2 + 1):
-                    continue
-                ing = section(t, r"ingredientes\s*:|ingredients\s*:|composici[oó]n\s*:")
-                nut = section(t, r"informaci[oó]n nutricional|tabla nutricional|nutrition facts|supplement facts", 1200)
-                if not (ing or nut or imgs):
-                    continue
-                stats["pages"] += 1; stats["ing"] += bool(ing); stats["nut_text"] += bool(nut); stats["label_imgs"] += bool(imgs)
-                used.append(u)
-                rec = {"source": "web_found", "source_sku_id": f"{ean}|{u[:200]}", "source_product_id": ean, "ean": ean,
-                       "name": name, "brand": brand, "categories": [], "link": u, "images": [x for x in dict.fromkeys(imgs)][:6],
-                       "description": None, "specs": {"ingredients_text": ing, "nutrition_text": nut, "found_by": "gemini_grounded_search"},
-                       "measurement_unit": None, "unit_multiplier": None, "price_cop": None, "seller": urlparse(u).netloc, "crawled_at": now}
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
-            cur.execute("INSERT INTO cpdb.source_finder VALUES (%s, now(), %s, %s, %s) ON CONFLICT (ean) DO UPDATE SET asked_at=now(), urls=EXCLUDED.urls, used=EXCLUDED.used",
-                        (ean, urls[:10], used, q))
-            if stats["asked"] % 25 == 0:
-                print(stats, flush=True)
+                        r = S.get(u, timeout=30); time.sleep(1)
+                    except requests.RequestException:
+                        continue
+                    if r.status_code != 200:
+                        continue
+                    ctype = r.headers.get("content-type", "")
+                    if "pdf" in ctype:
+                        rec_text, imgs = None, []
+                        try:
+                            import io, pypdf
+                            rec_text = "\n".join((pg.extract_text() or "") for pg in pypdf.PdfReader(io.BytesIO(r.content)).pages[:6])
+                        except Exception:
+                            rec_text = None
+                        t = rec_text or ""
+                    else:
+                        t = plain(r.text)
+                        allimg = [urljoin(u, x) for x in re.findall(r'(?:src|href|data-src|content)="([^"]+?\.(?:jpe?g|png|webp))(?:\?[^"]*)?"', r.text, re.I)
+                                  if not re.search(r"logo|icon|sprite|banner|favicon|avatar|payment|flag", x, re.I)]
+                        imgs = sorted(dict.fromkeys(allimg), key=lambda x: 0 if re.search(r"nutri|tabla|label|etiqueta|ingred|reverso|back|trasera|posterior", x, re.I) else 1)[:10]
+                    # the page must be about this product: barcode, or most name words present
+                    words = [w for w in re.findall(r"[a-záéíóúñ]{4,}", (name or "").lower())][:6]
+                    if ean.lstrip("0") not in t and sum(w in t.lower() for w in words) < max(2, len(words) // 2 + 1):
+                        continue
+                    ing = section(t, r"ingredientes\s*:|ingredients\s*:|composici[oó]n\s*:")
+                    nut = section(t, r"informaci[oó]n nutricional|tabla nutricional|nutrition facts|supplement facts", 1200)
+                    if not (ing or nut or imgs):
+                        continue
+                    stats["pages"] += 1; stats["ing"] += bool(ing); stats["nut_text"] += bool(nut); stats["label_imgs"] += bool(imgs)
+                    used.append(u)
+                    rec = {"source": "web_found", "source_sku_id": f"{ean}|{u[:200]}", "source_product_id": ean, "ean": ean,
+                           "name": name, "brand": brand, "categories": [], "link": u, "images": [x for x in dict.fromkeys(imgs)][:6],
+                           "description": None, "specs": {"ingredients_text": ing, "nutrition_text": nut, "found_by": "gemini_grounded_search"},
+                           "measurement_unit": None, "unit_multiplier": None, "price_cop": None, "seller": urlparse(u).netloc, "crawled_at": now}
+                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                cur.execute("INSERT INTO cpdb.source_finder VALUES (%s, now(), %s, %s, %s) ON CONFLICT (ean) DO UPDATE SET asked_at=now(), urls=EXCLUDED.urls, used=EXCLUDED.used",
+                            (ean, urls[:10], used, q))
+                f.flush()
+                if stats["asked"] % 25 == 0:
+                    print(stats, flush=True)
+            except Exception as e:  # never lose the batch
+                print('product error', ean, str(e)[:150], flush=True)
     print("DONE", json.dumps(stats), flush=True)
 
 
