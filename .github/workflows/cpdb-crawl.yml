@@ -48,6 +48,7 @@ jobs:
           RX: ${{ github.event.inputs.rx }}
           MAX: ${{ github.event.inputs.max }}
           CMD: ${{ github.event.inputs.cmd }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           mkdir -p out
           case "$JOB" in
