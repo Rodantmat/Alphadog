@@ -49,6 +49,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python cpdb/loader/load.py raw/*.jsonl.gz
+      - name: Load reference dictionaries (additives)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python cpdb/loader/load_reference.py
       - name: Load free-tier label reads
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
