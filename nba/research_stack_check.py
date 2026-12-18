@@ -16,7 +16,8 @@ W = [float(os.environ.get(k) or d) for k, d in (("W_POST", 1.0), ("W_PRE", 0.25)
 PP_STACKS = "Under|assists|tr20|40|hit_rate_est|1;Under|assists|tr20|20|hit_rate_est|1;Under|assists|tr20|10|hit_rate_est|1;Under|assists|tr20_min|40|hit_rate_est|1;Under|assists|tr20|40|hit_rate_est|2;Under|assists|tr20|40|hit_prob|1"
 PPREF = ";".join(f"Under|assists|tr20|{N}|{r}|{M}" for N in (40, 20) for r in ("ref_pf", "ref_pf_lo", "ref_fta", "ref_fta_lo") for M in (1, 2)) + ";Under|assists|tr20|40|hit_rate_est|1"
 UDEQ = "Over|points|gapz10|20|roi|1;Over|points|gapz10|20|hit_rate_est|1;Over|points|gapz10|10|roi|1;Over|points|gapz10|40|roi|1;Over|points|gapz10|20|roi|2;Under|turnovers|rest|5|score_roi|1;Under|turnovers|rest|5|score_certified|1;Under|turnovers|rest|10|score_roi|1;Under|turnovers|rest|5|score_roi|2"
-STACKS = (os.environ.get("STACKS") or (UDEQ if os.environ.get("STACKSET") == "udeq" else None) or (PPREF if os.environ.get("STACKSET") == "ppref" else None) or (PP_STACKS if os.environ.get("STACKSET") == "pp" else None) or "Under|threes_made|cons_gap|10|shr10|2;Under|threes_made|cons_gap|10|trAll|2;Under|turnovers|tr40|5|hit_prob|2;Under|turnovers|tr40|5|score_certified|2").split(";")
+UDEQ2 = ";".join(f"Over|points|{a}|{N}|gapz10|{M}" for a in ("roi", "hit_rate_est", "score_roi") for N in (10, 20, 40) for M in (1, 2))
+STACKS = (os.environ.get("STACKS") or (UDEQ2 if os.environ.get("STACKSET") == "udeq2" else None) or (UDEQ if os.environ.get("STACKSET") == "udeq" else None) or (PPREF if os.environ.get("STACKSET") == "ppref" else None) or (PP_STACKS if os.environ.get("STACKSET") == "pp" else None) or "Under|threes_made|cons_gap|10|shr10|2;Under|threes_made|cons_gap|10|trAll|2;Under|turnovers|tr40|5|hit_prob|2;Under|turnovers|tr40|5|score_certified|2").split(";")
 def D(s): return dt.date.fromisoformat(s)
 def sidx(d): return 0 if d < D("2025-07-01") else (1 if d < D("2026-07-01") else 2)
 def blk(d):
