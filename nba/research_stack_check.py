@@ -18,7 +18,7 @@ PPREF = ";".join(f"Under|assists|tr20|{N}|{r}|{M}" for N in (40, 20) for r in ("
 UDEQ = "Over|points|gapz10|20|roi|1;Over|points|gapz10|20|hit_rate_est|1;Over|points|gapz10|10|roi|1;Over|points|gapz10|40|roi|1;Over|points|gapz10|20|roi|2;Under|turnovers|rest|5|score_roi|1;Under|turnovers|rest|5|score_certified|1;Under|turnovers|rest|10|score_roi|1;Under|turnovers|rest|5|score_roi|2"
 UDEQ2 = ";".join(f"Over|points|{a}|{N}|gapz10|{M}" for a in ("roi", "hit_rate_est", "score_roi") for N in (10, 20, 40) for M in (1, 2))
 PPSIG = ";".join(f"Under|assists|{a}|{N}|hit_rate_est|{M}" for a in ("sg_rest_lo", "sg_nout_lo", "sg_mintr_lo", "sg_b2b") for N in (5, 10, 20, 40) for M in (1, 2))
-PPCORE = ";".join(f"Under|{p}|hit_prob|9999|{r}|{M}" for p in ("assists", "rebounds", "points", "threes_made", "pra") for r in ("hit_rate_est", "edge_hre_be", "score_roi") for M in (1, 2, 3))
+PPCORE = ";".join(f"Under|{p}|hit_prob|9999|{r}|{M}" for p in ("assists", "rebounds", "points", "threes_made", "pra") for r in ("hit_rate_est", "score_roi") for M in (1, 2, 3))
 STACKS = (os.environ.get("STACKS") or (PPCORE if os.environ.get("STACKSET") == "ppcore" else None) or (PPSIG if os.environ.get("STACKSET") == "ppsig" else None) or (UDEQ2 if os.environ.get("STACKSET") == "udeq2" else None) or (UDEQ if os.environ.get("STACKSET") == "udeq" else None) or (PPREF if os.environ.get("STACKSET") == "ppref" else None) or (PP_STACKS if os.environ.get("STACKSET") == "pp" else None) or "Under|threes_made|cons_gap|10|shr10|2;Under|threes_made|cons_gap|10|trAll|2;Under|turnovers|tr40|5|hit_prob|2;Under|turnovers|tr40|5|score_certified|2").split(";")
 def D(s): return dt.date.fromisoformat(s)
 def sidx(d): return 0 if d < D("2025-07-01") else (1 if d < D("2026-07-01") else 2)
