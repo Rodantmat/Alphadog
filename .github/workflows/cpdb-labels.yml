@@ -1,0 +1,32 @@
+name: cpdb-labels
+# Colombia product DB: reads product label photos with Gemini (code lives in public repo Rodantmat/colombia-product-db).
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Products to read this run"
+        required: false
+        default: "200"
+      model:
+        description: "Gemini model"
+        required: false
+        default: "gemini-3.1-flash-lite"
+permissions:
+  contents: read
+concurrency:
+  group: cpdb-labels
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Rodantmat/colombia-product-db
+          path: cpdb
+      - run: pip install "psycopg[binary]" pillow
+      - name: Read labels
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python cpdb/labels/label_reader.py "${{ github.event.inputs.limit || '200' }}" "${{ github.event.inputs.model || 'gemini-3.1-flash-lite' }}"
