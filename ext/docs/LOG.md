@@ -442,3 +442,7 @@
 - Next trig_01Pr9gLdAufmrND3rT5nuCd1 (23:45). Autopilot dispatched. products 160,056; ingr 16,112; nutr 10,919; listings 459,873.
 - invima_alerts.py now links alerts to products after each ingest; alert_matches = 203 pairs / 190 products / 26 alerts.
 - Scoring round 9: GABA 2015 + NEW ICBF Oct-2025 guide adopting NOVA (avoid ultraprocesados) -> NOVA stays in scoring; ENSIN priorities; golden-set anchors.
+
+## 2026-12-19 23:50 UTC - check-in
+- Next trig_01EydrJnNJjFLx7x8R7qja6A (00:06). Autopilot dispatched. products 160,056; ingr 16,349 (+237, OCR); nutr 10,920; listings 461,350.
+- UI round 20 recipes: no free commercial recipe API -> own curated Colombian recipes + ICBF recetarios (check licence).
