@@ -37,6 +37,8 @@ def keep(ean, name, title, img, page, w, h):
         return False
     if ean in img or ean in (page or ""):
         return True
+    if re.search(r"(?<!\d)(?:7\d{12}|0\d{11,12})(?!\d)", img):   # image named after ANOTHER barcode -> other product
+        return False
     W, S, tw = words(name), sizes(name), words(title)
     return bool(W) and len(W & tw) >= max(2, int(0.6 * len(W))) and (not S or bool(S & sizes(title)))
 
@@ -88,7 +90,8 @@ def main():
           and not exists (select 1 from cpdb.img_search_log s where s.ean = p.ean)
           and not exists (select 1 from cpdb.source_finder f where f.ean = p.ean)
           and not exists (select 1 from cpdb.listings l where l.ean = p.ean and l.source in ('img_search','img_api','web_found'))
-        order by (category ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|congelad|panader|carnes|bebe') desc,
+        order by (category ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|congelad|panader|carnes|bebe|despensa|pasabocas'
+                  or name ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolat|cafe|atun|avena|harina|bebida|gaseosa|snack|papas|mani|arequipe|mermelada|aceite|frijol|lenteja|salchich|jamon|mantequilla|helado|te |agua|cerveza|suero|vitamina|proteina|compota|formula') desc,
                  n_sources desc, ean limit %s""", (total,)).fetchall()
     order = [p for p in ("serper", "brave", "serpapi") if budget.get(p)]
     last = {p: 0.0 for p in order}
