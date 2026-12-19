@@ -629,7 +629,7 @@ def compute(p):
              (["alcohol"] if alcohol_ing else []) + meat[:3] + hits("al_crustaceans", main), know)
         gl = F.get("al_gluten", ["unknown", []])
         C["celiac"] = {"contains": ["avoid", gl[1]], "traces": ["avoid", gl[1] or ["trazas de gluten"]], "free": ["ok", ["certificado sin gluten"]],
-                       "not_detected": ["ok", ["sin gluten en ingredientes (no certificado)"]]}.get(gl[0], ["unknown", []])
+                       "not_detected": ["caution", ["sin gluten en la lista de ingredientes, pero no certificado: verifique el empaque"]]}.get(gl[0], ["unknown", []])
         asp = [x for x in hits("SWEETENERS", main) if x.startswith(("aspart", "e951", "e 951", "ins 951", "e962", "e 962", "ins 962"))]
         cond("pku", asp + (["contiene fuente de fenilalanina"] if "fenilalanina" in raw else []),
              (["alto en proteína"] if F.get("d_high_protein", [""])[0] == "yes" else []), know)
