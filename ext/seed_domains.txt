@@ -1,0 +1,25 @@
+# domains seen in successful manual label searches (Claude, 2026-12-19); discovery_loop adds more by itself
+alpina.com
+nestle-contigo.co
+nestlefamilynes.co
+resuelveconbimbo.com
+infonutricional.tomatelavida.com.co
+mercaboy.com
+surtiplaza.co
+galenica.co
+farmalisto.com.co
+pacardyl.com
+mercadocolsubsidio.com
+eurosupermercados.com.co
+parce.ca
+farmaceuticaandina.com
+makro.com.co
+colanta.com
+nutresa.com
+zenu.com.co
+noel.com.co
+ramo.com.co
+colombina.com
+quala.com.co
+alqueria.com.co
+levapan.com
