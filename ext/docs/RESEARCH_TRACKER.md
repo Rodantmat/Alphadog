@@ -19,14 +19,14 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Alternatives / suggestions ranking | 1 | 0 | open |
 | Store availability display | 1 | 0 | open |
 | Learn-more pages (nutrition, ingredients, fit) | 1 | 0 | open |
-| Notifications / alerts | 1 | 0 | open (Invima alert ingest = new data job) |
+| Notifications / alerts | 2 | 0 | open (Invima ingest live; display rules round 19) |
 | Recipes (future) | 0 | 0 | open |
 | Scoring: food systems | 1 | 0 | open |
 | Scoring: personal care / cleaning | 1 | 0 | open |
 | Scoring: conditions | 1 | 0 | open |
 | Scoring: calibration method | 1 | 0 | open |
 | Scoring: ingredient knowledge base sources | 1 | 0 | open |
-| Scoring: supplements / baby / pet | 0 | 0 | open |
+| Scoring: supplements / baby / pet | 1 | 0 | open |
 | Scoring: additive risk classes (EFSA/IARC) | 1 | 0 | open |
-| Scoring: Colombian GABA guide / golden set | 0 | 0 | open |
+| Scoring: Colombian GABA guide / golden set | 1 | 0 | open (new ICBF 2025 guide adopts NOVA) |
 | Data sources (exploration loop) | 4 | 0 | open (pass 4: 6 comparator leads, 12 chains seeded) |
