@@ -168,6 +168,9 @@ def plausible(n, name=""):
     if kcal is not None:
         if kcal < 0 or kcal > 950:
             return False
+        # 0 kcal with real macros (e.g. 66 g carbohydrate) = misread column
+        if kcal < 5 and 9 * (n.get("fat_g") or 0) + 4 * (n.get("carbohydrates_g") or 0) + 4 * (n.get("protein_g") or 0) > 40:
+            return False
         if all(n.get(k) is not None for k in ("fat_g", "carbohydrates_g", "protein_g")):
             est = 9 * n["fat_g"] + 4 * n["carbohydrates_g"] + 4 * n["protein_g"]
             if est > 20 and abs(kcal - est) / est > 0.35:
