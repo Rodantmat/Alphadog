@@ -404,6 +404,9 @@ def compute(p):
             # only highly refined soy oil
             put("al_soy", "traces", ["aceite de soya refinado"])
             continue
+        if dom in ("personal_care", "cleaning") and k == "milk":
+            # cosmetic "body milk", "leche limpiadora", "cream", "shea butter" are product types, not dairy
+            h = [x for x in h if x not in ("milk", "leche", "cream", "butter", "mantequilla", "nata")]
         t = hits("al_" + k, traces)
         offc = any(o in off_al for o in v.get("off", []))
         offt = any(o in off_tr for o in v.get("off", []))
