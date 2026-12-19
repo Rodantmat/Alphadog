@@ -91,6 +91,18 @@ def main():
             if fresh == 0 and p > 2:
                 break
     print("done new alerts:", new, flush=True)
+    # link alerts to our products through the registro sanitario printed in store listings
+    con.execute("""create table if not exists cpdb.alert_matches (url text, ean text, match_type text, registro text,
+        matched_at timestamptz default now(), primary key(url, ean))""")
+    cur = con.execute(r"""insert into cpdb.alert_matches(url, ean, match_type, registro)
+        select distinct on (al.url, reg.ean) al.url, reg.ean, 'registro', al.r from (
+          select distinct l.ean, upper(regexp_replace(m[1],'\s','','g')) r
+          from cpdb.listings l, regexp_matches(coalesce(l.specs::text,'')||' '||coalesce(l.description,''),
+            '((?:RSA|RSAV|NSOC|NSOH|NSOA|PSA|INVIMA|RS)[A-Z]?[-\s]?[A-Z0-9]{0,4}[-\s]?\d{3,}[-\dA-Z]*)','gi') m
+          where l.ean is not null) reg
+        join (select url, unnest(registros) r from cpdb.invima_alerts) al on reg.r = al.r
+        on conflict do nothing""")
+    print("new alert-product matches:", cur.rowcount, flush=True)
 
 
 if __name__ == "__main__":
