@@ -72,6 +72,13 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=imgapi-auto -f cmd="python ../ext/api_image_search.py ../out/img_api.jsonl.gz 600"
             echo "api image search started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: INVIMA sanitary alerts daily (food, cosmetics/cleaning, medicines; stops when nothing new)
+        run: |
+          h=$(date -u +%H); m=$(date -u +%M)
+          if [ "$h" = "10" ] && [ $((10#$m)) -lt 20 ]; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=invima-auto -f cmd="python ../ext/invima_alerts.py 30"
+            echo "invima alerts started" >> $GITHUB_STEP_SUMMARY
+          fi
       - name: Name matcher every 6 hours (barcode-less pages -> products)
         run: |
           h=$(date -u +%H); m=$(date -u +%M)
@@ -79,3 +86,4 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=namematch-auto -f cmd="python ../ext/name_match_all.py '%' 300000"
             echo "name matcher started" >> $GITHUB_STEP_SUMMARY
           fi
+
