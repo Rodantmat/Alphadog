@@ -175,6 +175,9 @@ def main():
                 hits = np.where(pn_ > 0)[0]; gap = int(np.diff(np.r_[-1, hits, len(pn_)]).max() - 1) if len(pn_) else 0
                 seasons = {}
                 for x in SDL: seasons.setdefault(x[2], []).append(x[1])
+                _mm = {}
+                for x in SDL: _mm.setdefault(udates[x[0]].strftime("%y-%m"), []).append(x[1])
+                print(f"MO|{S}|{P}|{a}|top{N}->{b2}|M{M}|" + " ".join(f"{k}:{100*np.mean(v):+.0f}%/{len(v)}d" for k, v in sorted(_mm.items())), flush=True)
                 print(f"SD|{S}|{P}|{a}|top{N}->{b2}|M{M}|days={len(pn_)}|roi={100*pn_.mean():+.1f}%|units={pn_.sum():+.1f}|maxDD={dd_:.1f}u|losing_day_share={100*(pn_<0).mean():.0f}%|longest_losing_run={best}d|longest_no_hit_gap={gap}d|" + " ".join(f"blk{k}:{np.mean(v):+.2f}u/d" for k, v in sorted(seasons.items())), flush=True)
             if TEAM is not None:
                 days_ = [dd for dd in np.unique(di[sel]) if (di[sel] == dd).sum() == M]
