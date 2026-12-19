@@ -1,0 +1,120 @@
+# Scoring research (owner directive 19, 2026-12-19): neutral, stronger and more complete than Yuka / Bobby Approved
+
+## Round 1 - how the known systems score
+| System | Output | Built on | Weak points (what users/experts criticise) |
+|---|---|---|---|
+| Yuka food | 0-100, 4 colours (75+ excellent, 50 good, 25 poor, <25 bad) | 60% Nutri-Score nutrition, 30% additives (4 risk dots; one high-risk additive caps at 49), 10% organic bonus | additive "presence not dose"; EU-centric; single number hides context; Italian antitrust complaint about opaque, simplistic method; organic bonus unrelated to health of the item |
+| Yuka cosmetics | 0-100 | worst ingredient sets the band (red <25, orange <50) + penalties: -10 carcinogen/endocrine, -7 multi-risk, -2 single risk; few-ingredient adjustment | ignores concentration; more transparent labels (listing traces) score worse; fear-mongering per cosmetic chemists |
+| Bobby Approved | pass / "almost" / fail | 10 rules: no seed oils, refined/artificial sugars, harmful preservatives, GMOs, artificial/"natural" flavours, pesticides, dyes, ultra-processed, toxins, fragrance; 100+ flagged ingredients, list not published | one person's rules (no credentials), no published method, ignores nutrition (sugar grams, sodium), same product shown both approved and not, recommends own FlavCity brand = NOT neutral; <10% of products pass |
+| EWG Food Scores | 1 (best)-10 | nutrition (UK FSA/Ofcom model) weighted most, ingredient concerns (additive substance score x food weighting by ADI, contaminants: mercury, BPA, arsenic, pesticides), processing least; +0.5 if not organic | US-only data; organic penalty |
+| Nutri-Score 2023/24 | A-E | per 100 g/ml: negative points (energy, saturated fat, sugars, salt, + non-nutritive sweeteners for drinks) minus positive (fibre, protein, fruit/veg/legumes); separate algorithms for foods, fats/oils/nuts, cheese, red meat, beverages (water = only A drink) | nutrition only, no additives/processing |
+| NOVA | groups 1-4 | group 4 (ultra-processed) if ANY marker: food substances of no culinary use (HFCS, maltodextrin, dextrose, invert sugar, hydrolysed/isolated proteins, hydrogenated/interesterified oils, mechanically separated meat...) or cosmetic additive classes (flavours, enhancers, colours, emulsifiers, emulsifying salts, sweeteners, thickeners, foaming/anti-foaming, bulking, carbonating, gelling, glazing agents) | binary, no nutrition |
+| PAHO Nutrient Profile Model (Colombia's seals, Res. 2492) | "excess" flags | thresholds relative to energy: free sugars >=10% kcal, sat fat >=10% kcal, trans >=1% kcal, sodium >=1 mg/kcal (Colombia uses absolute per-100 values in its resolution), sweeteners present | warnings only |
+
+## Design principles we take from this (neutral and transparent)
+1. **Publish the method** inside the app ("¿Cómo calculamos?") - every point traceable to a rule and a source (EFSA, IARC, WHO/PAHO, FDA, INVIMA, SCCS, Colombian resolutions). No brand can pay, partner or appear as "recommended" by sponsorship; suggestions chosen only by score + category + availability + price.
+2. **Dose and context**: use quantities when known (sugar g/100 g, additive ADI weighting like EWG, ingredient position in the list as proxy), never "presence = danger" alone. Show "contains X (low concern at the usual amount)" vs "high concern".
+3. **Separate what is personal from what is general**: the general score (nutrition + additives + processing) must not be mixed with personal fit. Personal flags (allergy/intolerance/diet/condition) are shown FIRST and can turn the verdict into "No apto para ti" regardless of score.
+4. **Category-aware**: compare like with like (fats/oils, cheese, drinks, baby food each have their own scale, as Nutri-Score 2023 does); cosmetics scored per subcategory (toothpaste, shampoo, sunscreen, deodorant, baby care, cleaning...).
+5. **Confidence**: show data completeness ("Basado en ingredientes y tabla nutricional del empaque" vs "Datos incompletos") - never a confident score on missing data (our flags already use 'unknown').
+6. No organic bonus inside the health score (organic is a separate badge/preference), no dietary ideology (seed oils, "natural flavours") inside the general score - those are user-selectable preferences (we already have d_no_seed_oils, d_no_ultra_processed...).
+
+## Round 2 - personal care & cleaning: subcategory-aware rules (evidence anchors)
+- Best neutral model found: **Danish Consumer Council THINK Chemicals (Kemiluppen)** - rules per product type, tied to
+  official classifications: CMR substances (EU suspected carcinogen/mutagen/reprotoxic) -> worst grade in ALL products,
+  even if SCCS deems a level safe; formaldehyde releasers -> C; perfume + allergenic plant extracts -> B generally but C
+  in CHILDREN'S products; perfume NOT penalised in toothpaste; titanium dioxide judged only in products that are
+  swallowed (toothpaste, lip, chewing gum) because EFSA no longer considers E171 safe as food additive.
+  => adopt: same ingredient, different weight by subcategory + exposure (rinse-off vs leave-on, swallowed, children,
+  spray/inhaled, applied to large skin areas).
+- Toothpaste: benefit for fluoride >= 1000 ppm (1350-1500 ppm for >= 7 y / higher risk; ADA requires fluoride for
+  cavity claims; sugar never allowed); flags: triclosan (not safe in combination for children < 3 y), SLS/cocamidopropyl
+  betaine/propylene glycol/PEGs/menthol/essential oils as possible oral irritants for sensitive users (personal flags,
+  not general penalties), TiO2 (swallowed).
+- Sunscreen: SCCS limits (EU 2022/1176): benzophenone-3 max 2.2% body / 6% face, octocrylene 10% (9% propellant spray),
+  homosalate 0.5% EU general (7.34% face) / UK SAG-CS 10% sunscreen -> concentrations unknown on labels, so flag as
+  "filtro con restricciones en la UE" (notice, not danger); reward broad-spectrum/mineral only as information.
+- Shampoo/soap/cream: fragrance allergens (26 EU list, labelled >0.001% leave-on / >0.01% rinse-off), MI/MCI,
+  formaldehyde releasers (DMDM hydantoin, quaternium-15, imidazolidinyl/diazolidinyl urea, bronopol), parabens
+  (propyl/butyl restricted, iso/benzyl banned in EU), triclosan, coal-tar dyes; rinse-off weighs less than leave-on.
+- Deodorants: aluminium salts = notice (evidence of harm weak; SCCS safe up to set limits), perfume allergens.
+- Cleaning products: hazard classes (GHS) - corrosive (sodium hydroxide), bleach (never mix with ammonia/acids: show a
+  mixing warning), quats (asthma), phosphates (environment), fragrance allergens; for skin-condition users (eczema,
+  contact dermatitis) the personal flags matter more than a general score.
+
+## Round 3 - our scoring design (draft v1, to be refined in further rounds)
+Score 0-100 per product, ONE verdict word + colour + icon; computed per category family, never across families:
+- Foods/drinks (per 100 g/ml): Nutrition 55% (Nutri-Score 2023 algorithm with category variants: general, cheese,
+  red meat, fats/oils/nuts, drinks) + Additives 25% (EFSA/IARC/WHO-based risk classes weighted by ADI and list position;
+  one high-risk additive caps the score at 49 like Yuka) + Processing 20% (NOVA markers count; group 4 caps at 74) ;
+  Colombian octagon seals computed (PAHO/Res. 2492 thresholds) shown separately and each seal subtracts within
+  Nutrition. Infant foods: own rules (no added sugar/salt/honey < 1 y, protein/iron needs).
+- Personal care (per subcategory: toothpaste, mouthwash, shampoo, conditioner, soap/shower gel, deodorant, face/body
+  cream, sunscreen, baby care, makeup, hair dye, intimate care): ingredient hazard classes (CMR / endocrine (EU ED list,
+  SCCS) / allergen (EU 26 + extended SCCS list) / irritant / environmental) x exposure factor (leave-on 1.0, rinse-off
+  0.4, swallowed x1.5 for oral, children x1.5, spray inhaled x1.3) + benefits (fluoride in toothpaste, SPF/UVA claim).
+- Cleaning/household: GHS hazard (corrosive, toxic, sensitiser), respiratory sensitisers, environment, mixing hazards.
+- Supplements: dose vs upper limits (EFSA/IOM UL) for vitamins/minerals, banned/risky substances (INVIMA alerts),
+  stimulants (caffeine > 400 mg/day), proprietary blends opacity.
+- Personal layer (separate, shown first): allergy (contains/traces = Evitar), intolerance (Precaución), diet fit
+  (Apto / Probablemente / No), condition (Evitar / Precaución / OK) - from cpdb.product_flags + profile_warnings.
+- Confidence badge from data completeness; never a coloured score when ingredients+nutrition are both missing.
+
+## Round 4 - condition rules with authoritative anchors (feed c_* flags; extend scoring/flags.py)
+- Hypertension / heart / CKD: WHO sodium < 2 g/day; label bands per 100 g (UK FSA): low <= 0.1 g sodium, medium
+  0.1-0.6, high > 0.6 g -> high = Evitar for hypertension/CKD, medium = Precaución. Salt substitutes (potassium
+  chloride) = Evitar for CKD.
+- CKD: phosphate additives (absorbed ~90%) E338-E341, E343, E450-E452 or any "fosfato/fosfórico" -> Evitar; potassium
+  additives (cloruro/fosfato/citrato de potasio) -> Precaución; high protein -> Precaución (KDIGO 2024: 0.8 g/kg,
+  avoid > 1.3 g/kg); cola drinks -> Evitar.
+- Pregnancy: alcohol (none is safe) -> Evitar; caffeine (limit 200 mg/day; flag energy drinks/coffee/guaraná) ->
+  Precaución; unpasteurised milk/cheese, raw/smoked fish, deli meats (unless heated), liquorice root tea -> Evitar/
+  Precaución; high-mercury fish (shark, swordfish, marlin; tuna limit) -> Precaución; retinol/liver supplements -> Precaución.
+- Infants < 1 y (WHO complementary feeding): honey, added sugar, added salt, sweeteners, juice drinks -> Evitar;
+  young children: caffeine, sweeteners ("No recomendable en niños" seal), Southampton colours -> Precaución.
+- Diabetes: added/free sugars and sugar seal -> Evitar when high; refined starch, sugary drinks -> Evitar; fibre and
+  protein are positives; sweeteners -> notice; alcohol with food only.
+- High cholesterol / heart: saturated fat seal, trans fat (any partially hydrogenated oil -> Evitar).
+- Celiac: gluten-containing cereals or "puede contener trazas de trigo" -> Evitar; "sin gluten" claim -> OK;
+  not detected without claim -> Precaución (already implemented).
+- PKU: aspartame / phenylalanine -> Evitar. Gout: fructose/HFCS, alcohol (beer), yeast extract, organ meats -> Precaución.
+- Every condition message ends with: "Consulta a tu médico o nutricionista" (directive 18).
+
+## Round 5 - calibration / validation method (directive 25)
+- Evidence: Nutri-Score has the strongest criterion validation of 9 nutrient-profiling systems (AJCN 2024 meta-analysis:
+  best vs worst diet quality -> CVD HR 0.74, cancer 0.75, mortality 0.74); the 2023 update raised agreement with French
+  dietary guidelines from 63% to 85% of criteria (fixed nuts, fatty fish, sweet spreads, savoury snacks, sweetened
+  drinks). Known weak spots everywhere: cheese, oils (olive vs seed), juices, plant milks, wholegrain vs refined,
+  processed fish, instant noodles, dried fruit, flavoured milks, dressings (FSANZ HSR review 2026; Norway expert panel;
+  Slovenia NS vs HSR).
+- Our calibration protocol:
+  1. Sample >= 3,000 products stratified by category/subcategory (at least 50 per subcategory incl. cosmetics,
+     cleaning, supplements, baby), only with full data.
+  2. Distribution checks per subcategory: % per verdict, median score; red-flag if a subcategory is >80% "Evitar"
+     (overkill) or a known-unhealthy group (soda, candy, processed meat) gets >20% "Bueno" (underkill).
+  3. Anchor list ("golden set") of ~200 products with expected verdicts from dietary guidelines (Colombian GABA guide,
+     WHO), e.g. plain water/fruit/legumes/plain yoghurt/olive oil/eggs high; soda, candy, sausages, instant noodles low;
+     cheese/oil/juice/plant milk treated by their own scales. Agreement target >= 85% (Nutri-Score 2023 level).
+  4. Compare against Nutri-Score 2023, HSR and the Colombian octagon seals on the same products (kappa/Spearman) and
+     explain every disagreement.
+  5. Second opinion: send product data (never label images) + our verdict to Gemini for a structured critique
+     (over/under-penalised? which rule?), aggregate the disagreements, check them against literature, adjust rules,
+     re-run; repeat until stable. Log every version and its metrics in docs/SCORING_CALIBRATION.md.
+  6. Neutrality test: no brand variable in any rule; verify same-recipe products of different brands score equal.
+
+## Round 6 - open sources for our ingredient knowledge base (to build next, as data jobs)
+- EFSA OpenFoodTox 3.0 (Zenodo 10.5281/zenodo.19388272, Apr 2026, xlsx 22.6 MB): 7,880 substances, 19,452 reference
+  values (ADI/TDI), genotoxicity -> ADI-based weighting of additives (EWG-style food weight factor).
+- JECFA additive DB (ADI, INS numbers) + Codex GSFA (permitted additives per food category, max levels).
+- EU CosIng (INCI names, functions, Annex II prohibited / III restricted / IV colourants / V preservatives /
+  VI UV filters with max %) -> cosmetic ingredient hazard + regulatory status.
+- edlists.org (EU + national endocrine disruptor lists I-III, updated twice a year; e.g. BHA, BP-3, propyl/methyl
+  paraben, D4) -> endocrine flag.
+- IARC Monographs classifications (Group 1/2A/2B), EU CLP harmonised classification (CMR), EU 26 fragrance allergens +
+  SCCS extended list, Southampton colours, phosphate/potassium additive lists (renal), NOVA marker lists.
+- Open Food Facts taxonomies (additives, ingredients incl. vegan/vegetarian/palm-oil flags, allergens; ODbL) - we
+  already use OFF data; taxonomies give multilingual synonyms incl. Spanish names.
+- Colombian rules: Res. 810/2021 + 2492/2022 (seals, PAHO thresholds), INVIMA alerts/recalls (sanitary alerts feed).
+=> Plan: `cpdb.ingredient_kb` (canonical ingredient, synonyms es/en/INCI/E-number, functional class, hazard classes,
+   ADI, regulatory status, evidence sources, plain-language explanation es/en/pt/fr) built by an Action from these
+   files; scoring and the "why" texts in the app read from it.
