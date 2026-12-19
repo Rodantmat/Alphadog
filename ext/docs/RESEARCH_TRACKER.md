@@ -17,7 +17,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Visual theme / colour / dark mode / type | 1 | 0 | open |
 | Result-screen copy in es-CO (+en/pt/fr) | 1 | 0 | open |
 | Alternatives / suggestions ranking | 1 | 0 | open |
-| Store availability display | 0 | 0 | open |
+| Store availability display | 1 | 0 | open |
 | Learn-more pages (nutrition, ingredients, fit) | 0 | 0 | open |
 | Notifications / alerts | 0 | 0 | open |
 | Recipes (future) | 0 | 0 | open |
@@ -29,4 +29,4 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Scoring: supplements / baby / pet | 0 | 0 | open |
 | Scoring: additive risk classes (EFSA/IARC) | 1 | 0 | open |
 | Scoring: Colombian GABA guide / golden set | 0 | 0 | open |
-| Data sources (exploration loop) | 3 | 0 | open |
+| Data sources (exploration loop) | 4 | 0 | open (pass 4: 6 comparator leads, 12 chains seeded) |
