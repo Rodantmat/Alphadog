@@ -106,9 +106,15 @@ with gzip.open(out, "wt", encoding="utf-8") as f:
         ps = list(products(h))
         p = ps[0] if ps else {}
         t = plain(h)
-        code = str(p.get("gtin13") or p.get("gtin") or p.get("gtin12") or p.get("gtin8") or p.get("gtin14") or "").strip()
+        code = ""
+        for q in ps:   # any Product block on the page may carry the barcode
+            code = str(q.get("gtin13") or q.get("gtin") or q.get("gtin12") or q.get("gtin8") or q.get("gtin14") or "").strip()
+            if code:
+                break
         if not code:
-            m = re.search(r"(?:EAN|GTIN|UPC|C[oó]digo de barras|C[oó]digo EAN)\s*:?\s*(\d{8,14})\b", t, re.I)
+            flat = " ".join(t.split())
+            m = re.search(r"(?:EAN|GTIN|UPC|C[oó]digo de barras|C[oó]digo EAN)\W{0,20}(\d{8,14})\b", flat, re.I) \
+                or re.search(r'"(?:gtin13|gtin|ean|EAN|barcode)"\s*:\s*"?(\d{8,14})', h)
             code = m.group(1) if m else ""
         name = p.get("name")
         if not name:
