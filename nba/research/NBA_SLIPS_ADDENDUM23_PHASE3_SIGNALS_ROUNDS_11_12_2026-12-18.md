@@ -1,4 +1,5 @@
 # Addendum 23: Phase 3 signals, rounds 11-12 (2026-12-18, Bogota times)
+> SUPERSEDED in part by Addendum 28 (2026-12-19): the first-rank cut did not bind in the current season, so signal "leads" in this addendum reduce to the baseline. Multiple-testing: see Addenda 31-32.
 
 Owner directive 17:59: do not move to another step/phase before the current one is covered exhaustively (online research, expansion, methods, techniques). Phase 4 composition is ON HOLD. A scheduled check text that said "start Phase 4" is superseded.
 
