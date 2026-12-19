@@ -13,8 +13,9 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Login (email + Google) | 1 | 0 | open |
 | PWA install / offline / i18n / images | 1 | 0 | open |
 | Navigation / settings / freemium / price block | 1 | 0 | open |
+| Brand / name / icon / tone | 1 | 0 | decided by owner; keep learning |
 | Visual theme / colour / dark mode / type | 1 | 0 | open |
-| Result-screen copy in es-CO (+en/pt/fr) | 0 | 0 | open |
+| Result-screen copy in es-CO (+en/pt/fr) | 1 | 0 | open |
 | Alternatives / suggestions ranking | 1 | 0 | open |
 | Store availability display | 0 | 0 | open |
 | Learn-more pages (nutrition, ingredients, fit) | 0 | 0 | open |
@@ -26,6 +27,6 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Scoring: calibration method | 1 | 0 | open |
 | Scoring: ingredient knowledge base sources | 1 | 0 | open |
 | Scoring: supplements / baby / pet | 0 | 0 | open |
-| Scoring: additive risk classes (EFSA/IARC) | 0 | 0 | open |
+| Scoring: additive risk classes (EFSA/IARC) | 1 | 0 | open |
 | Scoring: Colombian GABA guide / golden set | 0 | 0 | open |
 | Data sources (exploration loop) | 3 | 0 | open |
