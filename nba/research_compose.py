@@ -80,7 +80,7 @@ def main():
             got_t.add(t); got_p.add(p); out.append(i)
             if len(out) == M: break
         return out if len(out) == M else None
-    RCM = {}; INFO = {}; BLKM = {}
+    RCM = {}; INFO = {}; BLKM = {}; WFM = {}
     def evaluate(name, picks, M):
         # picks: dict day -> list of leg idx (len M)
         structs = []
