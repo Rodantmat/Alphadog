@@ -103,6 +103,8 @@ def main():
                 run = run + 1 if v < 0 else 0; bst = max(bst, run)
             nb5 = np.sort(x)[::-1][5:]
             INFO[key] = (100 * num / max(den, 1e-9), len(x))
+            cm = (bb == 0) | (bb == 1)
+            BLKM[key] = (x[bb == 3].mean() if (bb == 3).sum() >= 60 else np.nan, x[bb == 2].mean() if (bb == 2).sum() >= 60 else np.nan, x[cm].mean() if cm.sum() >= 30 else np.nan)
             print(f"CP|{key}|days={len(x)}|Wroi={100*num/max(den,1e-9):+.1f}%|unw={100*x.mean():+.1f}%|no_best5={100*nb5.mean() if len(nb5) else 0:+.1f}%|units={x.sum():+.1f}|maxDD={dd:.1f}u|losing_run={bst}d|{parts}", flush=True)
     for r in RANKS:
         if MODE in ("pool", "both"):
