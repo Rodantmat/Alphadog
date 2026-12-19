@@ -41,3 +41,11 @@ Re-read every hour; all work must stay aligned with this file.
 25. Calibrate the scoring: run it over a large sample across categories and subcategories, simulate, check for
     over-penalising (overkill) and under-penalising (underkill), paired with online research; Gemini may be used as a
     second opinion for insight/validation (not for reading label images).
+
+## Added 2026-12-19 15:02 Bogotá (owner)
+26. Device budget: reserve a deliberate share of the "top phones" target list for PREMIUM phones (people who care
+    about eating well skew higher-income; we sell and reach). Not exclusion - mass phones stay covered too.
+27. Research rule for EVERY aspect of directives 9-26 (each part of the system gets the same treatment): keep
+    researching until 3 CONSECUTIVE CLEAN PASSES with nothing new learned. Anything new - even if it changes
+    nothing in the plan - is still learning, so that pass is NOT clean. Track passes per aspect in
+    docs/RESEARCH_TRACKER.md. After an aspect is exhausted, move to the next aspect; keep learning what works.
