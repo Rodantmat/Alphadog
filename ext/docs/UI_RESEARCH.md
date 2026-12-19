@@ -315,3 +315,16 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
    "Invima encontró incumplimientos en el etiquetado/registro de este producto (ago 2026)". Always link to the Invima PDF
    and show the date; alerts older than 2 years shown only in the learn-more page. Score is NOT changed by a
    'fraudulento' alert; recalls of specific lots are shown but don't change the product score either (lot-specific).
+
+## Round 20 - recipes (future feature, pass 1)
+- No free recipe API allows commercial use as of Dec 2026: Edamam free = personal/non-profit only (Basic USD 9/mo,
+  10k calls, attribution badge, no instructions for web recipes); TheMealDB free = dev only, paid for app release;
+  Spoonacular free 50 points/day, backlink, commercial use not stated, cache max 1 h; FatSecret basic unclear.
+  USDA FDC (CC0) and Open Food Facts (ODbL) are free commercially but hold food/product data, not recipes.
+- Colombian sources: ICBF "Recetario Étnico de Colombia" PDFs per region (Cesar, La Guajira, Huila, San Andrés, Chocó,
+  Antioquia, Amazonas, Tolima, Vaupés...) + ICBF 2025 guide recipes (biodiversity / real food) -> licence to check
+  (government publication; ask ICBF if reuse allowed with credit).
+=> Plan (future, matches owner's 'easy recipes for the selected diet'): own small curated set of simple Colombian
+   recipes (written by us, nutrition computed from USDA FDC/our own DB, tagged with the same diet/allergen/condition
+   rules as products), filter by user profile, link ingredients to products in our DB with good scores + price.
+   No paid API needed; optional Edamam Basic later only if owner approves cost (he wants no extra costs).
