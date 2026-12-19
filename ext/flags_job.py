@@ -9,6 +9,7 @@ import psycopg
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scoring"))
 sys.path.insert(0, os.path.join(os.getcwd(), "cpdb", "scoring"))   # run from Alphadog: ext/ + public repo checkout in cpdb/
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # ext/flags.py (patched copy) wins
 import flags  # noqa: E402
 
 Q = """
