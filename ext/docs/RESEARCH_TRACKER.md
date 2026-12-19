@@ -9,7 +9,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Onboarding / profile screens / consent | 1 | 0 | open |
 | Accessibility (WCAG) | 1 | 0 | open |
 | Device text size (OS font scale) | 1 | 0 | open |
-| Colombian seals & stores | 1 | 0 | open |
+| Colombian seals & stores | 2 | 0 | open (draft 2026 resolution to replace 810) |
 | Login (email + Google) | 1 | 0 | open |
 | PWA install / offline / i18n / images | 1 | 0 | open |
 | Navigation / settings / freemium / price block | 1 | 0 | open |
@@ -18,7 +18,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Result-screen copy in es-CO (+en/pt/fr) | 1 | 0 | open |
 | Alternatives / suggestions ranking | 1 | 0 | open |
 | Store availability display | 1 | 0 | open |
-| Learn-more pages (nutrition, ingredients, fit) | 0 | 0 | open |
+| Learn-more pages (nutrition, ingredients, fit) | 1 | 0 | open |
 | Notifications / alerts | 0 | 0 | open |
 | Recipes (future) | 0 | 0 | open |
 | Scoring: food systems | 1 | 0 | open |
