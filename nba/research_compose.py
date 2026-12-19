@@ -129,6 +129,14 @@ def main():
                     c = choose([a[0], b[0]], 2)
                     if c: picks[d] = c
                 if len(picks) >= 60: evaluate(f"PAIR|{r}|{b1[0]}.{b1[1]}+{b2[0]}.{b2[1]}", picks, 2)
+    def rnk(v): return np.argsort(np.argsort(v)).astype(float)
+    for rr in RANKS:
+        ks_ = [k for k in BLKM if k.startswith(f"PAIR|{rr}|") and not any(np.isnan(BLKM[k]))]
+        if len(ks_) >= 20:
+            o = np.array([BLKM[k][0] for k in ks_]); l_ = np.array([BLKM[k][1] for k in ks_]); c = np.array([BLKM[k][2] for k in ks_])
+            sp = lambda a, b: float(np.corrcoef(rnk(a), rnk(b))[0, 1]); q = max(len(ks_) // 10, 1)
+            io = np.argsort(-o)[:q]; il = np.argsort(-l_)[:q]
+            print(f"REPL|{rr}|pairs={len(ks_)}|spearman older~last={sp(o,l_):+.3f}|older~cur={sp(o,c):+.3f}|last~cur={sp(l_,c):+.3f}|top_decile_older: older={100*o[io].mean():+.1f}% last={100*l_[io].mean():+.1f}% cur={100*c[io].mean():+.1f}% (all last={100*l_.mean():+.1f}% cur={100*c.mean():+.1f}%)|top_decile_last: last={100*l_[il].mean():+.1f}% older={100*o[il].mean():+.1f}% cur={100*c[il].mean():+.1f}% (all older={100*o.mean():+.1f}%)", flush=True)
     keys = list(RCM)
     if not keys: print("RC|none"); return
     alld = sorted(set(d for k in keys for d in RCM[k])); T = len(alld); ix = {d: i for i, d in enumerate(alld)}
