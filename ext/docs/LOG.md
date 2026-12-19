@@ -413,3 +413,10 @@
   Test run (2 pages/area) run 50545052544 queued behind the discovery probe run; full run after verifying parse.
 - Scoring round 8: baby food -> WHO Europe NPPM 2022 checklist; infant formula neutral (compliance only); supplements by UL,
   blends, 3rd-party tests, interactions; pet food FEDIAF 2025 complete/complementary + pet-toxic ingredient flags.
+
+## 2026-12-19 22:30 UTC - check-in
+- Next trig_01QgsyBjpno4TPdo5dvUGs9N (22:41). Autopilot dispatched. products 158,686; ingr 16,034; nutr 10,910; listings 427,418.
+- FOUND: cpdb-crawl concurrency group = job+id; runs dispatched without id shared one group -> a pending run cancelled the
+  21:38 probe run. Fix: always pass a unique id (probe3, invima-test, invima-full now running in parallel).
+- Invima test: 72 alerts (24 per area), registros parsed (e.g. INVIMA2023M-0011112-R2); dates were missing (detail page
+  format) -> fixed to read date + type from the list page, trimmed site nav from body. Full ingest run 'invima-full' (200 pages/area).
