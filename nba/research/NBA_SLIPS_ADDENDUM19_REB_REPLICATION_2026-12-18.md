@@ -1,4 +1,5 @@
 # Addendum 19 - replication of UD Under rebounds opp_b2b/rest_gap (2026-12-18 ~14:20 Bogota)
+> UPDATE 2026-12-19 (Bogota): the opp_b2b/rest_gap "leads" are the plain hit_rate_est Under rebounds baseline (Addendum 28). Any "WATCH"/withdrawn verdict wording here is superseded: the baseline is a WATCH lead only, not significant (Addendum 32: Reality Check p 0.91; Addendum 33 leg tests t 0.2-1.0 current, -1.2 last season).
 Same 8 pre-registered stacks (udreb), distinct teams, regular line_type, PP flat Power tables (3/6/10/20); placebo x100.
 
 | App | Days | Power 2 (top40/160) | Power 3 | Blocks | Verdict |
