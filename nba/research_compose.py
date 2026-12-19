@@ -169,6 +169,12 @@ def main():
                         if ch: picks[d] = ch
                     if len(picks) >= 80: evaluate(f"QUAD|{r}|{b1[0]}.{b1[1]}+{b2[0]}.{b2[1]}+{b3[0]}.{b3[1]}+{b4[0]}.{b4[1]}", picks, 4)
     def rnk(v): return np.argsort(np.argsort(v)).astype(float)
+    for fam in ("POOL", "PAIR", "TRIPLE", "QUAD"):
+        ks_ = [k for k in WFM if k.startswith(fam + "|") and not np.isnan(WFM[k][0]) and not np.isnan(WFM[k][1])]
+        if len(ks_) >= 8:
+            pre = np.array([WFM[k][0] for k in ks_]); cur = np.array([WFM[k][1] for k in ks_]); ncur = np.array([WFM[k][2] for k in ks_])
+            o_ = np.argsort(-pre)[:5]
+            print(f"WF|{fam}|comps={len(ks_)}|select on older+last, test on 2026-27 (never seen): top5 pre-ROI {np.round(100*pre[o_],1).tolist()} -> current ROI {np.round(100*cur[o_],1).tolist()} (days {ncur[o_].tolist()})|top5 mean current={100*cur[o_].mean():+.1f}%|family mean current={100*cur.mean():+.1f}%|corr(pre,cur)={float(np.corrcoef(pre,cur)[0,1]):+.3f}", flush=True)
     for rr in RANKS:
         ks_ = [k for k in BLKM if k.startswith(f"PAIR|{rr}|") and not any(np.isnan(BLKM[k]))]
         if len(ks_) >= 20:
