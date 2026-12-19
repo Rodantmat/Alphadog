@@ -106,14 +106,28 @@ def crawl(d, rx):
                        timeout=float(os.environ.get("CRAWL_SECONDS", "15000")))
     except subprocess.TimeoutExpired:
         print("crawl timeout", d, flush=True)
-    if not re.search(r"\.co$|\.com\.co$", d):     # foreign shop: keep only products we already know (Colombian imports)
-        f = os.path.join(OUT, sid + ".jsonl.gz")
-        if os.path.exists(f):
-            import gzip
-            rows = [l for l in gzip.open(f, "rt", encoding="utf-8") if json.loads(l).get("ean") in KNOWN]
-            with gzip.open(f, "wt", encoding="utf-8") as g:
-                g.writelines(rows)
-            print("foreign site", d, "kept", len(rows), "known-barcode records", flush=True)
+    f = os.path.join(OUT, sid + ".jsonl.gz")
+    if not os.path.exists(f):
+        return
+    import gzip
+    recs = [json.loads(l) for l in gzip.open(f, "rt", encoding="utf-8")]
+    eans = [r.get("ean") or "" for r in recs if r.get("ean")]
+    tld = d.rsplit(".", 1)[-1]
+    cc_foreign = (len(tld) == 2 and tld != "co") or bool(re.search(r"\.(com|net|org)\.(?!co$)[a-z]{2}$", d))
+    co_share = sum(e.startswith("770") for e in eans) / max(1, len(eans))
+    known_share = sum(e in KNOWN for e in eans) / max(1, len(eans))
+    # foreign = other country's domain, or a generic .com whose catalogue is barely Colombian (770 prefix) and mostly unknown
+    foreign = cc_foreign or (not d.endswith(".co") and len(eans) >= 50 and co_share < 0.05 and known_share < 0.3)
+    if foreign:   # keep only products we already know (Colombian imports), never their prices (other currency)
+        rows = []
+        for r in recs:
+            if r.get("ean") in KNOWN:
+                r.pop("price_cop", None); r.pop("price", None); r.pop("list_price", None)
+                rows.append(json.dumps(r, ensure_ascii=False) + "\n")
+        with gzip.open(f, "wt", encoding="utf-8") as g:
+            g.writelines(rows)
+        q("update cpdb.domain_registry set note=%s where domain=%s", (f"foreign: kept {len(rows)} known, no prices", d))
+        print("foreign site", d, "kept", len(rows), "known-barcode records (prices dropped)", flush=True)
 
 
 if due:
@@ -138,3 +152,4 @@ for t, c in tpl.items():
         q("""insert into cpdb.ean_url_templates (template, host, hits) values (%s, %s, %s)
              on conflict (template) do update set hits = excluded.hits""", (t, host(t.replace("{ean}", "0").replace("{n}", "1")), c)); n += 1
 print(json.dumps({"templates": n}), flush=True)
+
