@@ -169,3 +169,24 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
   nutritional maxima (e.g. vit D, trace elements) -> score = completeness claim present + life-stage match + additives
   (colours, BHA/BHT) + protein source named; toxic-for-pets ingredients (xylitol, grapes/raisins, onion/garlic powder,
   chocolate) as hard red flags for treats.
+
+## Round 9 - Colombian dietary guides & golden set (pass 1)
+- GABA 2015 (ICBF, >2 years) 9 messages: fresh & varied (Plato saludable de la Familia Colombiana: 6 groups + water +
+  activity); dairy + egg daily; fruit & veg every meal; legumes >= 2x/week; offal weekly vs anaemia; REDUCE "productos de
+  paquete", fast food, gaseosas & sugary drinks; REDUCE salt, embutidos, enlatados, packaged salty foods; heart: avocado,
+  peanuts, nuts, less vegetable oil/margarine, avoid butter/lard; daily activity.
+- NEW (ICBF Oct 2025): "Guía de alimentación para la población colombiana ... basada en biodiversidad y alimentación
+  real" - explicitly adopts NOVA: "Prioriza siempre alimentos naturales o mínimamente procesados ... y evita los
+  productos comestibles y bebibles ultraprocesados (PCBU)"; promotes local/territorial real foods; per-group daily
+  needs (e.g. fruit & veg 520 g/person/day raw). => NOVA processing level is an OFFICIAL Colombian criterion -> keep it
+  as a scoring component and as a visible fact ("Ultraprocesado (NOVA 4)").
+- ENSIN 2015 priorities: adult excess weight 56.4% (obesity 18.7%), school-age 24.4%, adolescents 17.9%; anaemia under-5
+  24.7%, pregnant 26.2%; vit A deficiency under-5 27.3%; UPF share rising 2005->2015; highest UPF quintile eats sodium
+  2,169 mg/day vs 1,332 lowest, free sugars 15.4% vs 8.1% energy (PLOS GPH 2024). => Colombian weighting priorities:
+  sugary drinks, sodium (embutidos, enlatados, snacks), free sugars; positive flags for iron/vit A fortification where
+  relevant for kids/pregnancy profiles.
+- Golden set seeds (expected verdicts, to build ~200 with these anchors): plain fresh milk / plain yogurt / eggs /
+  dry beans & lentils / plain oats / natural peanuts -> Excelente-Bueno; gaseosa regular, jugo de caja azucarado,
+  salchicha/salchichón, ramen/sopas instantáneas, papas de paquete, galletas rellenas -> Malo-Evítalo; diet soda ->
+  Regular (sweeteners, no nutrients) ; arepa precocida plain -> Bueno-Regular by sodium; panela -> sugar (no Nutri-Score
+  benefit) ; aceite vegetal -> oils scale.
