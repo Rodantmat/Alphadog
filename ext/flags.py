@@ -304,6 +304,7 @@ DOMAIN_RX = [
     ("cleaning", re.compile(r"aseo|limpieza|detergente|lavaloza|desinfectante|blanqueador|suavizante|limpiador|ambientador|insecticida|"
                             r"cuidado (del hogar|de la ropa)|lavanderia|cloro|quitamanchas")),
     ("pet", re.compile(r"mascota|perro|gato|pet|concentrado para|alimento para (perro|gato)|arena para gato")),
+    ("tobacco", re.compile(r"cigarrill|\btabaco|\bheets\b|\biqos\b|\bvuse\b|vaper|\bvape\b|nicotina|cigarro|\bpuros?\b|terea")),
     ("alcohol", re.compile(r"\bvinos?\b|licor|cerveza|aguardiente|whisk(e)?y|\bron\b|vodka|tequila|ginebra|espumoso|champana")),
     ("supplement", re.compile(r"suplemento|vitamina|proteina whey|nutricion deportiva|multivitamin|colageno")),
     ("food", re.compile(r"supermercado|despensa|alimento|lacteo|bebida|snack|pasabocas|dulce|galleta|panaderia|carne|fruta|verdura|"
@@ -318,8 +319,15 @@ def domain_of(p):
     for k, v in INVIMA_DOMAIN.items():
         if k in g:
             return v
+    name = norm(p.get("name") or "")
+    # shared store aisles ("licores y cigarrillos") must not decide between alcohol and tobacco: the name does
+    for d, r in DOMAIN_RX:
+        if d in ("tobacco", "alcohol") and r.search(name):
+            return d
     text = norm((p.get("category") or "") + " " + (p.get("name") or ""))
     for d, r in DOMAIN_RX:
+        if d == "tobacco" and not r.search(name):
+            continue
         if r.search(text):
             return d
     return "food" if p.get("nutrition") else "other"
@@ -691,6 +699,12 @@ def compute(p):
 
     for k, v in C.items():
         F["c_" + k] = [v[0], sorted(set(v[1]))[:6]]
+
+    if dom == "tobacco":
+        # tobacco / nicotine products: no food flags; harmful for these profiles whatever the ingredients
+        F = {k: v for k, v in F.items() if not k.startswith(("al_", "in_", "d_"))}
+        for k in ("pregnancy", "breastfeeding", "heart_disease", "hypertension", "asthma", "young_children", "infant"):
+            F["c_" + k] = ["avoid", ["tabaco / nicotina"]]
 
     # claims useful in UI
     out["claims"] = sorted(k for k, v in claim.items() if v)
