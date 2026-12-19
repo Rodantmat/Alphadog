@@ -209,3 +209,38 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
 - Test matrix: every key screen at text 85%, 100%, 130%, 150%, 200% (WCAG 1.4.4) and reflow at 320 px (1.4.10),
   on Android (Chrome, Samsung Internet, Firefox) and iPhone (Larger Text on/off, aA zoom 125-150%); automated
   screenshot checks for horizontal scroll, clipped text, overlaps.
+
+## Round 14 - brand, icon, name, tone (directive 29), pass 1
+- Logo source: Alphadog-Styles store/logo.png (black angel-dog on transparent, 750 px). Recoloured cream on green.
+  Mockups in brand/ (4 greens). Cream-on-green contrast: Esmeralda #107A57 4.8:1, Bosque #1F5C3D 7.1:1,
+  Salvia #568A68 3.6:1 (fails small text), Menta #00806E 4.4:1. Icons must be maskable (logo inside 80% safe zone),
+  plus 192/512 PNG, apple-touch-icon 180, favicon 32/16 + SVG.
+- Home-screen label: Chrome recommends short_name <= 12 chars; "AlphaDog " already uses 9, so "AlphaDog Sano"
+  etc. get cut ("AlphaDog Sa..."), worse with large system text. => install name (manifest name, <=45) = full
+  "AlphaDog <word>", short_name = "AlphaDog" (or the word alone) so the label never truncates.
+- es-CO informal vocabulary checked: "¡Pilas!" (be alert / heads up, everyday Colombian), "sanito" (warm diminutive,
+  "comer sanito"), "juicioso" (responsible/well-behaved), "bacano/chévere" (cool). Avoid "chimba" (vulgar sense).
+- Tone: tú (not usted) in app copy, short punchy lines, light Colombian flavour, never slang that excludes older users.
+
+## Round 15 - copy / microcopy es-CO (pass 1)
+- Yuka Spanish: verdict words Excelente / Bueno / Mediocre / Malo with score /100; nutrient lines "Bastante dulce",
+  "Bastante calórico", "Demasiado ..."; cosmetics "1 disruptor endocrino potencial", "5 alérgenos", "4 irritantes".
+  Its own press notes admit limits: scores a product, not a diet; a bad score is not "prohibido"; compare similar foods.
+  Any red additive caps its food score at 49/100.
+- LatAm tone research (MultiLingual 2025, Rappi/Cabify/Despegar): users prefer informal + respectful, clarity first
+  (>60% rated the most direct variant clearest); BUT Colombian and Peruvian users flagged *excessive* informality as
+  unprofessional -> our register: "tú", warm, short, light Colombian flavour only in hero/marketing lines
+  ("¡Pilas!"), plain clear Spanish in health facts and warnings.
+- Nubank: Colombia says "cuotas", "documento", "cédula de extranjería" - localise vocabulary per country, not just
+  translate. Food words to localise for CO: "nevera" (not refrigerador), "mecato" (snacks), "gaseosa", "tinto",
+  "domicilio", "D1/Ara/Éxito" store names; prices "$ 5.400".
+- Material/Apple/Microsoft writing rules: speak as "tú", app voice = "nosotros" only when the app acts; never mix
+  "yo/mi" with "tú" in one sentence; errors: no blame, say what to do next; no fake "¡Ups!"; humour never in stressful
+  moments (allergy alerts, errors, health warnings).
+- Health copy must not shame: describe the product, not the person ("Este producto tiene mucha azúcar", never
+  "No deberías comer esto"); always pair a bad flag with context ("para de vez en cuando") or an alternative; condition
+  messages end with the doctor/nutritionist note.
+=> Draft lexicon (to validate): verdict Excelente / Bueno / Regular / Malo / Evítalo; nutrient levels
+   "Bajo" / "Moderado" / "Alto" / "Muy alto" + plain noun ("Muy alto en azúcar"); good flags start with a verb-less
+   positive ("Fuente de fibra", "Sin aditivos de riesgo"); personal alert headline "¡Ojo! Tiene leche" (allergy) in
+   red with icon, never softened.
