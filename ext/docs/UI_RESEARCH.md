@@ -185,3 +185,27 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
    (c) price delta (show "y cuesta $X menos" when cheaper), (d) score. Each card shows ONE concrete reason line.
    Include store brands (D1, Ara, Éxito own labels). Never show an alternative that breaks a profile rule.
    No paid placement, ever (neutrality).
+
+## Round 13 - honouring the phone's text-size setting (directive 28), pass 1
+- Browsers ignore the OS font size by default (to protect old fixed-pixel sites). Opt-in now exists:
+  `<meta name="text-scale" content="scale">` (CSS Fonts 5, W3C draft Dec 2026; supported in Chrome/Edge on Android).
+  With it, 1rem = the user's preferred size, so everything sized in rem/em scales automatically; Chrome then also
+  skips its own text-autosizing guesswork. Do NOT also multiply by env(preferred-text-scale) (double scaling).
+- `env(preferred-text-scale)` gives the factor itself (e.g. 1.0, 1.3, 2.0) - use only for selective tweaks
+  (e.g. switch the result card to a 1-column "big text" layout when factor >= 1.3). Android clamps factors < 1 in
+  the autosizer; the env value exposes them.
+- iPhone Safari: does not apply Dynamic Type ("Larger Text") to normal pages; a page follows it only through Apple's
+  system font keyword `font: -apple-system-body` on body (Roselli 2026 recipe, guarded with @supports so it only
+  runs on iOS). Safari users can also use "aA" page zoom, which scales layout too. Firefox Android follows OS size
+  by default.
+- Rules for us: never set a px font size on :root/html; all type and text-coupled spacing in rem/em; unitless
+  line-height; no fixed heights on buttons/cards (min-height + padding); media/container queries in em so the layout
+  changes when text grows, not only when the screen is narrow; icons sized in em next to text; long Spanish words
+  must wrap (overflow-wrap:anywhere for ingredient names); verdict word and score scale but stay on one line
+  (clamp with rem bounds, max ~2.5x min).
+- Design "mobile + scaled-up first" (Tumath 2026): design the result screen first at 200% text on a 360 px phone,
+  then enrich for normal size. At large sizes: 1 column, nutrient rows become stacked label/value, secondary info
+  collapses behind "Ver más", scanner button stays fixed and reachable.
+- Test matrix: every key screen at text 85%, 100%, 130%, 150%, 200% (WCAG 1.4.4) and reflow at 320 px (1.4.10),
+  on Android (Chrome, Samsung Internet, Firefox) and iPhone (Larger Text on/off, aA zoom 125-150%); automated
+  screenshot checks for horizontal scroll, clipped text, overlaps.
