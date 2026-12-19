@@ -23,3 +23,17 @@ colombina.com
 quala.com.co
 alqueria.com.co
 levapan.com
+# chains named by Colombian price comparators (Priceo/AhorryGo, 2026-12-19) not yet crawled
+mercamio.com
+tienda.makro.com.co
+isimo.com.co
+supercanaveral.com
+superinter.com.co
+losmontes.com.co
+surtimayorista.com
+pricesmart.com
+dollarcity.com
+d1.com.co
+tienda.d1.com.co
+lavaquita.com.co
+megatiendas.com
