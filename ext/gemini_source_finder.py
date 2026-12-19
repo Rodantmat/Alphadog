@@ -127,7 +127,9 @@ def main():
     cur.execute("""SELECT p.ean, p.name, p.brand FROM cpdb.products p
                    WHERE (p.ingredients IS NULL OR p.nutrition IS NULL) AND NOT (left(p.ean,1)='2' AND length(p.ean)=13)
                      AND NOT EXISTS (SELECT 1 FROM cpdb.source_finder s WHERE s.ean=p.ean)
-                   ORDER BY p.n_sources DESC, p.ean LIMIT %s""", (MAXP,))
+                   ORDER BY CASE WHEN coalesce(p.category,'') ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|carne|embutido|enlatado|salsa|condimento|cafe|arroz|pasta|harina|leche|yogur|queso|jugo|gaseosa|chocolate|helado|congelado|suplement|vitamin|formula infantil|compota|mascota'
+                                 OR coalesce(p.name,'') ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolate|cafe|atun|avena|harina|bebida|gaseosa|snack|arequipe|mermelada|vitamina|proteina'
+                            THEN 0 ELSE 1 END, p.n_sources DESC, p.ean LIMIT %s""", (MAXP,))
     todo = cur.fetchall()
     print(f"{len(todo)} products to ask", flush=True)
     stats = {"asked": 0, "urls": 0, "pages": 0, "ing": 0, "nut_text": 0, "label_imgs": 0, "queries": 0}
