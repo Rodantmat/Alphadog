@@ -65,6 +65,7 @@ def clean_ingredients(s):
 def main():
     urls = [l.strip() for l in open(urls_file) if l.strip() and not l.startswith("#")]
     n = kept = 0
+    side = gzip.open(out.replace(".jsonl.gz", ".noean.gz"), "wt", encoding="utf-8")   # sheets without EAN: kept for name/registro matching, not loaded
     with gzip.open(out, "wt", encoding="utf-8") as f:
         for u in urls:
             if not allowed(u):
@@ -78,12 +79,14 @@ def main():
                 print("fail", u[:80], type(e).__name__, flush=True); continue
             n += 1
             eans = sorted(set(EAN.findall(txt)))
-            if not eans:
-                continue
             name = section(txt, r"NOMBRE COMERCIAL(?: DEL ALIMENTO)?|NOMBRE DEL PRODUCTO", 200)
             ing = clean_ingredients(section(txt, r"INGREDIENTES(?:\s*/\s*SUBINGREDIENTES)?|COMPOSICI[ÓO]N CUALITATIVA(?: DETALLADA)?|COMPOSICI[ÓO]N", 2000))
             alg = section(txt, r"DECLARACI[ÓO]N\s+DE\s+AL[ÉE]RGENOS|AL[ÉE]RGENOS", 400)
             reg = re.search(r"\b((?:RSA|NSA|PSA|RSAE|NSAE)[-\s]?\d{4,8}[-\s]?\d{0,4}|RSA[A-Z]\d+[A-Z]\d+)\b", txt)
+            if not eans:
+                side.write(json.dumps({"link": u, "name": name or section(txt, r"NOMBRE (?:DE )?FANTAS[ÍI]A", 200), "registro": reg.group(1) if reg else None,
+                                       "ingredients_text": ing, "allergens_text": alg, "text": txt[:6000]}, ensure_ascii=False) + "\n")
+                continue
             for e in eans:
                 rec = {"source": source, "source_sku_id": e, "source_product_id": u.split("id=")[-1].split("&")[0], "ean": e,
                        "name": name, "brand": None, "categories": [], "link": u, "images": [],
@@ -93,6 +96,7 @@ def main():
                        "measurement_unit": None, "unit_multiplier": None, "price_cop": None, "seller": urlparse(u).netloc,
                        "crawled_at": now}
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n"); kept += 1
+    side.close()
     print(json.dumps({"pdfs_read": n, "records": kept}), flush=True)
 
 
