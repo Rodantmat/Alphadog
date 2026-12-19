@@ -56,7 +56,7 @@ def probe_host(host, eans, found, stats):
         if time.time() > DEADLINE:
             break
         for t in tpls:
-            if not multi:
+            if "{n}" not in t:
                 cand = [t.format(ean=ean)]
             else:
                 cand = [t.format(ean=ean, n=n) for n in range(1, 7)]
@@ -79,6 +79,15 @@ def main():
         order by (category ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|congelad|panader|carnes|fruver|bebe') desc,
                  n_sources desc, ean offset %s limit %s""", (OFFSET, COUNT)).fetchall()
     names = dict(rows); eans = [r[0] for r in rows]
+    try:   # templates learned by discovery_loop.py (any image URL that contains its own barcode)
+        for t, h in con.execute("select template, host from cpdb.ean_url_templates where hits >= 5 order by hits desc limit 60").fetchall():
+            if h not in TEMPLATES:
+                TEMPLATES[h] = ([t], "{n}" in t)
+            elif t not in TEMPLATES[h][0]:
+                TEMPLATES[h][0].append(t)
+    except Exception as e:  # noqa: BLE001 - table may not exist yet
+        print("no learned templates", type(e).__name__, flush=True)
+    print("templates", {h: v[0] for h, v in TEMPLATES.items()}, flush=True)
     print("eans", len(eans), flush=True)
     found, stats = {}, {}
     with ThreadPoolExecutor(len(TEMPLATES)) as ex:
