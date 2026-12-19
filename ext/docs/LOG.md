@@ -399,3 +399,5 @@
   robots: priceo allows /producto/ (disallows /buscar,/lista...), beeep + ahorrygo allow all. Use them as DISCOVERY of chains/store URLs;
   crawl the original stores ourselves (not copy their compiled data). New chains seeded: mercamio, tienda.makro, isimo, supercanaveral,
   superinter, losmontes, surtimayorista, pricesmart, dollarcity, d1, lavaquita, megatiendas.
+
+## 2026-12-19 21:20 UTC - check-in: next trig_01KRRVYiWqsTpD7kt9ajBN6R (21:38). namematch-auto ran: name_match_all 9,276 -> 12,141. ingr back to 16,011 (dip was transient). nutr 10,909; listings 427,367 (+3,528: elsuper 2,122, farmapalacio, saludmarket...). products unchanged (no foreign extras). UI round 17 learn-more; found MinSalud Apr-2026 draft to replace Res 810.
