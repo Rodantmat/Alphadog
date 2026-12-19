@@ -1,7 +1,7 @@
 name: cpdb-autopilot
-# Colombia product DB autopilot: every 20 minutes, if fewer than 2 OCR batches started in the last 6 hours are still
-# queued or running, start the next one (8 shards x 2500 products), so neither a slow last shard nor an old zombie run
-# can stall reading. Every 6 hours re-runs brand matching; twice a day runs the Gemini source finder (75 products,
+# Colombia product DB autopilot: every 20 minutes, if fewer than 6 OCR shard jobs (from runs started in the last 6 hours)
+# are still working, start the next batch (8 shards x 2500 products), so neither straggling shards nor an old zombie
+# run can stall reading. Every 6 hours re-runs brand matching; twice a day runs the Gemini source finder (75 products,
 # within the free grounded-search allowance). Writes a report line every time.
 # GitHub cron can be delayed; the chat check-ins also dispatch this workflow as a backup.
 on:
@@ -21,16 +21,21 @@ jobs:
     steps:
       - name: Keep OCR running
         run: |
+          # count OCR shard JOBS still working (not runs): a batch whose last 1-2 shards straggle must not block the next
           since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
           gh run list -R "$R" -w cpdb-ocr.yml -L 30 --json databaseId,status,createdAt > runs.json
-          busy=$(jq --arg s "$since" '[.[] | select((.status=="in_progress" or .status=="queued" or .status=="pending" or .status=="waiting") and .createdAt > $s)] | length' runs.json)
-          jq -c '.[] | select(.status!="completed")' runs.json >> $GITHUB_STEP_SUMMARY || true
-          if [ "$busy" -lt 2 ]; then
-            gh workflow run cpdb-ocr.yml -R "$R" -f max_products=2500 -f shards=8 && echo "OCR: started 8x2500 (busy was $busy)" >> $GITHUB_STEP_SUMMARY
+          ids=$(jq -r --arg s "$since" '.[] | select(.status!="completed" and .createdAt > $s) | .databaseId' runs.json)
+          jobs=0
+          for id in $ids; do
+            n=$(gh api "repos/$R/actions/runs/$id/jobs?per_page=50" -q '[.jobs[] | select(.status!="completed")] | length')
+            jobs=$((jobs + n))
+          done
+          echo "OCR active shard jobs=$jobs"
+          if [ "$jobs" -lt 6 ]; then
+            gh workflow run cpdb-ocr.yml -R "$R" -f max_products=2500 -f shards=8 && echo "OCR: started 8x2500 (active shards was $jobs)" >> $GITHUB_STEP_SUMMARY
           else
-            echo "OCR: busy ($busy)" >> $GITHUB_STEP_SUMMARY
+            echo "OCR: busy ($jobs shards)" >> $GITHUB_STEP_SUMMARY
           fi
-          echo "OCR busy=$busy"
       - name: Brand matching every 6 hours
         run: |
           h=$(date -u +%H); m=$(date -u +%M)
