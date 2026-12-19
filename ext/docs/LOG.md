@@ -401,3 +401,8 @@
   superinter, losmontes, surtimayorista, pricesmart, dollarcity, d1, lavaquita, megatiendas.
 
 ## 2026-12-19 21:20 UTC - check-in: next trig_01KRRVYiWqsTpD7kt9ajBN6R (21:38). namematch-auto ran: name_match_all 9,276 -> 12,141. ingr back to 16,011 (dip was transient). nutr 10,909; listings 427,367 (+3,528: elsuper 2,122, farmapalacio, saludmarket...). products unchanged (no foreign extras). UI round 17 learn-more; found MinSalud Apr-2026 draft to replace Res 810.
+
+## 2026-12-19 21:45 UTC - check-in
+- Next trig_017WF3to1e2t2axW1Y7fyEDx (21:59). Autopilot dispatched. Discovery probe+crawl dispatched (150 probes incl. 12 seeded chains, 20 crawls).
+- products 158,686; ingr 16,020; nutr 10,909; listings 427,418; domains crawl 87 / dead 201 / new 396.
+- UI round 18 (notifications): web push PWA rules iOS/Android; Invima sanitary-alert ingest = new data job (todo).
