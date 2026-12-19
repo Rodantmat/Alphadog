@@ -89,3 +89,16 @@ START NOW!
 - 2026-12-17 16:21: You did not give me an estimated time for all I asked, which makes me afraid you did not absorb all my directives, so deeply ingest all the information I gave you, all the original directives and all additional directives.
 - 2026-12-17 16:29: one more clarification: the CANDIDATES can be even a single or fewer than one slip a day; the 6-40 slips a day is the FINAL ELECTION of all final strategies for all apps combined. Present everything that qualifies and passes all hurdles and gates keeping strong positive ROI.
 - 2026-12-17 20:59: SEASON WEIGHTING. High importance for the current season, medium importance for the last season and lower importance for the previous (older) season. Research online and understand the best way to weight it. For the current season, even find the proper weight for before November 07 and after November 07 (separately). Applies to every rank, trailing, layer, signal, composition and gate evaluation (ROI, hit rate, w5, drawdown) and to every app.
+- 2026-12-18 16:43: Fliff, Betr, Sleeper and any prop lines that exist only this season must be DERIVED from UD/PP history and USED if they show decent positivity. Never "watch only". Nothing is dropped.
+- 2026-12-18 16:46: "my directives" = this original directive plus every directive given afterwards.
+- 2026-12-18 17:59: before moving to another step/phase, cover the current step exhaustively (online research, expansion, methods, techniques, everything possible). It may run in parallel if it does not affect another step/phase.
+- 2026-12-19 13:08: realign with the directives (original + additional), understand what is needed, align with online research and documentation, let the DATA ground the decisions in phase 3 and phase 4, keep going.
+- 2026-12-19 15:00 (owner: this full set is close to the final product, final strategies and final slip setup):
+  1. Shadow tracking APPROVED. It runs in PARALLEL with production and must NOT stop or alter production.
+  2. The goal is the strongest ROI per prop line and trailing specifics to compose slips. Slip structure and composition decisions are made in those phases by the numbers; do not ask the owner for structure choices earlier.
+  3. Final election balances high ROI with VERY LOW FRUSTRATION: a small number of losing days, low drawdown, minimal droughts.
+  4. Different apps and different strategies must balance each other (even smaller drawdown, fewer losing days, no or minimal droughts) while keeping the strongest ROI possible. Target: strategies for ALL apps and MANY strategies per app.
+  5. Final daily slip count: 6 to 30 (replaces 6-40). Prefers the higher side (25-30, more if needed): more slips cover losing days, drawdown and droughts better, provided ROI stays strong.
+  6. ROI targets: above 50% per slip strategy, or at least above 25-30%; ideally 80-100% if the data allows.
+  7. The final election study must also control game exposure, player exposure, correlation, leg exposure and any other factor not yet considered, to avoid a catastrophic day or dependence on one leg, game, prop line or direction. One leg must not kill another.
+  8. The decisions the assistant raised will decide themselves with the numbers and the data.
