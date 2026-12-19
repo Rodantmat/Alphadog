@@ -1,6 +1,6 @@
 name: cpdb-autopilot
-# Colombia product DB autopilot: every 20 minutes, if fewer than 6 OCR shard jobs (from runs started in the last 6 hours)
-# are still working, start the next batch (8 shards x 2500 products), so neither straggling shards nor an old zombie
+# Colombia product DB autopilot: every 20 minutes, if no OCR shard jobs (from runs started in the last 6 hours)
+# are still working, start the next batch (2 shards x 3000; the label-photo pool is nearly read, and fewer jobs leave runners free for the other AlphaDog pipelines), so neither straggling shards nor an old zombie
 # run can stall reading. Every 6 hours re-runs brand matching; twice a day runs the Gemini source finder (75 products,
 # within the free grounded-search allowance). Writes a report line every time.
 # GitHub cron can be delayed; the chat check-ins also dispatch this workflow as a backup.
@@ -31,8 +31,8 @@ jobs:
             jobs=$((jobs + n))
           done
           echo "OCR active shard jobs=$jobs"
-          if [ "$jobs" -lt 6 ]; then
-            gh workflow run cpdb-ocr.yml -R "$R" -f max_products=2500 -f shards=8 && echo "OCR: started 8x2500 (active shards was $jobs)" >> $GITHUB_STEP_SUMMARY
+          if [ "$jobs" -lt 1 ]; then
+            gh workflow run cpdb-ocr.yml -R "$R" -f max_products=3000 -f shards=2 && echo "OCR: started 2x3000 (active shards was $jobs)" >> $GITHUB_STEP_SUMMARY
           else
             echo "OCR: busy ($jobs shards)" >> $GITHUB_STEP_SUMMARY
           fi
