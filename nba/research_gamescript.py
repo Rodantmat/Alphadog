@@ -6,7 +6,7 @@ from collections import defaultdict
 conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
 AB = {"Atlanta Hawks":"ATL","Boston Celtics":"BOS","Brooklyn Nets":"BKN","Charlotte Hornets":"CHA","Chicago Bulls":"CHI","Cleveland Cavaliers":"CLE","Dallas Mavericks":"DAL","Denver Nuggets":"DEN","Detroit Pistons":"DET","Golden State Warriors":"GSW","Houston Rockets":"HOU","Indiana Pacers":"IND","Los Angeles Clippers":"LAC","LA Clippers":"LAC","Los Angeles Lakers":"LAL","Memphis Grizzlies":"MEM","Miami Heat":"MIA","Milwaukee Bucks":"MIL","Minnesota Timberwolves":"MIN","New Orleans Pelicans":"NOP","New York Knicks":"NYK","Oklahoma City Thunder":"OKC","Orlando Magic":"ORL","Philadelphia 76ers":"PHI","Phoenix Suns":"PHX","Portland Trail Blazers":"POR","Sacramento Kings":"SAC","San Antonio Spurs":"SAS","Toronto Raptors":"TOR","Utah Jazz":"UTA","Washington Wizards":"WAS"}
 sp = {}
-for d, h, a, s, t in conn.execute("SELECT game_date, home_team, away_team, home_spread, total_line FROM nba_market.game_lines_closing WHERE bookmaker='pinnacle' AND home_spread IS NOT NULL AND total_line IS NOT NULL AND game_date<'2026-06-14'"):
+for d, h, a, s, t in conn.execute("SELECT game_date, home_team, away_team, home_spread, total_line FROM nba_market.game_lines_closing WHERE bookmaker='draftkings_an' AND home_spread IS NOT NULL AND total_line IS NOT NULL AND game_date<'2026-06-14'"):
     if h in AB and a in AB: sp[(d, AB[h], AB[a])] = (abs(float(s)), float(t))
 print(f"GS|games_with_lines={len(sp)}", flush=True)
 team = {}
