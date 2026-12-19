@@ -11,6 +11,8 @@ import psycopg, requests
 
 PFX, STORES, OUT = sys.argv[1].split(","), sys.argv[2].split(","), sys.argv[3]
 MAX = int(sys.argv[4]) if len(sys.argv) > 4 else 5000
+# stop cleanly before the 350-min job limit so the output file is closed and gets loaded
+DEADLINE = time.time() + float(os.environ.get("MAX_SECONDS", "17400"))
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
 S = requests.Session(); S.headers.update({"User-Agent": UA})
 now = datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -43,6 +45,8 @@ def main():
     n = hit = 0
     with gzip.open(OUT, "wt", encoding="utf-8") as f:
         for i, ean in enumerate(eans):
+            if time.time() > DEADLINE:
+                print(f"time limit reached after {i} barcodes", flush=True); break
             for base in stores:
                 variants = [ean, ean.lstrip("0")] if ean.startswith("0") else [ean]
                 prods = []
