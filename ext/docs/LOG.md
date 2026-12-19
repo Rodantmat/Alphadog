@@ -380,3 +380,5 @@
 - UI research round 10 (theme/colour/dark mode).
 
 ## 2026-12-19 20:05 UTC - owner 15:02: premium phone budget (dir. 26) + 3-clean-pass rule per aspect (dir. 27); docs/RESEARCH_TRACKER.md created; UI round 11 premium phones.
+
+## 2026-12-19 20:10 UTC - owner 15:04: directive 28 (respect phone text-size setting); UI round 13; round 12 alternatives.
