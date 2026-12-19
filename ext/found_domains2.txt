@@ -1,0 +1,16 @@
+# Colombian domains Gemini's finder returned >=2 times that we have not crawled yet (2026-12-19)
+megatiendas.com.co
+cruzverde.com.co
+makro.com.co
+unoa.com.co
+super3.co
+mistiendas.com.co
+drogueriasantamaria.com
+galenica.co
+corbeta.com.co
+surtibaby.com
+nestle.com.co
+lubriderm.com.co
+garnier.com.co
+sensodyne.com.co
+drogueriacolsubsidio.com
