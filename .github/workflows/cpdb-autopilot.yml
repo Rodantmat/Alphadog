@@ -1,7 +1,8 @@
 name: cpdb-autopilot
-# Colombia product DB autopilot: every 20 minutes, if no OCR batch is queued or running, start the next one
-# (8 shards x 2500 products). Every 6 hours re-runs brand matching; twice a day runs the Gemini source finder
-# (75 products each, within the free grounded-search allowance). Writes a report line to the run summary every time.
+# Colombia product DB autopilot: every 20 minutes, if fewer than 2 OCR batches are queued or running, start the next one
+# (8 shards x 2500 products) so a slow last shard never stalls reading. Every 6 hours re-runs brand matching; twice a day
+# runs the Gemini source finder (75 products each, within the free grounded-search allowance). Writes a report line every time.
+# GitHub cron can be delayed; the chat check-ins also dispatch this workflow as a backup.
 on:
   schedule:
     - cron: "*/20 * * * *"
@@ -20,8 +21,8 @@ jobs:
       - name: Keep OCR running
         run: |
           busy=$(gh run list -R "$R" -w cpdb-ocr.yml --json status -q '[.[] | select(.status=="in_progress" or .status=="queued" or .status=="pending" or .status=="waiting")] | length')
-          if [ "$busy" = "0" ]; then
-            gh workflow run cpdb-ocr.yml -R "$R" -f max_products=2500 -f shards=8 && echo "OCR: started 8x2500" >> $GITHUB_STEP_SUMMARY
+          if [ "$busy" -lt 2 ]; then
+            gh workflow run cpdb-ocr.yml -R "$R" -f max_products=2500 -f shards=8 && echo "OCR: started 8x2500 (busy was $busy)" >> $GITHUB_STEP_SUMMARY
           else
             echo "OCR: busy ($busy)" >> $GITHUB_STEP_SUMMARY
           fi
