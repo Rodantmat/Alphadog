@@ -1,4 +1,4 @@
-# Addendum 50 - Phase 4 composition, round 1 (2026-12-19 ~13:40 Bogota)
+# Addendum 50 - Phase 4 composition, round 1 (2026-12-19, written ~13:20 Bogota; earlier draft header said 13:40 in error)
 Trigger: owner 13:08 Bogota "Realign with my directives... let the data ground the decision in phase 3 and phase 4. Keep going". Research only, no pipeline change.
 Directive re-read: nba/research/NBA_SLIPS_ORIGINAL_DIRECTIVE_2026-12-17.md (sha 8769973491ac). Season weights 1.0/0.25/0.25/0.1. Keep all positive or near-breakeven bands.
 
