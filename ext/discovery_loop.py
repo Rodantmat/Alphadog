@@ -1,0 +1,127 @@
+"""Autonomous discovery loop - copies what works when Claude finds labels by hand, and repeats it forever.
+
+What the manual searches showed: label photos and data come from (1) store/brand pages with schema.org Product data and
+image galleries (several angles, often the back), (2) manufacturer nutrition sites, (3) image URLs named by barcode.
+Every search reveals new domains; every domain covers thousands of products. So this job:
+
+  A. LEARN DOMAINS  - collects hosts from cpdb.found_domains (Gemini finder), from page links / image hosts of the
+                      web_found and img_search listings, and from ext/seed_domains.txt -> cpdb.domain_registry.
+  B. PROBE          - new domains: robots.txt + sitemap + 6 sample pages (sitemap_probe.py). Score barcode / JSON-LD /
+                      nutrition / ingredients / gallery. Learns the product-URL pattern. Status crawl | dead | blocked.
+  C. CRAWL          - domains marked crawl and not crawled for 14 days: full sitemap crawl with page_crawl.py (gallery
+                      images, barcode, ingredients and nutrition text), several domains in parallel, each ~1 req/s.
+  D. LEARN TEMPLATES- any image URL that contains its own product barcode becomes a template (barcode -> {ean});
+                      ean_image_probe.py then tries every template for every product still missing data.
+
+Usage: python discovery_loop.py <out_dir> [max_probe=40] [max_crawl=8] [pages_per_domain=6000]
+"""
+import os, re, sys, json, subprocess, time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import urlparse
+import psycopg
+
+OUT = sys.argv[1]
+MAX_PROBE = int(sys.argv[2]) if len(sys.argv) > 2 else 40
+MAX_CRAWL = int(sys.argv[3]) if len(sys.argv) > 3 else 8
+PAGES = int(sys.argv[4]) if len(sys.argv) > 4 else 6000
+HERE = os.path.dirname(os.path.abspath(__file__))
+# never crawled: terms forbid it, they block bots, or they are not product sources
+DENY = re.compile(r"rappi|mercadolibre|mlstatic|amazon|facebook|instagram|tiktok|youtube|pinterest|twitter|x\.com|google|gstatic|"
+                  r"googleapis|bing|wikipedia|fitia|farmatodo|drogueriasanjorge|incibeauty|openfoodfacts|vtexassets|vteximg|"
+                  r"cloudfront|shopify\.com|wp\.com|uber\.com|walmartimages|cdn\.|lookaside|reddit|scribd|pdfcoffee|exito\.com|"
+                  r"carulla\.com|zapatoca|comapan|pidecolanta|netsuite\.com", re.I)
+
+con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+q = con.execute
+q("""CREATE TABLE IF NOT EXISTS cpdb.domain_registry (domain text PRIMARY KEY, status text DEFAULT 'new', origin text,
+     url_rx text, score int, sitemap_urls int, last_probed timestamptz, last_crawled timestamptz, note text,
+     first_seen timestamptz DEFAULT now())""")
+q("""CREATE TABLE IF NOT EXISTS cpdb.ean_url_templates (template text PRIMARY KEY, host text, hits int, learned_at timestamptz DEFAULT now())""")
+
+
+def host(u):
+    h = (urlparse(u).netloc or "").lower().split(":")[0]
+    return h[4:] if h.startswith("www.") else h
+
+
+# ---------- A. learn domains ----------
+cand = Counter()
+for (d, n) in q("select domain, hits from cpdb.found_domains").fetchall():
+    cand[host("https://" + d) if "//" not in d else host(d)] += n or 1
+for (u,) in q("""select coalesce(link, '') from cpdb.listings where source in ('web_found','img_search') and link is not null""").fetchall():
+    cand[host(u)] += 1
+for (u,) in q("""select img from cpdb.listings, unnest(images) img where source in ('web_found','img_search')""").fetchall():
+    cand[host(u)] += 1
+seed = os.path.join(HERE, "seed_domains.txt")
+if os.path.exists(seed):
+    for l in open(seed):
+        if l.strip() and not l.startswith("#"):
+            cand[host("https://" + l.strip())] += 5
+known = {d for (d,) in q("select domain from cpdb.domain_registry").fetchall()}
+new = [d for d, _ in cand.most_common() if d and "." in d and not DENY.search(d) and d not in known]
+for d in new:
+    q("insert into cpdb.domain_registry (domain, origin) values (%s, 'learned') on conflict do nothing", (d,))
+print(json.dumps({"learned_new_domains": len(new)}), flush=True)
+
+# ---------- B. probe ----------
+todo = [d for (d,) in q("select domain from cpdb.domain_registry where status='new' order by first_seen limit %s", (MAX_PROBE,)).fetchall()]
+if todo:
+    lst = os.path.join(OUT, "_probe_list.txt"); open(lst, "w").write("\n".join(todo))
+    res_file = os.path.join(OUT, "_probe_res.json")
+    subprocess.run([sys.executable, os.path.join(HERE, "sitemap_probe.py"), lst, res_file], timeout=4 * 3600)
+    res = json.load(open(res_file)) if os.path.exists(res_file) else []
+    for r in res:
+        good = [x for x in r.get("sample", []) if x.get("jsonld") or x.get("gtin") or x.get("nutri") or x.get("ingr")]
+        rx = "."
+        paths = [urlparse(x["url"]).path for x in good]
+        if paths and all(p.rstrip("/").endswith("/p") for p in paths):
+            rx = r"/p/?$"
+        elif paths:
+            segs = Counter("/" + p.strip("/").split("/")[0] + "/" for p in paths if p.strip("/").count("/") >= 1)
+            if segs and segs.most_common(1)[0][1] >= max(2, len(paths) // 2):
+                rx = re.escape(segs.most_common(1)[0][0])
+        gt = sum(bool(x.get("gtin")) for x in r.get("sample", []))
+        status = "blocked" if r.get("ai_block") else ("crawl" if (gt >= 1 or len(good) >= 2) and r.get("sitemap_urls", 0) > 0 else "dead")
+        q("""update cpdb.domain_registry set status=%s, url_rx=%s, score=%s, sitemap_urls=%s, last_probed=now(), note=%s where domain=%s""",
+          (status, rx, r.get("score"), r.get("sitemap_urls"), f"gtin_in_sample={gt} good={len(good)}", r["domain"]))
+    for d in set(todo) - {r["domain"] for r in res}:
+        q("update cpdb.domain_registry set status='dead', last_probed=now(), note='probe failed' where domain=%s", (d,))
+print(json.dumps({"probed": len(todo)}), flush=True)
+
+# ---------- C. crawl ----------
+due = q("""select domain, coalesce(url_rx,'.') from cpdb.domain_registry where status='crawl'
+           and (last_crawled is null or last_crawled < now() - interval '14 days') order by score desc nulls last limit %s""", (MAX_CRAWL,)).fetchall()
+
+
+def crawl(d, rx):
+    sid = "dl_" + re.sub(r"[^a-z0-9]+", "_", d)[:40]
+    try:
+        subprocess.run([sys.executable, os.path.join(HERE, "page_crawl.py"), sid, d, rx, os.path.join(OUT, sid + ".jsonl.gz"), str(PAGES)],
+                       timeout=float(os.environ.get("CRAWL_SECONDS", "15000")))
+    except subprocess.TimeoutExpired:
+        print("crawl timeout", d, flush=True)
+    q("update cpdb.domain_registry set last_crawled=now() where domain=%s", (d,))
+
+
+with ThreadPoolExecutor(max(1, len(due))) as ex:
+    list(ex.map(lambda t: crawl(*t), due))
+print(json.dumps({"crawled": [d for d, _ in due]}), flush=True)
+
+# ---------- D. learn barcode-named image templates ----------
+rows = q("""select l.ean, img from cpdb.listings l, unnest(l.images) img
+            where l.ean ~ '^\\d{8,14}$' and strpos(img, l.ean) > 0""").fetchall()
+tpl = Counter()
+for ean, u in rows:
+    u = u.split("?")[0]
+    if DENY.search(host(u)) and "googleapis" not in u:
+        continue
+    t = u.replace(ean, "{ean}", 1)
+    t = re.sub(r"-(\d)\.(png|jpe?g|webp)$", r"-{n}.\2", t)   # numbered angles -> {n}
+    tpl[t] += 1
+n = 0
+for t, c in tpl.items():
+    if c >= 5 and t.count("{ean}") == 1:
+        q("""insert into cpdb.ean_url_templates (template, host, hits) values (%s, %s, %s)
+             on conflict (template) do update set hits = excluded.hits""", (t, host(t.replace("{ean}", "0").replace("{n}", "1")), c)); n += 1
+print(json.dumps({"templates": n}), flush=True)
