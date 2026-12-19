@@ -94,7 +94,7 @@ def main():
                         h = won[i] * won[j]; tot += h * (BASE * MM[i] * MM[j] if ud else BASE) - 1.0; cnt += 1; break
             if cnt: out.append(100 * tot / cnt)
         return out
-    for spec in [s for s in (os.environ.get("PAIRS") or "").split(";") if s]:
+    for spec in [s for s in (os.environ.get("PAIRS") or "").split(",") if s]:
         r, pr = spec.split(":"); a, b = pr.split("+"); b1 = tuple(a.split(".", 1)); b2 = tuple(b.split(".", 1))
         P, L1, L2 = run(r, b1, b2, True)
         if len(P) < 20: print(f"PV|{spec}|days={len(P)}"); continue
