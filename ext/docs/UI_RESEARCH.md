@@ -133,3 +133,55 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
 - Price block (grocery UI research: price first, one loud thing): "Desde $ 5.400 en D1" (cheapest store, bold) +
   "Rango $ 5.400 - 11.900 · promedio $ 7.800 · 8 tiendas" + tap -> list of stores with price and date; "dónde
   encontrarlo" chips (D1, Ara, Éxito...). Always show last-seen date (prices change).
+
+## Round 10 - visual theme, colour, dark mode
+- Yuka nutrient gauges: 4 levels (dark green, light green, orange, red), each paired with a plain adverb
+  ("Bajo", "Impacto bajo", "Un poco alto", "Demasiado"); limits per nutrient follow Nutri-Score, with separate
+  drink scales. Additives use 4 risk dots (none/limited/moderate/high). => We copy the *pattern* (level + word),
+  not their brand: our 5 verdict levels = Excelente / Bueno / Regular / Malo / Evitar, Nutri-Score-like hues.
+- Verdict palette must be colour-blind safe: pair every colour with an icon shape (check, dot, triangle, octagon-like
+  stop) and a word; use blue-leaning green and orange-leaning red so deuteranopes still separate them; never small
+  thin coloured text - colour goes on bold text and large areas (Apple HIG).
+- Contrast: body 4.5:1 minimum, aim 7:1 for small text (bright supermarket lighting mutes colours);
+  bold/large text 3:1 minimum. Test every token in light, dark and high-contrast.
+- Dark mode: follow the phone setting (prefers-color-scheme), no separate app toggle by default (Apple guidance);
+  dim white product photos slightly in dark mode; warning red/orange get lighter variants on dark backgrounds.
+- Neutral brand base (off-white / near-black + one accent), so the verdict colours are the only loud colours on the
+  result screen. Colombian octagon seals keep their official black-and-white look (never recoloured).
+- Typography: system font stack (fast, no download, renders Spanish accents), min 16 px body, product name 20-22 px,
+  verdict word 28+ px bold; numbers in tabular figures for prices/nutrients.
+
+## Round 11 - premium phone set (directive 26)
+- Colombia 2025: ~10.5 M phones sold, ~80% under US$200 (Samsung/Valora). iOS ~22% share in 2026 (IDC) - the
+  premium buyer base. Samsung premium (S series) grew from 7% to 10% of its units; S26 FE is its best-selling
+  premium model, buyers mostly 25-44. Galaxy S26 Ultra was the best-selling Android globally in Q2 2026.
+- Premium models on sale in Colombia now: iPhone 18 Pro / 18 Pro Max, iPhone 17 / 17 Pro / 17 Pro Max, iPhone Air,
+  iPhone 16 family, 15 family; Galaxy S26 / S26+ / S26 Ultra / S26 FE, S25 family, Z Fold/Flip; Xiaomi 17 / 17T /
+  17 Ultra; Motorola Edge 70; HONOR 600 Elite; vivo V70.
+- iPhone CSS viewports: 375 (SE 3), 390 (14, 16e), 393 (15, 15 Pro, 16), 402 (16 Pro, 17, 17 Pro, 18 Pro),
+  420 (Air), 430 (15 Pro Max, 16 Plus), 440 (16/17/18 Pro Max); all DPR 3 except SE (2). Dynamic Island + home bar
+  => env(safe-area-inset-*) mandatory; Safari URL bar changes height => use dvh/svh, not 100vh.
+- Foldables (Z Fold inner screen ~ 600-700 px wide, Z Flip ~ 360-412 px tall-narrow) need a 2-column layout at
+  >= 600 px and no fixed max height.
+- Test matrix budget: ~60% mass Android (Redmi Note, Galaxy A, Moto G, OPPO A, Honor X), ~40% premium (6 iPhone
+  widths incl. Pro Max, Galaxy S26 Ultra/S26/FE, Z Fold open + Flip, Xiaomi 17). Premium polish: 120 Hz-smooth
+  scroll/animations, high-DPR (3x) thumbnails (srcset), haptics on Android (navigator.vibrate) for scan success.
+
+## Round 12 - alternatives / suggestions (pass 1)
+- Yuka ranks alternatives by (1) same narrow category (e.g. strawberry biscuits, lip balm), (2) availability in
+  stores, (3) rating Good/Excellent only; default sort = availability, optional sort = rating; no paid placement.
+- Field study (FoodNavigator 2019): alternatives often fail because they are not in the store, sit in a far aisle,
+  or feel "too different"; some shoppers keep the product as a "treat" when the issue is sugar/fat/salt (additive
+  warnings move them more). Some feel loss of autonomy -> tone must inform, not scold.
+- SwapSHOP RCT (JMIR 2024): swaps ranked inside the same category by size of improvement in the chosen nutrient;
+  barriers = swap not stocked in that store, missing store brands, swaps not matching household diet.
+- Evidence: swap offers improve basket healthiness (IJBNPA 2021 RCT, effect larger than Nutri-Score label alone;
+  Nutrition Reviews 2026 systematic review: 10/11 studies effective; PLOS Med 2026 RCT). A *justification* raises
+  acceptance, and a *personalised* one (compares the nutrient the user cares about, e.g. "40% menos sodio") beats
+  a generic "más saludable" (Electronic Commerce Research 2025, N=871).
+=> Our rule: candidates = same leaf subcategory + same form/size class + must pass ALL user hard filters
+   (allergens, diet, intolerances) + verdict strictly better; rank by: (a) availability (stores where we saw it,
+   near the user's chosen stores first), (b) improvement on the user's own priority nutrient/condition,
+   (c) price delta (show "y cuesta $X menos" when cheaper), (d) score. Each card shows ONE concrete reason line.
+   Include store brands (D1, Ara, Éxito own labels). Never show an alternative that breaks a profile rule.
+   No paid placement, ever (neutrality).
