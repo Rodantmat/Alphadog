@@ -83,9 +83,17 @@ def main():
             ing = clean_ingredients(section(txt, r"INGREDIENTES(?:\s*/\s*SUBINGREDIENTES)?|COMPOSICI[ÓO]N CUALITATIVA(?: DETALLADA)?|COMPOSICI[ÓO]N", 2000))
             alg = section(txt, r"DECLARACI[ÓO]N\s+DE\s+AL[ÉE]RGENOS|AL[ÉE]RGENOS", 400)
             reg = re.search(r"\b((?:RSA|NSA|PSA|RSAE|NSAE)[-\s]?\d{4,8}[-\s]?\d{0,4}|RSA[A-Z]\d+[A-Z]\d+)\b", txt)
-            if not eans:
-                side.write(json.dumps({"link": u, "name": name or section(txt, r"NOMBRE (?:DE )?FANTAS[ÍI]A", 200), "registro": reg.group(1) if reg else None,
+            if not eans:   # no barcode on the sheet: keep it as a barcode-less listing for name_match_all.py (and the sidecar)
+                nm = name or section(txt, r"NOMBRE (?:DE )?FANTAS[ÍI]A|NOMBRE COMERCIAL", 200)
+                side.write(json.dumps({"link": u, "name": nm, "registro": reg.group(1) if reg else None,
                                        "ingredients_text": ing, "allergens_text": alg, "text": txt[:6000]}, ensure_ascii=False) + "\n")
+                if nm and ing:
+                    f.write(json.dumps({"source": source, "source_sku_id": "noean:" + u.split("id=")[-1].split("&")[0], "source_product_id": u.split("id=")[-1].split("&")[0],
+                                        "ean": None, "name": re.sub(r"\s+", " ", nm)[:200], "brand": None, "categories": [], "link": u, "images": [],
+                                        "description": None, "specs": {"ingredients_text": ing, "allergens_text": alg, "registro_sanitario": reg.group(1) if reg else None,
+                                                                       "doc_type": "ficha_tecnica"},
+                                        "measurement_unit": None, "unit_multiplier": None, "price_cop": None, "seller": urlparse(u).netloc,
+                                        "crawled_at": now}, ensure_ascii=False) + "\n"); kept += 1
                 continue
             for e in eans:
                 rec = {"source": source, "source_sku_id": e, "source_product_id": u.split("id=")[-1].split("&")[0], "ean": e,
