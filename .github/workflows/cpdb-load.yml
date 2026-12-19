@@ -1,6 +1,7 @@
 name: cpdb-load
 # Colombia product DB (public repo Rodantmat/colombia-product-db): loads every raw-* release (store catalogs + open data),
 # every labels-* release (free-tier label reads) and the newest ref-invima-* release (INVIMA RS/NSO + CUM) into Postgres schema cpdb.
+# After the store catalogs load, the price history (cpdb.price_obs, ext/price_snapshot.py) is updated.
 # Runs here only because this repo already holds DATABASE_URL; crawling and free label reading run in the public repo.
 on:
   workflow_dispatch:
@@ -16,6 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ext
       - uses: actions/checkout@v4
         with:
           repository: Rodantmat/colombia-product-db
@@ -49,6 +53,10 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python cpdb/loader/load.py raw/*.jsonl.gz
+      - name: Price history
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python ext/price_snapshot.py
       - name: Load reference dictionaries (additives)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
