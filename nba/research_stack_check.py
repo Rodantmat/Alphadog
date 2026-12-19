@@ -216,4 +216,26 @@ def main():
                 if len(c): pick.extend(rng.choice(c, size=min(per[dday], len(c)), replace=False))
             rs.append(np.array(pick))
         pl = np.concatenate(rs); report(f"PLACEBO x20 matched {S}|{P}|{LT}", pl)
+    if os.environ.get("RC") == "1" and RCM:
+        # White Reality Check + Hansen-style SPA (studentized, consistent recentring) over ALL stacks tried, season-weighted daily pnl, no-bet day = 0
+        keys = list(RCM); alld = sorted(set(d for k in keys for d in RCM[k])); T = len(alld); ix = {d: i for i, d in enumerate(alld)}
+        F = np.zeros((T, len(keys))); wt = np.ones(T)
+        for j, k in enumerate(keys):
+            for d, (p_, w_) in RCM[k].items(): F[ix[d], j] = p_ * w_; wt[ix[d]] = w_
+        sw = wt.sum(); mu = F.sum(0) / sw
+        sdv = np.array([np.sqrt(max(((F[:, j] / wt - mu[j]) ** 2 * wt).sum() / sw, 1e-12)) for j in range(len(keys))])
+        tstat = mu / (sdv / np.sqrt(T)); thr = -np.sqrt(2 * np.log(np.log(T)))
+        best = int(np.argmax(mu)); bests = int(np.argmax(tstat)); B = int(os.environ.get("RCB") or 2000); q = 1 / float(os.environ.get("RCL") or 5)
+        rv = np.zeros(B); sv = np.zeros(B); g = np.random.default_rng(5)
+        cen = np.where(tstat > thr, mu, np.minimum(mu, 0)) * 0
+        for b in range(B):
+            ids = np.empty(T, dtype=int); ids[0] = g.integers(T)
+            for t in range(1, T): ids[t] = g.integers(T) if g.random() < q else (ids[t - 1] + 1) % T
+            mb = F[ids].sum(0) / wt[ids].sum() - mu
+            rv[b] = np.sqrt(T) * mb.max()
+            sb = np.array([np.sqrt(max(((F[ids, j] / wt[ids] - (mb[j] + mu[j])) ** 2 * wt[ids]).sum() / wt[ids].sum(), 1e-12)) for j in range(len(keys))]) if b < 400 else None
+            if sb is not None: sv[b] = (np.sqrt(T) * mb / sb).max()
+        V = np.sqrt(T) * mu[best]; p_rc = float((rv >= V).mean()); Vs = tstat[bests]; p_spa = float((sv[:400] >= Vs).mean())
+        print(f"RC|stacks={len(keys)}|days={T}|best_by_mean={keys[best]}|mean={100*mu[best]:+.1f}%|p_RC={p_rc:.4f}|best_by_t={keys[bests]}|t={Vs:.2f}|p_SPA_like={p_spa:.4f}", flush=True)
+        for j in np.argsort(-mu)[:10]: print(f"RCTOP|{keys[j]}|mean={100*mu[j]:+.1f}%|t={tstat[j]:.2f}", flush=True)
 if __name__ == "__main__": main()
