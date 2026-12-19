@@ -244,3 +244,24 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
    "Bajo" / "Moderado" / "Alto" / "Muy alto" + plain noun ("Muy alto en azúcar"); good flags start with a verb-less
    positive ("Fuente de fibra", "Sin aditivos de riesgo"); personal alert headline "¡Ojo! Tiene leche" (allergy) in
    red with icon, never softened.
+
+## Round 16 - store availability & price display (pass 1)
+- Colombian price comparators found (2026): Priceo (28 supermarkets, daily, shows date per price, "Más barato" tag,
+  same-size brand swaps with savings in $ and %), Pillelo (20 stores live, price per kg/L, alerts), Price It (6 chains,
+  best price highlighted green, store + date shown), SuperPrecios (7 chains, 26 cities, max 6 h old, barcode scan),
+  AhorryGo (30-48 chains incl. D1/Ara/Isimo/Zapatoca/PriceSmart/Mercaldas/Surtiplaza; prices from public info +
+  community receipts/in-store confirmations with XP), beeep (43 stores, barcode scan, 30-day history "buen precio /
+  normal / alto" indicator), Los Precios (history chart, min price).
+- Shared best practices: list stores cheapest first with "Más barato" badge; ALWAYS show the date each price was taken
+  and say prices can change in store; mark stale prices as outdated instead of showing them as today's (AhorraYa
+  methodology: "a stale price shown as current is worse than none"); only compare identical size/presentation; show
+  unit price (per kg/L/unidad) when sizes differ; difference = max-min among stores that have it that day, never vs a
+  "precio de lista"; no paid ranking.
+- Price-history judgement (beeep) = useful compact signal: "Buen precio / Normal / Alto" vs last 30 days.
+=> Our price block: "Desde $ 5.400 en D1 · visto hace 2 días"; range bar min-avg-max; "Normal para este producto"
+   (30-day band) when history exists; tap -> list of stores (logo, price, unit price, date, 'desactualizado' after
+   N days); city filter later. Availability = stores where we saw it in the last 60 days, ordered by price then
+   freshness.
+- NEW DATA-SOURCE LEADS (exploration loop): priceo.co, pillelo.com.co, priceit.com.co, superprecios.app,
+  ahorrygo.com, beeep.site - check robots.txt/terms + whether product pages expose EAN; partnership/API emails
+  like Los Precios.
