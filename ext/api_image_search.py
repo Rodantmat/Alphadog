@@ -58,7 +58,7 @@ def call(prov, key, q):
                 for x in r.json().get("images_results", [])[:30]], 200
     if prov == "brave":
         r = requests.get("https://api.search.brave.com/res/v1/images/search", headers={"X-Subscription-Token": key, "Accept": "application/json"},
-                         params={"q": q, "country": "CO", "search_lang": "es", "count": 50, "safesearch": "strict"}, timeout=30)
+                         params={"q": q + " colombia", "search_lang": "es", "count": 50, "safesearch": "strict"}, timeout=30)
         if r.status_code != 200: return None, r.status_code
         out = []
         for x in r.json().get("results", []):
