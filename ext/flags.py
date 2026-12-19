@@ -1,4 +1,5 @@
-# Alphadog copy of scoring/flags.py (2026-12-19): word-bounded alcohol domain (biberón != ron), alcohol = diabetes caution not avoid.
+# Alphadog copy of scoring/flags.py (2026-12-19): word-bounded alcohol domain (biberón != ron), alcohol = diabetes caution not avoid,
+# diet-breaking ingredients beat claims, OFF analysis estimates are not claims.
 """Per-product profile flags: diets, allergens, intolerances, health conditions (food), skin conditions (personal care)
 and household-product sensitivities. Rule-based, Spanish-first (Colombian labels) with English/INCI terms.
 
@@ -371,7 +372,8 @@ def compute(p):
             protein_g,carbs_g,fiber_g,is_liquid},seals:{exceso_sodio,...}}"""
     dom = domain_of(p)
     raw = norm(p.get("ingredients"))
-    claims_txt = norm(" ".join([str(x) for x in (p.get("claims") or [])] + (p.get("off_labels") or []) + (p.get("off_analysis") or [])
+    # OFF "analysis" tags (en:vegan, en:palm-oil-free...) are OFF's own estimates from ingredients, not package claims
+    claims_txt = norm(" ".join([str(x) for x in (p.get("claims") or [])] + (p.get("off_labels") or [])
                                + [p.get("name") or ""]))
     has_ing = len(raw) >= 8
     text = EXCLUDE_RX.sub(" ", raw)
@@ -468,10 +470,10 @@ def compute(p):
     an = p.get("off_analysis") or []
 
     def diet(k, bad, maybe_=(), claimed=False, need_ing=True):
-        if claimed:
-            put(k, "yes", ["certificación / declaración"])
-        elif bad:
+        if bad:   # an ingredient that breaks the diet beats any claim (wrong/old claims, OFF estimates)
             put(k, "no", bad)
+        elif claimed:
+            put(k, "yes", ["certificación / declaración"])
         elif maybe_:
             put(k, "caution", maybe_)
         elif has_ing or not need_ing:
@@ -481,7 +483,7 @@ def compute(p):
 
     if dom in ("food", "supplement", "alcohol", "other"):
         diet("d_vegan", meat + landby + fish + (["lácteos"] if dairy else []) + (["huevo"] if egg else []) + bee + insect + other
-             + (["no vegano (OFF)"] if "en:non-vegan" in an else []), maybe, claim["vegan"] or "en:vegan" in an)
+             + (["no vegano (OFF)"] if "en:non-vegan" in an else []), maybe, claim["vegan"])
         diet("d_vegetarian", meat + landby + fish + insect + (["no vegetariano (OFF)"] if "en:non-vegetarian" in an else []),
              [], claim["vegetarian"] or claim["vegan"])
         diet("d_lacto_vegetarian", meat + landby + fish + insect + (["huevo"] if egg else []), [], claim["vegan"])
