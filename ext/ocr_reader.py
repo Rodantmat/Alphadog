@@ -116,7 +116,7 @@ def parse_serving_text(txt):
     t = re.sub(r"(\d+[.,]\d)9(?=[\s|%]|$)", r"\1g", t)        # OCR reads 'g' as '9' after a decimal ('5,79' -> '5,7g')
     m = re.search(r"(informacion nutricional|nutrition facts|datos de nutricion)", t)
     if not m:
-        return {}, None
+        return {}, None, None
     seg = t[m.end():m.end() + 1500]
     sg = None
     ms = re.search(r"porcion[^()]{0,40}?\((?:aprox\.?\s*)?(\d+[.,]?\d*)\s*(g|ml)\s*\)", seg) \
