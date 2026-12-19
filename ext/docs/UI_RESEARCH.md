@@ -265,3 +265,24 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
 - NEW DATA-SOURCE LEADS (exploration loop): priceo.co, pillelo.com.co, priceit.com.co, superprecios.app,
   ahorrygo.com, beeep.site - check robots.txt/terms + whether product pages expose EAN; partnership/API emails
   like Los Precios.
+
+## Round 17 - learn-more pages (pass 1)
+- Nutrition page should mirror the Colombian label people already know (Res. 810/2021 Art. 27-30): title
+  "Información Nutricional", serving size + servings per pack, two columns "Por 100 g / 100 mL" and "Por porción";
+  rows: Calorías, Grasa total, Grasa saturada, Grasa trans, Carbohidratos, Fibra, Azúcares totales, Azúcares
+  añadidos, Proteína, Sodio, Vit A, Vit D, Hierro, Calcio, Zinc. Law bolds Calorías, Grasa saturada, Grasa trans,
+  Azúcares añadidos, Sodio at 1.3x size -> we bold the same rows and add our level chip (Bajo/Moderado/Alto) beside
+  each; reconstituted products show "por porción preparada".
+- REGULATORY CHANGE TO TRACK: MinSalud published (Apr 2026) a draft resolution that would REPEAL Res. 810/2021 (+2492/
+  2022, 254/2023) and set a new nutrition + front-of-pack labelling regulation. Our seal thresholds and table logic must
+  follow whichever is in force; add a watcher (monthly) for its final adoption.
+- EWG Skin Deep pattern worth copying for cosmetics/cleaning: two-part rating per ingredient = hazard (low/mod/high)
+  + DATA AVAILABILITY (none/limited/fair/good/robust); "low hazard + little data" is not shown as safe. => our
+  ingredient rows: risk chip + "evidencia: sólida / limitada / poca" + 1-line why + source link.
+- Open Food Facts pattern: per-nutrient low/moderate/high with traffic colour, quantity adjuster (per portion /
+  per package), NOVA group, additive list with links, analysis chips (sin aceite de palma, no vegano...).
+- Progressive disclosure (NN/g): result screen holds only what most people need; "Ver más" links must say exactly
+  what opens ("Ver tabla nutricional", "Ver los 23 ingredientes", "¿Por qué no es para ti?").
+=> Learn-more set: (1) Nutrición (label-style table + chips + per-portion toggle), (2) Ingredientes (in label order,
+   each with chip, evidence, why, source; allergens highlighted), (3) "¿Por qué sí / por qué no para ti?" (one row per
+   profile filter: diet, allergy, intolerance, condition -> fits / doesn't fit / unsure + reason), (4) Cómo calculamos.
