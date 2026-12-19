@@ -43,7 +43,7 @@ def text_of(h):
 
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-    known = {r[0] for r in con.execute("select url from cpdb.invima_alerts")}
+    known = {r[0] for r in con.execute("select url from cpdb.invima_alerts where alert_date is not null")}
     new = 0
     for code, area in AREAS.items():
         for p in range(1, MAXP + 1):
@@ -51,11 +51,15 @@ def main():
             page = get(url)
             if not page:
                 break
-            items = LINK.findall(page)
-            if not items:
+            ms = list(LINK.finditer(page))
+            if not ms:
                 break
+            items = []
+            for i, m in enumerate(ms):
+                seg = page[m.end(): ms[i + 1].start() if i + 1 < len(ms) else m.end() + 4000]
+                items.append((m.group(1), m.group(2), DATE.search(text_of(seg))))
             fresh = 0
-            for href, title in items:
+            for href, title, lm in items:
                 full = BASE + href
                 if full in known:
                     continue
@@ -63,14 +67,18 @@ def main():
                 if not d:
                     continue
                 body = text_of(d)
-                m = DATE.search(text_of(d[:200000]))
+                tt = text_of(title)[:40]
+                k = body.rfind(tt) if tt else -1
+                if k > 0:
+                    body = body[k:]  # drop site navigation before the alert content
+                m = lm or DATE.search(text_of(d[:200000]))
                 dt, kind = None, None
                 if m:
                     try:
                         dt = datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
                     except ValueError:
                         pass
-                    kind = m.group(4).strip()[:120]
+                    kind = re.sub(r"\s*(PDF|Alimentos y bebidas|Medicamentos|Cosm[ée]ticos|Dispositivos).*$", "", m.group(4)).strip()[:120]
                 pdf = PDF.search(d)
                 regs = sorted({re.sub(r"\s+", "", x).upper() for x in REG.findall(body)})[:40]
                 con.execute("""insert into cpdb.invima_alerts(url,title,alert_date,kind,area,pdf_url,registros,body)
