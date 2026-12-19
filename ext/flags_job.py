@@ -132,7 +132,8 @@ RETURNS TABLE (layer text, key text, label_es text, level text, status text, rea
          SELECT 'condition', unnest(CASE WHEN up.health_consent THEN up.conditions ELSE '{}' END), 'c_' FROM up)
   SELECT sel.layer, sel.k, o.label_es,
     CASE sel.layer
-      WHEN 'allergy' THEN CASE f->>0 WHEN 'contains' THEN 'danger' WHEN 'traces' THEN 'danger' WHEN 'unknown' THEN 'check' ELSE 'ok' END
+      -- allergies: only a declared 'free' is ok; 'not found in the listed ingredients' still asks the user to check the label
+      WHEN 'allergy' THEN CASE f->>0 WHEN 'contains' THEN 'danger' WHEN 'traces' THEN 'danger' WHEN 'free' THEN 'ok' ELSE 'check' END
       WHEN 'intolerance' THEN CASE f->>0 WHEN 'contains' THEN 'warning' WHEN 'traces' THEN 'notice' WHEN 'reduced' THEN 'notice'
                                          WHEN 'unknown' THEN 'check' ELSE 'ok' END
       WHEN 'diet' THEN CASE f->>0 WHEN 'no' THEN 'warning' WHEN 'caution' THEN 'notice' WHEN 'unknown' THEN 'check' ELSE 'ok' END
