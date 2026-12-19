@@ -76,4 +76,4 @@ jobs:
       - name: Compute product flags (diets, allergens, intolerances, conditions) and profile schema
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python cpdb/loader/flags_job.py
+        run: python ext/flags_job.py   # Alphadog copy with the label_reads pre-filter
