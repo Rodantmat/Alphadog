@@ -90,6 +90,7 @@ def main():
         for ean, pname in [prods[i][:2] for i in idx]:
             P = words(pname, set(b.split()))
             cands = [pg for pg in pgs if (pg[6] - {"entero", "entera", "tradicional", "clasico", "clasica"}) <= P
+                     and len(pg[6] & P) >= 0.5 * len(P)          # the page must describe most of the product, not one word of it
                      and (P & VARIANT) <= (pg[6] & VARIANT)
                      and {w for w in P if w[:1] == "n" and w[1:].isdigit()} <= pg[6]]
             if not cands:
@@ -105,6 +106,11 @@ def main():
                     tops = sorted(tops, key=lambda c: (not c[5], -len(c[4])))[:1]
             if len(tops) == 1:
                 best[ean] = (pname, tops[0])
+        per_page = defaultdict(int)
+        for ean, (pname, pg) in best.items():
+            per_page[pg[1]] += 1
+        # one page spread over many products = too generic (e.g. 'Naranja tangelo' -> 12 products): drop it
+        best = {e: v for e, v in best.items() if per_page[v[1][1]] <= 6}
         for ean, (pname, (src, sku, title, link, imgs, ing, L, S)) in best.items():
             ps = sizes(pname)
             same_size = not S or not ps or bool(S & ps)
@@ -113,7 +119,7 @@ def main():
             # nutrition tables are per size on some sites: keep them only when sizes agree; ingredients/photos always
             images = main[:2] + (tables[:6] if same_size else []) + main[2:6]
             stats["matched"] += 1
-            if stats["matched"] <= 40 or DRY:
+            if stats["matched"] <= 20 or (DRY and stats["matched"] % 40 == 0):
                 print(f"  [{src}] {ean} {pname!r} <- {title!r} imgs={len(images)} ing={bool(ing)}", flush=True)
             if DRY:
                 continue
