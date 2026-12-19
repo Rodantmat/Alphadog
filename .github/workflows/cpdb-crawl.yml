@@ -1,7 +1,7 @@
 name: cpdb-crawl
 # Colombia product DB: runs a crawler from the public repo Rodantmat/colombia-product-db on this repo's runners
 # and loads the result straight into Postgres (schema cpdb) - no browser or release upload needed.
-# Output is also kept as a run artifact (30 days).
+# After every load the price history (cpdb.price_obs) is updated. Output is also kept as a run artifact (30 days).
 on:
   workflow_dispatch:
     inputs:
@@ -73,3 +73,8 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: if ls out/*.jsonl.gz >/dev/null 2>&1; then python cpdb/loader/load.py out/*.jsonl.gz; else echo "nothing to load"; fi
+      - name: Price history
+        if: success()
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: if ls out/*.jsonl.gz >/dev/null 2>&1; then python ext/price_snapshot.py; fi
