@@ -17,7 +17,7 @@ sg_rest_d_lo = negated days since player's team last game (capped 5): fewest res
 | App | P3 weighted | P3 full ROI | P3 maxDD | P2 weighted | P2 full ROI | P2 maxDD |
 |---|---|---|---|---|---|---|
 | Sleeper | +28.8 | +41.8 | 22.1u | +13.8 | +19.3 | 14.3u |
-| Fliff | +19.3 | +31.3 | 27.1u | (see run 50414157145) | | |
+| Fliff | +19.3 | +31.3 | 27.1u | +13.8 | +19.3 | 14.3u |
 | Betr | +25.2 | +37.8 | 24.0u | +6.8 | +12.0 | 18.0u |
 Runs: Sleeper 50414152985, Fliff 50414157145, Betr 50414160714. Derived apps are regular legs priced from UD regular lines only (Addendum 22 rules).
 
