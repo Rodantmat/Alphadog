@@ -206,9 +206,20 @@ def recheck(cur):
     cur.execute("""SELECT r.ean, r.image_url, r.result, p.name, p.ingredients IS NULL, p.nutrition IS NULL
                    FROM cpdb.label_reads r JOIN cpdb.products p USING (ean)
                    WHERE r.model='ocr-v1' AND (p.nutrition IS NULL OR p.ingredients IS NULL)
-                     AND (r.result ? 'nutrition_per_100' OR r.result ? 'ingredients')""")
+                     AND (r.result ? 'nutrition_per_100' OR r.result ? 'ingredients'
+                          OR (r.result->>'gate' IS NULL AND r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts'))""")
     filled = 0
     for ean, url, res, name, need_ing, need_nut in cur.fetchall():
+        if need_nut and not res.get("nutrition_per_100") and res.get("ocr_text"):
+            # stored text re-parsed with today's parsers (single-column / old-format labels), no new OCR
+            ps, sg, basis = ocr_reader.parse_serving_text(res["ocr_text"])
+            sg = res.get("serving_g") or sg
+            if ps and basis == "per_100":
+                res["nutrition_per_100"] = ps
+            elif ps and sg:
+                res["nutrition_per_serving"] = ps
+                res["nutrition_per_100"] = {k: round(v * 100.0 / sg, 2) for k, v in ps.items()}
+                res["per_100_derived_from_serving"] = True
         n = res.get("nutrition_per_100")
         nut = None
         if need_nut and n and plausible(n, name):
@@ -232,7 +243,8 @@ def main():
     cur.execute("""CREATE OR REPLACE FUNCTION cpdb.unaccent_safe(t text) RETURNS text LANGUAGE sql IMMUTABLE AS
         $$ SELECT translate(t, 'áéíóúüñÁÉÍÓÚÜÑàèìòùâêîôûç', 'aeiouunAEIOUUNaeiouaeiouc') $$""")
     build_vocab(cur)
-    recheck(cur)
+    if SHARD == 0:   # one shard re-checks and re-scores stored reads; the others go straight to new images
+        recheck(cur)
     cur.execute(PICK, (NSH, SHARD, MAXP))
     jobs = cur.fetchall()
     cur.execute("SELECT ean, name FROM cpdb.products WHERE ean = ANY(%s)", ([j[0] for j in jobs],))
