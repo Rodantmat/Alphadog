@@ -65,3 +65,10 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=eanimg-auto -f cmd="python ../ext/ean_image_probe.py $off 20000 ../out/ean_cdn.jsonl.gz"
             echo "ean image probe started at offset $off" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: API image search daily (Serper/Brave/SerpApi, capped to free amounts inside the script)
+        run: |
+          h=$(date -u +%H); m=$(date -u +%M)
+          if [ "$h" = "06" ] && [ $((10#$m)) -lt 20 ]; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=imgapi-auto -f cmd="python ../ext/api_image_search.py ../out/img_api.jsonl.gz 600"
+            echo "api image search started" >> $GITHUB_STEP_SUMMARY
+          fi
