@@ -1,6 +1,7 @@
 name: cpdb-ocr
 # Colombia product DB: own OCR (no paid AI) over back/label photos of products still missing ingredients or nutrition.
 # Reads each image once (cpdb.label_reads, model ocr-v1) and fills cpdb.products only with plausible values.
+# No concurrency group: cpdb-autopilot allows at most 2 batches at once, so a slow last shard never stalls OCR.
 on:
   workflow_dispatch:
     inputs:
@@ -12,8 +13,6 @@ on:
         default: "4"
 permissions:
   contents: read
-concurrency:
-  group: cpdb-ocr
 jobs:
   plan:
     runs-on: ubuntu-latest
