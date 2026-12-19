@@ -26,7 +26,7 @@ def blk(d):
 def main():
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     rows = conn.execute("""SELECT game_date, side, prop, hit_prob, hit_rate_est, score_roi, roi, mult, won, replace(player_id,'nba_','')
-        FROM nba_research.legs_graded WHERE app=%s AND line_type=%s AND prop = ANY(%s)""", (APP, LT, PROPS)).fetchall()
+        FROM nba_research.legs_graded WHERE app=%s AND (line_type=%s OR (%s::boolean AND line_type='lower_payout' AND game_date < DATE '2025-07-01' AND mult >= 1.75)) AND prop = ANY(%s)""", (APP, LT, os.environ.get("EQUIV") == "1", PROPS)).fetchall()
     print(f"CFG|app={APP}|lt={LT}|derive={DER}|rows={len(rows)}", flush=True)
     dates = [r[0] for r in rows]; udates = sorted(set(dates)); dix = {d: i for i, d in enumerate(udates)}
     di = np.array([dix[d] for d in dates]); bl = np.array([blk(d) for d in dates])
