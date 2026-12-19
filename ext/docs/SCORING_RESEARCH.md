@@ -146,3 +146,26 @@ Findings so far:
   (1.03-1.15); causality for chronic disease unproven -> keep these A1-A2, never A3.
 Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), MSG, benzoates+vit C (benzene),
  caramel IV (4-MEI), INVIMA's permitted list differences vs EU.
+
+## Round 8 - supplements, baby food, pet food (pass 1)
+- Yuka does NOT rate: alcohol, plain sugar, infant formula, protein supplements, pet food, nutritional supplements,
+  products without nutrition values. => a real gap we can fill, but each needs its own model, not Nutri-Score.
+- Baby & toddler foods (6-36 months): WHO Europe Nutrient & Promotion Profile Model (NPPM, 2022) = ready-made,
+  science-backed checklist: no added free sugars or sweeteners (incl. juice, honey, syrups); max 15% energy from total
+  sugar in meals/snacks; sodium <= 50 mg/100 kcal (100 if cheese in name); no industrial trans fat; total fat
+  <= 4.5 g/100 kcal (most); min energy density (dry cereal 80 kcal/100 g, savoury meals 60); snacks <= 50 kcal/serving;
+  min protein in meals; purées max age 12 months, min age 6 months; front "alto en azúcar" if >30% energy in fruit
+  purées/desserts or >40% in dairy; spout pouches must say decant; no health/marketing claims. UK test: 34% failed free
+  sugar, 68% failed protein -> the model discriminates. Honey < 12 months = hard red flag.
+- Infant formula (0-12 months): composition is legally fixed (EU 2016/127, Codex) -> we don't rank brands as better/worse;
+  show only compliance facts, allergens (milk, soy), hydrolysed/AR/LF type, and the breastfeeding statement (WHO Code).
+  Neutral by design.
+- Supplements: score on (a) dose vs EFSA/IOM tolerable Upper Intake Levels (UL) per age -> flag above UL (vit A, D,
+  iron, zinc, B6, niacin, selenium...), (b) proprietary blends without amounts (transparency flag), (c) third-party
+  testing marks (USP/NSF/Informed Sport) as good flags, (d) additives/colours, (e) condition interactions (vit K vs
+  warfarin, iron vs kidney/haemochromatosis, caffeine/stimulants in pregnancy/hypertension), (f) INVIMA registration
+  present. EU has no binding maxima yet; ULs are the reference.
+- Pet food: FEDIAF 2025 Nutritional Guidelines (and AAFCO in Americas): "complete" vs "complementary"; life stage;
+  nutritional maxima (e.g. vit D, trace elements) -> score = completeness claim present + life-stage match + additives
+  (colours, BHA/BHT) + protein source named; toxic-for-pets ingredients (xylitol, grapes/raisins, onion/garlic powder,
+  chocolate) as hard red flags for treats.
