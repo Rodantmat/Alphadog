@@ -77,6 +77,8 @@ def main():
         used = q(f"select count(*) from cpdb.img_search_log where provider=%s and searched_at >= {since}", (p,)).fetchone()[0]
         budget[p] = max(0, min(per_run, cap - used))
         print(p, "used", used, "this run", budget[p], flush=True)
+    if os.environ.get("ONLY"):
+        budget = {k: v for k, v in budget.items() if k == os.environ["ONLY"]}
     total = min(MAXP, sum(budget.values()))
     if not total:
         print("nothing to do"); return
@@ -97,7 +99,7 @@ def main():
             order = [p for p in order if budget[p] > 0]
             if not order:
                 break
-            p = max(order, key=lambda x: budget[x])          # spread over providers, biggest remaining budget first
+            p = max(order, key=lambda x: budget[x] / PROV[x][1])   # spread over providers by share of their per-run budget
             name_c = re.sub(r"\s+", " ", re.sub(r"[|—–]+.*$", "", name)).strip()
             qtext = f"{name_c} {'tabla nutricional' if FOODISH.search(cat + ' ' + name) else 'ingredientes'}"
             gap = PROV[p][4] - (time.time() - last[p])
