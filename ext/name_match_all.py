@@ -35,8 +35,9 @@ def norm_text(t):
 
 def words(t, brand_words=()):
     t = norm_text(t)
-    t = re.sub(r"\d+([.,]\d+)?\s*(ml|l|lt|g|gr|grs|kg|cc|oz|und|unds|un)?\b", " ", t)
-    out = set()
+    t = re.sub(r"\d+([.,]\d+)?\s*(ml|l|lt|g|gr|grs|kg|cc|oz|mg|und|unds|un)\b", " ", t)   # sizes/counts only
+    t = re.sub(r"\bx\s*\d+\b", " ", t)
+    out = {"n" + d for d in re.findall(r"\b\d{1,3}\b", t)}   # stage/variant numbers (Klim 1+, etapa 3) must agree
     for w in re.findall(r"[a-z_]+", t):
         if len(w) > 2 and w not in STOP and w not in brand_words:
             out.add(w[:-1] if w.endswith("s") and len(w) > 4 and not w.endswith("ss") else w)
@@ -81,11 +82,19 @@ def main():
         for ean, pname in cur.fetchall():
             P = words(pname, set(b.split()))
             cands = [pg for pg in pgs if (pg[6] - {"entero", "entera", "tradicional", "clasico", "clasica"}) <= P
-                     and (P & VARIANT) <= (pg[6] & VARIANT)]
+                     and (P & VARIANT) <= (pg[6] & VARIANT)
+                     and {w for w in P if w[:1] == "n" and w[1:].isdigit()} <= pg[6]]
             if not cands:
                 continue
             top = max(len(c[6]) for c in cands)
             tops = [c for c in cands if len(c[6]) == top]
+            if len(tops) > 1:          # same line in several pack sizes: prefer the page with this product's size
+                ps = sizes(pname)
+                same = [c for c in tops if ps and c[7] & ps]
+                if len(same) == 1:
+                    tops = same
+                elif len({frozenset(c[6]) for c in tops}) == 1:   # identical line words -> same recipe, any size will do
+                    tops = sorted(tops, key=lambda c: (not c[5], -len(c[4])))[:1]
             if len(tops) == 1:
                 best[ean] = (pname, tops[0])
         for ean, (pname, (src, sku, title, link, imgs, ing, L, S)) in best.items():
