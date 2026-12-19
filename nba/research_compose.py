@@ -168,6 +168,17 @@ def main():
                         ch = choose([l[0] for l in L], 4)
                         if ch: picks[d] = ch
                     if len(picks) >= 80: evaluate(f"QUAD|{r}|{b1[0]}.{b1[1]}+{b2[0]}.{b2[1]}+{b3[0]}.{b3[1]}+{b4[0]}.{b4[1]}", picks, 4)
+    if os.environ.get("ALLQUAD"):
+        top_b = [b for b in buckets if b[1] in ("points", "rebounds", "assists", "pra", "pts_reb", "pts_ast", "reb_ast", "threes_made", "stocks")]
+        for r in RANKS:
+            for combo in itertools.combinations(top_b, 4):
+                picks = {}
+                for d in days:
+                    L = [best[r].get((d,) + b, []) for b in combo]
+                    if any(not l for l in L): continue
+                    ch = choose([l[0] for l in L], 4)
+                    if ch: picks[d] = ch
+                if len(picks) >= 100: evaluate(f"QUAD|{r}|" + "+".join(f"{b[0]}.{b[1]}" for b in combo), picks, 4)
     def rnk(v): return np.argsort(np.argsort(v)).astype(float)
     for fam in ("POOL", "PAIR", "TRIPLE", "QUAD"):
         ks_ = [k for k in WFM if k.startswith(fam + "|") and not np.isnan(WFM[k][0]) and not np.isnan(WFM[k][1])]
