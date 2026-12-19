@@ -1,4 +1,4 @@
-# Addendum 53 - Phase 4 gates on the anchor pair and Flex 3 (2026-12-19 ~13:36 Bogota)
+# Addendum 53 - Phase 4 gates on the anchor pair and Flex 3 (2026-12-19 ~13:27 Bogota)
 Research only. 3 seasons (EQUIV=1), UD, 1u per slip, nominal multipliers (2026-27 per-pick modifiers not archived; ud_payout_quotes holds only 269 probe quotes on 2026-10-21 and 2026-11-19 over arbitrary picks, so it cannot price these legs).
 
 | Slip | Days | ROI | Bootstrap 95% CI (day resample, 5000) | P(ROI<=0) | Losing-day share | Worst 20-day window | Longest drawdown duration | Months positive |
