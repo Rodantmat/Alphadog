@@ -94,6 +94,10 @@ due = q("""select domain, coalesce(url_rx,'.') from cpdb.domain_registry where s
            and (last_crawled is null or last_crawled < now() - interval '14 days') order by score desc nulls last limit %s""", (MAX_CRAWL,)).fetchall()
 
 
+for d, _ in due:   # claim first, so a parallel discovery run never crawls the same site twice
+    q("update cpdb.domain_registry set last_crawled=now() where domain=%s", (d,))
+
+
 def crawl(d, rx):
     sid = "dl_" + re.sub(r"[^a-z0-9]+", "_", d)[:40]
     try:
@@ -101,11 +105,11 @@ def crawl(d, rx):
                        timeout=float(os.environ.get("CRAWL_SECONDS", "15000")))
     except subprocess.TimeoutExpired:
         print("crawl timeout", d, flush=True)
-    q("update cpdb.domain_registry set last_crawled=now() where domain=%s", (d,))
 
 
-with ThreadPoolExecutor(max(1, len(due))) as ex:
-    list(ex.map(lambda t: crawl(*t), due))
+if due:
+    with ThreadPoolExecutor(len(due)) as ex:
+        list(ex.map(lambda t: crawl(*t), due))
 print(json.dumps({"crawled": [d for d, _ in due]}), flush=True)
 
 # ---------- D. learn barcode-named image templates ----------
