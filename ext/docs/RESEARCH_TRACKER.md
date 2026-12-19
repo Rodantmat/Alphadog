@@ -20,7 +20,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Store availability display | 1 | 0 | open |
 | Learn-more pages (nutrition, ingredients, fit) | 1 | 0 | open |
 | Notifications / alerts | 2 | 0 | open (Invima ingest live; display rules round 19) |
-| Recipes (future) | 0 | 0 | open |
+| Recipes (future) | 1 | 0 | open (no free commercial API; own curated + ICBF) |
 | Scoring: food systems | 1 | 0 | open |
 | Scoring: personal care / cleaning | 1 | 0 | open |
 | Scoring: conditions | 1 | 0 | open |
