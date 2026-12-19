@@ -1,4 +1,5 @@
 # Addendum 24: UD Under rebounds, player's own team on short rest (sg_rest_d_lo) (2026-12-18 19:15 Bogota)
+> SUPERSEDED by Addendum 28 (2026-12-19): the "rest-days lead" is the plain hit_rate_est Under rebounds stack (tight/basel runs: no signal beats the baseline). Not significant after the search (Addendum 32, Reality Check p 0.91). Tables below are kept for the record only.
 
 Phase 3 remains OPEN (owner 17:59). This is a LEAD, not certified. No composition started.
 
