@@ -103,6 +103,15 @@ def main():
                 run = run + 1 if v < 0 else 0; bst = max(bst, run)
             nb5 = np.sort(x)[::-1][5:]
             INFO[key] = (100 * num / max(den, 1e-9), len(x))
+            if os.environ.get("GATE") and os.environ["GATE"] in key:
+                g_ = np.random.default_rng(7); bs = np.array([x[g_.integers(0, len(x), len(x))].mean() for _ in range(5000)])
+                mo_ = {}
+                for i_, d_ in enumerate(ks): mo_.setdefault(udates[d_].strftime("%y-%m"), []).append(x[i_])
+                w20 = min(x[i:i + 20].sum() for i in range(0, max(len(x) - 19, 1)))
+                peak = np.maximum.accumulate(cs); under = 0; longest_dd = 0
+                for i_ in range(len(cs)):
+                    under = under + 1 if cs[i_] < peak[i_] else 0; longest_dd = max(longest_dd, under)
+                print(f"GATE|{key}|boot95=[{100*np.percentile(bs,2.5):+.1f}%,{100*np.percentile(bs,97.5):+.1f}%]|P(ROI<=0)={float((bs<=0).mean()):.3f}|losing_day_share={100*(x<0).mean():.0f}%|worst20d={w20:+.1f}u|longest_dd_days={longest_dd}|months_pos={sum(np.mean(v)>0 for v in mo_.values())}/{len(mo_)}|monthly=" + " ".join(f"{k}:{100*np.mean(v):+.0f}%/{len(v)}" for k, v in sorted(mo_.items())), flush=True)
             cm = (bb == 0) | (bb == 1)
             BLKM[key] = (x[bb == 3].mean() if (bb == 3).sum() >= 60 else np.nan, x[bb == 2].mean() if (bb == 2).sum() >= 60 else np.nan, x[cm].mean() if cm.sum() >= 30 else np.nan)
             print(f"CP|{key}|days={len(x)}|Wroi={100*num/max(den,1e-9):+.1f}%|unw={100*x.mean():+.1f}%|no_best5={100*nb5.mean() if len(nb5) else 0:+.1f}%|units={x.sum():+.1f}|maxDD={dd:.1f}u|losing_run={bst}d|{parts}", flush=True)
