@@ -27,5 +27,11 @@ Runs: Sleeper 50414152985, Fliff 50414157145, Betr 50414160714. Derived apps are
 - Multiple testing: ~1,400+ stacks tried (BH/DSR-style correction pending): treat as candidate-to-replicate. Last-season block weak (-1..+12).
 - Overlap with the earlier opp_b2b / rest_gap Under rebounds leads NOT yet measured (composition overlap rule applies later).
 
+## External evidence (round 13 research, 19:23 Bogota) - MIXED, read before trusting the lead
+- Against: own-team back-to-back Unders are largely priced in. KOOGA (11,122 graded props, 2026-11-20..12-08): B2B overs hit 49.1% vs rested 48.3-48.7%; rebounds B2B over 48.3% (n=145) vs 49.6% rested. Goated/ET Parlays/RotoWire: starters' minutes flat (-0.3%), rebounds -1%..-2% on B2B; bench gains minutes when stars sit. LFG: points overs 51% on night two.
+- For: the OPPONENT-on-B2B side is the stronger external signal: KOOGA rested team's players over only 43.8% (n=1,088), rebounds 35.9% (n=131); StatPro bigs over 40.4% on B2B second nights vs 46.3%; Cureus 2026 paper: B2B lowers rebounding rate and pace. This matches the earlier udreb opp_b2b candidates.
+- Reading: our sg_rest_d_lo edge is conditional (top-N hit_rate_est Under rebounds legs on UD), not a general "fade tired legs" rule. It must be treated as candidate-to-replicate; check rest-days vs star-out (a rested star leaves boards to others), and overlap with the opp_b2b leads.
+- Multiple testing: Benjamini-Yekutieli handles dependent tests; our grid cells are strongly correlated (one effect, many cuts) so effective independent tests are far fewer than 1,400, but the family across props/signals is still large.
+
 ## Other round results (no candidates)
 sig4/sig5 N=160 and N=40 on UD and PP: nothing qualifying beyond this rest-days family and baseline. sig6 (starters, referee crews): UD Under points crew_fta_lo top40 P2 Pw +18.8 (SD +11.0, placebo max +7.1, no5 +7.8, last -8) = secondary lead to re-test. Minutes/foul/3-in-4/opp-3PA signals: none.
