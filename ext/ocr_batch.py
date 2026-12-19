@@ -115,7 +115,12 @@ def plausible(n, name=""):
         fix(f, carb if isinstance(carb, (int, float)) else 100)
     for f in ("saturated_fat_g", "trans_fat_g"):
         fix(f, fat if isinstance(fat, (int, float)) else 100)
-    vals = [v for k, v in n.items() if k.endswith("_g") and isinstance(v, (int, float)) and v > 0]
+    # copied-number check on the values as printed: small per-serving amounts (1 g, 2 g) legitimately repeat,
+    # and scaling them to per 100 must not turn them into a false "copied" signal
+    sg = n.get("_serving_g")
+    vals = [round(v * sg / 100.0, 1) if sg else v for k, v in n.items()
+            if k.endswith("_g") and isinstance(v, (int, float)) and v > 0]
+    vals = [v for v in vals if v > 2.5]
     if len(vals) >= 3 and max(vals.count(v) for v in vals) >= 3:
         return False   # one number copied into many rows = OCR row/column mix-up
     if sum(n.get(k) is not None for k in ("fat_g", "carbohydrates_g", "protein_g")) < 2:
@@ -161,7 +166,22 @@ def plausible(n, name=""):
             est = 9 * n["fat_g"] + 4 * n["carbohydrates_g"] + 4 * n["protein_g"]
             if est > 20 and abs(kcal - est) / est > 0.35:
                 return False
-    return len([v for v in n.values() if isinstance(v, (int, float))]) >= 3
+    return len([v for k, v in n.items() if isinstance(v, (int, float)) and not k.startswith("_")]) >= 3
+
+
+def plausible_rec(res, name=""):
+    """plausible() on a read's per-100 table, knowing when it was derived from a per-serving column."""
+    n = res.get("nutrition_per_100")
+    if not n:
+        return False
+    if res.get("per_100_derived_from_serving") or res.get("parsed_single_column") == "per_serving":
+        try:
+            n["_serving_g"] = float(res.get("serving_g"))
+        except (TypeError, ValueError):
+            pass
+    ok = plausible(n, name)
+    n.pop("_serving_g", None)
+    return ok
 
 
 def read(job):
@@ -222,7 +242,7 @@ def recheck(cur):
                 res["per_100_derived_from_serving"] = True
         n = res.get("nutrition_per_100")
         nut = None
-        if need_nut and n and plausible(n, name):
+        if need_nut and n and plausible_rec(res, name):
             nut = json.dumps({"per_100": n, "per_serving": res.get("nutrition_per_serving"), "serving_size": res.get("serving_size"),
                               "source": MODEL, "derived_from_serving": res.get("per_100_derived_from_serving", False)})
         ing = res.get("ingredients") if need_ing and good_ingredients(res.get("ingredients")) else None
@@ -256,7 +276,7 @@ def main():
         for i, res in enumerate(ex.map(read, jobs, chunksize=2)):
             for ean, url, r in res:
                 stats["images"] += 1
-                ok_nut = plausible(r.get("nutrition_per_100"), names.get(ean, ""))
+                ok_nut = plausible_rec(r, names.get(ean, ""))
                 if r.get("nutrition_per_100") and not ok_nut:
                     stats["nut_rejected"] += 1
                     r["nutrition_rejected"] = True
