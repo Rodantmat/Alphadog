@@ -54,7 +54,9 @@ def main():
             claims text[], flags jsonb, version text, computed_at timestamptz DEFAULT now())""")
         cur.execute("CREATE TEMP TABLE pf_stage (LIKE cpdb.product_flags INCLUDING DEFAULTS) ON COMMIT DROP")
         n = 0
-        rd = con.cursor(name="pf_read")
+        # read on a SECOND connection: a named cursor cannot be fetched on the connection that is inside COPY
+        rcon = psycopg.connect(os.environ["DATABASE_URL"])
+        rd = rcon.cursor(name="pf_read")
         rd.itersize = 5000
         rd.execute(Q)
         with cur.copy("COPY pf_stage (ean, domain, has_ingredients, claims, flags, version) FROM STDIN") as cp:
@@ -76,7 +78,7 @@ def main():
                 n += 1
                 if n % 20000 == 0:
                     print(n, "products", round(time.time() - t0), "s", flush=True)
-        rd.close()
+        rd.close(); rcon.close()
         cur.execute("TRUNCATE cpdb.product_flags")
         cur.execute("INSERT INTO cpdb.product_flags SELECT * FROM pf_stage")
         cur.execute("CREATE INDEX IF NOT EXISTS product_flags_gin ON cpdb.product_flags USING gin (flags jsonb_path_ops)")
