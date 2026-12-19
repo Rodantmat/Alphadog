@@ -382,3 +382,10 @@
 ## 2026-12-19 20:05 UTC - owner 15:02: premium phone budget (dir. 26) + 3-clean-pass rule per aspect (dir. 27); docs/RESEARCH_TRACKER.md created; UI round 11 premium phones.
 
 ## 2026-12-19 20:10 UTC - owner 15:04: directive 28 (respect phone text-size setting); UI round 13; round 12 alternatives.
+
+## 2026-12-19 20:20 UTC - owner 15:07 branding: logo found in Alphadog-Styles, 4 green icon options + home-screen mock in brand/, name options sent.
+
+## 2026-12-19 20:20 UTC - check-in + owner brand decision
+- Owner: Esmeralda, 'AlphaDog - Salud', hero line chosen -> brand/ assets built (icons 512/192/maskable, apple-touch 180, favicons, logos).
+- Next check-in trig_01SARLPL3NpXj5xPBXa71Kn4 (20:35). products 158,686; ingr 15,997; nutr 10,858; listings 423,839.
+- domain_registry after probe2: crawl 87, dead 201, blocked 2, new 335 -> discovery-auto will crawl the 87.
