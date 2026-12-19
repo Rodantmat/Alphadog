@@ -94,6 +94,7 @@ due = q("""select domain, coalesce(url_rx,'.') from cpdb.domain_registry where s
            and (last_crawled is null or last_crawled < now() - interval '14 days') order by score desc nulls last limit %s""", (MAX_CRAWL,)).fetchall()
 
 
+KNOWN = {e for (e,) in q("select ean from cpdb.products").fetchall()} if due else set()
 for d, _ in due:   # claim first, so a parallel discovery run never crawls the same site twice
     q("update cpdb.domain_registry set last_crawled=now() where domain=%s", (d,))
 
@@ -105,6 +106,14 @@ def crawl(d, rx):
                        timeout=float(os.environ.get("CRAWL_SECONDS", "15000")))
     except subprocess.TimeoutExpired:
         print("crawl timeout", d, flush=True)
+    if not re.search(r"\.co$|\.com\.co$", d):     # foreign shop: keep only products we already know (Colombian imports)
+        f = os.path.join(OUT, sid + ".jsonl.gz")
+        if os.path.exists(f):
+            import gzip
+            rows = [l for l in gzip.open(f, "rt", encoding="utf-8") if json.loads(l).get("ean") in KNOWN]
+            with gzip.open(f, "wt", encoding="utf-8") as g:
+                g.writelines(rows)
+            print("foreign site", d, "kept", len(rows), "known-barcode records", flush=True)
 
 
 if due:
