@@ -1,0 +1,115 @@
+"""Generic matcher: attach EVERY barcode-less page (discovery-loop sites dl_*, Postobón nutrition site, brand sites,
+technical sheets without EAN) to barcoded products - so their ingredients text and label images reach real products.
+
+Same safe rule as brand_match.py, but the brand is found automatically:
+  1. the page title (or its site name) must contain a known product brand (brands with >= 3 products in cpdb.products);
+  2. candidate products = that brand's products;
+  3. a product matches the page's product line when it holds every line word (type + flavour) and no variant word the
+     page does not have (light, deslactosado, zero...);
+  4. only a unique best match is kept - ambiguous products are skipped (better no data than wrong data).
+Ingredients and per-100 nutrition are the same across pack sizes of one line, so size is not required, but a page
+that names a size conflicting with the product's size is rejected for nutrition-table images.
+
+Usage: python name_match_all.py [source_like=%] [max_pages=200000]     Env: DATABASE_URL
+"""
+import json, os, re, sys, unicodedata
+from collections import defaultdict
+import psycopg
+
+SRC_LIKE = sys.argv[1] if len(sys.argv) > 1 else "%"
+DRY = os.environ.get("DRY") == "1"
+MAXPAGES = int(sys.argv[2]) if len(sys.argv) > 2 else 200000
+STOP = set("""de del la el los las con sin y en por para x und unds unidad unidades sabor sabores vaso bolsa garrafa botella
+caja pet lata doypack sachet display pack paquete tarro frasco tetra pak ml l lt g gr grs kg cc oz mg porcion presentacion
+nuevo nueva tradicional original surtido surtidos marca producto productos compra comprar precio oferta tienda online envio""".split())
+VARIANT = set("""light slight deslactosado deslactosada griego griega descremado descremada semidescremado semidescremada entero entera
+kids nino ninos protein proteina zero cero diet fit sin_azucar sin_lactosa organico organica integral finesse bebible batido
+polvo instantaneo condensada evaporada tajado rallado bloque crema doble picante natural clasico clasica""".split())
+
+
+def norm_text(t):
+    t = unicodedata.normalize("NFKD", t or "").encode("ascii", "ignore").decode().lower()
+    t = re.sub(r"&[a-z]+;", " ", t)
+    return t.replace("sin azucar", "sin_azucar").replace("sin lactosa", "sin_lactosa")
+
+
+def words(t, brand_words=()):
+    t = norm_text(t)
+    t = re.sub(r"\d+([.,]\d+)?\s*(ml|l|lt|g|gr|grs|kg|cc|oz|und|unds|un)?\b", " ", t)
+    out = set()
+    for w in re.findall(r"[a-z_]+", t):
+        if len(w) > 2 and w not in STOP and w not in brand_words:
+            out.add(w[:-1] if w.endswith("s") and len(w) > 4 and not w.endswith("ss") else w)
+    return out
+
+
+def sizes(t):
+    return {float(a.replace(",", ".")) * (1000 if u in ("kg", "l", "lt") else 1)
+            for a, u in re.findall(r"(\d+(?:[.,]\d+)?)\s*(ml|l|lt|g|gr|grs|kg|cc)\b", norm_text(t))}
+
+
+def main():
+    con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); cur = con.cursor()
+    cur.execute("""select lower(brand), count(*) from cpdb.products where brand is not null and length(brand) >= 3
+                   group by 1 having count(*) >= 3""")
+    brands = {}
+    for b, n in cur.fetchall():
+        nb = re.sub(r"[^a-z0-9 ]+", " ", norm_text(b)).strip()
+        if len(nb) >= 3 and nb not in ("generico", "generica", "otros", "varios", "sin marca", "importado"):
+            brands[nb] = n
+    brand_rx = re.compile(r"\b(" + "|".join(sorted(map(re.escape, brands), key=len, reverse=True)) + r")\b")
+    cur.execute("""select source, source_sku_id, name, link, images, specs->>'ingredients_text'
+                   from cpdb.listings where ean is null and source like %s and coalesce(name,'') <> ''
+                   and coalesce(specs->>'matched_by','') <> 'name_match_all' limit %s""", (SRC_LIKE, MAXPAGES))
+    pages = cur.fetchall()
+    print("pages", len(pages), "brands", len(brands), flush=True)
+    by_brand = defaultdict(list)
+    for src, sku, name, link, imgs, ing in pages:
+        title = re.split(r"\s+(?:&mdash;|—|–|-|\|)\s+", name)[0]
+        m = brand_rx.search(re.sub(r"[^a-z0-9 ]+", " ", norm_text(title + " " + (link or "").split("/")[2] if link and link.count("/") >= 2 else title)))
+        if not m:
+            continue
+        b = m.group(1)
+        L = words(title, set(b.split()))
+        if len(L) >= 1:
+            by_brand[b].append((src, sku, title, link, imgs or [], ing, L, sizes(name)))
+    stats = {"pages_with_brand": sum(map(len, by_brand.values())), "matched": 0}
+    for b, pgs in by_brand.items():
+        cur.execute("select ean, name from cpdb.products where lower(brand) = %s or name ~* %s",
+                    (b, r"\m" + re.escape(b) + r"\M"))
+        best = {}
+        for ean, pname in cur.fetchall():
+            P = words(pname, set(b.split()))
+            cands = [pg for pg in pgs if (pg[6] - {"entero", "entera", "tradicional", "clasico", "clasica"}) <= P
+                     and (P & VARIANT) <= (pg[6] & VARIANT)]
+            if not cands:
+                continue
+            top = max(len(c[6]) for c in cands)
+            tops = [c for c in cands if len(c[6]) == top]
+            if len(tops) == 1:
+                best[ean] = (pname, tops[0])
+        for ean, (pname, (src, sku, title, link, imgs, ing, L, S)) in best.items():
+            ps = sizes(pname)
+            same_size = not S or not ps or bool(S & ps)
+            tables = [u for u in imgs if re.search(r"tabla|nutri|label|etiqueta|ingred|back|reverso", u, re.I)]
+            main = [u for u in imgs if u not in tables and not re.search(r"favicon|logo|receta|fondo|sello|banner|icon", u, re.I)]
+            # nutrition tables are per size on some sites: keep them only when sizes agree; ingredients/photos always
+            images = main[:2] + (tables[:6] if same_size else []) + main[2:6]
+            stats["matched"] += 1
+            if stats["matched"] <= 40 or DRY:
+                print(f"  [{src}] {ean} {pname!r} <- {title!r} imgs={len(images)} ing={bool(ing)}", flush=True)
+            if DRY:
+                continue
+            specs = {"ingredients_text": ing, "matched_line": title, "matched_by": "name_match_all", "page_source": src}
+            cur.execute("""INSERT INTO cpdb.listings (source, source_sku_id, source_product_id, ean, name, brand, categories, link, images,
+                             description, specs, price_cop, seller, crawled_at)
+                           VALUES (%s,%s,%s,%s,%s,%s,'{}',%s,%s,NULL,%s,NULL,%s,now())
+                           ON CONFLICT (source, source_sku_id) DO UPDATE SET ean=EXCLUDED.ean, images=EXCLUDED.images, specs=EXCLUDED.specs, crawled_at=now()""",
+                        (src, f"{sku}#{ean}", sku, ean, title, b.title(), link, images, json.dumps(specs, ensure_ascii=False), src))
+            if ing and len(ing) >= 15:
+                cur.execute("UPDATE cpdb.products SET ingredients = coalesce(ingredients, %s), updated_at=now() WHERE ean=%s", (ing[:2000], ean))
+    print(json.dumps(stats), flush=True)
+
+
+if __name__ == "__main__":
+    main()
