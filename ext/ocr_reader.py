@@ -108,6 +108,40 @@ def parse_inline(txt):
     return out
 
 
+def parse_serving_text(txt):
+    """Single-column labels (old Res. 333 'Cantidad por porción ... Grasa Total 4 g 6%' and new ones whose
+    per-100 column was lost): read the FIRST value after each nutrient label as the per-serving amount.
+    Returns (per_serving dict, serving_g)."""
+    t = strip_acc(txt).lower().replace("\n", " ")
+    t = re.sub(r"(\d+[.,]\d)9(?=[\s|%]|$)", r"\1g", t)        # OCR reads 'g' as '9' after a decimal ('5,79' -> '5,7g')
+    m = re.search(r"(informacion nutricional|nutrition facts|datos de nutricion)", t)
+    if not m:
+        return {}, None
+    seg = t[m.end():m.end() + 1500]
+    sg = None
+    ms = re.search(r"porcion[^()]{0,40}?\((?:aprox\.?\s*)?(\d+[.,]?\d*)\s*(g|ml)\s*\)", seg) \
+        or re.search(r"porcion\s*:?\s*(\d+[.,]?\d*)\s*(g|ml)\b", seg)
+    if ms:
+        sg = to_num(ms.group(1))
+    d = {}
+    m_e = re.search(r"\((\d{1,4})\s*kcal\)", seg) or re.search(r"calorias(?! de grasa)(?! \(kcal\) —)[^0-9]{0,25}(\d{1,4})\b", seg)
+    if m_e:
+        d["energy_kcal"] = float(m_e.group(1))
+    for key, rx in NUTR:
+        if key == "energy_kcal":
+            continue
+        for m in re.finditer(r"(" + rx + r")[^0-9<%]{0,25}" + NUM, seg):
+            if m.group("u") in (None, "kcal", "kj"):
+                continue
+            v = norm_unit(key, to_num(m.group("v")), m.group("u"))
+            if v is not None:
+                d[key] = v
+            break
+    # new-format labels put the per-100 column FIRST: then these first values are per 100 g/ml
+    basis = "per_100" if re.search(r"\b100\s*(g|ml)\b|por 100", seg[:300]) else "per_serving"
+    return (d if len(d) >= 3 else {}), sg, basis
+
+
 def parse_table(a):
     """Two-column table ('Por 100 g' | 'Por porción') using RapidOCR boxes: match label rows to numbers by y,
     pick the number under the per-100 column header by x."""
@@ -233,6 +267,16 @@ def parse_image(img):
         out["nutrition_per_100"] = nut["per_100"]
     if nut.get("per_serving"):
         out["nutrition_per_serving"] = nut["per_serving"]
+    if not out.get("nutrition_per_100") and not out.get("nutrition_per_serving"):
+        ps, sg, basis = parse_serving_text(txt)
+        if ps:
+            out["parsed_single_column"] = basis
+            if basis == "per_100":
+                out["nutrition_per_100"] = ps
+            else:
+                out["nutrition_per_serving"] = ps
+            if sg and not out.get("serving_g"):
+                out["serving_g"] = sg
     if "nutrition_per_100" not in out and out.get("nutrition_per_serving") and out.get("serving_g"):
         f = 100.0 / out["serving_g"]
         out["nutrition_per_100"] = {k: round(v * f, 2) for k, v in out["nutrition_per_serving"].items()}
