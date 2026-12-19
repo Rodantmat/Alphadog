@@ -97,6 +97,7 @@ def main():
     last = {p: 0.0 for p in order}
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     stats = {p: [0, 0] for p in order}
+    errs = {}
     with gzip.open(OUT, "wt", encoding="utf-8") as f:
         for ean, name, cat in rows:
             order = [p for p in order if budget[p] > 0]
@@ -113,9 +114,12 @@ def main():
             except requests.RequestException:
                 res, st = None, -1
             budget[p] -= 1; stats[p][0] += 1
-            if st in (401, 402, 403, 429):                    # out of credit / not allowed: stop this provider now
-                print("stop", p, st, flush=True); budget[p] = 0
+            if st != 200:                                      # failed call: product is NOT marked searched
+                errs[p] = errs.get(p, 0) + 1
+                if st in (401, 402, 403, 422, 429) or errs[p] >= 3:   # out of credit / not allowed / broken: stop now
+                    print("stop", p, st, flush=True); budget[p] = 0
                 continue
+            errs[p] = 0
             imgs, hosts = [], set()
             for title, img, page, w, h in res or []:
                 if keep(ean, name, title or "", img or "", page or "", w, h):
