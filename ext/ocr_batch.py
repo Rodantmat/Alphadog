@@ -19,17 +19,23 @@ S.headers.update({"User-Agent": "colombia-product-db/1.0 (+https://github.com/Ro
 PICK = """
 WITH need AS (
   SELECT p.ean, p.n_sources,
-         CASE WHEN coalesce(p.category,'') ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|confit|cereal|panader|carne|embutido|enlatado|salsa|condimento|cafe|arroz|pasta|harina|leche|yogur|queso|jugo|gaseosa|chocolate|helado|congelado|suplement|vitamin|bebe|infantil|mascota'
+         CASE WHEN coalesce(p.category,'') ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|confit|cereal|panader|carne|embutido|enlatado|salsa|condimento|cafe|arroz|pasta|harina|leche|yogur|queso|jugo|gaseosa|chocolate|helado|congelado|suplement|vitamin|formula infantil|compota|papilla|mascota'
               OR coalesce(p.name,'') ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolate|cafe|atun|avena|harina|bebida|gaseosa|snack|papas|mani|arequipe|mermelada|vitamina|proteina'
               THEN 0 ELSE 1 END food_pri
   FROM cpdb.products p
   WHERE (p.ingredients IS NULL OR p.nutrition IS NULL)
     AND (hashtext(p.ean) & 2147483647) %% %s = %s
+        AND coalesce(p.name,'') !~* '(cepillo|pa[nñ]alera|colch[oó]n|cojin|morral|juguete|tetero|biber[oó]n|chupo|mordedor|term[oó]metro|tensi[oó]metro|gluc[oó]metro|nebulizador|coche|cuna|silla|ba[nñ]era|bac[ií]n|extractor|plancha|secador|afeitadora|cuchilla|prestobarba|pa[nñ]al|tamp[oó]n|l[aá]mpara|lonchera|tapabocas|guantes|jeringa|aguja|gasa|curita|esparadrapo|venda|algod[oó]n|toallas? higi|protectores diarios|preservativ|condon)'
+    AND coalesce(p.category,'') !~* '(RX MEDICAMENTOS|medicamentos formulados|dormitorio|juguete|accesorios|electro|hogar y|ferreter|tecnolog)'
+
+), need2 AS (
+  -- non-food products have no nutrition table: only read them while ingredients are missing
+  SELECT * FROM need n WHERE n.food_pri = 0 OR EXISTS (SELECT 1 FROM cpdb.products q WHERE q.ean = n.ean AND q.ingredients IS NULL)
 ), imgs AS (
   SELECT l.ean, u.url, u.ord, l.source,
          CASE WHEN u.url ~* '(nutrition|ingredients|nutri|tabla|label|etiqueta|reverso|back|posterior)' THEN 0 ELSE 1 END pri
-  FROM cpdb.listings l JOIN need n USING (ean), unnest(l.images) WITH ORDINALITY u(url, ord)
-  WHERE u.ord >= 2 OR l.source IN ('off','obf','opf','opff','dsld','web_found') OR l.source LIKE 'intl\\_%%' OR l.specs->>'matched_by' = 'brand_match'
+  FROM cpdb.listings l JOIN need2 n USING (ean), unnest(l.images) WITH ORDINALITY u(url, ord)
+  WHERE u.url !~* '-\\d{2,3}x\\d{2,3}\\.(jpe?g|png|webp)' AND (u.ord >= 2 OR l.source IN ('off','obf','opf','opff','dsld','web_found') OR l.source LIKE 'intl\\_%%' OR l.specs->>'matched_by' = 'brand_match')
 ), fresh AS (
   SELECT i.* FROM imgs i
   WHERE NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = i.ean AND r.image_url = i.url)
@@ -37,7 +43,7 @@ WITH need AS (
   SELECT DISTINCT ON (ean, url) ean, url, pri, ord, source FROM fresh ORDER BY ean, url, pri, ord
 )
 SELECT r.ean, (array_agg(r.url ORDER BY r.pri, r.ord, r.source))[1:5] urls
-FROM ranked r JOIN need n USING (ean)
+FROM ranked r JOIN need2 n USING (ean)
 GROUP BY r.ean, n.food_pri, n.n_sources ORDER BY n.food_pri, min(r.pri), n.n_sources DESC, r.ean LIMIT %s
 """
 
