@@ -406,3 +406,10 @@
 - Next trig_017WF3to1e2t2axW1Y7fyEDx (21:59). Autopilot dispatched. Discovery probe+crawl dispatched (150 probes incl. 12 seeded chains, 20 crawls).
 - products 158,686; ingr 16,020; nutr 10,909; listings 427,418; domains crawl 87 / dead 201 / new 396.
 - UI round 18 (notifications): web push PWA rules iOS/Android; Invima sanitary-alert ingest = new data job (todo).
+
+## 2026-12-19 22:05 UTC - check-in
+- Next trig_01UctBqo3TbXzpGJyqrBob5P (22:20). Autopilot dispatched. products 158,686; ingr 16,030; nutr 10,910.
+- NEW: cpdb.invima_alerts table + ext/invima_alerts.py (alerts for food/cosmetics-cleaning/medicines, ~1 req/s, robots ok).
+  Test run (2 pages/area) run 50545052544 queued behind the discovery probe run; full run after verifying parse.
+- Scoring round 8: baby food -> WHO Europe NPPM 2022 checklist; infant formula neutral (compliance only); supplements by UL,
+  blends, 3rd-party tests, interactions; pet food FEDIAF 2025 complete/complementary + pet-toxic ingredient flags.
