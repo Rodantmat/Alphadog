@@ -420,3 +420,14 @@
   21:38 probe run. Fix: always pass a unique id (probe3, invima-test, invima-full now running in parallel).
 - Invima test: 72 alerts (24 per area), registros parsed (e.g. INVIMA2023M-0011112-R2); dates were missing (detail page
   format) -> fixed to read date + type from the list page, trimmed site nav from body. Full ingest run 'invima-full' (200 pages/area).
+
+## 2026-12-19 22:55 UTC - check-in
+- Next trig_01JA8uiSFhu2tm5krjaSHeUY (23:03). products jumped 158,686 -> 163,222 (discovery crawls loaded: cafam 3,117 new,
+  farmapalacio 973 new ... and Argentine centraloeste 3,169 new). listings 464,866. ingr 16,111; nutr 10,911.
+- CLEANUP: removed 3,166 Argentina-only products + all 3,694 dl_centraloeste_com_ar listings and its ARS prices from price_obs;
+  domain marked 'foreign'.
+- FIX discovery_loop foreign rule: old rule treated every non-.co domain (incl. Colombian .com stores) as foreign. Now foreign =
+  other-country ccTLD (.ar/.mx/.ec/.com.pe...) OR generic .com whose catalogue has <5% Colombian (770) barcodes and <30% known;
+  foreign records keep only known EANs and never their prices (other currency).
+- INVIMA: 891 alerts ingested 2008-2026, all dated (fraudulent 711, special 139, altered 40, contaminated 1). Daily step added
+  to autopilot (10 UTC, id invima-auto). Next: match alerts to products (registro / brand+name) for notifications.
