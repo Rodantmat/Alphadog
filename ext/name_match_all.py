@@ -75,11 +75,19 @@ def main():
         if len(L) >= 1:
             by_brand[b].append((src, sku, title, link, imgs or [], ing, L, sizes(name)))
     stats = {"pages_with_brand": sum(map(len, by_brand.values())), "matched": 0}
+    cur.execute("select ean, name, brand from cpdb.products where name is not null")
+    prods = cur.fetchall()
+    by_b, by_w = defaultdict(list), defaultdict(list)          # one pass instead of one query per brand
+    for i, (ean, pname, pb) in enumerate(prods):
+        if pb:
+            by_b[re.sub(r"[^a-z0-9 ]+", " ", norm_text(pb)).strip()].append(i)
+        for w in set(re.findall(r"[a-z0-9]+", norm_text(pname))):
+            by_w[w].append(i)
     for b, pgs in by_brand.items():
-        cur.execute("select ean, name from cpdb.products where lower(brand) = %s or name ~* %s",
-                    (b, r"\m" + re.escape(b) + r"\M"))
+        first = b.split()[0]
+        idx = set(by_b.get(b, [])) | {i for i in by_w.get(first, []) if re.search(r"\b" + re.escape(b) + r"\b", re.sub(r"[^a-z0-9 ]+", " ", norm_text(prods[i][1])))}
         best = {}
-        for ean, pname in cur.fetchall():
+        for ean, pname in [prods[i][:2] for i in idx]:
             P = words(pname, set(b.split()))
             cands = [pg for pg in pgs if (pg[6] - {"entero", "entera", "tradicional", "clasico", "clasica"}) <= P
                      and (P & VARIANT) <= (pg[6] & VARIANT)
