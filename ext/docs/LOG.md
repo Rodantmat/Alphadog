@@ -431,3 +431,9 @@
   foreign records keep only known EANs and never their prices (other currency).
 - INVIMA: 891 alerts ingested 2008-2026, all dated (fraudulent 711, special 139, altered 40, contaminated 1). Daily step added
   to autopilot (10 UTC, id invima-auto). Next: match alerts to products (registro / brand+name) for notifications.
+
+## 2026-12-19 23:10 UTC - check-in
+- Next trig_01NckEA93yffsEgfE1BeuhXm (23:24). Autopilot dispatched. products 160,056 (after AR cleanup); ingr 16,099; nutr 10,914;
+  listings 459,873; domains crawl 127 / dead 309 / new 311 / foreign 3. Invima alerts 1,590 (full run still adding).
+- NEW cpdb.alert_matches: registro codes found in listing specs/descriptions (12,780 products carry a registro) joined to alert
+  registros -> first matches ~190 products / 29 alerts. UI round 19: alert display rules (fraud != unsafe product).
