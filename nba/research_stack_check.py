@@ -169,6 +169,7 @@ def main():
                 h = int(won[lg].sum()); k = int(bl[lg[0]])
                 SDL.append((dday, pwr(lg, M, h) - 1.0, int(bl[lg[0]])))
                 acc[k][0] += 1; acc[k][1] += pwr(lg, M, h) - 1.0; acc[k][2] += flx(lg, M, h) - 1.0; acc[k][3] += (h == M)
+            RCM[st] = {x[0]: (x[1], W[x[2]]) for x in SDL}
             parts = []; nw = dw = fw = 0.0
             for k, nm in enumerate(["cur_post", "cur_pre", "last", "older"]):
                 d_, p_, f_, h_ = acc[k]
