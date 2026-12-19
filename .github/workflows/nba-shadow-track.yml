@@ -1,0 +1,46 @@
+name: NBA Shadow Track (additive, parallel to production)
+
+# Owner-approved 2026-12-19 15:00 Bogota. Logs fixed Underdog compositions from the live board (nba_score.board_roi)
+# into the NEW table nba_research.shadow_slips and grades them from nba_stats.player_game_log.
+# Reads production tables read-only, writes only its own table, places nothing, touches no P1-P5 workflow.
+on:
+  schedule:
+    - cron: '15 22 * * *'   # snapshot after the P3 board build (board_roi built ~21:25-21:45Z)
+    - cron: '0 15 * * *'    # grade the previous day after results/game log are loaded
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "optional env pairs, space separated (MODE=snapshot|grade|both DATE=YYYY-MM-DD FORCE=1)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nba-shadow-track
+  cancel-in-progress: false
+
+jobs:
+  shadow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip "psycopg[binary]"
+      - name: Run
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/research_shadow_track.py
