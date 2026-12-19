@@ -1,15 +1,16 @@
-# MASTER PLAN STATUS AND TIME ESTIMATES (2026-12-19 ~02:00 Bogota; companion to NBA_SLIPS_MASTER_PLAN_2026-12-17.md)
+# MASTER PLAN STATUS AND TIME ESTIMATES (updated 2026-12-19 ~13:37 Bogota; companion to NBA_SLIPS_MASTER_PLAN_2026-12-17.md)
+Owner 13:08 Bogota: "Realign... data-grounded Phase 3 and Phase 4. Keep going" - Phase 4 started; Phase 3 stays open in parallel (index: ADDENDUM49).
 
-| Phase | Plan | Status | Remaining estimate |
-|---|---|---|---|
-| 0 Foundation | ~1.5 h | done (inventory, multiplier audit; Sleeper/Fliff/Betr derived or real since ~Oct 20) | - |
-| 1A Rankings | ~3 h | done: all ranks x apps x props x sides (allb 216 stacks/app, Addenda 30, 35) | - |
-| 1B Trailings | ~3 h | done for tr10/tr40/streak/shr30/trAll (laygrid), re-running with Reality Check (run dispatched 01:55 Bogota) | ~0.5 h read + document |
-| 2 Layering | ~4 h | in progress: rank x trailing x signal stacks; ~2,000 stacks tried in total; Reality Check says nothing is significant after the search | ~1-2 h (stack the late-move filter, trailing layering) |
-| 3 Signals | ~5 h | OPEN (owner 17:59): ~25 signal families, 16 online research rounds, window->close movement signal (Addenda 36-37) | ~3-4 h: predict the late move at build time (injury/starter flags), more families, Sleeper/Fliff/Betr leg checks |
-| 4 Composition | ~4 h | ON HOLD until Phase 3 exhaustive | ~4 h |
-| 5 Structure | ~3 h | on hold | ~3 h |
-| 6 Gates | ~3 h | on hold (RC/SPA test now available as a gate) | ~3 h |
-| 7 Final candidates + election | - | on hold | after owner election |
+| Phase | Status | Remaining estimate |
+|---|---|---|
+| 0 Foundation | done | - |
+| 1A Rankings | done (allb grid 216 stacks/app; RC) | - |
+| 1B Trailings | done (laygrid 720 stacks, RC) | - |
+| 2 Layering | done on stored data (RC p 0.82: nothing) | - |
+| 3 Signals | exhaustive on stored data (ADDENDUM49); injury snapshots not stored (proposal d) | parallel passes as new data/ideas appear |
+| 4 Composition | IN PROGRESS: pool and all-pairs grids UD/PP and derived apps (A50-51), Flex 3 triples (A52), gates (A53). Lead: UD Under rebounds + Over points (+ Over rebounds Flex 3) | ~2 h: quads/Flex 4, PP and derived structures, walk-forward, overlap rule, other anchors |
+| 5 Structure | partially covered (Standard 2 / Flex 3 / Power 3 grids) | ~2 h |
+| 6 Gates | RC/SPA, bootstrap CI, drawdown, monthly in place (A53) | ~1.5 h |
+| 7 Final candidates + election | after owner | - |
 
-Finding to date: no certified candidate. The only standing lead is UD Under rebounds hit_rate_est top 2-3 (consistent in direction, Reality Check p 0.91), improved by a late-move filter (needs a late snapshot; owner options in Addendum 37).
+Finding to date: nothing passes the multiple-testing certification (best p_RC 0.12-0.18, UD pair). Leads: UD pair Standard 2 (+27.0% over 339 days, DD 19.5u) and Flex 3 with Over rebounds (+16.6%, DD 12.4u). PP: nothing (p 0.99).
