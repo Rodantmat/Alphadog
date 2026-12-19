@@ -51,3 +51,9 @@ Re-read every hour; all work must stay aligned with this file.
     docs/RESEARCH_TRACKER.md. After an aspect is exhausted, move to the next aspect; keep learning what works.
 28. (15:04) The app must read the phone's own text-size setting (small / medium / large / very large - e.g. older
     relatives with big letters) and adapt so the screen still looks appealing and complete at every size.
+29. (15:07) Branding: name "AlphaDog <word>" (US: AlphaDog Health; es-CO word to be chosen by owner from options);
+    same AlphaDog logo (angel dog) recoloured in a health green; favicon + home-screen icon + name shown on install;
+    logo on login screen; login screen cool with catchy phrases explaining the app; all copy cool, modern,
+    informal, appealing - never formal/boring.
+30. (15:14) DECIDED: green = Esmeralda #107A57; name es-CO "AlphaDog - Salud" (en AlphaDog Health);
+    login hero line: "Lo que la etiqueta no te dice, te lo decimos nosotros." Assets in brand/ (BRAND.md).
