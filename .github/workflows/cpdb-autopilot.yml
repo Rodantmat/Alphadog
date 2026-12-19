@@ -1,7 +1,7 @@
 name: cpdb-autopilot
 # Colombia product DB autopilot: every 20 minutes, if no OCR shard jobs (from runs started in the last 6 hours)
 # are still working, start the next batch (2 shards x 3000; the label-photo pool is nearly read, and fewer jobs leave runners free for the other AlphaDog pipelines), so neither straggling shards nor an old zombie
-# run can stall reading. Every 6 hours re-runs brand matching; twice a day runs the Gemini source finder (75 products,
+# run can stall reading. Every 6 hours re-runs brand matching; twice a day runs the Gemini source finder (120 products, food first,
 # within the free grounded-search allowance). Writes a report line every time.
 # GitHub cron can be delayed; the chat check-ins also dispatch this workflow as a backup.
 on:
@@ -47,6 +47,6 @@ jobs:
         run: |
           h=$(date -u +%H); m=$(date -u +%M)
           if { [ "$h" = "05" ] || [ "$h" = "17" ]; } && [ $((10#$m)) -lt 20 ]; then
-            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=gemfinder-auto -f cmd="python ../ext/gemini_source_finder.py 75 ../out/web_found.jsonl.gz"
-            echo "source finder started (75)" >> $GITHUB_STEP_SUMMARY
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=gemfinder-auto -f cmd="python ../ext/gemini_source_finder.py 120 ../out/web_found.jsonl.gz"
+            echo "source finder started (120)" >> $GITHUB_STEP_SUMMARY
           fi
