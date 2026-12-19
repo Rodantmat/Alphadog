@@ -114,6 +114,7 @@ def main():
                 print(f"GATE|{key}|boot95=[{100*np.percentile(bs,2.5):+.1f}%,{100*np.percentile(bs,97.5):+.1f}%]|P(ROI<=0)={float((bs<=0).mean()):.3f}|losing_day_share={100*(x<0).mean():.0f}%|worst20d={w20:+.1f}u|longest_dd_days={longest_dd}|months_pos={sum(np.mean(v)>0 for v in mo_.values())}/{len(mo_)}|monthly=" + " ".join(f"{k}:{100*np.mean(v):+.0f}%/{len(v)}" for k, v in sorted(mo_.items())), flush=True)
             cm = (bb == 0) | (bb == 1)
             BLKM[key] = (x[bb == 3].mean() if (bb == 3).sum() >= 60 else np.nan, x[bb == 2].mean() if (bb == 2).sum() >= 60 else np.nan, x[cm].mean() if cm.sum() >= 30 else np.nan)
+            WFM[key] = (x[bb >= 2].mean() if (bb >= 2).sum() >= 100 else np.nan, x[cm].mean() if cm.sum() >= 20 else np.nan, int(cm.sum()))
             print(f"CP|{key}|days={len(x)}|Wroi={100*num/max(den,1e-9):+.1f}%|unw={100*x.mean():+.1f}%|no_best5={100*nb5.mean() if len(nb5) else 0:+.1f}%|units={x.sum():+.1f}|maxDD={dd:.1f}u|losing_run={bst}d|{parts}", flush=True)
     for r in RANKS:
         if MODE in ("pool", "both"):
