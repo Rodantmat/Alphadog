@@ -243,12 +243,35 @@ KEY = re.compile(r"ngredient|informaci.n nutricional|nutrition facts|supplement 
                  r"composici|registro sanitario|invima|rsa-|nsoc|contiene|kcal", re.I)
 
 
+ROT = {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180, 270: cv2.ROTATE_90_COUNTERCLOCKWISE}
+
+
+def _gate_text(a):
+    return pytesseract.image_to_string(cv2.cvtColor(a, cv2.COLOR_BGR2GRAY), lang="spa+eng", config="--psm 3")
+
+
+def best_rotation(a):
+    """Labels on bottles/bags are often photographed sideways or upside down: Tesseract then returns mirrored
+    gibberish (e.g. 'SVLNY43 AG AHONOd'). If the upright pass finds no label words but the image clearly holds text,
+    try 90/180/270 degrees and keep the first angle whose text has label words. Returns (angle, text)."""
+    txt = _gate_text(a)
+    if KEY.search(strip_acc(txt)):
+        return 0, txt
+    if len(re.findall(r"[A-Za-z]", txt)) < 12:          # no real text at all: not worth 3 more passes
+        return 0, txt
+    for ang, code in ROT.items():
+        t = _gate_text(cv2.rotate(a, code))
+        if KEY.search(strip_acc(t)):
+            return ang, t
+    return 0, txt
+
+
 def quick_gate(img):
-    """Cheap first look (small image, one Tesseract pass): is there label text worth a full read?"""
+    """Cheap first look (small image, one Tesseract pass, rotations only when text looks sideways)."""
     a = load(img, 1100)
     if a is None:
         return False, ""
-    txt = pytesseract.image_to_string(cv2.cvtColor(a, cv2.COLOR_BGR2GRAY), lang="spa+eng", config="--psm 3")
+    ang, txt = best_rotation(a)
     return bool(KEY.search(strip_acc(txt))), txt
 
 
@@ -256,6 +279,9 @@ def parse_image(img):
     a = load(img)
     if a is None:
         return {"error": "unreadable"}
+    ang, _ = best_rotation(load(img, 1100))
+    if ang:
+        a = cv2.rotate(a, ROT[ang])
     txt = ocr_text(a)
     out = parse_text(txt)
     nut = parse_inline(txt)
@@ -283,6 +309,8 @@ def parse_image(img):
         out["per_100_derived_from_serving"] = True
     out["label_visible"] = bool(out.get("ingredients") or out.get("nutrition_per_100") or out.get("registro_sanitario"))
     out["ocr_chars"] = len(txt)
+    if ang:
+        out["rotated"] = ang
     out["ocr_text"] = " ".join(txt.split())[:4000]
     return out
 
