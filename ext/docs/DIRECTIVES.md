@@ -49,3 +49,5 @@ Re-read every hour; all work must stay aligned with this file.
     researching until 3 CONSECUTIVE CLEAN PASSES with nothing new learned. Anything new - even if it changes
     nothing in the plan - is still learning, so that pass is NOT clean. Track passes per aspect in
     docs/RESEARCH_TRACKER.md. After an aspect is exhausted, move to the next aspect; keep learning what works.
+28. (15:04) The app must read the phone's own text-size setting (small / medium / large / very large - e.g. older
+    relatives with big letters) and adapt so the screen still looks appealing and complete at every size.
