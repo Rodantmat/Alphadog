@@ -1,4 +1,4 @@
-# Addendum 51 - Phase 4 round 2: 3-season extension, derived apps, replication (2026-12-19 ~13:55 Bogota)
+# Addendum 51 - Phase 4 round 2: 3-season extension, derived apps, replication (2026-12-19, written ~13:25 Bogota; earlier header said 13:55 in error)
 Research only; no pipeline change. Season weights 1.0/0.25/0.25/0.1. EQUIV=1 adds 2024-25 UD lower_payout legs with mult >= 1.75 as regular (same equivalence as earlier derived runs).
 
 ## UD Under rebounds (top1 hit_rate_est) + Over points (top1 hit_rate_est), distinct teams, Standard 2 - 3 seasons
