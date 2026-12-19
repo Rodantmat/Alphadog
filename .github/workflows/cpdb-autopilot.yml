@@ -50,3 +50,18 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=gemfinder-auto -f cmd="python ../ext/gemini_source_finder.py 120 ../out/web_found.jsonl.gz"
             echo "source finder started (120)" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Discovery loop twice a day (learn domains, probe, crawl, learn barcode image templates)
+        run: |
+          h=$(date -u +%H); m=$(date -u +%M)
+          if { [ "$h" = "02" ] || [ "$h" = "14" ]; } && [ $((10#$m)) -lt 20 ]; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=discovery-auto -f cmd="python ../ext/discovery_loop.py ../out 40 8 5000"
+            echo "discovery loop started" >> $GITHUB_STEP_SUMMARY
+          fi
+      - name: Barcode-named image probe daily (rolling slice of 20k products)
+        run: |
+          h=$(date -u +%H); m=$(date -u +%M)
+          if [ "$h" = "08" ] && [ $((10#$m)) -lt 20 ]; then
+            off=$(( (10#$(date -u +%j) % 7) * 20000 ))
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=eanimg-auto -f cmd="python ../ext/ean_image_probe.py $off 20000 ../out/ean_cdn.jsonl.gz"
+            echo "ean image probe started at offset $off" >> $GITHUB_STEP_SUMMARY
+          fi
