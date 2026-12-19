@@ -19,8 +19,8 @@ ROBOTS = {}
 
 EAN = re.compile(r"(?<![\d])(7\d{12})(?![\d])")
 SECTION_END = re.compile(r"\n\s*(?:\*\*)?\s*(DECLARACI[ÓO]N|CARACTER[ÍI]STICAS|AL[ÉE]RGENOS|INFORMACI[ÓO]N NUTRICIONAL|PROCESO|VIDA [ÚU]TIL|"
-                         r"USO PREVISTO|PRESENTACI[ÓO]N|MATERIAL|ORIGEN|COMPOSICI[ÓO]N CUANTITATIVA|CONDICIONES|DESCRIPCI[ÓO]N|"
-                         r"\d{1,2}\s*\.\s+[A-ZÁÉÍÓÚ])", re.I)
+                         r"USO PREVISTO|USO NO PREVISTO|REGISTRO SANITARIO|INFORMACI[ÓO]N AL[ÉE]RG|PRESENTACI[ÓO]N|MATERIAL|ORIGEN|COMPOSICI[ÓO]N CUANTITATIVA|CONDICIONES|DESCRIPCI[ÓO]N|"
+                         r"\d{1,2}\s*\.\s+[A-ZÁÉÍÓÚ]|\d{1,2}\.\d{1,2}\s+[A-ZÁÉÍÓÚ])", re.I)
 ORIGIN_WORDS = re.compile(r"\b(Animal|Vegetal|Mineral|Bioqu[ií]mico|Sint[eé]tico|Colombia|USA|China|Jap[oó]n|Austria|Alemania|Espa[ñn]a|"
                           r"Canad[aá]|M[eé]xico|Brasil|Argentina|Chile|Per[uú]|India|Francia|Holanda|B[eé]lgica|Italia|Ecuador)\b")
 
@@ -81,7 +81,7 @@ def main():
             if not eans:
                 continue
             name = section(txt, r"NOMBRE COMERCIAL(?: DEL ALIMENTO)?|NOMBRE DEL PRODUCTO", 200)
-            ing = clean_ingredients(section(txt, r"INGREDIENTES(?:\s*/\s*SUBINGREDIENTES)?|COMPOSICI[ÓO]N CUALITATIVA|COMPOSICI[ÓO]N", 2000))
+            ing = clean_ingredients(section(txt, r"INGREDIENTES(?:\s*/\s*SUBINGREDIENTES)?|COMPOSICI[ÓO]N CUALITATIVA(?: DETALLADA)?|COMPOSICI[ÓO]N", 2000))
             alg = section(txt, r"DECLARACI[ÓO]N\s+DE\s+AL[ÉE]RGENOS|AL[ÉE]RGENOS", 400)
             reg = re.search(r"\b((?:RSA|NSA|PSA|RSAE|NSAE)[-\s]?\d{4,8}[-\s]?\d{0,4}|RSA[A-Z]\d+[A-Z]\d+)\b", txt)
             for e in eans:
