@@ -303,3 +303,15 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
   products (optional); (3) better alternative now available at your store (optional, max weekly); (4) product
   reformulated (ingredients changed). No marketing pushes without separate opt-in.
 - iPhone users who haven't installed the app: email fallback for safety alerts (they already gave email at login).
+
+## Round 19 - how to show Invima alerts (pass 1, from our own matched data)
+- First registro-based match (cpdb.alert_matches): ~190 products / 29 alerts, mostly sports supplements (GMN, Megaplex,
+  Isopure, Nutramerican - Aug-2026 alert "alimentos con incumplimientos") and counterfeit-medicine alerts (Buscapina
+  Compositum lote F0537A). Most alerts are "Producto fraudulento" (711/891): the GENUINE product is fine, a fake or
+  misused registro circulates. One registro often covers a whole product family.
+=> Display rules: never paint the genuine product as dangerous. Type-specific copy:
+   fraudulento: "Invima alertó sobre versiones falsas de este producto (lote F0537A). Cómpralo en tiendas confiables y
+   revisa el lote." ; alterado/contaminado/retiro: red alert "Retirado del mercado - lotes X" ; incumplimiento:
+   "Invima encontró incumplimientos en el etiquetado/registro de este producto (ago 2026)". Always link to the Invima PDF
+   and show the date; alerts older than 2 years shown only in the learn-more page. Score is NOT changed by a
+   'fraudulento' alert; recalls of specific lots are shown but don't change the product score either (lot-specific).
