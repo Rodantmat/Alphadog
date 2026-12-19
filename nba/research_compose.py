@@ -154,6 +154,19 @@ def main():
                             for b4 in buckets:
                                 pass
                     if len(picks) >= 60: evaluate(f"TRIPLE|{r}|{b1[0]}.{b1[1]}+{b2[0]}.{b2[1]}+{b3[0]}.{b3[1]}", picks, 3)
+    if os.environ.get("QUAD") and os.environ.get("TRIPLE"):
+        for spec in os.environ["TRIPLE"].split(","):
+            b1s, b2s = spec.split("+"); b1 = tuple(b1s.split(".", 1)); b2 = tuple(b2s.split(".", 1))
+            others = [b for b in buckets if b not in (b1, b2)]
+            for r in RANKS:
+                for b3, b4 in itertools.combinations(others, 2):
+                    picks = {}
+                    for d in days:
+                        L = [best[r].get((d,) + b, []) for b in (b1, b2, b3, b4)]
+                        if any(not l for l in L): continue
+                        ch = choose([l[0] for l in L], 4)
+                        if ch: picks[d] = ch
+                    if len(picks) >= 80: evaluate(f"QUAD|{r}|{b1[0]}.{b1[1]}+{b2[0]}.{b2[1]}+{b3[0]}.{b3[1]}+{b4[0]}.{b4[1]}", picks, 4)
     def rnk(v): return np.argsort(np.argsort(v)).astype(float)
     for rr in RANKS:
         ks_ = [k for k in BLKM if k.startswith(f"PAIR|{rr}|") and not any(np.isnan(BLKM[k]))]
