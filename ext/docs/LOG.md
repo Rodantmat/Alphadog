@@ -437,3 +437,8 @@
   listings 459,873; domains crawl 127 / dead 309 / new 311 / foreign 3. Invima alerts 1,590 (full run still adding).
 - NEW cpdb.alert_matches: registro codes found in listing specs/descriptions (12,780 products carry a registro) joined to alert
   registros -> first matches ~190 products / 29 alerts. UI round 19: alert display rules (fraud != unsafe product).
+
+## 2026-12-19 23:30 UTC - check-in
+- Next trig_01Pr9gLdAufmrND3rT5nuCd1 (23:45). Autopilot dispatched. products 160,056; ingr 16,112; nutr 10,919; listings 459,873.
+- invima_alerts.py now links alerts to products after each ingest; alert_matches = 203 pairs / 190 products / 26 alerts.
+- Scoring round 9: GABA 2015 + NEW ICBF Oct-2025 guide adopting NOVA (avoid ultraprocesados) -> NOVA stays in scoring; ENSIN priorities; golden-set anchors.
