@@ -286,3 +286,20 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
 => Learn-more set: (1) Nutrición (label-style table + chips + per-portion toggle), (2) Ingredientes (in label order,
    each with chip, evidence, why, source; allergens highlighted), (3) "¿Por qué sí / por qué no para ti?" (one row per
    profile filter: diet, allergy, intolerance, condition -> fits / doesn't fit / unsure + reason), (4) Cómo calculamos.
+
+## Round 18 - notifications / alerts (pass 1)
+- Web push works on Android in the browser (Chrome/Edge/Firefox, no install needed). On iPhone/iPad it works ONLY in a
+  Home Screen web app (iOS 16.4+); since iOS 26 "Add to Home Screen" opens as web app by default (manifest still
+  recommended; display: standalone needed on iOS 16.4-18). Permission prompt must come from a tap inside the app;
+  every push must show a visible notification or WebKit revokes the subscription after 3 silent ones. Declarative
+  Web Push (iOS 18.4+) shows notifications straight from a JSON payload. Sender: VAPID keys from our Worker (free).
+- Best practice: don't ask on first launch; ask in context after value is shown (e.g. after scanning, "¿Te avisamos si
+  este producto baja de precio o tiene una alerta del Invima?"); state exactly what we'll send; in-app settings to turn
+  each type on/off; ~60% of push prompts get blocked when asked badly; keep frequency low (retail averages up to
+  ~2 dozen/month at the high end - we aim far below); never disapproving tone in health nudges.
+- Alert types ranked by value: (1) SAFETY - Invima sanitary alert / recall matching a product the user scanned or
+  saved (Invima publishes alerts by area: alimentos, medicamentos, cosméticos/aseo; searchable by product, lote,
+  registro sanitario, titular) -> new data job to ingest and match by brand/name/registro; (2) price drop on saved
+  products (optional); (3) better alternative now available at your store (optional, max weekly); (4) product
+  reformulated (ingredients changed). No marketing pushes without separate opt-in.
+- iPhone users who haven't installed the app: email fallback for safety alerts (they already gave email at login).
