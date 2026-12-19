@@ -389,3 +389,5 @@
 - Owner: Esmeralda, 'AlphaDog - Salud', hero line chosen -> brand/ assets built (icons 512/192/maskable, apple-touch 180, favicons, logos).
 - Next check-in trig_01SARLPL3NpXj5xPBXa71Kn4 (20:35). products 158,686; ingr 15,997; nutr 10,858; listings 423,839.
 - domain_registry after probe2: crawl 87, dead 201, blocked 2, new 335 -> discovery-auto will crawl the 87.
+
+## 2026-12-19 20:40 UTC - check-in: next trig_01Y5YZXYge3o352PyFXK6r2v (20:56); autopilot dispatched; discovery crawl run dispatched (87 crawl domains, 40 per run); counts products 158,686 / ingr 15,998 / nutr 10,860; no-EAN store rows 6,978 await namematch-auto (21 UTC). UI round 15 (copy).
