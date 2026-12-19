@@ -118,3 +118,31 @@ Score 0-100 per product, ONE verdict word + colour + icon; computed per category
 => Plan: `cpdb.ingredient_kb` (canonical ingredient, synonyms es/en/INCI/E-number, functional class, hazard classes,
    ADI, regulatory status, evidence sources, plain-language explanation es/en/pt/fr) built by an Action from these
    files; scoring and the "why" texts in the app read from it.
+
+## Round 7 - additive risk classes (pass 1)
+Evidence ladder we will use per additive (neutral, sourced, shown in the app's "¿por qué?"):
+ A0 no concern (EFSA/JECFA re-evaluated, exposure < ADI); A1 limited (needs ADI-aware context or sensitive groups:
+ PKU, children, IBD); A2 moderate (regulator restricted use levels / consistent cohort signals); A3 high (banned or
+ genotoxicity not excluded by a major regulator, IARC 1/2A as an additive).
+Findings so far:
+- E171 titanium dioxide: EFSA 2021 "can no longer be considered safe" (genotoxicity not ruled out); EU ban 2022;
+  still allowed in US/Colombia -> A3.
+- Nitrites/nitrates E249-E252: EFSA 2023 nitrosamine exposure "a health concern"; EU lowered max levels; nitrite
+  ADI 0.07 mg/kg bw (EFSA) / 0.07 JECFA (FASEB table shows 0-0.7? verify) -> A2-A3 in processed meat (IARC Group 1
+  is for processed meat itself, not the additive).
+- Aspartame E951: IARC 2B (2023) but JECFA/EFSA keep ADI 40 mg/kg; EFSA reaffirmed Sept 2026 via E962 -> A1
+  (+ mandatory PKU flag "fuente de fenilalanina").
+- Sucralose E955: EFSA 2026 re-eval keeps ADI 15 mg/kg, no concern at current uses; uncertainty when heated
+  (chlorinated compounds) -> A1 (note: don't bake with it).
+- Acesulfame K E950: EFSA 2025 raised ADI to 15 mg/kg -> A0-A1. Saccharin 2024, erythritol 2023, neotame 2025
+  re-evaluated.
+- Emulsifiers: CMC E466 / polysorbate 80 E433 - mouse + small human trials show microbiome/inflammation effects;
+  NutriNet-Santé (PLOS Med 2024) associations of carrageenan E407 with breast cancer (HR 1.32) and E471 with cancer;
+  observational, needs replication; EFSA set no numerical ADI concerns for E471/celluloses -> A1-A2 with IBD flag.
+- Colours: Southampton six (E102, E104, E110, E122, E124, E129) carry EU warning "may affect activity and attention
+  in children" -> A2 for kids' products. Red 3 erythrosine (E127): US FDA revoked food use (Jan 2025, effective 2027)
+  -> verify and classify.
+- Microbiome review (PMC 2026): sweeteners & emulsifiers have strongest human evidence; cohort HRs modest
+  (1.03-1.15); causality for chronic disease unproven -> keep these A1-A2, never A3.
+Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), MSG, benzoates+vit C (benzene),
+ caramel IV (4-MEI), INVIMA's permitted list differences vs EU.
