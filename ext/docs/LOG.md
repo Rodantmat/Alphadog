@@ -391,3 +391,11 @@
 - domain_registry after probe2: crawl 87, dead 201, blocked 2, new 335 -> discovery-auto will crawl the 87.
 
 ## 2026-12-19 20:40 UTC - check-in: next trig_01Y5YZXYge3o352PyFXK6r2v (20:56); autopilot dispatched; discovery crawl run dispatched (87 crawl domains, 40 per run); counts products 158,686 / ingr 15,998 / nutr 10,860; no-EAN store rows 6,978 await namematch-auto (21 UTC). UI round 15 (copy).
+
+## 2026-12-19 21:00 UTC - check-in
+- Next trig_01XXXG4KtDM3TVAjcbPRTgFA (21:17). Autopilot dispatched. Discovery crawl run 50536690908 in progress (40 domains claimed).
+- Counts: products 158,686; ingr 15,987 (-11 vs 20:35, investigate if it keeps dropping); nutr 10,909 (+49); listings 423,839.
+- UI round 16 (store availability/price display) found 6 Colombian price comparators (Priceo, Pillelo, Price It, SuperPrecios, AhorryGo, beeep).
+  robots: priceo allows /producto/ (disallows /buscar,/lista...), beeep + ahorrygo allow all. Use them as DISCOVERY of chains/store URLs;
+  crawl the original stores ourselves (not copy their compiled data). New chains seeded: mercamio, tienda.makro, isimo, supercanaveral,
+  superinter, losmontes, surtimayorista, pricesmart, dollarcity, d1, lavaquita, megatiendas.
