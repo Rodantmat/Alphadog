@@ -3,24 +3,23 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-19T21:19:22Z",
+  "fetched_at": "2026-12-20T19:34:06Z",
   "egress": {
-    "ip": "97.170.5.253",
-    "hostname": "253.sub-97-170-5.myvzw.com",
-    "city": "Vista",
+    "ip": "172.56.240.215",
+    "city": "San Diego",
     "region": "California",
     "country": "US",
-    "loc": "33.2000,-117.2425",
-    "org": "AS6167 Verizon Business",
-    "postal": "92083",
+    "loc": "32.7157,-117.1647",
+    "org": "AS21928 T-Mobile USA, Inc.",
+    "postal": "92101",
     "timezone": "America/Los_Angeles",
     "readme": "https://ipinfo.io/missingauth"
   },
   "proxy_used": true,
-  "rows": 3487,
-  "row_count": 3487,
+  "rows": 8898,
+  "row_count": 8898,
   "total_pages": 1,
-  "future_pickable": 3487,
+  "future_pickable": 8898,
   "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
@@ -41,22 +40,22 @@
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 4099613,
+      "bytes": 10416953,
       "total_pages": 1,
       "ok": true,
-      "rows": 3487,
-      "future_pickable": 3487
+      "rows": 8898,
+      "future_pickable": 8898
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 4099591,
+      "bytes": 10415836,
       "total_pages": 1,
       "ok": true,
-      "rows": 3487,
-      "future_pickable": 3487
+      "rows": 8897,
+      "future_pickable": 8897
     }
   ],
-  "github_run_id": "50540706677"
+  "github_run_id": "50669961403"
 }
