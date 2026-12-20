@@ -653,3 +653,5 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
 - Conflict resolved with login research (round 24): guest first scan allowed in the browser; sign-in requested before iOS install
   only when the user wants to keep the profile (prompt explains the iOS cookie copy).
 => Changes: payoff screen before sign-in, guest first scan, follow-up questions, consent records + withdrawal. Not clean.
+
+(continued in UI_RESEARCH_V2.md - the two files are one document)
