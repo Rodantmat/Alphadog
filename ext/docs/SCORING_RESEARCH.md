@@ -410,3 +410,19 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
   if the user marks "potasio alto" or advanced stage; (d) processed-meat subgroup penalty also for diabetes+CKD profile.
   Gluten: "sin gluten" claim = <20 ppm (Codex/FDA) - Colombia follows Codex for the claim; we show the claim, never certify it.
 => Learned (KDOQI potassium-salt wording, KDIGO 2026 DKD pattern) -> not clean, but close to stable.
+
+## Round 21 - calibration / validation, pass 3 (status 20 Dec 2026)
+- NS2023 validation keeps growing: BMJ Public Health (Sep 2026): 408,399 products in 14 EU countries, consistent with dietary guidelines
+  (>90% frozen fruit/veg and >95% pulses in A/B; >90% chocolate/sweet biscuits D/E); residual issues whole-grain pasta/rice.
+  NutriNet-Santé (Sci Rep Nov 2026): worse NS2023 diet index -> T2D HR 1.30, cancer 1.10, CVD 1.18; Eur J Nutr (Mar 2026): weight gain,
+  overweight HR 1.33, obesity 1.29. AJCN meta-analysis: Nutri-Score is the only NPS with "substantial" criterion validity.
+  -> confirms NS2023 as our nutrition base; add whole-grain pasta/rice as a known-weak subgroup in our golden set.
+- Benchmarks for our calibration targets: NS2023 vs WHO-Europe kappa 0.65 (87% agreement); NS vs HSR 0.63, NS vs Chilean warnings 0.64
+  (6 NPMs on 3,811 USDA products, Dec 2026); HSR vs dietary guidelines 75-76%, HSR vs Nova only 57-65% (offsetting lets UPF score well).
+  Canadian CFSS convergent validity rho 0.78 food-level. -> concrete targets: our score vs Colombian GABA core/discretionary >= 80%
+  agreement; vs Chilean/Colombian seals kappa >= 0.6; Spearman rho >= 0.7 vs expert panel ranking; report per category, never only overall.
+- HSR "offsetting" lesson: positive points (fibre/protein/FVL) must not lift a discretionary UPF into the top band -> our UPF-marker cap
+  (WHO "moderación") is the guard; add golden-set cases: protein bars, fortified sweet cereals, flavoured yogurts.
+- Marketing-to-children study (Eur J Nutr Jul 2026): NS C-E vs WHO-EURO 84% agreement, but NS let ice creams with sweeteners through;
+  extra criteria for sweeteners/added sugar in beverages fixed it -> our child/teen view adds those criteria.
+=> Learned (targets with numbers, offsetting golden cases) -> not clean.
