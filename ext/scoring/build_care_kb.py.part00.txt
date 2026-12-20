@@ -1,0 +1,413 @@
+"""Builds scoring/care_kb.json, the ingredient knowledge base for scoring/score_care.py.
+
+Run:  python3 scoring/build_care_kb.py        (writes care_kb.json next to this file)
+
+Each entry:
+  id, inci (canonical INCI), syn (accent-free lowercase es/en/pt synonyms, exact-token match), rx (regex, searched inside a token),
+  cls (hazard classes), sev (base penalty points before exposure factors), status, evidence, eu (limits as context), rules
+  (context rules), ctx (weight multipliers by product context), why_es, src (source keys), verified ("2026-12-20 online" or
+  "memory-unverified"), patch (patch-test prevalence for personal-flag ranking).
+
+Hazard classes: prohibited_eu, restricted_use, cmr, endocrine, allergen_fragrance, allergen_preservative, sensitizer, irritant,
+  environmental, pfas, microplastic, iarc, respiratory, corrosive, info.
+Evidence labels: regulator (EU annex / CLP / REACH), sccs, iarc, observational, design (our design choice, no regulator basis).
+Everything marked verified "2026-12-20 online" was read in that day's web research (URLs in SOURCES); "memory-unverified" entries come
+from model knowledge and must be re-checked before public use (listed in the calibration report).
+"""
+import json
+import os
+import re
+import unicodedata
+
+KB_VERSION = "care_kb-v1-2026-12-20"
+V_ON = "2026-12-20 online"
+V_MEM = "memory-unverified"
+
+SOURCES = {
+    "reg1223": "https://eur-lex.europa.eu/eli/reg/2009/1223/2026-05-18/eng",
+    "reg2023_1545": "https://eur-lex.europa.eu/eli/reg/2023/1545",
+    "fragrance_list": "https://eucosmeticsregulation.com/ingredients/fragrance-allergens",
+    "annexV_cosing": "https://ec.europa.eu/growth/tools-databases/cosing/reference/annexes/list/V",
+    "annexVI_cosing": "https://ec.europa.eu/growth/tools-databases/cosing/reference/annexes/list/VI",
+    "annexIII_cosing": "https://ec.europa.eu/growth/tools-databases/cosing/reference/annexes/list/III",
+    "reg2024_996": "https://eur-lex.europa.eu/eli/reg/2024/996/oj",
+    "reg2016_1198": "https://eur-lex.europa.eu/eli/reg/2016/1198",
+    "echa_preserv": "https://www.echa.europa.eu/en/web/guest/cosmetics-preservatives",
+    "reg1004_2014": "https://eur-lex.europa.eu/eli/reg/2014/1004/oj/eng",
+    "reg2022_1176": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML?uri=CELEX%3A32022R1176",
+    "reg2021_1902": "https://eur-lex.europa.eu/eli/reg/2021/1902/oj/eng",
+    "annexII_list": "https://eucosmeticsregulation.com/ingredients/prohibited",
+    "norr_2021_2026": "https://www.norrchemica.com/blogs/analysis-notes/cosmetics-rules-gb-eu-2021-2026",
+    "reg2024_1328": "https://eur-lex.europa.eu/eli/reg/2024/1328/oj/eng",
+    "echa_cyclosiloxanes": "https://echa.europa.eu/hot-topics/cyclosiloxanes",
+    "sccs_bha": "https://health.ec.europa.eu/document/download/502956f3-471d-4e2d-899f-08aa4511bb90_en?filename=sccs_o_306.pdf&prefLang=ro",
+    "sccs_methylparaben": "https://health.ec.europa.eu/system/files/2023-12/sccs_o_276_final.pdf",
+    "sccs_resorcinol": "https://health.ec.europa.eu/publications/resorcinol_en",
+    "sccs_kojic": "https://health.ec.europa.eu/publications/kojic-acid_en",
+    "sccs_salicylic": "https://health.ec.europa.eu/document/download/fe777089-8fc8-4c02-a339-08690c3c64ff_en?filename=sccs_o_268.pdf",
+    "cir_ppd": "https://www.cir-safety.org/sites/default/files/TAR_Phenylenediamine_122023.pdf",
+    "ec_edc": "https://single-market-economy.ec.europa.eu/sectors/cosmetics/cosmetic-products-specific-topics/endocrine-disruptors_en",
+    "edc_inventory_2025": "https://www.tandfonline.com/doi/full/10.1080/10408444.2025.2539186",
+    "nacdg_2021_22": "https://pubmed.ncbi.nlm.nih.gov/40274377",
+    "nacdg_2023_24": "https://journals.sagepub.com/doi/10.1177/17103568261486176",
+    "benchmark_md": "work/benchmark_systems.md section 3 (cod.70172 meta-analysis; numbers not re-opened)",
+    "jaad_comedo": "https://www.jaadreviews.org/article/S2950-1989(25)00088-1/fulltext",
+    "invima_nso": "https://www.invima.gov.co/biblioteca/preview/145041",
+    "docs_v2": "docs/SCORING_RESEARCH_V2.md (rounds 24-25, pass 5; IARC/RAC/UK-HSE items from there, not re-opened)",
+    "kemiluppen": "docs/SCORING_RESEARCH.md rounds 2 and 10 (Danish THINK Chemicals method)",
+    "iarc": "https://monographs.iarc.who.int/agents-classified-by-the-iarc/",
+    "reg2023_2055": "https://single-market-economy.ec.europa.eu/sectors/chemicals/reach/restrictions/commission-regulation-eu-20232055-restriction-microplastics-intentionally-added-products_en",
+    "andean_2349": "https://normograma.invima.gov.co/compilacion/docs/resolucion_sgcandina_rsg2349.htm",
+}
+
+KB = []
+
+
+def P(*a, **kw):
+    return E(*a, **{**PRO, **kw})
+
+
+_ids = set()
+
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def E(id, inci, syn=(), rx=(), cls=("info",), sev=0.0, status="allowed", evidence="regulator", eu=None, rules=None, ctx=None,
+      why="", src=(), verified=V_MEM, patch=None, tier=None, note=None, personal=None):
+    assert id not in _ids, id
+    if status == "prohibited_eu" and "prohibited_eu" not in cls:
+        cls = ["prohibited_eu"] + [c for c in cls if c != "info"]
+    _ids.add(id)
+    syn = [x for x in syn if not re.search(r"_[xc]$", str(x))]
+    ctx = {k: v for k, v in (ctx or {}).items() if not k.endswith("_x")}
+    e = dict(id=id, inci=inci, syn=sorted({norm(x) for x in ([inci] + list(syn))}), rx=list(rx), cls=list(cls), sev=sev,
+             status=status, evidence=evidence, eu=eu or {}, rules=rules or [], ctx=ctx, why_es=why, src=list(src), verified=verified)
+    if patch:
+        e["patch"] = patch
+    if tier:
+        e["tier"] = tier
+    if note:
+        e["note"] = note
+    if personal:
+        e["personal"] = personal
+    KB.append(e)
+    return e
+
+
+# ====================================================================================================================
+# 1. Fragrance allergens: EU Annex III labelling list, 81 entries after Reg. 2023/1545 (verified 2026-12-20, reg2023_1545 +
+#    fragrance_list + incilabel/AEMPS tables).  Threshold: declare > 0.001% leave-on / > 0.01% rinse-off.
+#    Tiers (our weighting, clinical relevance): strong 3.0 / medium 1.5 / weak 0.5 points before exposure.
+#    The tiering is a DESIGN CHOICE grounded in patch-test relevance; labelling-list membership alone is not evidence of potency.
+# ====================================================================================================================
+FRAG_CTX = {"toothpaste": 0.0, "mouthwash": 0.3, "baby": 2.0, "cleaning": 0.8}
+FRAG_SRC = ["reg2023_1545", "fragrance_list"]
+FRAG = [
+    # (id, inci, synonyms, tier, annex entry, patch dict or None)
+    ("limonene", "Limonene", ["d-limonene", "dl-limonene", "limoneno", "d-limoneno", "citrus limonene"], "strong", "88",
+     {"pct": 1.6, "what": "limonene hydroperoxides 1.0%", "src": "nacdg_2021_22+benchmark_md"}),
+    ("linalool", "Linalool", ["linalol"], "strong", "84", {"pct": 10.1, "what": "linalool hydroperoxides 1.0% (NACDG 2021-22; 8.7% in 2023-24)", "src": "nacdg_2021_22+nacdg_2023_24"}),
+    ("benzyl_alcohol", "Benzyl Alcohol", ["alcohol benzilico", "alcool benzilico"], "weak", "45", None),
+    ("citronellol", "Citronellol", ["citronelol"], "medium", "86", None),
+    ("hexyl_cinnamal", "Hexyl Cinnamal", ["hexil cinamal", "hexylcinnamal", "alpha-hexylcinnamaldehyde"], "medium", "87", None),
+    ("geraniol", "Geraniol", [], "strong", "78", None),
+    ("benzyl_salicylate", "Benzyl Salicylate", ["salicilato de bencilo", "salicilato bencilo"], "weak", "75", None),
+    ("coumarin", "Coumarin", ["cumarina"], "medium", "77", None),
+    ("citral", "Citral", ["geranial", "neral"], "strong", "70", None),
+    ("alpha_isomethyl_ionone", "Alpha-Isomethyl Ionone", ["alfa-isometil ionona", "alpha isomethyl ionone", "isomethyl ionone", "alfa isometil ionona", "metil ionona"], "medium", "90", None),
+    ("benzyl_benzoate", "Benzyl Benzoate", ["benzoato de bencilo"], "weak", "85", None),
+    ("eugenol", "Eugenol", [], "strong", "71", None),
+    ("hydroxycitronellal", "Hydroxycitronellal", ["hidroxicitronelal", "hydroxy citronellal"], "strong", "72", None),
+    ("isoeugenol", "Isoeugenol", [], "strong", "73", None),
+    ("cinnamal", "Cinnamal", ["cinamal", "cinnamic aldehyde", "cinnamaldehyde"], "strong", "76", None),
+    ("cinnamyl_alcohol", "Cinnamyl Alcohol", ["alcohol cinamilico"], "strong", "69", None),
+    ("amyl_cinnamal", "Amyl Cinnamal", ["amil cinamal", "amylcinnamal"], "medium", "67", None),
+    ("amylcinnamyl_alcohol", "Amylcinnamyl Alcohol", ["alcohol amilcinamilico", "amyl cinnamyl alcohol"], "medium", "74", None),
+    ("anise_alcohol", "Anise Alcohol", ["alcohol anisico", "anisyl alcohol"], "medium", "80", None),
+    ("benzyl_cinnamate", "Benzyl Cinnamate", ["cinamato de bencilo"], "medium", "81", None),
+    ("farnesol", "Farnesol", [], "medium", "82", None),
+    ("methyl_2_octynoate", "Methyl 2-Octynoate", ["methyl heptine carbonate", "metil 2-octinoato"], "strong", "89", None),
+    ("evernia_prunastri", "Evernia Prunastri Extract", ["oakmoss", "musgo de roble", "evernia prunastri"], "strong", "91", None),
+    ("evernia_furfuracea", "Evernia Furfuracea Extract", ["treemoss", "evernia furfuracea"], "strong", "92", None),
+    ("methylcoumarin_6", "6-Methyl Coumarin", ["6-metilcumarina", "6 methyl coumarin"], "weak", "46", None),
+    ("pinus_mugo", "Pinus Mugo Leaf Oil", ["pinus mugo twig oil", "pinus mugo twig leaf extract"], "medium", "109", None),
+    ("pinus_pumila", "Pinus Pumila Needle Extract", ["pinus pumila twig leaf extract", "pinus pumila twig leaf oil"], "medium", "114", None),
+    ("cedrus_atlantica", "Cedrus Atlantica Bark Extract", ["cedrus atlantica bark oil", "cedrus atlantica bark water", "cedrus atlantica leaf extract", "cedrus atlantica wood extract", "cedrus atlantica wood oil", "cedrus atlantica oil"], "medium", "122", None),
+    ("turpentine", "Turpentine", ["trementina", "turpentine oil"], "medium", "124", None),
+    ("alpha_terpinene", "Alpha-Terpinene", ["alfa-terpineno", "alpha terpinene"], "medium", "131", None),
+    ("terpinolene", "Terpinolene", ["terpinoleno"], "medium", "133", None),
+    ("myroxylon", "Myroxylon Pereirae Resin", ["myroxylon pereirae oil", "myroxylon pereirae resin extract", "myroxylon balsamum pereirae balsam extract", "myroxylon balsamum pereirae balsam oil", "balsam of peru", "balsamo del peru", "balsamo de peru"], "strong", "154",
+     {"pct": 7.6, "what": "Myroxylon pereirae resin (balsam of Peru)", "src": "nacdg_2023_24"}),
+    ("rose_ketones", "Alpha-Damascone", ["delta-damascone", "beta-damascone", "damascenone", "damascone", "rose ketone"], "medium", "157", None),
+    ("propylidenephthalide", "3-Propylidenephthalide", ["propylidene phthalide"], "weak", "175", None),
+    ("lippia_citriodora", "Lippia Citriodora Absolute", ["lippia citriodora", "verbena absolute"], "medium", "196", None),
+    ("methyl_salicylate", "Methyl Salicylate", ["salicilato de metilo"], "weak", "324", None),
+    ("acetyl_cedrene", "Acetyl Cedrene", [], "weak", "327", None),
+    ("amyl_salicylate", "Amyl Salicylate", ["salicilato de amilo"], "weak", "328", None),
+    ("anethole", "Anethole", ["anetol"], "medium", "329", None),
+    ("benzaldehyde", "Benzaldehyde", ["benzaldehido"], "weak", "330", None),
+    ("camphor", "Camphor", ["alcanfor", "d-camphor"], "weak", "331", None),
+    ("beta_caryophyllene", "Beta-Caryophyllene", ["beta-cariofileno", "caryophyllene"], "weak", "332", None),
+    ("carvone", "Carvone", ["carvona", "l-carvone", "d-carvone"], "weak", "333", None),
+    ("dimethyl_phenethyl_acetate", "Dimethyl Phenethyl Acetate", ["dimethylphenethyl acetate"], "weak", "334", None),
+    ("hexadecanolactone", "Hexadecanolactone", [], "weak", "335", None),
+    ("hexamethylindanopyran", "Hexamethylindanopyran", ["galaxolide", "galaxolida"], "weak", "336", None),
+    ("linalyl_acetate", "Linalyl Acetate", ["acetato de linalilo"], "medium", "337", None),
+    ("menthol", "Menthol", ["mentol", "l-menthol", "levomenthol"], "weak", "338", None),
+    ("tmcp_methylisopentenol", "Trimethylcyclopentenyl Methylisopentenol", [], "weak", "339", None),
+    ("salicylaldehyde", "Salicylaldehyde", [], "weak", "340", None),
+    ("santalol", "Santalol", ["alpha-santalol", "beta-santalol"], "weak", "341", None),
+    ("sclareol", "Sclareol", [], "weak", "342", None),
+    ("terpineol", "Terpineol", ["alpha-terpineol", "terpineol"], "weak", "343", None),
+    ("tetramethyl_acetyloctahydronaphthalenes", "Tetramethyl Acetyloctahydronaphthalenes", ["acetyl octahydro tetramethyl naphthalene", "oto"], "medium", "344", None),
+    ("trimethylbenzenepropanol", "Trimethylbenzenepropanol", [], "weak", "345", None),
+    ("vanillin", "Vanillin", ["vainillina"], "weak", "346", None),
+    ("cananga", "Cananga Odorata Flower Oil", ["cananga odorata oil", "cananga odorata flower extract", "ylang ylang", "cananga odorata"], "medium", "347", None),
+    ("cinnamomum_cassia", "Cinnamomum Cassia Leaf Oil", ["cinnamomum cassia"], "strong", "348", None),
+    ("cinnamomum_zeylanicum", "Cinnamomum Zeylanicum Bark Oil", ["cinnamomum zeylanicum"], "strong", "349", None),
+    ("citrus_aurantium_flower", "Citrus Aurantium Amara Flower Oil", ["neroli", "citrus aurantium flower oil"], "medium", "350", None),
+    ("citrus_aurantium_peel", "Citrus Aurantium Amara Peel Oil", ["citrus aurantium dulcis peel oil", "citrus sinensis peel oil", "citrus aurantium peel oil", "orange peel oil", "aceite de naranja"], "medium", "351", None),
+    ("bergamot", "Citrus Aurantium Bergamia Peel Oil", ["bergamot oil", "citrus bergamia peel oil"], "medium", "352", None),
+    ("citrus_limon_peel", "Citrus Limon Peel Oil", ["lemon peel oil", "citrus limon oil", "aceite de limon"], "medium", "353", None),
+    ("lemongrass", "Cymbopogon Schoenanthus Oil", ["cymbopogon citratus oil", "cymbopogon flexuosus oil", "lemongrass oil", "cymbopogon schoenanthus", "cymbopogon citratus"], "medium", "354", None),
+    ("eucalyptus_oil", "Eucalyptus Globulus Oil", ["eucalyptus globulus leaf oil", "eucalyptus oil", "aceite de eucalipto"], "medium", "355", None),
+    ("clove_oil", "Eugenia Caryophyllus Oil", ["eugenia caryophyllus bud oil", "clove oil", "eugenia caryophyllus flower oil", "aceite de clavo"], "strong", "356", None),
+    ("jasmine", "Jasminum Officinale Oil", ["jasminum grandiflorum oil", "jasminum officinale flower extract", "jasminum sambac", "jasmine oil", "jasminum"], "medium", "357", None),
+    ("juniperus_virginiana", "Juniperus Virginiana Oil", ["juniperus virginiana"], "medium", "358", None),
+    ("laurus_nobilis", "Laurus Nobilis Leaf Oil", ["laurus nobilis oil", "laurus nobilis leaf extract"], "medium", "359", None),
+    ("lavandula", "Lavandula Angustifolia Oil", ["lavandula hybrida oil", "lavandula intermedia oil", "lavandula angustifolia flower extract", "lavandula angustifolia flower oil", "lavandula angustifolia", "lavandula hybrida flower extract", "lavender oil", "aceite de lavanda"], "medium", "360", None),
+    ("mentha_piperita", "Mentha Piperita Oil", ["mentha piperita leaf oil", "mentha piperita", "peppermint oil", "aceite de menta"], "medium", "361", None),
+    ("mentha_viridis", "Mentha Viridis Leaf Oil", ["mentha spicata oil", "spearmint oil", "mentha viridis"], "medium", "362", None),
+    ("narcissus", "Narcissus Poeticus Extract", ["narcissus pseudonarcissus flower extract", "narcissus"], "weak", "363", None),
+    ("pelargonium", "Pelargonium Graveolens Oil", ["pelargonium graveolens flower oil", "pelargonium graveolens leaf oil", "geranium oil", "pelargonium graveolens"], "medium", "364", None),
+    ("patchouli", "Pogostemon Cablin Oil", ["pogostemon cablin leaf oil", "patchouli oil", "pogostemon cablin"], "medium", "365", None),
+    ("rose_oil", "Rosa Damascena Flower Oil", ["rosa centifolia flower oil", "rosa damascena flower extract", "rosa canina flower oil", "rosa gallica flower oil", "rose oil"], "weak", "366", None),
+    ("sandalwood", "Santalum Album Oil", ["santalum album", "sandalwood oil"], "weak", "367", None),
+    ("eugenyl_acetate", "Eugenyl Acetate", ["acetyl eugenol"], "medium", "368", None),
+    ("geranyl_acetate", "Geranyl Acetate", [], "medium", "369", None),
+    ("isoeugenyl_acetate", "Isoeugenyl Acetate", [], "medium", "370", None),
+    ("pinene", "Alpha-Pinene", ["beta-pinene", "pinene", "alfa-pineno"], "weak", "371", None),
+]
+TIER_SEV = {"strong": 3.0, "medium": 1.5, "weak": 0.5}
+for fid, inci, syn, tier, entry, patch in FRAG:
+    E("frag_" + fid, inci, syn=syn, cls=["allergen_fragrance"], sev=TIER_SEV[tier], status="labelling_list", evidence="regulator",
+      eu={"annex": "III", "entry": entry, "label_threshold": "0.001% leave-on / 0.01% rinse-off", "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"},
+      ctx=FRAG_CTX, tier=tier, patch=patch, src=FRAG_SRC, verified=V_ON,
+      why="Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada %s). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general." % entry)
+
+E("fragrance_generic", "Parfum", syn=["fragrance", "fragrance/parfum", "parfum (fragrance)", "fragancia", "fragance", "perfume", "parfum/fragrance", "fragrance (parfum)", "fragancia/parfum", "aroma/perfume", "fragrance (aroma)", "perfum", "parfum/fragancia", "aroma / flavor"], cls=["info"], sev=0.0,
+  status="info", evidence="regulator", why="Fragancia sin detalle: puede contener alérgenos no declarados bajo el umbral. Aviso solo para perfil sensible o 'sin fragancia'.", ctx={"toothpaste": 0.0},
+  patch={"pct": 8.7, "what": "fragrance mix I (NACDG 2023-24)", "src": "nacdg_2023_24"}, src=["nacdg_2023_24"], verified=V_ON)
+
+# ====================================================================================================================
+# 2. Prohibited in EU cosmetics (Annex II) - as an INGREDIENT.  Flag = fact "Prohibido en la UE", dated by Annex date.
+# ====================================================================================================================
+PRO = dict(sev=30, status="prohibited_eu", evidence="regulator", verified=V_ON)
+P("lilial", "Butylphenyl Methylpropional", syn=["bmhca", "lilial", "2-(4-tert-butylbenzyl)propionaldehyde", "butilfenil metilpropional"],
+  eu={"annex": "II", "entry": "1666", "since": "2022-03-01", "sell_off": "none"}, why="Prohibido en cosméticos de la UE desde el 1 mar 2022 (CMR; Anexo II, entrada 1666).",
+  src=["reg2021_1902", "annexII_list"], rules=[{"effect": "prohibited", "cap": True}])
+P("zinc_pyrithione", "Zinc Pyrithione", syn=["zinc piritiona", "piritionato de zinc", "pyrithione zinc"], eu={"annex": "II", "entry": "1670", "since": "2022-03-01"},
+  why="Prohibido en cosméticos de la UE desde el 1 mar 2022 (Anexo II, entrada 1670; clasificación CMR). El SCCS lo había considerado seguro como anticaspa en productos con enjuague: es una prohibición legal, no un hallazgo de daño específico en el uso enjuagable.", src=["reg2021_1902", "annexII_list"], rules=[{"effect": "prohibited", "cap": True}])
+P("tpo", "Trimethylbenzoyl Diphenylphosphine Oxide", syn=["tpo", "diphenyl(2,4,6-trimethylbenzoyl)phosphine oxide"], eu={"annex": "II", "entry": "1731", "since": "2025-09-01", "sell_off": "none"},
+  why="Prohibido en cosméticos de la UE desde el 1 sep 2025 (CMR 1B), sin período de agotamiento; típico de esmaltes en gel.", src=["annexII_list", "norr_2021_2026"], rules=[{"effect": "prohibited", "cap": True}])
+P("hicc", "Hydroxyisohexyl 3-Cyclohexene Carboxaldehyde", syn=["hicc", "lyral", "hydroxyisohexyl 3-cyclohexene carboxaldehyde"], eu={"annex": "II", "entry": "1380", "since": "2019-08-23 (placing) / 2021-08-23 (sale)"},
+  why="Alérgeno de fragancia prohibido en la UE (Lyral/HICC; retirada del mercado 23 ago 2019, venta hasta 23 ago 2021).", src=["annexII_list"], rules=[{"effect": "prohibited", "cap": True}])
+P("atranol", "Atranol", syn=["chloroatranol"], eu={"annex": "II", "entry": "1381-1382"}, why="Componentes del musgo de roble prohibidos en la UE (Anexo II).", src=["annexII_list"], rules=[{"effect": "prohibited", "cap": True}])
+P("parabens_banned", "Isopropylparaben", syn=["isobutylparaben", "phenylparaben", "benzylparaben", "pentylparaben", "isopropilparabeno", "isobutilparabeno", "bencilparabeno", "fenilparabeno"], eu={"annex": "II", "entry": "1374-1378", "since": "2014-10-30 placing / 2015-07-30 sale"},
+  why="Parabenos prohibidos en la UE (isopropil, isobutil, fenil, bencil, pentil) desde 2014-2015.", src=["annexII_list"], rules=[{"effect": "prohibited", "cap": True}])
+P("mbc4", "4-Methylbenzylidene Camphor", syn=["4-mbc", "enzacamene", "4 methylbenzylidene camphor", "4-metilbencilideno alcanfor"], eu={"annex": "II", "entry": "1730", "since": "2025-05-01 placing / 2026-05-01 sale"},
+  why="Filtro UV prohibido en la UE (placing 1 may 2025, venta hasta 1 may 2026).", src=["annexII_list", "reg2024_996"], cls=["prohibited_eu", "endocrine"], rules=[{"effect": "prohibited", "cap": True}])
+P("d4", "Cyclotetrasiloxane", syn=["d4", "octamethylcyclotetrasiloxane", "ciclotetrasiloxano"], eu={"annex": "II", "entry": "1388", "since": "2019-06-12"},
+  why="D4 prohibido en cosméticos de la UE desde 2019 (reprotóxico).", src=["annexII_list", "echa_cyclosiloxanes"], rules=[{"effect": "prohibited", "cap": True}])
+P("formaldehyde", "Formaldehyde", syn=["formaldehido", "formol", "formalin", "paraformaldehyde", "methanediol", "methylene glycol", "glicol de metileno", "metilenglicol", "paraformaldehido"],
+  eu={"annex": "II", "entry": "1577-1579", "since": "2019-06-12"}, why="Formaldehído, paraformaldehído y metilenglicol: prohibidos como ingrediente en la UE (Anexo II desde 2019). Los liberadores se tratan aparte (aviso 'libera formaldehído').",
+  src=["annexII_list"], cls=["prohibited_eu", "cmr", "allergen_preservative"], rules=[{"effect": "prohibited", "cap": True}],
+  patch={"pct": 2.88, "what": "formaldehyde (158-study meta-analysis 2026)", "src": "benchmark_md"})
+P("benzophenone", "Benzophenone", syn=["benzofenona"], eu={"annex": "II", "entry": "1703", "since": "2023-12-01"}, why="Benzofenona (sin número): prohibida en la UE desde 1 dic 2023 (CMR).", src=["annexII_list"], rules=[{"effect": "prohibited", "cap": True}])
+E("tpp", "Triphenyl Phosphate", syn=["trifenil fosfato", "tpp"], eu={"annex": "II", "entry": "1767", "since": "placing 2027-01-01 / sale 2028-07-01"},
+  why="Prohibido en la UE: no puede comercializarse desde 1 ene 2027 ni venderse desde 1 jul 2028 (Reg. 2026/909). Aún con fecha futura: aviso, sin tope.", src=["annexII_list"], evidence="regulator", cls=["restricted_use", "cmr"], sev=12, status="prohibited_eu_dated",
+  verified=V_ON, rules=[{"effect": "dated_ban", "cap": False}])
+P("phthalates_banned", "Dibutyl Phthalate", syn=["dbp", "dibutil ftalato", "dehp", "diethylhexyl phthalate", "bis(2-ethylhexyl) phthalate", "bbp", "benzyl butyl phthalate", "dipentyl phthalate", "ftalato de dibutilo", "dihexyl phthalate", "dnhexp", "diisobutyl phthalate", "dimethoxyethyl phthalate"],
+  eu={"annex": "II", "note": "DBP, DEHP, BBP, DnHexP (entry 1559) prohibidos (CMR 1B)"}, why="Ftalatos reprotóxicos (DBP, DEHP, BBP, DnHexP): prohibidos en cosméticos de la UE.", src=["annexII_list", "docs_v2"], rules=[{"effect": "prohibited", "cap": True}])
+P("mercury", "Mercury", syn=["mercurio", "mercurous chloride", "calomel", "cloruro de mercurio", "mercuric chloride", "ammoniated mercury", "mercury chloride"],
+  eu={"annex": "II", "note": "mercurio y compuestos (salvo tiomersal/fenilmercurio permitidos como conservante en maquillaje de ojos, Anexo V)"},
+  why="Mercurio: prohibido en cosméticos (típico de cremas aclarantes fraudulentas; ver alertas INVIMA 2026).", src=["docs_v2"], verified=V_MEM, rules=[{"effect": "prohibited", "cap": True}])
+P("hydroquinone", "Hydroquinone", syn=["hidroquinona", "1,4-dihydroxybenzene"], eu={"annex": "II (consumer skin) / III entry 14 (professional artificial-nail systems 0.02%)"},
+  why="Hidroquinona: prohibida en cosméticos de la UE para la piel (solo uso profesional en uñas artificiales 0,02%). Aclarantes con hidroquinona sin notificación son un patrón de fraude conocido.",
+  src=["reg1223", "docs_v2"], verified=V_ON, rules=[{"effect": "prohibited", "cap": True}])
+P("mdbgn", "Methyldibromo Glutaronitrile", syn=["methyldibromo glutaronitrile", "dibromo dicyanobutane", "phenoxyethanol (and) methyldibromo glutaronitrile", "metildibromo glutaronitrilo"],
+  eu={"annex": "II (prohibited 2008; 2016 final)"}, why="Conservante prohibido en la UE por alergia de contacto (MDBGN).", src=["reg1223"], verified=V_MEM, rules=[{"effect": "prohibited", "cap": True}], patch={"pct": None, "what": "prohibited; was a leading preservative allergen"})
+P("lead_acetate", "Lead Acetate", syn=["acetato de plomo", "lead"], eu={"annex": "II"}, why="Plomo y compuestos: prohibidos (ver también tintes progresivos).", src=["reg1223"], verified=V_MEM, rules=[{"effect": "prohibited", "cap": True}])
+P("paba", "PABA", syn=["4-aminobenzoic acid", "para-aminobenzoic acid", "paba", "acido p-aminobenzoico"], eu={"annex": "II"}, why="PABA: prohibido como filtro UV en cosméticos de la UE.", src=["reg1223"], verified=V_ON,
+  rules=[{"effect": "prohibited", "cap": True}])
+P("perborates", "Sodium Perborate", syn=["perboric acid", "sodium perborate", "perborate", "sodium perborate monohydrate", "perborato de sodio", "sodium percarbonate_x"], eu={"annex": "II", "entry": "1397", "since": "2026-05-01"},
+  why="Perboratos prohibidos como grupo en la UE desde 1 may 2026 (Reg. 2026/78).", src=["annexII_list", "docs_v2"], verified=V_ON, rules=[{"effect": "prohibited", "cap": True}])
+P("nano_banned", "Silver (nano)", syn=["silver nano", "nano silver", "colloidal silver (nano)", "gold (nano)", "platinum (nano)", "copper (nano)", "plata nano"], eu={"annex": "II", "entry": "1725-1729", "since": "placing 2025-02-01 / sale 2025-11-01"},
+  why="Nano plata, oro, platino y cobre: prohibidos en la UE (Reg. 2024/858/2026-78).", src=["annexII_list"], verified=V_ON, rules=[{"effect": "prohibited", "cap": True}])
+P("coal_tar", "Coal Tar", syn=["coal tar", "alquitran de hulla", "tars, coal", "pix carbonis", "coal tar solution"], eu={"annex": "II (crude coal tar)"}, cls=["prohibited_eu", "iarc"],
+  why="Alquitrán de hulla: IARC Grupo 1; prohibido como ingrediente cosmético en la UE (los colorantes 'CI' derivados no se incluyen).", src=["iarc", "reg1223"], verified=V_MEM, rules=[{"effect": "prohibited", "cap": True}])
+P("o_phenylenediamine", "o-Phenylenediamine", syn=["toluene-2,4-diamine", "4-methyl-m-phenylenediamine", "o-fenilendiamina", "toluene 2,4-diamine"], eu={"annex": "II", "entry": "363-364"}, why="Colorantes capilares prohibidos en la UE (Anexo II, 363-364).", src=["reg1223"], verified=V_ON, rules=[{"effect": "prohibited", "cap": True}])
+P("chloroform", "Chloroform", syn=["cloroformo"], eu={"annex": "II", "entry": "366"}, why="Cloroformo: prohibido (Anexo II, 366).", src=["reg1223"], verified=V_ON, rules=[{"effect": "prohibited", "cap": True}])
+
+# ====================================================================================================================
+# 3. Preservatives and restricted-use substances (Annex III / V / VI)
+# ====================================================================================================================
+RES = dict(status="restricted", evidence="regulator", verified=V_ON)
+E("mi", "Methylisothiazolinone", syn=["mit", "metilisotiazolinona", "2-methyl-4-isothiazolin-3-one", "methylisothiazolinone"],
+  cls=["allergen_preservative", "restricted_use"], sev=10, eu={"annex": "V", "entry": "57", "limit": "0.0015% rinse-off only; leave-on not allowed (Reg. 2017/1224)"},
+  rules=[{"effect": "restricted_if", "if": ["leave_on"], "cap": True, "why": "MI está prohibida en productos sin enjuague en la UE (límite 0,0015 % solo en productos con enjuague)."}],
+  why="Conservante sensibilizante. UE: solo enjuagables, máx. 0,0015 %; prohibido en productos sin enjuague.", src=["echa_preserv", "reg2016_1198", "nacdg_2021_22"], **RES,
+  patch={"pct": 11.5, "what": "MI (NACDG 2021-22; 9.2% in 2023-24)", "src": "nacdg_2021_22+nacdg_2023_24"})
+E("mci_mi", "Methylchloroisothiazolinone", syn=["mci", "metilcloroisotiazolinona", "kathon cg", "methylchloroisothiazolinone/methylisothiazolinone", "methylchloroisothiazolinone (and) methylisothiazolinone", "mci/mi", "magnesium chloride (and) magnesium nitrate (and) methylchloroisothiazolinone (and) methylisothiazolinone"],
+  cls=["allergen_preservative", "restricted_use"], sev=9, eu={"annex": "V", "entry": "39", "limit": "0.0015% of 3:1 MCI/MI mixture, rinse-off only"},
+  rules=[{"effect": "restricted_if", "if": ["leave_on"], "cap": True, "why": "MCI/MI está prohibida en productos sin enjuague en la UE."}],
+  why="Conservante sensibilizante de alta frecuencia. UE: solo enjuagables, máx. 0,0015 %.", src=["echa_preserv", "nacdg_2021_22"], **RES,
+  patch={"pct": 9.0, "what": "MCI/MI (NACDG 2021-22; 7.0% in 2023-24)", "src": "nacdg_2021_22+nacdg_2023_24"})
+E("bit", "Benzisothiazolinone", syn=["bit", "1,2-benzisothiazolin-3-one", "benzisotiazolinona"], cls=["allergen_preservative"], sev=4, status="not_in_annex_v", evidence="regulator",
+  eu={"note": "not listed in Annex V (not an authorised cosmetic preservative in the EU); used in household cleaners"}, ctx={"cleaning": 0.5},
+  rules=[{"effect": "restricted_if", "if": ["personal_care"], "cap": False, "why": "BIT no figura como conservante autorizado en el Anexo V de la UE (verificar)."}],
+  why="Isotiazolinona sensibilizante; en cosméticos no figura entre los conservantes autorizados de la UE (sin verificar en línea).", src=["annexV_cosing"], verified=V_MEM)
+E("phenoxyethanol", "Phenoxyethanol", syn=["fenoxietanol", "2-phenoxyethanol", "phenoxyethanol"], cls=["info"], sev=0, eu={"annex": "V", "entry": "29", "limit": "1.0%"}, status="allowed",
+  why="Conservante permitido hasta 1,0 % (SCCS lo considera seguro a ese nivel; otras apps lo marcan como preocupante).", src=["annexV_cosing", "echa_preserv"], verified=V_ON)
+E("methylparaben", "Methylparaben", syn=["metilparabeno", "ethylparaben", "etilparabeno", "sodium methylparaben", "sodium ethylparaben", "potassium methylparaben", "potassium ethylparaben", "4-hydroxybenzoic acid", "methyl paraben", "ethyl paraben", "metil paraben", "etil paraben"],
+  cls=["endocrine"], sev=2.5, eu={"annex": "V", "entry": "12", "limit": "0.4% single ester (as acid); 0.8% mixtures of esters"}, status="allowed", evidence="sccs",
+  why="Parabeno de cadena corta. SCCS (2023): seguro hasta 0,4 %/0,8 % pese a la preocupación endocrina; evidencia endocrina limitada.", src=["sccs_methylparaben", "annexV_cosing"], verified=V_ON)
+E("propylparaben", "Propylparaben", syn=["butylparaben", "propilparabeno", "butilparabeno", "sodium propylparaben", "sodium butylparaben", "potassium propylparaben", "potassium butylparaben", "propyl paraben", "butyl paraben", "propil paraben", "butil paraben"],
+  cls=["endocrine", "restricted_use"], sev=4, eu={"annex": "V", "entry": "12a", "limit": "0.14% (as acid) sum of propyl+butyl; 0.8% for mixtures with entry 12; not in leave-on nappy-area products <3 y"},
+  rules=[{"effect": "restricted_if", "if": ["nappy"], "cap": True, "why": "Propil/butilparabeno no se permiten en productos sin enjuague para la zona del pañal de menores de 3 años."}],
+  status="restricted", evidence="sccs", why="Parabeno de cadena larga: máx. 0,14 % (UE); no en cremas de pañal <3 años. SCCS lo evaluó como seguro a ese nivel pese a la preocupación endocrina.", src=["reg1004_2014", "annexV_cosing"], verified=V_ON)
+for fid, inci, syn, lim, pct in [
+    ("dmdm_hydantoin", "DMDM Hydantoin", ["dmdm hidantoina", "dmdm hydantoin"], "0.6%", 1.37),
+    ("imidazolidinyl_urea", "Imidazolidinyl Urea", ["urea imidazolidinil", "imidazolidinil urea"], "0.6%", 1.20),
+    ("diazolidinyl_urea", "Diazolidinyl Urea", ["urea diazolidinil", "diazolidinil urea"], "0.5%", 1.42),
+    ("quaternium15", "Quaternium-15", ["quaternium 15", "cuaternio-15"], "0.2%", 1.89),
+    ("bronopol", "2-Bromo-2-Nitropropane-1,3-Diol", ["bronopol", "2-bromo-2-nitropropane-1,3-diol"], "0.1%", 2.76),
+    ("sodium_hydroxymethylglycinate", "Sodium Hydroxymethylglycinate", ["hidroximetilglicinato de sodio"], "0.5%", None)]:
+    E(fid, inci, syn=syn, cls=["allergen_preservative"], sev=4.5, status="restricted", evidence="regulator", eu={"annex": "V", "limit": lim, "label": "'releases formaldehyde' if >0.001% formaldehyde released (Reg. 2022/1181)"},
+      why="Liberador de formaldehído: sensibilizante de contacto; la UE exige el aviso 'libera formaldehído' sobre 0,001 %.", src=["annexV_cosing", "norr_2021_2026", "benchmark_md"],
+      verified=V_ON if pct is None or True else V_MEM, patch=({"pct": pct, "what": inci + " (158-study meta-analysis 2026)", "src": "benchmark_md"} if pct else None))
+E("triclosan", "Triclosan", syn=["triclosan", "irgasan", "5-chloro-2-(2,4-dichlorophenoxy)phenol"], cls=["endocrine", "restricted_use", "environmental"], sev=6,
+  eu={"annex": "V", "entry": "25", "limit": "0.3% only in toothpaste, hand soap, body soap/shower gel, non-spray deodorant, face powder/concealer, nail-cleaning products; not toothpaste <3 y; not mouthwash (Reg. 2024/996)"},
+  rules=[{"effect": "restricted_unless", "allowed": ["toothpaste", "soap", "deodorant", "face_powder"], "cap": True, "why": "Triclosán solo se permite en dentífrico, jabón de manos/cuerpo, desodorante sin aerosol y polvos/correctores (UE 2024/996)."},
+         {"effect": "restricted_if", "if": ["mouthwash", "baby"], "cap": True, "why": "Triclosán no se permite en enjuagues ni en dentífricos para menores de 3 años (UE 2024/996)."}],
+  status="restricted", evidence="sccs", why="Antimicrobiano con preocupación endocrina y ambiental; restringido en la UE a usos concretos.", src=["reg2024_996", "echa_preserv"], verified=V_ON)
+E("triclocarban", "Triclocarban", syn=["triclocarbano"], cls=["endocrine", "restricted_use", "environmental"], sev=6, eu={"annex": "V", "entry": "23", "limit": "0.2%; not in mouthwash; not toothpaste <6 y"},
+  rules=[{"effect": "restricted_if", "if": ["mouthwash"], "cap": True, "why": "Triclocarbán no se permite en enjuagues (UE)."}], status="restricted", evidence="sccs", why="Antimicrobiano con preocupación endocrina; límite 0,2 %.", src=["reg2024_996", "echa_preserv"], verified=V_ON)
+E("iodopropynyl", "Iodopropynyl Butylcarbamate", syn=["ipbc", "iodopropynyl butylcarbamate", "yodopropinil butilcarbamato"], cls=["allergen_preservative"], sev=3, eu={"annex": "V", "limit": "0.02% rinse-off, 0.01% leave-on; not in deodorants/body lotions; not <3 y"}, status="restricted", why="Conservante con riesgo de sensibilización; límites estrictos en la UE.", src=["annexV_cosing"], verified=V_MEM)
+E("chloroacetamide", "Chloroacetamide", syn=["cloroacetamida"], cls=["allergen_preservative"], sev=4, eu={"annex": "V", "limit": "0.3%; label 'contains chloroacetamide'"}, status="restricted", why="Sensibilizante conocido; exige aviso en la etiqueta.", src=["annexV_cosing"], verified=V_MEM)
+E("opp", "o-Phenylphenol", syn=["sodium o-phenylphenate", "o-fenilfenol", "2-phenylphenol"], cls=["endocrine"], sev=2, eu={"annex": "V", "entry": "7", "limit": "0.2% rinse-off / 0.15% leave-on (as phenol)"}, status="restricted", why="Conservante restringido (0,2 % con enjuague / 0,15 % sin enjuague).", src=["docs_v2", "reg1223"], verified=V_ON)
+E("benzalkonium", "Benzalkonium Chloride", syn=["cloruro de benzalconio", "benzalconio", "benzalkonium"], cls=["irritant", "environmental", "respiratory"], sev=2, eu={"annex": "V", "limit": "0.1% (as benzalkonium chloride)"}, ctx={"cleaning": 1.5},
+  why="Amonio cuaternario: irritante y sensibilizante respiratorio en productos de limpieza; tóxico acuático.", src=["annexV_cosing"], verified=V_MEM)
+E("chlorhexidine", "Chlorhexidine", syn=["clorhexidina", "chlorhexidine digluconate", "chlorhexidine dihydrochloride", "chlorhexidine diacetate", "digluconato de clorhexidina"], cls=["irritant", "allergen_preservative"], sev=1.5, eu={"annex": "V", "limit": "0.3%"}, ctx={"mouthwash": 1.0},
+  why="Antiséptico: puede teñir dientes y, raramente, causar alergia; uso prolongado en enjuagues se desaconseja sin indicación.", src=["annexV_cosing"], verified=V_MEM)
+E("sodium_benzoate_info", "Sodium Benzoate", syn=["benzoato de sodio", "benzoic acid", "acido benzoico", "potassium sorbate", "sorbato de potasio", "sorbic acid", "acido sorbico", "dehydroacetic acid", "sodium dehydroacetate", "ethylhexylglycerin", "caprylyl glycol", "glicol caprilico", "pentylene glycol", "1,2-hexanediol", "hexanediol", "potassium benzoate", "sodium sorbate", "etilhexilglicerina", "glicerina etilhexil", "propanediol"],
+  cls=["info"], sev=0, status="allowed", why="Conservante o multifuncional permitido dentro de los límites del Anexo V; sin penalización.", src=["annexV_cosing"], verified=V_MEM)
+E("chlorphenesin", "Chlorphenesin", syn=["clorfenesina"], cls=["info"], sev=0, eu={"annex": "V", "limit": "0.3%"}, why="Conservante permitido hasta 0,3 %.", src=["annexV_cosing"], verified=V_MEM)
+E("polyaminopropyl_biguanide", "Polyaminopropyl Biguanide", syn=["pbhm", "polyhexanide", "polihexanida"], cls=["info"], sev=0.5, eu={"annex": "V", "entry": "28", "limit": "0.1%; not in applications that may expose lungs"}, why="Conservante: máx. 0,1 %; no en aerosoles inhalables.", src=["annexV_cosing"], verified=V_ON)
+E("climbazole", "Climbazole", syn=["climbazol"], cls=["info"], sev=0.5, eu={"annex": "V", "entry": "32", "limit": "0.2% (hair lotion, face cream, foot care) / 0.5% rinse-off shampoo"}, why="Antifúngico/conservante con límites por tipo de producto.", src=["annexV_cosing"], verified=V_ON)
+
+# --- UV filters (Annex VI) --------------------------------------------------------------------------------------------
+E("bp3", "Benzophenone-3", syn=["oxybenzone", "oxibenzona", "benzofenona-3", "benzophenone 3"], cls=["endocrine", "restricted_use", "allergen_preservative"], sev=7,
+  eu={"annex": "VI", "entry": "4", "limit": "6% face/hand/lip (not sprays); 2.2% body incl. sprays; 0.5% other products as formula protection; label 'Contains Benzophenone-3'"}, status="restricted", evidence="sccs",
+  why="Filtro UV con preocupación endocrina (SCCS 2021: no seguro al 6 % en cuerpo). UE desde 2022: 6 % cara/manos/labios, 2,2 % cuerpo, 0,5 % como protector de fórmula.", src=["reg2022_1176", "annexVI_cosing"], verified=V_ON, ctx={"sunscreen": 1.0, "spf_claim": 1.0, "_default": 0.6})
+E("octocrylene", "Octocrylene", syn=["octocrileno"], cls=["endocrine"], sev=3, eu={"annex": "VI", "entry": "10", "limit": "10%; 9% in propellant sprays"}, status="restricted", evidence="sccs",
+  why="Filtro UV: máx. 10 % (9 % en aerosoles). SCCS lo considera seguro hasta 10 %; preocupación endocrina potencial.", src=["reg2022_1176", "annexVI_cosing"], verified=V_ON, ctx={"sunscreen": 1.0, "spf_claim": 1.0, "_default": 0.6})
+E("homosalate", "Homosalate", syn=["homosalato"], cls=["endocrine", "restricted_use"], sev=4, eu={"annex": "VI", "entry": "3", "limit": "7.34% in face products except propellant sprays; not an authorised UV filter in other product types (since 2025/2026 dates)"},
+  rules=[{"effect": "restricted_if", "if": ["body", "spray"], "cap": False, "why": "Homosalato solo se permite como filtro UV en productos faciales (no aerosoles) hasta 7,34 % en la UE."}],
+  status="restricted", evidence="sccs", why="Filtro UV con preocupación endocrina: UE solo cara, máx. 7,34 %.", src=["annexVI_cosing", "norr_2021_2026"], verified=V_ON, ctx={"sunscreen": 1.0, "spf_claim": 1.0, "_default": 0.6})
+E("emhc", "Ethylhexyl Methoxycinnamate", syn=["octinoxate", "octil metoxicinamato", "etilhexil metoxicinamato", "octyl methoxycinnamate", "ethylhexyl methoxycinnamate", "octinoxato", "omc", "ethylhexyl methoxycinnamate (octinoxate)"], cls=["endocrine"], sev=3.5,
+  eu={"annex": "VI", "entry": "12", "limit": "10%"}, status="restricted", evidence="design",
+  why="Filtro UV en la lista prioritaria de posibles disruptores endocrinos de la Comisión (grupo B); SCCS no pudo fijar nivel seguro por falta de datos de mutagenicidad.", src=["ec_edc", "edc_inventory_2025", "annexVI_cosing"], verified=V_ON, ctx={"sunscreen": 1.0, "spf_claim": 1.0, "_default": 0.6})
+E("avobenzone", "Butyl Methoxydibenzoylmethane", syn=["avobenzone", "avobenzona", "butil metoxidibenzoilmetano"], cls=["info"], sev=0.0, eu={"annex": "VI", "entry": "8", "limit": "5%"}, why="Filtro UVA permitido hasta 5 %.", src=["annexVI_cosing"], verified=V_ON,
+  note="uva_filter")
+E("ethylhexyl_salicylate", "Ethylhexyl Salicylate", syn=["octisalate", "octil salicilato", "etilhexil salicilato", "2-ethylhexyl salicylate"], cls=["endocrine"], sev=2.5, eu={"annex": "VI", "limit": "5%"}, evidence="design",
+  why="Filtro UV listado como posible disruptor endocrino por la evaluación danesa (Kemiluppen); permitido hasta 5 % en la UE.", src=["kemiluppen", "annexVI_cosing"], verified=V_MEM, ctx={"sunscreen": 1.0, "spf_claim": 1.0, "_default": 0.6})
+E("benzophenone_other", "Benzophenone-4", syn=["sulisobenzone", "benzophenone-1", "benzophenone-2", "benzophenone-5", "benzofenona-4", "benzofenona-1", "benzofenona-2", "benzophenone 4", "benzophenone 1", "benzophenone 2", "benzophenone-8", "dioxybenzone"], cls=["endocrine"], sev=3.5,
+  eu={"note": "BP-4 5% (as acid); BP-1/BP-2 proposed for Annex II prohibition (draft Sept 2026, not final); BP-5 SCCS requested 2025"}, evidence="sccs", why="Benzofenonas distintas de la BP-3: BP-1 y BP-2 con propuesta de prohibición (borrador sep 2026, no definitiva).", src=["docs_v2", "edc_inventory_2025"], verified=V_MEM, ctx={"sunscreen": 1.0, "spf_claim": 1.0, "_default": 0.6})
+E("dhhb", "Diethylamino Hydroxybenzoyl Hexyl Benzoate", syn=["dhhb", "uvinul a plus", "diethylamino hydroxybenzoyl hexyl benzoate"], cls=["info"], sev=0.0, eu={"annex": "VI", "note": "amended by Reg. 2026/909 (limit not extracted); impurity DnHexP is banned"}, why="Filtro UVA; la UE enmendó sus condiciones en 2026 (impureza ftalato).", src=["docs_v2"], verified=V_MEM, note="uva_filter")
+for fid, inci, syn in [("bemotrizinol", "Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine", ["bemotrizinol", "tinosorb s"]), ("bisoctrizole", "Methylene Bis-Benzotriazolyl Tetramethylbutylphenol", ["bisoctrizole", "tinosorb m", "methylene bis-benzotriazolyl tetramethylbutylphenol (nano)"]),
+                       ("ethylhexyl_triazone", "Ethylhexyl Triazone", ["etilhexil triazona", "uvinul t 150"]), ("drometrizole_trisiloxane", "Drometrizole Trisiloxane", ["mexoryl xl"]),
+                       ("ecamsule", "Terephthalylidene Dicamphor Sulfonic Acid", ["ecamsule", "mexoryl sx"]), ("tinosorb_aqua", "Phenylene Bis-Diphenyltriazine", ["tinosorb a2b"])]:
+    E("uv_" + fid, inci, syn=syn, cls=["info"], sev=0, status="allowed", why="Filtro UV autorizado (Anexo VI).", src=["annexVI_cosing"], verified=V_MEM, note="uva_filter")
+E("uv_other", "Isoamyl p-Methoxycinnamate", syn=["amiloxate", "padimate o", "ethylhexyl dimethyl paba", "ensulizole", "phenylbenzimidazole sulfonic acid", "polysilicone-15", "diethylhexyl butamido triazone", "iscotrizinol", "benzylidene camphor sulfonic acid", "camphor benzalkonium methosulfate", "polysilicone 15", "ethylhexyl dimethyl pabaX", "homosalate_x"], cls=["info"], sev=0.0, status="allowed", why="Filtro UV (UVB) autorizado con límite del Anexo VI.", src=["annexVI_cosing"], verified=V_MEM)
+E("tio2", "Titanium Dioxide", syn=["ci 77891", "dioxido de titanio", "titanium dioxide (nano)", "tio2", "e171", "titanium dioxide (and) alumina", "titanium dioxide, silica"], cls=["iarc", "respiratory"], sev=3, status="allowed", evidence="regulator",
+  eu={"annex": "VI/IV", "note": "powder with >=1% particles <=10 um: 25% in loose face powders, 1.4% in hair aerosol sprays; not for other inhalable uses (Reg. 2021/850). EFSA 2021: E171 no longer safe as a food additive."},
+  ctx={"toothpaste": 1.0, "lip": 1.0, "powder": 1.0, "spray": 1.0, "_default": 0.0}, note="mineral_uv",
+  why="TiO2: EFSA ya no lo considera seguro como aditivo alimentario, por eso solo se pesa en productos que se tragan (dentífrico, labios) o inhalables (polvos sueltos, aerosoles). IARC 2B por inhalación.", src=["norr_2021_2026", "kemiluppen", "iarc"], verified=V_MEM)
+E("zno", "Zinc Oxide", syn=["oxido de zinc", "ci 77947", "zinc oxide (nano)"], cls=["respiratory"], sev=1, eu={"annex": "VI", "entry": "30", "limit": "25%; not for applications that may expose lungs by inhalation"}, ctx={"spray": 1.0, "powder": 1.0, "_default": 0.0}, note="mineral_uv",
+  why="Filtro mineral: máx. 25 %; no en aerosoles inhalables.", src=["reg1223"], verified=V_ON)
+
+# --- hair dyes -----------------------------------------------------------------------------------------------------------
+E("ppd", "p-Phenylenediamine", syn=["ppd", "p-fenilendiamina", "paraphenylenediamine", "p-phenylenediamine sulfate", "p-phenylenediamine hcl", "phenylenediamine"], cls=["sensitizer", "restricted_use"], sev=9, status="restricted", evidence="regulator",
+  eu={"annex": "III", "entry": "8a", "limit": "2% on head after mixing (oxidative hair dye); eyelash colouring professional only"}, ctx={"hair_dye": 1.0},
+  rules=[{"effect": "restricted_unless", "allowed": ["hair_dye"], "cap": True, "why": "PPD solo se permite como tinte capilar oxidante (máx. 2 % en la cabeza)."}],
+  why="Sensibilizante de contacto potente de tintes capilares: máx. 2 % en la cabeza. Tatuajes de 'henna negra' lo contienen ilegalmente.", src=["cir_ppd", "annexIII_cosing"], verified=V_ON)
+E("resorcinol", "Resorcinol", syn=["resorcina", "1,3-benzenediol"], cls=["endocrine", "sensitizer"], sev=3, status="restricted", evidence="sccs", eu={"annex": "III", "entry": "22", "limit": "1.25% on head (oxidative dye); 0.5% hair lotions/shampoos; label 'Contains resorcinol'"},
+  why="Acoplador de tintes: SCCS lo considera seguro hasta 1,25 % (tinte) y 0,5 % (champú/loción), aunque es sensibilizante moderado y en lista de posibles disruptores.", src=["sccs_resorcinol", "annexIII_cosing"], verified=V_ON)
+E("hair_dye_amines", "Toluene-2,5-Diamine", syn=["toluene-2,5-diamine sulfate", "toluene-2,5-diamine", "p-aminophenol", "m-aminophenol", "2-methylresorcinol", "4-amino-2-hydroxytoluene", "hydroxyethyl-p-phenylenediamine sulfate", "n,n-bis(2-hydroxyethyl)-p-phenylenediamine sulfate", "2-amino-3-hydroxypyridine", "1-naphthol", "p-methylaminophenol sulfate", "4-chlororesorcinol", "2-methyl-5-hydroxyethylaminophenol", "6-hydroxyindole", "aminophenol", "diaminophenoxyethanol", "hydroxypropyl-p-phenylenediamine", "hydroxybenzomorpholine", "phenyl methyl pyrazolone"],
+  cls=["sensitizer"], sev=5, status="restricted", evidence="regulator", eu={"annex": "III", "note": "colorantes de oxidación con límites individuales (Anexo III); hidroxipropil-p-fenilendiamina enmendada por Reg. 2026/909"}, ctx={"hair_dye": 1.0},
+  why="Colorante capilar de oxidación: riesgo de sensibilización cruzada con PPD; usar con prueba de parche previa.", src=["annexIII_cosing", "docs_v2"], verified=V_MEM)
+E("ammonia_hair", "Ammonia", syn=["amoniaco", "ammonium hydroxide", "hidroxido de amonio", "ethanolamine", "monoethanolamine", "etanolamina"], cls=["irritant", "respiratory"], sev=1.5, eu={"annex": "III", "entry": "4", "limit": "6% (as NH3)"}, ctx={"hair_dye": 1.0, "cleaning": 2.0},
+  why="Alcalinizante irritante de vías respiratorias; límite 6 % en cosméticos.", src=["annexIII_cosing"], verified=V_ON)
+E("peroxide", "Hydrogen Peroxide", syn=["peroxido de hidrogeno", "agua oxigenada", "hydrogen peroxide"], cls=["irritant"], sev=1.5, eu={"annex": "III", "note": "up to 12% (as H2O2) in hair products; 4% skin; 0.1% oral"}, ctx={"cleaning": 0.5},
+  why="Oxidante: irritante a concentraciones altas; límites por tipo de producto.", src=["reg1223"], verified=V_MEM)
+
+# --- other restricted actives --------------------------------------------------------------------------------------------
+E("retinol", "Retinol", syn=["retinyl palmitate", "retinyl acetate", "retinol", "palmitato de retinilo", "acetato de retinilo", "retinyl linoleate", "retinyl retinoate", "vitamin a", "vitamina a", "retinal", "retinaldehyde"], cls=["restricted_use", "info"], sev=1.5, status="restricted", evidence="regulator",
+  eu={"annex": "III", "entry": "376", "limit": "0.05% RE body lotion; 0.3% RE other products; label 'Contains Vitamin A. Consider your daily intake before use'", "since": "placing 2025-11-01 / sale 2027-05-01"},
+  why="Vitamina A tópica: límites UE desde nov 2025 y aviso de ingesta diaria. Perfil embarazo: consultar al médico.", src=["reg2024_996", "norr_2021_2026"], verified=V_ON, personal={"pregnancy": "caution"})
+E("kojic", "Kojic Acid", syn=["acido kojico"], cls=["restricted_use", "endocrine"], sev=3, status="restricted", evidence="sccs", eu={"annex": "III", "entry": "375", "limit": "1% face and hand products only"},
+  rules=[{"effect": "restricted_if", "if": ["body"], "cap": False, "why": "Ácido kójico solo se permite en productos de cara y manos (1 %)."}],
+  why="Aclarante: SCCS lo considera seguro hasta 1 % en cara y manos; no en productos corporales.", src=["sccs_kojic", "reg2024_996"], verified=V_ON)
+E("arbutin", "Arbutin", syn=["alpha-arbutin", "alfa-arbutina", "arbutina", "beta-arbutin"], cls=["restricted_use"], sev=1, status="restricted", eu={"annex": "III", "limit": "alpha-arbutin 2% face / 0.5% body; arbutin 7% face"},
+  why="Aclarante con límites UE (alfa-arbutina 2 % cara / 0,5 % cuerpo).", src=["norr_2021_2026", "docs_v2"], verified=V_MEM)
+E("salicylic", "Salicylic Acid", syn=["acido salicilico", "salicylic acid", "betaine salicylate"], cls=["restricted_use", "endocrine"], sev=1.5, status="restricted", evidence="sccs",
+  eu={"annex": "III", "entry": "98", "limit": "3% rinse-off hair; 2% other; 0.5% body lotion, eye, lip, roll-on; 0.5% as preservative (Annex V 3); not <3 y, not oral, not inhalable"},
+  rules=[{"effect": "restricted_if", "if": ["baby", "spray", "oral"], "cap": True, "why": "Ácido salicílico no se permite en productos para menores de 3 años, aerosoles ni productos orales (UE)."}],
+  why="Exfoliante/conservante con límites UE; SCCS 2025 (niños 3-10 años): exposición agregada no segura a los máximos.", src=["sccs_salicylic", "reg1223"], verified=V_ON)
+E("bht", "BHT", syn=["butylated hydroxytoluene", "hidroxitolueno butilado"], cls=["endocrine"], sev=2, status="restricted", evidence="sccs", eu={"annex": "III", "limit": "0.8% most products; 0.1% toothpaste; 0.001% mouthwash (Reg. 2022/2195)"},
+  ctx={"mouthwash": 1.5}, why="Antioxidante: SCCS lo considera seguro con esos límites; en lista de posibles disruptores endocrinos.", src=["norr_2021_2026", "ec_edc"], verified=V_ON)
+E("bha", "BHA", syn=["butylated hydroxyanisole", "hidroxianisol butilado", "bha"], cls=["endocrine", "iarc"], sev=3, status="under_review", evidence="sccs", eu={"note": "SCCS Mar 2026: safe up to 0.07% dermal only; not oral or inhalable"},
+  why="IARC 2B; SCCS (mar 2026): seguro hasta 0,07 % solo por vía cutánea (no oral ni inhalada).", src=["sccs_bha", "iarc"], verified=V_ON)
+E("boric", "Boric Acid", syn=["acido borico", "borax", "sodium borate", "tetraborato de sodio", "disodium tetraborate", "boric acid", "sodium tetraborate"], cls=["cmr", "restricted_use"], sev=5, status="restricted", evidence="regulator",
+  eu={"annex": "III", "note": "reprotóxico 1B; 5% talc, 3% oral, 0.1% other; not in products for children <3 y"}, why="Reprotóxico (CLP 1B) permitido solo con límites estrictos y no para menores de 3 años.", src=["reg1223"], verified=V_MEM,
+  rules=[{"effect": "restricted_if", "if": ["baby"], "cap": True, "why": "Ácido bórico/bórax no se permiten en productos para menores de 3 años."}])
+E("toluene", "Toluene", syn=["tolueno"], cls=["cmr"], sev=5, status="restricted", eu={"annex": "III", "limit": "25% nail products"}, ctx={"nail": 1.0}, why="Disolvente reprotóxico (cat. 2); permitido solo en esmaltes (25 %).", src=["reg1223"], verified=V_MEM)
+E("tosylamide_resin", "Tosylamide/Formaldehyde Resin", syn=["tosylamide formaldehyde resin", "toluenesulfonamide/formaldehyde resin", "resina de tosilamida/formaldehido"], cls=["sensitizer"], sev=4, why="Resina de esmaltes: alérgeno de contacto frecuente en uñas y párpados.", src=["benchmark_md"], verified=V_MEM, patch={"pct": None, "what": "nail polish allergen"})
+E("dea_tea", "Cocamide DEA", syn=["cocamide dea", "cocamida dea", "lauramide dea", "diethanolamine", "dietanolamina", "oleamide dea", "dea-cetyl phosphate", "linoleamide dea"], cls=["iarc", "irritant"], sev=3, status="allowed", evidence="iarc",
+  why="Cocamida DEA: IARC 2B (2013); puede formar nitrosaminas con agentes nitrosantes.", src=["iarc"], verified=V_MEM)
+E("talc", "Talc", syn=["talco", "talc", "cosmetic talc", "talcum", "mica_x"], cls=["iarc", "respiratory"], sev=2.5, status="under_review", evidence="iarc",
+  eu={"note": "IARC 2A (2024); ECHA RAC recommends Carc. 1B (not adopted); UK HSE Jan 2026 will not classify"}, ctx={"powder": 2.0, "baby": 1.5},
+  why="Talco: IARC 2A (2024); el comité de ECHA recomienda clasificarlo carcinógeno 1B (no adoptado). 'Precaución — clasificación en evaluación en la UE'; los polvos sueltos pesan más.", src=["docs_v2", "iarc"], verified=V_MEM)
+E("carbon_black", "Carbon Black", syn=["ci 77266", "negro de carbon", "carbon black"], cls=["iarc"], sev=1.5, status="allowed", evidence="iarc", eu={"annex": "IV", "note": "IARC 2B (inhalation)"}, ctx={"powder": 2.0, "lip": 1.5},
+  why="Negro de humo: IARC 2B por inhalación; colorante autorizado con criterios de pureza.", src=["iarc"], verified=V_MEM)
+E("aluminium_salts", "Aluminum Chlorohydrate", syn=["aluminum chlorohydrate", "aluminium chlorohydrate", "aluminum zirconium tetrachlorohydrex gly", "aluminum zirconium trichlorohydrex gly", "aluminum sesquichlorohydrate", "aluminum chloride", "clorhidrato de aluminio", "aluminum zirconium pentachlorohydrate", "aluminum zirconium octachlorohydrate", "aluminum zirconium tetrachlorohydrex", "aluminum dichlorohydrate"],
+  cls=["info"], sev=0, status="notice", evidence="regulator", eu={"note": "SCCS: safe within set limits; weak evidence of harm"}, why="Antitranspirante con sales de aluminio: aviso (la evidencia de daño es débil; SCCS lo considera seguro en los límites).", src=["docs_v2"], verified=V_MEM)
+
+# --- silicones, PFAS, microplastics, environmental --------------------------------------------------------------------------
+E("d5_d6", "Cyclopentasiloxane", syn=["ciclopentasiloxano", "cyclomethicone", "ciclometicona", "cyclohexasiloxane", "d5", "d6", "ciclohexasiloxano", "cyclomethicone (cyclopentasiloxane)", "cyclopentasiloxane (and) cyclohexasiloxane", "decamethylcyclopentasiloxane"],
+  cls=["environmental", "endocrine"], sev=3, status="restricted", evidence="regulator",
+  eu={"reach": "Annex XVII entry 70: D4/D5/D6 >=0.1% banned in wash-off cosmetics since 31 Jan 2020 (D4/D5); other cosmetics after 6 Jun 2027"},
+  rules=[{"effect": "dated_ban_if", "if": ["leave_on"], "date": "2027-06-06", "cap": False, "why": "D5/D6 ≥ 0,1 % no podrán comercializarse en cosméticos sin enjuague en la UE después del 6 jun 2027."}],
+  why="Siloxano cíclico persistente y bioacumulable (vPvB). Restricción REACH ≥ 0,1 %: con enjuague desde 2020, sin enjuague desde 6 jun 2027; sin concentración declarada no se asume exceso.", src=["reg2024_1328", "echa_cyclosiloxanes"], verified=V_ON)
+E("pfas", "Polytetrafluoroethylene", syn=["ptfe", "politetrafluoroetileno"], rx=[r"perfluoro", r"polyfluoro", r"fluoroalcohol", r"\bptfe\b", r"fluorotelomer", r"perfluorononyl", r"perfluorooctyl", r"tetrafluoroeth"], cls=["pfas", "environmental"], sev=4, status="under_review", evidence="regulator",
+  eu={"note": "France bans PFAS in cosmetics since Jan 2026 where an alternative exists; EU-wide restriction not adopted; PFHxA REACH entry 79 from 10 Oct 2026 (25 ppb)"},
+  why="Posible PFAS ('químico eterno'): Francia lo prohíbe en cosméticos desde ene 2026; la restricción de la UE aún no está adoptada. Precaución.", src=["docs_v2", "annexII_list"], verified=V_MEM)
+E("microplastic", "Polyethylene", syn=["polietileno", "nylon-12", "nylon 12", "nylon-6", "nylon 6", "nylon-66", "polymethyl methacrylate", "pmma", "polimetilmetacrilato", "polystyrene", "poliestireno", "polyurethane-2", "polypropylene", "polipropileno", "polyethylene terephthalate", "pet", "acrylates crosspolymer", "polyacrylate", "polylactic acid", "styrene/acrylates copolymer", "polyurethane", "polyvinyl alcohol_x", "silica_x", "polyethylene terephthalate (glitter)", "glitter", "purpurina", "polymethylsilsesquioxane", "polymethylsilsesquioxane", "polysilicone-11_x", "nylon", "poly(methyl methacrylate)"],
+  cls=["microplastic", "environmental"], sev=1.5, status="info", evidence="regulator", eu={"reach": "Reg. 2023/2055: rinse-off until 16 Oct 2027; leave-on 16 Oct 2029; make-up/lip/nail 16 Oct 2035"}, ctx={"leave_on": 0.4, "makeup": 0.3, "rinse_off": 1.0},
+  why="Posible microplástico (no se puede confirmar por INCI). UE (Reg. 2023/2055): con enjuague hasta 16 oct 2027, sin enjuague 2029, maquillaje 2035. Nota informativa con fecha.", src=["reg2023_2055", "docs_v2"], verified=V_MEM)
+
+# --- irritants / surfactants ----------------------------------------------------------------------------------------------
+E("sls", "Sodium Lauryl Sulfate", syn=["sls", "lauril sulfato de sodio", "laurilsulfato de sodio", "sodium lauryl sulphate", "ammonium lauryl sulfate", "sodium dodecyl sulfate", "alquil sulfato de sodio", "sodio lauril sulfato", "lauril sulfato sodico"], cls=["irritant"], sev=2.5, status="allowed", evidence="observational",
+  ctx={"toothpaste": 0.6, "leave_on": 1.5}, why="Tensioactivo irritante para piel y mucosa sensible; peso moderado, mayor en productos sin enjuague. En dentífricos se vincula a aftas en personas sensibles (aviso personal).", src=["kemiluppen"], verified=V_MEM)
+E("propylene_glycol", "Propylene Glycol", syn=["propilenglicol", "propylene glycol", "propilen glicol", "pg"], cls=["irritant"], sev=0.8, status="allowed", evidence="observational", ctx={"toothpaste": 0.5},
+  why="Humectante: irritante o sensibilizante en pieles sensibles; sin límite UE.", src=["kemiluppen"], verified=V_MEM)
+E("alcohol_denat", "Alcohol Denat.", syn=["alcohol denat", "sd alcohol 40-b", "sd alcohol", "alcohol desnaturalizado", "ethanol", "etanol", "alcohol", "isopropyl alcohol", "alcohol isopropilico", "sd alcohol 40", "alcohol denat."], cls=["irritant"], sev=0.8, status="allowed", evidence="observational",
+  ctx={"perfume": 0.0, "mouthwash": 1.5, "baby": 2.0, "leave_on": 1.0}, why="Alcohol: puede resecar o irritar; en enjuagues, no apto para niños.", src=["kemiluppen"], verified=V_MEM)
+E("mineral_oil", "Paraffinum Liquidum", syn=["mineral oil", "aceite mineral", "paraffinum liquidum", "petrolatum", "vaselina", "paraffin", "parafina", "microcrystalline wax", "cera microcristalina", "ozokerite", "ceresin", "isoparaffin"], cls=["info"], sev=0, status="allowed",
+  why="Derivado del petróleo de grado cosmético: sin penalización (la evidencia de riesgo aplica solo a fracciones no refinadas).", src=["kemiluppen"], verified=V_MEM)
+E("peg_info", "PEG-100 Stearate", rx=[r"^peg-?\d+", r"^ppg-?\d+", r"-\d+ (?:stearate|laurate|oleate)$"], cls=["info"], sev=0.0, status="allowed", evidence="design",
+  why="PEG: posible contaminación con óxido de etileno/1,4-dioxano en lotes mal purificados (sin evidencia en el producto); sin peso relevante.", src=["kemiluppen"], verified=V_MEM)
