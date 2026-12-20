@@ -482,3 +482,22 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
   not an edge case (fits the in-laws example).
 - Graceful fallback: unsupported browsers show 16px base + pinch-zoom stays enabled (never user-scalable=no).
 => Changes: platform split (meta tag Android / -apple-system-body iOS), no-px lint, test to 300%, never disable zoom.
+
+## Round 29 - visual theme, pass 2
+- Default light: shipped iOS apps (26k screens, Aug 2026) - only 9% of Food & drink and 25% of Health & fitness apps are dark;
+  dark tracks content type (music 69%). -> Light default (cream #F7F3E8 + Esmeralda), follow the system's dark setting
+  automatically (only ~16% of sites do) + manual override in Ajustes (web.dev pattern).
+- Dark palette: near-black grey, not pure #000 (overlays and scroll edges unreadable); accents desaturated & lighter in dark
+  (Esmeralda -> ~#3FBF8F for text on dark). Implement with CSS color-scheme + light-dark() tokens; JS listeners must react to
+  prefers-color-scheme change events; theme-color meta per scheme (light & dark media) so the status bar matches.
+- Material 3 Expressive (Google, 46 studies / 18k people): expressive hierarchy - bigger/heavier emphasized type, containers for
+  key content, contrast between surface tones - users found key elements up to 4x faster, preferred across ages. -> Result
+  screen: the score is the "hero moment" (large emphasized type in a container), flags grouped in cards.
+- iOS 26 Liquid Glass: translucent material only for floating controls/navigation, never the content layer; respect
+  "reduce transparency"/"increase contrast". -> Our bottom bar may use a light blur (backdrop-filter) with an opaque fallback
+  under prefers-reduced-transparency / prefers-contrast: more; content cards stay solid.
+- Web typography 2026: Inter is the most-loaded webfont (21.5%); median body 16 px, larger more common than smaller; one accent
+  colour is the most common strategy (48%). -> Inter variable (self-hosted, latin + latin-ext subset for es/pt/fr accents),
+  16 px = 1rem body base, single accent (Esmeralda) + semantic red/amber/green for flags only.
+=> Changes: light default + system dark + override, near-black dark, light-dark() tokens, per-scheme theme-color, hero score container,
+   opaque fallbacks for reduced transparency, Inter variable self-hosted.
