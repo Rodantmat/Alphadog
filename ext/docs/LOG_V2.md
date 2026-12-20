@@ -250,3 +250,14 @@
   (_quality). Owner-photo bench 125 -> 148/240, golden v1 37/38, ingredients 6/13. Cost ~2x per label image; gate's RapidOCR
   fallback runs at 0.75 scale to keep front-of-pack images cheap.
 - Curved inline labels (tuna can, Comapan jar) still 0: text detection breaks on bowed lines; needs dewarping. Next.
+
+## 2026-12-20 20:35 UTC — check-in
+- First regression (ocr-regress-v2-2, older candidate, 80 trusted images): 48 accepted / 32 rejected by strict checks
+  (serving_column_disagrees 15, plausible 8, decimal_repaired 6); fields same 324, changed 28, lost 226. Most CHANGED were
+  old energy 100 kcal (the old 'Por 100 g' header bug) now read as the real value -> fixes, not regressions. The 32 rejections
+  need a baseline: same 80 images re-read with the LIVE reader (ocr-regress-base-1) vs newest candidate (ocr-regress-v2-4,
+  with REJECTED lines printed). Not live until the candidate is at least as good as the live reader.
+- Ingredient lists on sideways bags: list lines may now run right of the heading (granola fixed). Owner bench: 148/240 nutrients,
+  7/13 real ingredient lists.
+- Curved cans/jars: tried thresholds, CLAHE, cropping, larger detector input on both engines - still only fragments. Parked;
+  needs real dewarping (or the flat store image of the same product).
