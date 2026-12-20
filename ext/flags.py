@@ -15,7 +15,7 @@ This is consumer information, not medical advice.
 import re
 import unicodedata
 
-VERSION = "flags-v2-2026-12-20"   # 80+ fragrance allergens, gout/celiac/IBS/heart/kidney calibration on owner photos
+VERSION = "flags-v2.1-2026-12-20"   # 80+ fragrance allergens, gout/celiac/IBS/heart/kidney calibration on owner photos
 
 
 def norm(s):
@@ -697,7 +697,8 @@ def compute(p):
         cond("young_children", alcohol_ing + caf + (["bebida energizante"] if energy else []),
              lax + hits("SWEETENERS", main) + hits("SOUTHAMPTON", main) + (["sello exceso en azúcares"] if s.get("exceso_azucares") else []), know)
         cond("adhd", hits("SOUTHAMPTON", main), hits("in_benzoates", main) + caf, know)
-        cond("migraine", [], hits("in_msg_glutamate", main) + asp + hits("in_nitrites", main) + hits("TYRAMINE", main) + caf + alcohol_ing, know)
+        # 2025 evidence holds only for alcohol and caffeine (pass 4, 2026-12-20); MSG/aspartame/nitrites/tyramine are info only
+        cond("migraine", [], caf + alcohol_ing, know)
         cond("osteoporosis", [], [x for x in hits("PHOSPHATES", main) if "fosforico" in x or "338" in x] + caf
              + (["sello exceso en sodio"] if s.get("exceso_sodio") else []) + (["alcohol"] if alcohol_ing else []), know)
         cond("anxiety_insomnia", (["bebida energizante"] if energy else []), caf, know)
