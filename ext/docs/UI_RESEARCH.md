@@ -409,3 +409,23 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
    WebKit caps JS cookies at 7 days -> must be server-set); (5) offer passkey creation after first login (optional);
    (6) "sesiones activas" list in settings (each installed copy is its own session). Reuse Alphadog-Styles worker
    (Resend email code + Google OAuth) but add the iOS hand-off path.
+
+## Round 25 - PWA install & offline, pass 2 (new details)
+- Chromium no longer needs a service worker to install or to fire beforeinstallprompt (since 108/112; 2026 source has no
+  SW check); Chrome Android install => WebAPK (real app entry, shares Chrome storage). Samsung Internet also WebAPK +
+  beforeinstallprompt. Firefox Android: shortcut only, no event. iOS/iPadOS: no API at all; since iOS 26 any site added
+  to Home Screen opens as web app, manifest optional (keep it for name/icons/start_url; apple-touch-icon preferred).
+  Install detection: display-mode media query, navigator.standalone (iOS), ?source=pwa marker in start_url.
+- iOS storage: Home Screen web apps get ~60% of disk per origin (no 50 MB cap - folklore) and are EXEMPT from Safari's
+  7-day script-storage wipe (own use counter); Safari-tab users can lose everything after 7 days without visits ->
+  installation matters for offline history; call navigator.storage.persist(); never keep the only copy of user data on
+  the device (profile lives on server).
+- iOS lacks Background Sync / Periodic Sync / Background Fetch, manifest shortcuts, share target; Badging + Web Push only
+  when installed. Android Chrome has them all.
+=> Offline plan: app shell + fonts/icons precached (cache-first, hashed files); navigations network-first with cached
+   shell fallback; product API (/api/p/{ean}) stale-while-revalidate into IndexedDB for the last ~300 scanned/saved
+   products + user's profile rules (so allergy checks work offline for known products); thumbnails cache-first with
+   LRU limit (~50 MB); unknown barcode offline -> "Sin conexión: lo guardamos y te avisamos" queue (Background Sync on
+   Android, retry on next open on iOS); auth/POST network-only. Manifest shortcuts ("Escanear", "Mis listas") for
+   Android. Install prompt: Android after 2nd successful scan via beforeinstallprompt; iPhone: 3-step Share sheet hint
+   after login (so the session cookie is copied).
