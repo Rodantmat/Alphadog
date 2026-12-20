@@ -26,3 +26,20 @@
 - Android LMK kills background apps first -> the PWA must restore scanner/result state after being killed (keep last result in
   IndexedDB, reopen on the same screen).
 => Changes: older-phone budget in the matrix, deviceMemory-based light mode, state restore after process kill. Not clean.
+
+## Round 40 - PWA install / offline / push, pass 3
+- Install APIs: Web Install API (navigator.install) + declarative <install> element are ON by default in Chrome/Edge 158 (Nov-Dec 2026)
+  but DESKTOP only (Windows/macOS/Linux/ChromeOS); Android deferred, WebKit opposes, Firefox no signal. -> On Android phones we
+  still use the deferred beforeinstallprompt + our own "Instalar AlphaDog" button; <install> element (with fallback content) only
+  for desktop visitors; iOS: manual Share -> "Agregar a inicio" instructions (no API; iOS 26+ opens every added site as a web app,
+  "Open as Web App" toggle must stay ON for push).
+- Push on iOS: Home Screen web apps only; permission must come from a user tap; Declarative Web Push (iOS 18.4+) shows notifications
+  from JSON without a service worker and avoids the "silent push" subscription penalty -> our alerts (Invima recall, price drop)
+  send the declarative JSON payload, with the same JSON parsed by the service worker for Android/Chrome. Safari 27 (Sept 2026) had no
+  push changes. Badging API (setAppBadge) usable for "1 alerta nueva".
+- Storage: best-effort by default; call navigator.storage.persist() after sign-in; iOS Home Screen apps get up to 60% of disk per
+  origin (Safari tab 15%, but 7-day script-storage wipe applies to tabs, not installed apps); localStorage/IndexedDB are NOT copied
+  from Safari to the installed app (only cookies, once) -> offline cache built after install; handle QuotaExceededError.
+- Safari 27 fixed IndexedDB bugs (version-0 db after aborted upgrade, worker recovery, blocked transactions) -> still wrap IDB opens
+  with retry and an "empty cache" fallback for iOS 26.
+=> Changes: Android keeps beforeinstallprompt (Web Install is desktop-only), declarative push payload, persist() after sign-in, IDB retry. Not clean.
