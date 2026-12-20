@@ -161,3 +161,22 @@
   => price spreads are big enough that a "dónde está más barato" line is a real draw; prices go stale fast -> show "hace N días" and
      grey out prices older than 14 days; never show a single stale price as "precio actual".
 => Changes: proof-on-tap for cheapest claims, 14-day staleness rule, PUM exemption list. Not clean.
+
+## Round 49 - learn-more pages, pass 3
+- Risk-perception gap (Food Food Ingr. J. Japan, Apr 2026): consumers read "safe" as zero risk, experts as acceptable risk;
+  "hazard" vs "risk" confusion makes any presence look dangerous; fear is higher for children and unknown/uncontrollable risks;
+  low trust in the messenger blocks even accurate info. => each additive page opens with the real-world dose comparison
+  ("tendrías que comer X paquetes al día para llegar al límite") and says plainly what is known for kids.
+- IFIC Spotlight (Jun 2026, n=1,004): 61% think natural additives are safer; under half trust approval; 32% want risk-vs-hazard
+  explained, 28% want comparison to everyday exposures, 35% want independent research. => add "¿Natural es más seguro?" myth card
+  and "comparado con..." line (e.g. citric acid = what is in a lemon).
+- Familiar names lower fear (Aschemann-Witzel): show the common name first ("vitamina C (ácido ascórbico, E300)").
+- Bearth 2016: a short explainer video on how additives are assessed raised knowledge and lowered unjustified fear. => one 45 s
+  "cómo se aprueba un aditivo" explainer (animation, captioned) linked from every additive page; later work.
+- Review (Crit Rev Food Sci Nutr, May 2026): microbiome/metabolism signals for some emulsifiers/sweeteners are limited and often not at
+  real exposure; "hyper-palatability/addiction" claims lack support. => evidence badge must say "señal en estudios de laboratorio,
+  no confirmada en personas" when that is the case.
+- Numeracy, not reading, is the big barrier (Pakistan NVS 2026: 81% limited; arithmetic tasks 15-29% correct; technical terms 70%,
+  time 64% as barriers). Ingredient lists are mostly 8th-grade+ reading level. => do the maths for the user (per portion, per day,
+  % of limit as a bar), never ask them to compute; target 6th-grade reading level in Spanish (Fernández-Huerta >= 70).
+=> Changes: dose comparison first, common name first, myth card, lab-only evidence wording, reading-level check in CI. Not clean.
