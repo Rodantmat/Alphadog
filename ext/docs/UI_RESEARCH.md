@@ -369,3 +369,22 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
    compras?" (yo / familia) -> allergies chips + severity sheet (Grave: también trazas / Intolerancia / Preferencia) ->
    intolerances -> diet -> conditions (separate explicit consent screen with the 4 legal points, 'opcional' visible) ->
    skin/hair (cosmetics) -> "Listo: X productos para ti" -> demo scan. Feedback button "Esto está mal" on every result.
+
+## Round 23 - competitor complaints, pass 2 (Nov 2026 reviews, Reddit, Trustpilot, tests)
+- Yuka Google Play sample (Nov 2026, 120 reviews): most praised = instant, easy-to-understand score (30%); top complaints =
+  incomplete database / manual entry (8%), paywall blocks basic use incl. search (7%), score feels wrong (5%: "1.5 g
+  saturated fat is a hazard"), missing features: dark mode, translation, honey, supplements, PRICE COMPARISON (6%).
+- Recurring criticisms: presence instead of dose (sweetener = boilerplate verdict regardless of amount); "suspected"
+  risk treated as strong negative; no portion context; moralising good/bad tone; duplicated products with different
+  ratings; flavours of same brand 54 vs 87; stale data after reformulation; error reports put work on paying users;
+  cosmetics: concentration/rinse-off/frequency ignored, a brand gamed the score by DISCLOSING LESS ("punishes
+  transparency"); experts (Hercberg/Nutri-Score team, CLCV) say the additive 30% is not scientifically validated.
+- Market now: Bobby Approved, Olive, Oasis, Scout, Tallow, Exposr, Seed Oil Scout (US, seed-oil/contaminant angle);
+  same product scored wildly differently by apps (butter 30 vs 100) -> neutrality + published method is a real
+  differentiator, not just a slogan.
+=> Changes to our plan: (1) every flag shows DOSE context where known ("contiene sucralosa - dentro del límite diario
+   aceptado") and evidence level; (2) never reward hiding info - incomplete ingredient lists get a "datos incompletos"
+   confidence badge, not a better score; (3) dedupe products by EAN + merge variants; (4) we fix data ourselves
+   (OCR + sources) instead of asking users to type; user reports are one tap; (5) price comparison, dark mode, search,
+   supplements and honey are in scope from v1 (directly answer top complaints); (6) free tier must allow scanning +
+   safety/allergy info (never paywall allergy danger).
