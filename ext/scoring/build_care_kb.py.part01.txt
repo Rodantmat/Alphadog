@@ -1,0 +1,75 @@
+E("essential_oils_child", "Melaleuca Alternifolia Leaf Oil", syn=["tea tree oil", "aceite de arbol de te", "melaleuca alternifolia oil", "melaleuca alternifolia leaf oil", "melaleuca alternifolia (tea tree) leaf oil"], cls=["allergen_fragrance"], sev=2, status="info", ctx={"baby": 2.0}, why="Aceite esencial con potencial alergénico (oxidado); más relevante en productos para niños.", src=["kemiluppen"], verified=V_MEM)
+E("lanolin", "Lanolin", syn=["lanolina", "lanolin alcohol", "wool wax", "wool wax alcohol", "acetylated lanolin", "lanolina", "alcohol de lanolina", "hydrogenated lanolin"], cls=["sensitizer"], sev=1, status="allowed", evidence="observational", why="Lanolina: alérgeno de contacto en pieles sensibles o dermatitis; peso bajo en la puntuación general.", src=["benchmark_md"], verified=V_MEM, patch={"pct": None, "what": "lanolin (patch-test series)"})
+E("propolis", "Propolis", syn=["propolis extract", "propoleo", "propolis cera", "propolis wax"], cls=["sensitizer"], sev=1, status="allowed", why="Propóleo: alérgeno de contacto frecuente en personas con alergia a bálsamos/abejas.", src=["benchmark_md"], verified=V_MEM)
+E("cocamidopropyl_betaine", "Cocamidopropyl Betaine", syn=["cocamidopropil betaina", "coco-betaine", "cocobetaine", "cocamidopropyl hydroxysultaine"], cls=["irritant"], sev=0.5, status="allowed", why="Tensioactivo suave; rara sensibilización por impurezas.", src=["benchmark_md"], verified=V_MEM)
+E("dioxane_surf", "Sodium Laureth Sulfate", syn=["sodium laureth sulfate", "sles", "laureth sulfato de sodio", "lauril eter sulfato de sodio", "laureth-sulfate", "ammonium laureth sulfate", "alquil etoxisulfato de sodio", "sodium myreth sulfate"], cls=["irritant"], sev=1, status="allowed", ctx={"leave_on": 1.5}, why="Tensioactivo de limpieza, menos irritante que el SLS.", src=["kemiluppen"], verified=V_MEM)
+E("musk_synth", "Musk Ketone", syn=["musk xylene", "tonalide", "ahtn", "almizcle cetona", "almizcle xileno", "hexamethylindanopyran_x", "musk ambrette"], cls=["endocrine", "environmental", "restricted_use"], sev=3, status="restricted", eu={"annex": "III", "entry": "96-97", "limit": "musk xylene 1.0% fine fragrance/0.4% EdT/0.03% other; musk ketone 1.4%/0.56%/0.042%"},
+  why="Almizcles nitrados/policíclicos: bioacumulables; con límites UE.", src=["reg1223"], verified=V_ON)
+E("dep", "Diethyl Phthalate", syn=["dietil ftalato", "dep", "diethyl phthalate"], cls=["endocrine"], sev=2, status="allowed", evidence="design", why="Ftalato permitido (solvente de fragancias) con preocupación endocrina limitada; no es de los prohibidos.", src=["kemiluppen", "docs_v2"], verified=V_MEM)
+E("silver_micro", "Silver", syn=["plata", "silver", "ci 77820", "silver powder", "silver citrate"], cls=["restricted_use"], sev=1, status="restricted", eu={"annex": "III", "limit": "silver powder 0.05% only in toothpaste and mouthwash (Reg. 2026/78, from 1 May 2026); nano and massive silver prohibited as CMR"}, why="Plata: solo polvo micrométrico al 0,05 % en dentífricos/enjuagues (UE 2026/78).", src=["docs_v2", "annexII_list"], verified=V_MEM)
+E("alkali", "Sodium Hydroxide", syn=["hidroxido de sodio", "sodium hydroxide", "soda caustica", "potassium hydroxide", "hidroxido de potasio"], cls=["corrosive", "irritant"], sev=1.0, status="allowed", ctx={"cleaning": 6.0, "personal_care": 0.0}, why="Álcali fuerte: corrosivo en productos de limpieza; en cosméticos solo ajusta pH.", src=["benchmark_md"], verified=V_MEM)
+
+# ====================================================================================================================
+# 4. Benefits / oral care
+# ====================================================================================================================
+E("fluoride", "Sodium Fluoride", syn=["sodium monofluorophosphate", "fluoruro de sodio", "monofluorofosfato de sodio", "stannous fluoride", "fluoruro estannoso", "amine fluoride", "olaflur", "sodium fluoride", "fluor", "fluoride", "mfp", "calcium fluoride_x", "monofluorofosfato", "difluoruro de estano", "sodium monofluorophosphate (mfp)"],
+  cls=["info"], sev=0, status="benefit", evidence="regulator", eu={"annex": "III", "entry": "29-33", "limit": "0.15% as F (1500 ppm); label advice for 1000-1500 ppm"}, note="fluoride",
+  why="Fluoruro: beneficio anticaries (≥ 1000 ppm; 1350-1500 ppm en ≥ 7 años). Máx. UE 0,15 % (1500 ppm).", src=["reg1223", "annexIII_cosing"], verified=V_ON)
+E("potassium_nitrate", "Potassium Nitrate", syn=["nitrato de potasio", "potassium nitrate"], cls=["info"], sev=0, status="benefit", note="desensitizing", why="Agente desensibilizante para dientes sensibles (información).", src=["benchmark_md"], verified=V_MEM)
+E("xylitol", "Xylitol", syn=["xilitol"], cls=["info"], sev=0, status="info", why="Edulcorante no cariogénico; tóxico para perros (aviso para hogares con mascotas).", src=["benchmark_md"], verified=V_MEM)
+
+# ====================================================================================================================
+# 5. Food allergens in cosmetics (personal layer, info)
+# ====================================================================================================================
+FOOD = [("peanut", "Arachis Hypogaea Oil", ["arachis hypogaea", "aceite de mani", "peanut oil", "arachis hypogaea (peanut) oil", "peanut"], "mani"),
+        ("tree_nut", "Prunus Amygdalus Dulcis Oil", ["prunus amygdalus dulcis", "almond oil", "aceite de almendras", "aceite de almendra", "juglans regia", "macadamia ternifolia", "corylus avellana", "bertholletia excelsa", "prunus amygdalus dulcis (sweet almond) oil", "sweet almond", "macadamia", "almendra"], "frutos secos"),
+        ("wheat", "Triticum Vulgare Germ Oil", ["triticum vulgare", "hydrolyzed wheat protein", "wheat germ oil", "proteina de trigo", "avena sativa", "hydrolyzed oat protein", "hordeum vulgare", "secale cereale", "trigo", "wheat", "oat"], "gluten/trigo"),
+        ("soy", "Glycine Soja Oil", ["glycine soja", "soybean oil", "aceite de soya", "hydrogenated soybean oil", "soja", "soy protein", "hydrolyzed soy protein"], "soya"),
+        ("milk", "Hydrolyzed Milk Protein", ["lac", "milk protein", "proteina de leche", "lactoferrin", "casein", "caseina", "lactis proteinum", "milk", "leche", "lac (milk)", "hydrolyzed casein"], "leche"),
+        ("egg", "Egg Yolk", ["ovum", "egg", "huevo", "hydrolyzed egg", "albumen", "yema de huevo"], "huevo"),
+        ("sesame", "Sesamum Indicum Seed Oil", ["sesamum indicum", "sesame oil", "aceite de ajonjoli", "aceite de sesamo", "sesame"], "sésamo"),
+        ("shellfish", "Chitosan", ["chitosan", "quitosano", "glucosamine", "glucosamina", "krill oil"], "mariscos/crustáceos"),
+        ("fish", "Hydrolyzed Collagen (marine)", ["marine collagen", "colageno marino", "fish collagen", "hydrolyzed fish collagen", "fish oil", "aceite de pescado"], "pescado")]
+for fid, inci, syn, label in FOOD:
+    E("food_" + fid, inci, syn=syn, cls=["info"], sev=0, status="info", note="food_allergen:" + fid,
+      why="Ingrediente de origen alimentario (%s): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión." % label, src=["benchmark_md"], verified=V_MEM,
+      personal={"food_allergen": fid})
+
+# ====================================================================================================================
+# 6. Household cleaning (hazard classes; Colombian household hygiene = CAN Decision 706, GHS not mandatory on labels)
+# ====================================================================================================================
+E("hypochlorite", "Sodium Hypochlorite", syn=["hipoclorito de sodio", "sodium hypochlorite", "hipoclorito", "cloro", "bleach", "lejia", "blanqueador"], cls=["corrosive", "respiratory"], sev=4, status="hazard", evidence="regulator", note="mix_warning:bleach",
+  why="Blanqueador: corrosivo; nunca mezclar con amoníaco ni ácidos (libera gases tóxicos).", src=["docs_v2"], verified=V_MEM)
+E("quats_cleaning", "Didecyldimethylammonium Chloride", syn=["didecyldimethylammonium chloride", "alkyl dimethyl benzyl ammonium chloride", "quaternary ammonium compounds", "cloruro de didecil dimetil amonio", "compuestos de amonio cuaternario", "amonio cuaternario", "cuaternarios de amonio", "ddac", "benzalkonium_x"], cls=["respiratory", "irritant", "environmental"], sev=3, status="hazard", evidence="observational",
+  why="Amonios cuaternarios: se asocian con asma ocupacional; tóxicos acuáticos.", src=["docs_v2"], verified=V_MEM)
+E("phosphates", "Sodium Tripolyphosphate", syn=["tripolifosfato de sodio", "sodium tripolyphosphate", "stpp", "fosfatos", "phosphates", "trisodium phosphate", "fosfato trisodico", "polyphosphate", "phosphonates", "fosfonatos", "pentasodium triphosphate"], cls=["environmental"], sev=3, status="hazard", evidence="regulator",
+  why="Fosfatos: eutrofización de aguas; la UE limita el fósforo en detergentes (revisión en curso).", src=["docs_v2"], verified=V_MEM)
+E("npe", "Nonylphenol Ethoxylate", syn=["nonilfenol", "nonylphenol", "nonilfenol etoxilado", "npe", "nonoxynol-9", "nonoxinol", "nonylphenol ethoxylates", "nonoxynol", "nonilfenoles etoxilados", "npe-9", "nonoxynol-10"], rx=[r"^nonoxynol", r"nonylphenol"], cls=["endocrine", "environmental", "prohibited_eu"], sev=8, status="restricted", evidence="regulator",
+  eu={"note": "Andean Res. SG 2349/2023: < 0.1% in household hygiene products; transition ended Aug 2025"}, rules=[{"effect": "restricted_if", "if": ["cleaning"], "cap": True, "why": "Nonilfenol/etoxilados > 0,1 % están prohibidos en productos de higiene doméstica de la Comunidad Andina (Res. 2349/2023)."}],
+  why="Disruptor endocrino: límite 0,1 % en productos de higiene doméstica andinos desde 2025.", src=["andean_2349", "docs_v2"], verified=V_MEM)
+E("enzymes", "Subtilisin", syn=["subtilisina", "protease", "proteasa", "amylase", "amilasa", "lipase", "lipasa", "enzymes", "enzimas", "cellulase", "celulasa", "mannanase"], cls=["respiratory", "sensitizer"], sev=2, status="hazard", why="Enzimas: sensibilizantes respiratorios (polvo de detergente).", src=["docs_v2"], verified=V_MEM)
+E("live_bacteria", "Bacillus Subtilis", syn=["bacillus subtilis", "bacillus licheniformis", "bacillus", "bacillus amyloliquefaciens", "lactobacillus", "microorganismos", "cultivo bacteriano", "bacterias", "bacillus megaterium", "probiotic cleaner"], cls=["info"], sev=0, status="info", note="live_bacteria", why="Contiene microorganismos vivos (limpiador probiótico): evaluar si hay personas inmunodeprimidas.", src=["docs_v2"], verified=V_MEM)
+E("glycol_ethers", "Butoxyethanol", syn=["2-butoxyethanol", "butoxietanol", "butil cellosolve", "ethylene glycol monobutyl ether", "butyl glycol", "dipropylene glycol methyl ether_x", "glicol eter"], cls=["irritant", "respiratory"], sev=2, status="hazard", why="Éter de glicol: irrita ojos y vías respiratorias.", src=["benchmark_md"], verified=V_MEM)
+E("isothiazolinone_cleaner", "Methylisothiazolinone (cleaning)", syn=["methylisothiazolinone_c"], cls=["allergen_preservative"], sev=0, status="info", why="(reservado)", verified=V_MEM)
+E("acid_cleaner", "Hydrochloric Acid", syn=["acido clorhidrico", "acido muriatico", "hydrochloric acid", "phosphoric acid_c", "acido fosforico_c", "sulfamic acid", "acido sulfamico", "acido sulfurico", "sulfuric acid", "acido oxalico", "oxalic acid", "hydrofluoric acid", "acido fluorhidrico"], cls=["corrosive"], sev=3, status="hazard", note="mix_warning:acid", ctx={"personal_care": 0.0}, why="Ácido fuerte: corrosivo; no mezclar con cloro.", src=["docs_v2"], verified=V_MEM)
+E("solvents_cleaner", "Naphtha", syn=["nafta", "naphtha", "solvent naphtha", "kerosene", "queroseno", "white spirit", "aguarras", "turpentine_c", "toluene_c", "xileno", "xylene", "hidrocarburos alifaticos", "destilados de petroleo", "petroleum distillates", "distillates (petroleum)"], cls=["irritant", "respiratory", "environmental"], sev=3, status="hazard", why="Disolventes de petróleo: irritantes y volátiles; ventilar.", src=["benchmark_md"], verified=V_MEM)
+E("optical_brightener", "Optical Brightener", syn=["blanqueador optico", "optical brighteners", "abrillantadores opticos", "fluorescent brightener", "stilbene brightener", "cI fluorescent brightener 28", "fluorescent brightener 28", "tinopal"], cls=["environmental"], sev=1, status="info", why="Abrillantador óptico: persistente en aguas; sin riesgo agudo.", src=["benchmark_md"], verified=V_MEM)
+E("edta", "Tetrasodium EDTA", syn=["tetrasodium edta", "disodium edta", "edta", "trisodium edta", "tetrasodium glutamate diacetate", "trisodium ethylenediamine disuccinate_x"], cls=["environmental"], sev=0.5, status="info", ctx={"personal_care": 0.0}, why="Quelante persistente (poco biodegradable); sin riesgo de salud a nivel de uso.", src=["benchmark_md"], verified=V_MEM)
+
+# ====================================================================================================================
+# 7. Comedogenicity (INFO ONLY; rabbit-ear ratings do not transfer reliably to human skin - JAAD Reviews 2025)
+# ====================================================================================================================
+E("comedogenic_info", "Isopropyl Myristate", syn=["isopropyl myristate", "isopropyl palmitate", "isopropyl isostearate", "myristil miristato_x", "miristato de isopropilo", "palmitato de isopropilo", "octyl palmitate", "ethylhexyl palmitate_x", "acetylated lanolin", "cocoa butter_x", "theobroma cacao seed butter", "coconut oil_x", "cocos nucifera oil", "wheat germ oil_x", "butyl stearate", "myristyl myristate", "decyl oleate", "isostearyl neopentanoate", "oleth-3_x"],
+  cls=["info"], sev=0, status="info", evidence="design", note="comedogenic", why="Ingrediente con calificación comedogénica alta en el modelo de conejo; solo informativo: la evidencia en piel humana es inconsistente y depende de la fórmula completa.", src=["jaad_comedo"], verified=V_ON)
+
+
+def build():
+    out = dict(version=KB_VERSION, built="2026-12-20", n_entries=len(KB), sources=SOURCES, entries=KB)
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "care_kb.json")
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=1)
+    return p
+
+
+if __name__ == "__main__":
+    print(build(), len(KB))
