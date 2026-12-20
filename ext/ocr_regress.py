@@ -7,7 +7,9 @@ sys.argv = [sys.argv[0], "0", "1", "0"]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import psycopg  # noqa: E402
 import ocr_batch as ob  # noqa: E402
-import ocr_reader_v2 as ocr_reader  # noqa: E402  (candidate reader under test)
+import importlib  # noqa: E402
+ocr_reader = importlib.import_module(os.environ.get("READER", "ocr_reader_v2"))  # candidate under test (READER=ocr_reader for baseline)
+print("READER", ocr_reader.__name__)
 
 con = psycopg.connect(os.environ["DATABASE_URL"])
 rows = con.execute("""
@@ -36,6 +38,8 @@ for ean, url, old in rows:
         stats["new_rejected"] += 1
         why = r.get("nutrition_rejected_reason") or ("no_table" if not r.get("nutrition_per_100") else "plausible")
         reasons[why] = reasons.get(why, 0) + 1
+        print("REJECTED", ean, why, json.dumps(r.get("nutrition_per_100")), json.dumps(r.get("nutrition_per_serving")),
+              r.get("serving_g"), r.get("rapid_engine"), url)
     else:
         stats["new_accepted"] += 1
     new = r.get("nutrition_per_100") or {}
