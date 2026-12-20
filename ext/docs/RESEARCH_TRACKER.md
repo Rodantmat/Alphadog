@@ -3,7 +3,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 
 | Aspect | Rounds | Clean streak | Status |
 |---|---|---|---|
-| Yuka/competitor anatomy & complaints | 2 | 0 | open |
+| Yuka/competitor anatomy & complaints | 3 | 0 | open (dedupe, custom allergens, score log) |
 | Phones & viewports (mass + premium) | 3 | 0 | open (older phones + light mode) |
 | Barcode scanning in a PWA | 3 | 0 | open (no-navigation scanner, ponyfill) |
 | Onboarding / profile screens / consent | 3 | 0 | open (payoff before sign-in) |
