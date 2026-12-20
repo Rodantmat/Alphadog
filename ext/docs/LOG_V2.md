@@ -34,3 +34,7 @@
 - Next trig_01Ry6RvBoBsbPiqKKs5WLUBK (09:34). Autopilot dispatched. products 165,139; ingr 17,206; nutr 10,985; listings 516,405; no foreign-currency sources.
 - OCR after the queue fix is now faster and better: 10,458 reads in the last hour with 151 ingredient hits (1.4%, up from 0.4%); most hits land on products that had ingredients but lacked nutrition, so the product count moves slowly.
 - vtex-co-makers run: 0 usable stores (no Colombian maker candidate answered the VTEX catalog API). Probe: tiendaramo.com.co no longer resolves in DNS (the page OFF links to is gone; a search engine still has it cached) -> registry "dead" was correct. Maker-shop route closed for now; back-label sourcing stays: retailer photo sets (D1/Olímpica/Metro best yields) + img_api/img_search daily + manufacturer PDF fichas.
+
+## 2026-12-20 09:38 UTC - check-in
+- Next trig_01AKPsyL2VnywR3B4zSZZE2j (09:55). Autopilot dispatched. products 165,139; ingr 17,438 (+232); nutr 10,986; listings 517,852 (+1,447); OCR 15,746 reads/h, 159 ingredient hits; no foreign-currency sources.
+- UI round 36 scanning pass 3 (iOS camera re-prompt per launch + on hash/pushState; no-navigation scanner; barcode-detector ponyfill on zxing-wasm 3.1.8).
