@@ -249,3 +249,25 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
   "health halo". Our test: % of NOVA-4 products scoring "Bueno" must be low and reported every calibration.
 - Discordance metric (CFSS): share of products >= 2 quintiles apart from the reference; target < 15%.
 => Calibration doc spec updated: criteria suite + golden panel (alpha, kappa, rho) + UPF-halo rate + per-category kappa + discordance.
+
+## Round 13 - food scoring systems, pass 2 (2024-2026)
+- WHO integrated food profiling model (Nov 2026): a product is "consume in moderation" if it EXCEEDS any of: sat fat >10% energy,
+  trans >1% energy, free sugars >10% energy (foods) / >5% (beverages), sodium >1 mg/kcal or >300 mg/100 g (>40 mg/100 ml
+  non-caloric drinks) - OR it contains ANY flavour, colour or sweetener. Binary, regulatory; explicitly NOT a graded score and
+  "not identified" does not mean healthy. -> We use it as a hard "moderación" gate inside our graded score (caps the best band).
+- Hybrid evidence (Lancet Reg Health Americas, Oct 2026; Chile study Dec 2026): PAHO nutrient thresholds OR UPF additive markers
+  (sweeteners, flavourings, colourings) catch far more unhealthy products (54% -> 79%) than either alone. Confirms our design:
+  Nutri-Score base + additive/UPF layer + seals.
+- Colombia (PAHO 2026 scorecard): Res. 810/2254 uses PAHO NPM thresholds, captures ~99% of ultra-processed products; octagon
+  warning for sweeteners. Colombian RCT (PLOS One 2024): octagons beat Nutri-Score for spotting "high in" products (79% vs 37%)
+  -> on the result screen show our score AND the octagon-style "Alto en" badges; people here already trust octagons.
+- Food Compass 2.0 (Nature Food 2024): gives POSITIVE points for non-ultraprocessed foods (not only penalties), scores artificial
+  additives, fibre, dairy fat; raises minimally processed fish/dairy/eggs/meat, lowers flavoured yogurts, processed cereals,
+  plant-based meat/milk alternatives. -> add a positive "poco procesado" bonus, not only UPF penalty.
+- Nutri-Score 2023 beverages: milk, milkshakes and plant drinks now scored as beverages; sweeteners +4 penalty points; fruit
+  juices still under-penalised (free sugars) -> our beverage rule treats juice sugar as free sugar.
+- NewTools-score (Norway): Nutri-Score 2023 + 7 tweaks, refined low-fibre grains never A/B; 11% of products change grade
+  -> adopt the fibre rule for arepas, pan, galletas, cereales.
+- Model disagreement (Frontiers Dec 2026): six NPMs agree on only 51% of products; kappa 0.29-0.76 -> never rely on one model;
+  report category-level checks.
+=> Changes: WHO "moderación" cap, poco-procesado bonus, fibre rule for refined grains, juice = free sugar, octagon badges shown.
