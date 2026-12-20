@@ -245,6 +245,19 @@ def strict_reason(n, res):
     if kcal > 0 and min(abs(kcal - est), abs(kcal - est_simple)) / kcal > 0.25:
         return "energy_mismatch"
     ps, sg = res.get("nutrition_per_serving"), res.get("serving_g")
+    if isinstance(ps, dict) and not res.get("per_100_derived_from_serving"):
+        # the serving size is often misread (a kcal figure, '2 cdtas'): when the two columns keep one steady ratio
+        # across several nutrients, that ratio IS the serving size (regression 2026-12-20: ham 0.30, camembert 0.17).
+        # A ratio of ~1 is only believed when the label really says ~100 g, because a column read twice also gives 1.
+        rs = sorted(ps[k] / v for k, v in n.items() if k.endswith(("_g", "_mg", "_kcal")) and isinstance(v, (int, float))
+                    and v > 0.5 and isinstance(ps.get(k), (int, float)) and ps.get(k) > 0)
+        if len(rs) >= 3 and rs[-1] / rs[0] <= 1.3:
+            r = rs[len(rs) // 2]
+            if abs(r - 1) > 0.05 or (isinstance(sg, (int, float)) and abs(sg - 100) <= 5):
+                if not (isinstance(sg, (int, float)) and abs(sg / 100.0 - r) <= 0.25 * r):
+                    res["serving_g_read"] = sg
+                    res["serving_g"] = sg = round(100 * r, 1)
+                    res["serving_g_inferred"] = True
     if isinstance(ps, dict) and isinstance(sg, (int, float)) and sg > 0 and not res.get("per_100_derived_from_serving"):
         good = bad = 0
         for k, v100 in n.items():
