@@ -147,3 +147,17 @@
    (1) show swaps right on the result screen, not later; (2) price-matched tag "mismo precio o menos" ranked first; (3) include
    store-brand twins (own-label); (4) one-line reason using the user's priority; (5) count "aceptadas" swaps to learn per user;
    (6) show swaps only when the score is below the subcategory median (Yuka rule) so good products don't get nagged. Not clean.
+
+## Round 48 - store display / prices, pass 3
+- SIC rules re-checked: any "más barato / menor precio / compared with other stores" claim needs documentary support; comparative
+  claims only between products meeting the same need, on objective verifiable features; comparing different qualities without
+  saying so is misleading; old-vs-new price showing a higher old price misleads. PUM = total price / net content (COP per kg, L or m);
+  exempt: many cosmetics, perfumes, snacks ("pasabocas"), mixes needing preparation. With extra-content promos, PUM uses the base product.
+  => "Más barato en X" only when we hold the dated observation (store, date, URL) behind it, shown on tap ("visto el 18 dic en d1.com.co");
+     never strike-through "antes/ahora" from our own data; PUM shown for food/cleaning, hidden for exempt cosmetics/snacks unless net
+     content is known; compare only same subcategory + similar size.
+- Food inflation (DANE, Nov 2026): food +8.27% yoy vs 6.62% headline; potatoes +93%, tubers +67%, tomato +43%; sweets -17.7%,
+  sugar -5.3%, coffee -5%. VISORIA weekly basket index shows store-to-store spread of 55% (milk), 82% (sliced bread), 97% (cola 1.5 L).
+  => price spreads are big enough that a "dónde está más barato" line is a real draw; prices go stale fast -> show "hace N días" and
+     grey out prices older than 14 days; never show a single stale price as "precio actual".
+=> Changes: proof-on-tap for cheapest claims, 14-day staleness rule, PUM exemption list. Not clean.
