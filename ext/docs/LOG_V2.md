@@ -282,3 +282,12 @@
   strict-passing read replaces the suspect table (owner_verified and other sources untouched). Deleted the old cached
   label_reads of the 3,922 suspect products (15,507 rows, cache only) so they are picked up again.
 - Watch next check-ins: ingredient hits / nutrition accepts per 20 min, runtime per batch (reader is ~2-3x slower per label image).
+
+## 2026-12-20 22:45 UTC — first 20 min of the new reader
+- Reads 2,000 / 20 min (was 10.8k), ingredient hits 19 (was 54), nutrition accepted 22 (was ~3), suspect 3,922 -> 3,912,
+  trusted nutrition 6,553 -> 6,563. Errors 73, all image downloads.
+- Throughput fell ~5x: the gate's RapidOCR fallback ran at 3 angles on every front-of-pack image, plus 3 full readers per
+  label. Gate fallback cut to upright only (pushed; applies to batches started from now). Watch the next 20-min numbers:
+  if ingredient hits stay below the old rate, add a time budget (live reader first, extra readers only when it fails).
+- Owner asked if the interface is ready: answered no (research 26 topics, none at 3 clean passes; no UI code; data coverage
+  11 percent ingredients / 4 percent trusted nutrition) and gave 3 options; awaiting his choice.
