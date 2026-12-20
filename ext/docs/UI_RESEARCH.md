@@ -501,3 +501,23 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
   16 px = 1rem body base, single accent (Esmeralda) + semantic red/amber/green for flags only.
 => Changes: light default + system dark + override, near-black dark, light-dark() tokens, per-scheme theme-color, hero score container,
    opaque fallbacks for reduced transparency, Inter variable self-hosted.
+
+## Round 30 - copy / UX writing in es-CO, pass 2
+- Address form: Medellín study - Colombians prefer TUTEO from local brands (Bancolombia 63% tú, Juan Valdez 58%, Satena 69%,
+  McDonald's 69%); usted expected from foreign/formal brands. -> AlphaDog - Salud uses TÚ everywhere, never mixes usted.
+  Medellín locals also accept voseo, but tú is the safe nationwide choice.
+- inDrive localisation study (2025): Latin Americans prefer informal-but-respectful; some users in COLOMBIA and Peru flagged
+  excessive informality as unprofessional -> our "cool/informal" voice stays respectful: no slang overload, max one "parce"-style
+  wink per screen, none in health warnings/errors/consent.
+- Nutrition messaging review (Nutr Res Rev 2026): short, plain, gist not detail, ~3 points per message, empathetic & empowering
+  (not prescriptive/authoritative), positive emotion; "emotional flow" (concern -> hope) persuades. -> Result: max 3 reasons
+  per side; each bad flag paired with a hopeful next step ("Mira estas 3 opciones con menos azúcar").
+- Plain language (Health Literacy Online): sentences <= 20 words, paragraphs <= 3 lines, active voice, context first
+  ("Si tienes hipertensión, ..."), define a term inline the first time ("sodio (sal)"), need-to-know first, rest behind "Ver más".
+- Inclusive Spanish without symbols: no "usuari@s"/"bienvenido/a"; use second person ("Configura tu perfil"), periphrasis
+  ("quien use la app"), neutral words ("Te damos la bienvenida").
+- Errors: say what happened + how to fix + keep the user's input; no "¡Ups!", no blame, no codes; Apple: avoid vague "we" in errors
+  ("No pudimos cargar..." -> "No se pudo cargar el producto. Revisa tu conexión e inténtalo otra vez.").
+- Buttons = verb + object ("Escanear producto", "Guardar perfil"); empty states give a first step ("Aún no has escaneado nada.
+  Escanea tu primer producto"). Leave 30% extra room for pt/fr/es string length.
+=> Voice rules written: tú-only, informal-respectful, 3-point messages, emotional flow, plain-language limits, inclusive forms, error recipe.
