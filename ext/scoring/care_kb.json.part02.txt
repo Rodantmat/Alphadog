@@ -1,0 +1,2328 @@
+   "why_es": "Filtro UV listado como posible disruptor endocrino por la evaluación danesa (Kemiluppen); permitido hasta 5 % en la UE.",
+   "src": [
+    "kemiluppen",
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "benzophenone_other",
+   "inci": "Benzophenone-4",
+   "syn": [
+    "benzofenona-1",
+    "benzofenona-2",
+    "benzofenona-4",
+    "benzophenone 1",
+    "benzophenone 2",
+    "benzophenone 4",
+    "benzophenone-1",
+    "benzophenone-2",
+    "benzophenone-4",
+    "benzophenone-5",
+    "benzophenone-8",
+    "dioxybenzone",
+    "sulisobenzone"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 3.5,
+   "status": "allowed",
+   "evidence": "sccs",
+   "eu": {
+    "note": "BP-4 5% (as acid); BP-1/BP-2 proposed for Annex II prohibition (draft Sept 2026, not final); BP-5 SCCS requested 2025"
+   },
+   "rules": [],
+   "ctx": {
+    "sunscreen": 1.0,
+    "spf_claim": 1.0,
+    "_default": 0.6
+   },
+   "why_es": "Benzofenonas distintas de la BP-3: BP-1 y BP-2 con propuesta de prohibición (borrador sep 2026, no definitiva).",
+   "src": [
+    "docs_v2",
+    "edc_inventory_2025"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "dhhb",
+   "inci": "Diethylamino Hydroxybenzoyl Hexyl Benzoate",
+   "syn": [
+    "dhhb",
+    "diethylamino hydroxybenzoyl hexyl benzoate",
+    "uvinul a plus"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0.0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "VI",
+    "note": "amended by Reg. 2026/909 (limit not extracted); impurity DnHexP is banned"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UVA; la UE enmendó sus condiciones en 2026 (impureza ftalato).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_bemotrizinol",
+   "inci": "Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine",
+   "syn": [
+    "bemotrizinol",
+    "bis-ethylhexyloxyphenol methoxyphenyl triazine",
+    "tinosorb s"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_bisoctrizole",
+   "inci": "Methylene Bis-Benzotriazolyl Tetramethylbutylphenol",
+   "syn": [
+    "bisoctrizole",
+    "methylene bis-benzotriazolyl tetramethylbutylphenol",
+    "methylene bis-benzotriazolyl tetramethylbutylphenol (nano)",
+    "tinosorb m"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_ethylhexyl_triazone",
+   "inci": "Ethylhexyl Triazone",
+   "syn": [
+    "ethylhexyl triazone",
+    "etilhexil triazona",
+    "uvinul t 150"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_drometrizole_trisiloxane",
+   "inci": "Drometrizole Trisiloxane",
+   "syn": [
+    "drometrizole trisiloxane",
+    "mexoryl xl"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_ecamsule",
+   "inci": "Terephthalylidene Dicamphor Sulfonic Acid",
+   "syn": [
+    "ecamsule",
+    "mexoryl sx",
+    "terephthalylidene dicamphor sulfonic acid"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_tinosorb_aqua",
+   "inci": "Phenylene Bis-Diphenyltriazine",
+   "syn": [
+    "phenylene bis-diphenyltriazine",
+    "tinosorb a2b"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_other",
+   "inci": "Isoamyl p-Methoxycinnamate",
+   "syn": [
+    "amiloxate",
+    "benzylidene camphor sulfonic acid",
+    "camphor benzalkonium methosulfate",
+    "diethylhexyl butamido triazone",
+    "ensulizole",
+    "ethylhexyl dimethyl paba",
+    "ethylhexyl dimethyl pabax",
+    "iscotrizinol",
+    "isoamyl p-methoxycinnamate",
+    "padimate o",
+    "phenylbenzimidazole sulfonic acid",
+    "polysilicone 15",
+    "polysilicone-15"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0.0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV (UVB) autorizado con límite del Anexo VI.",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "tio2",
+   "inci": "Titanium Dioxide",
+   "syn": [
+    "ci 77891",
+    "dioxido de titanio",
+    "e171",
+    "tio2",
+    "titanium dioxide",
+    "titanium dioxide (and) alumina",
+    "titanium dioxide (nano)",
+    "titanium dioxide, silica"
+   ],
+   "rx": [],
+   "cls": [
+    "iarc",
+    "respiratory"
+   ],
+   "sev": 3,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "VI/IV",
+    "note": "powder with >=1% particles <=10 um: 25% in loose face powders, 1.4% in hair aerosol sprays; not for other inhalable uses (Reg. 2021/850). EFSA 2021: E171 no longer safe as a food additive."
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 1.0,
+    "lip": 1.0,
+    "powder": 1.0,
+    "spray": 1.0,
+    "_default": 0.0
+   },
+   "why_es": "TiO2: EFSA ya no lo considera seguro como aditivo alimentario, por eso solo se pesa en productos que se tragan (dentífrico, labios) o inhalables (polvos sueltos, aerosoles). IARC 2B por inhalación.",
+   "src": [
+    "norr_2021_2026",
+    "kemiluppen",
+    "iarc"
+   ],
+   "verified": "memory-unverified",
+   "note": "mineral_uv"
+  },
+  {
+   "id": "zno",
+   "inci": "Zinc Oxide",
+   "syn": [
+    "ci 77947",
+    "oxido de zinc",
+    "zinc oxide",
+    "zinc oxide (nano)"
+   ],
+   "rx": [],
+   "cls": [
+    "respiratory"
+   ],
+   "sev": 1,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "VI",
+    "entry": "30",
+    "limit": "25%; not for applications that may expose lungs by inhalation"
+   },
+   "rules": [],
+   "ctx": {
+    "spray": 1.0,
+    "powder": 1.0,
+    "_default": 0.0
+   },
+   "why_es": "Filtro mineral: máx. 25 %; no en aerosoles inhalables.",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "2026-12-20 online",
+   "note": "mineral_uv"
+  },
+  {
+   "id": "ppd",
+   "inci": "p-Phenylenediamine",
+   "syn": [
+    "p-fenilendiamina",
+    "p-phenylenediamine",
+    "p-phenylenediamine hcl",
+    "p-phenylenediamine sulfate",
+    "paraphenylenediamine",
+    "phenylenediamine",
+    "ppd"
+   ],
+   "rx": [],
+   "cls": [
+    "sensitizer",
+    "restricted_use"
+   ],
+   "sev": 9,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "8a",
+    "limit": "2% on head after mixing (oxidative hair dye); eyelash colouring professional only"
+   },
+   "rules": [
+    {
+     "effect": "restricted_unless",
+     "allowed": [
+      "hair_dye"
+     ],
+     "cap": true,
+     "why": "PPD solo se permite como tinte capilar oxidante (máx. 2 % en la cabeza)."
+    }
+   ],
+   "ctx": {
+    "hair_dye": 1.0
+   },
+   "why_es": "Sensibilizante de contacto potente de tintes capilares: máx. 2 % en la cabeza. Tatuajes de 'henna negra' lo contienen ilegalmente.",
+   "src": [
+    "cir_ppd",
+    "annexIII_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "resorcinol",
+   "inci": "Resorcinol",
+   "syn": [
+    "1,3-benzenediol",
+    "resorcina",
+    "resorcinol"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "sensitizer"
+   ],
+   "sev": 3,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "III",
+    "entry": "22",
+    "limit": "1.25% on head (oxidative dye); 0.5% hair lotions/shampoos; label 'Contains resorcinol'"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Acoplador de tintes: SCCS lo considera seguro hasta 1,25 % (tinte) y 0,5 % (champú/loción), aunque es sensibilizante moderado y en lista de posibles disruptores.",
+   "src": [
+    "sccs_resorcinol",
+    "annexIII_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "hair_dye_amines",
+   "inci": "Toluene-2,5-Diamine",
+   "syn": [
+    "1-naphthol",
+    "2-amino-3-hydroxypyridine",
+    "2-methyl-5-hydroxyethylaminophenol",
+    "2-methylresorcinol",
+    "4-amino-2-hydroxytoluene",
+    "4-chlororesorcinol",
+    "6-hydroxyindole",
+    "aminophenol",
+    "diaminophenoxyethanol",
+    "hydroxybenzomorpholine",
+    "hydroxyethyl-p-phenylenediamine sulfate",
+    "hydroxypropyl-p-phenylenediamine",
+    "m-aminophenol",
+    "n,n-bis(2-hydroxyethyl)-p-phenylenediamine sulfate",
+    "p-aminophenol",
+    "p-methylaminophenol sulfate",
+    "phenyl methyl pyrazolone",
+    "toluene-2,5-diamine",
+    "toluene-2,5-diamine sulfate"
+   ],
+   "rx": [],
+   "cls": [
+    "sensitizer"
+   ],
+   "sev": 5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "note": "colorantes de oxidación con límites individuales (Anexo III); hidroxipropil-p-fenilendiamina enmendada por Reg. 2026/909"
+   },
+   "rules": [],
+   "ctx": {
+    "hair_dye": 1.0
+   },
+   "why_es": "Colorante capilar de oxidación: riesgo de sensibilización cruzada con PPD; usar con prueba de parche previa.",
+   "src": [
+    "annexIII_cosing",
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "ammonia_hair",
+   "inci": "Ammonia",
+   "syn": [
+    "ammonia",
+    "ammonium hydroxide",
+    "amoniaco",
+    "etanolamina",
+    "ethanolamine",
+    "hidroxido de amonio",
+    "monoethanolamine"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant",
+    "respiratory"
+   ],
+   "sev": 1.5,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "4",
+    "limit": "6% (as NH3)"
+   },
+   "rules": [],
+   "ctx": {
+    "hair_dye": 1.0,
+    "cleaning": 2.0
+   },
+   "why_es": "Alcalinizante irritante de vías respiratorias; límite 6 % en cosméticos.",
+   "src": [
+    "annexIII_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "peroxide",
+   "inci": "Hydrogen Peroxide",
+   "syn": [
+    "agua oxigenada",
+    "hydrogen peroxide",
+    "peroxido de hidrogeno"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 1.5,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "note": "up to 12% (as H2O2) in hair products; 4% skin; 0.1% oral"
+   },
+   "rules": [],
+   "ctx": {
+    "cleaning": 0.5
+   },
+   "why_es": "Oxidante: irritante a concentraciones altas; límites por tipo de producto.",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "retinol",
+   "inci": "Retinol",
+   "syn": [
+    "acetato de retinilo",
+    "palmitato de retinilo",
+    "retinal",
+    "retinaldehyde",
+    "retinol",
+    "retinyl acetate",
+    "retinyl linoleate",
+    "retinyl palmitate",
+    "retinyl retinoate",
+    "vitamin a",
+    "vitamina a"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use",
+    "info"
+   ],
+   "sev": 1.5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "376",
+    "limit": "0.05% RE body lotion; 0.3% RE other products; label 'Contains Vitamin A. Consider your daily intake before use'",
+    "since": "placing 2025-11-01 / sale 2027-05-01"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Vitamina A tópica: límites UE desde nov 2025 y aviso de ingesta diaria. Perfil embarazo: consultar al médico.",
+   "src": [
+    "reg2024_996",
+    "norr_2021_2026"
+   ],
+   "verified": "2026-12-20 online",
+   "personal": {
+    "pregnancy": "caution"
+   }
+  },
+  {
+   "id": "kojic",
+   "inci": "Kojic Acid",
+   "syn": [
+    "acido kojico",
+    "kojic acid"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use",
+    "endocrine"
+   ],
+   "sev": 3,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "III",
+    "entry": "375",
+    "limit": "1% face and hand products only"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "body"
+     ],
+     "cap": false,
+     "why": "Ácido kójico solo se permite en productos de cara y manos (1 %)."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Aclarante: SCCS lo considera seguro hasta 1 % en cara y manos; no en productos corporales.",
+   "src": [
+    "sccs_kojic",
+    "reg2024_996"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "arbutin",
+   "inci": "Arbutin",
+   "syn": [
+    "alfa-arbutina",
+    "alpha-arbutin",
+    "arbutin",
+    "arbutina",
+    "beta-arbutin"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use"
+   ],
+   "sev": 1,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "limit": "alpha-arbutin 2% face / 0.5% body; arbutin 7% face"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Aclarante con límites UE (alfa-arbutina 2 % cara / 0,5 % cuerpo).",
+   "src": [
+    "norr_2021_2026",
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "salicylic",
+   "inci": "Salicylic Acid",
+   "syn": [
+    "acido salicilico",
+    "betaine salicylate",
+    "salicylic acid"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use",
+    "endocrine"
+   ],
+   "sev": 1.5,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "III",
+    "entry": "98",
+    "limit": "3% rinse-off hair; 2% other; 0.5% body lotion, eye, lip, roll-on; 0.5% as preservative (Annex V 3); not <3 y, not oral, not inhalable"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "baby",
+      "spray",
+      "oral"
+     ],
+     "cap": true,
+     "why": "Ácido salicílico no se permite en productos para menores de 3 años, aerosoles ni productos orales (UE)."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Exfoliante/conservante con límites UE; SCCS 2025 (niños 3-10 años): exposición agregada no segura a los máximos.",
+   "src": [
+    "sccs_salicylic",
+    "reg1223"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "bht",
+   "inci": "BHT",
+   "syn": [
+    "bht",
+    "butylated hydroxytoluene",
+    "hidroxitolueno butilado"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 2,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "III",
+    "limit": "0.8% most products; 0.1% toothpaste; 0.001% mouthwash (Reg. 2022/2195)"
+   },
+   "rules": [],
+   "ctx": {
+    "mouthwash": 1.5
+   },
+   "why_es": "Antioxidante: SCCS lo considera seguro con esos límites; en lista de posibles disruptores endocrinos.",
+   "src": [
+    "norr_2021_2026",
+    "ec_edc"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "bha",
+   "inci": "BHA",
+   "syn": [
+    "bha",
+    "butylated hydroxyanisole",
+    "hidroxianisol butilado"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "iarc"
+   ],
+   "sev": 3,
+   "status": "under_review",
+   "evidence": "sccs",
+   "eu": {
+    "note": "SCCS Mar 2026: safe up to 0.07% dermal only; not oral or inhalable"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "IARC 2B; SCCS (mar 2026): seguro hasta 0,07 % solo por vía cutánea (no oral ni inhalada).",
+   "src": [
+    "sccs_bha",
+    "iarc"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "boric",
+   "inci": "Boric Acid",
+   "syn": [
+    "acido borico",
+    "borax",
+    "boric acid",
+    "disodium tetraborate",
+    "sodium borate",
+    "sodium tetraborate",
+    "tetraborato de sodio"
+   ],
+   "rx": [],
+   "cls": [
+    "cmr",
+    "restricted_use"
+   ],
+   "sev": 5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "note": "reprotóxico 1B; 5% talc, 3% oral, 0.1% other; not in products for children <3 y"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "baby"
+     ],
+     "cap": true,
+     "why": "Ácido bórico/bórax no se permiten en productos para menores de 3 años."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Reprotóxico (CLP 1B) permitido solo con límites estrictos y no para menores de 3 años.",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "toluene",
+   "inci": "Toluene",
+   "syn": [
+    "toluene",
+    "tolueno"
+   ],
+   "rx": [],
+   "cls": [
+    "cmr"
+   ],
+   "sev": 5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "limit": "25% nail products"
+   },
+   "rules": [],
+   "ctx": {
+    "nail": 1.0
+   },
+   "why_es": "Disolvente reprotóxico (cat. 2); permitido solo en esmaltes (25 %).",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "tosylamide_resin",
+   "inci": "Tosylamide/Formaldehyde Resin",
+   "syn": [
+    "resina de tosilamida/formaldehido",
+    "toluenesulfonamide/formaldehyde resin",
+    "tosylamide formaldehyde resin",
+    "tosylamide/formaldehyde resin"
+   ],
+   "rx": [],
+   "cls": [
+    "sensitizer"
+   ],
+   "sev": 4,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Resina de esmaltes: alérgeno de contacto frecuente en uñas y párpados.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "patch": {
+    "pct": null,
+    "what": "nail polish allergen"
+   }
+  },
+  {
+   "id": "dea_tea",
+   "inci": "Cocamide DEA",
+   "syn": [
+    "cocamida dea",
+    "cocamide dea",
+    "dea-cetyl phosphate",
+    "dietanolamina",
+    "diethanolamine",
+    "lauramide dea",
+    "linoleamide dea",
+    "oleamide dea"
+   ],
+   "rx": [],
+   "cls": [
+    "iarc",
+    "irritant"
+   ],
+   "sev": 3,
+   "status": "allowed",
+   "evidence": "iarc",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Cocamida DEA: IARC 2B (2013); puede formar nitrosaminas con agentes nitrosantes.",
+   "src": [
+    "iarc"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "talc",
+   "inci": "Talc",
+   "syn": [
+    "cosmetic talc",
+    "talc",
+    "talco",
+    "talcum"
+   ],
+   "rx": [],
+   "cls": [
+    "iarc",
+    "respiratory"
+   ],
+   "sev": 2.5,
+   "status": "under_review",
+   "evidence": "iarc",
+   "eu": {
+    "note": "IARC 2A (2024); ECHA RAC recommends Carc. 1B (not adopted); UK HSE Jan 2026 will not classify"
+   },
+   "rules": [],
+   "ctx": {
+    "powder": 2.0,
+    "baby": 1.5
+   },
+   "why_es": "Talco: IARC 2A (2024); el comité de ECHA recomienda clasificarlo carcinógeno 1B (no adoptado). 'Precaución — clasificación en evaluación en la UE'; los polvos sueltos pesan más.",
+   "src": [
+    "docs_v2",
+    "iarc"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "carbon_black",
+   "inci": "Carbon Black",
+   "syn": [
+    "carbon black",
+    "ci 77266",
+    "negro de carbon"
+   ],
+   "rx": [],
+   "cls": [
+    "iarc"
+   ],
+   "sev": 1.5,
+   "status": "allowed",
+   "evidence": "iarc",
+   "eu": {
+    "annex": "IV",
+    "note": "IARC 2B (inhalation)"
+   },
+   "rules": [],
+   "ctx": {
+    "powder": 2.0,
+    "lip": 1.5
+   },
+   "why_es": "Negro de humo: IARC 2B por inhalación; colorante autorizado con criterios de pureza.",
+   "src": [
+    "iarc"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "aluminium_salts",
+   "inci": "Aluminum Chlorohydrate",
+   "syn": [
+    "aluminium chlorohydrate",
+    "aluminum chloride",
+    "aluminum chlorohydrate",
+    "aluminum dichlorohydrate",
+    "aluminum sesquichlorohydrate",
+    "aluminum zirconium octachlorohydrate",
+    "aluminum zirconium pentachlorohydrate",
+    "aluminum zirconium tetrachlorohydrex",
+    "aluminum zirconium tetrachlorohydrex gly",
+    "aluminum zirconium trichlorohydrex gly",
+    "clorhidrato de aluminio"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "notice",
+   "evidence": "regulator",
+   "eu": {
+    "note": "SCCS: safe within set limits; weak evidence of harm"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Antitranspirante con sales de aluminio: aviso (la evidencia de daño es débil; SCCS lo considera seguro en los límites).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "d5_d6",
+   "inci": "Cyclopentasiloxane",
+   "syn": [
+    "ciclohexasiloxano",
+    "ciclometicona",
+    "ciclopentasiloxano",
+    "cyclohexasiloxane",
+    "cyclomethicone",
+    "cyclomethicone (cyclopentasiloxane)",
+    "cyclopentasiloxane",
+    "cyclopentasiloxane (and) cyclohexasiloxane",
+    "d5",
+    "d6",
+    "decamethylcyclopentasiloxane"
+   ],
+   "rx": [],
+   "cls": [
+    "environmental",
+    "endocrine"
+   ],
+   "sev": 3,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "reach": "Annex XVII entry 70: D4/D5/D6 >=0.1% banned in wash-off cosmetics since 31 Jan 2020 (D4/D5); other cosmetics after 6 Jun 2027"
+   },
+   "rules": [
+    {
+     "effect": "dated_ban_if",
+     "if": [
+      "leave_on"
+     ],
+     "date": "2027-06-06",
+     "cap": false,
+     "why": "D5/D6 ≥ 0,1 % no podrán comercializarse en cosméticos sin enjuague en la UE después del 6 jun 2027."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Siloxano cíclico persistente y bioacumulable (vPvB). Restricción REACH ≥ 0,1 %: con enjuague desde 2020, sin enjuague desde 6 jun 2027; sin concentración declarada no se asume exceso.",
+   "src": [
+    "reg2024_1328",
+    "echa_cyclosiloxanes"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "pfas",
+   "inci": "Polytetrafluoroethylene",
+   "syn": [
+    "politetrafluoroetileno",
+    "polytetrafluoroethylene",
+    "ptfe"
+   ],
+   "rx": [
+    "perfluoro",
+    "polyfluoro",
+    "fluoroalcohol",
+    "\\bptfe\\b",
+    "fluorotelomer",
+    "perfluorononyl",
+    "perfluorooctyl",
+    "tetrafluoroeth"
+   ],
+   "cls": [
+    "pfas",
+    "environmental"
+   ],
+   "sev": 4,
+   "status": "under_review",
+   "evidence": "regulator",
+   "eu": {
+    "note": "France bans PFAS in cosmetics since Jan 2026 where an alternative exists; EU-wide restriction not adopted; PFHxA REACH entry 79 from 10 Oct 2026 (25 ppb)"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Posible PFAS ('químico eterno'): Francia lo prohíbe en cosméticos desde ene 2026; la restricción de la UE aún no está adoptada. Precaución.",
+   "src": [
+    "docs_v2",
+    "annexII_list"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "microplastic",
+   "inci": "Polyethylene",
+   "syn": [
+    "acrylates crosspolymer",
+    "glitter",
+    "nylon",
+    "nylon 12",
+    "nylon 6",
+    "nylon-12",
+    "nylon-6",
+    "nylon-66",
+    "pet",
+    "pmma",
+    "poliestireno",
+    "polietileno",
+    "polimetilmetacrilato",
+    "polipropileno",
+    "poly(methyl methacrylate)",
+    "polyacrylate",
+    "polyethylene",
+    "polyethylene terephthalate",
+    "polyethylene terephthalate (glitter)",
+    "polylactic acid",
+    "polymethyl methacrylate",
+    "polymethylsilsesquioxane",
+    "polypropylene",
+    "polystyrene",
+    "polyurethane",
+    "polyurethane-2",
+    "purpurina",
+    "styrene/acrylates copolymer"
+   ],
+   "rx": [],
+   "cls": [
+    "microplastic",
+    "environmental"
+   ],
+   "sev": 1.5,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {
+    "reach": "Reg. 2023/2055: rinse-off until 16 Oct 2027; leave-on 16 Oct 2029; make-up/lip/nail 16 Oct 2035"
+   },
+   "rules": [],
+   "ctx": {
+    "leave_on": 0.4,
+    "makeup": 0.3,
+    "rinse_off": 1.0
+   },
+   "why_es": "Posible microplástico (no se puede confirmar por INCI). UE (Reg. 2023/2055): con enjuague hasta 16 oct 2027, sin enjuague 2029, maquillaje 2035. Nota informativa con fecha.",
+   "src": [
+    "reg2023_2055",
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "sls",
+   "inci": "Sodium Lauryl Sulfate",
+   "syn": [
+    "alquil sulfato de sodio",
+    "ammonium lauryl sulfate",
+    "lauril sulfato de sodio",
+    "lauril sulfato sodico",
+    "laurilsulfato de sodio",
+    "sls",
+    "sodio lauril sulfato",
+    "sodium dodecyl sulfate",
+    "sodium lauryl sulfate",
+    "sodium lauryl sulphate"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 2.5,
+   "status": "allowed",
+   "evidence": "observational",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.6,
+    "leave_on": 1.5
+   },
+   "why_es": "Tensioactivo irritante para piel y mucosa sensible; peso moderado, mayor en productos sin enjuague. En dentífricos se vincula a aftas en personas sensibles (aviso personal).",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "propylene_glycol",
+   "inci": "Propylene Glycol",
+   "syn": [
+    "pg",
+    "propilen glicol",
+    "propilenglicol",
+    "propylene glycol"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 0.8,
+   "status": "allowed",
+   "evidence": "observational",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.5
+   },
+   "why_es": "Humectante: irritante o sensibilizante en pieles sensibles; sin límite UE.",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "alcohol_denat",
+   "inci": "Alcohol Denat.",
+   "syn": [
+    "alcohol",
+    "alcohol denat",
+    "alcohol denat.",
+    "alcohol desnaturalizado",
+    "alcohol isopropilico",
+    "etanol",
+    "ethanol",
+    "isopropyl alcohol",
+    "sd alcohol",
+    "sd alcohol 40",
+    "sd alcohol 40-b"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 0.8,
+   "status": "allowed",
+   "evidence": "observational",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "perfume": 0.0,
+    "mouthwash": 1.5,
+    "baby": 2.0,
+    "leave_on": 1.0
+   },
+   "why_es": "Alcohol: puede resecar o irritar; en enjuagues, no apto para niños.",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "mineral_oil",
+   "inci": "Paraffinum Liquidum",
+   "syn": [
+    "aceite mineral",
+    "cera microcristalina",
+    "ceresin",
+    "isoparaffin",
+    "microcrystalline wax",
+    "mineral oil",
+    "ozokerite",
+    "paraffin",
+    "paraffinum liquidum",
+    "parafina",
+    "petrolatum",
+    "vaselina"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Derivado del petróleo de grado cosmético: sin penalización (la evidencia de riesgo aplica solo a fracciones no refinadas).",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "peg_info",
+   "inci": "PEG-100 Stearate",
+   "syn": [
+    "peg-100 stearate"
+   ],
+   "rx": [
+    "^peg-?\\d+",
+    "^ppg-?\\d+",
+    "-\\d+ (?:stearate|laurate|oleate)$"
+   ],
+   "cls": [
+    "info"
+   ],
+   "sev": 0.0,
+   "status": "allowed",
+   "evidence": "design",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "PEG: posible contaminación con óxido de etileno/1,4-dioxano en lotes mal purificados (sin evidencia en el producto); sin peso relevante.",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "essential_oils_child",
+   "inci": "Melaleuca Alternifolia Leaf Oil",
+   "syn": [
+    "aceite de arbol de te",
+    "melaleuca alternifolia (tea tree) leaf oil",
+    "melaleuca alternifolia leaf oil",
+    "melaleuca alternifolia oil",
+    "tea tree oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 2,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "baby": 2.0
+   },
+   "why_es": "Aceite esencial con potencial alergénico (oxidado); más relevante en productos para niños.",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "lanolin",
+   "inci": "Lanolin",
+   "syn": [
+    "acetylated lanolin",
+    "alcohol de lanolina",
+    "hydrogenated lanolin",
+    "lanolin",
+    "lanolin alcohol",
+    "lanolina",
+    "wool wax",
+    "wool wax alcohol"
+   ],
+   "rx": [],
+   "cls": [
+    "sensitizer"
+   ],
+   "sev": 1,
+   "status": "allowed",
+   "evidence": "observational",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Lanolina: alérgeno de contacto en pieles sensibles o dermatitis; peso bajo en la puntuación general.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "patch": {
+    "pct": null,
+    "what": "lanolin (patch-test series)"
+   }
+  },
+  {
+   "id": "propolis",
+   "inci": "Propolis",
+   "syn": [
+    "propoleo",
+    "propolis",
+    "propolis cera",
+    "propolis extract",
+    "propolis wax"
+   ],
+   "rx": [],
+   "cls": [
+    "sensitizer"
+   ],
+   "sev": 1,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Propóleo: alérgeno de contacto frecuente en personas con alergia a bálsamos/abejas.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "cocamidopropyl_betaine",
+   "inci": "Cocamidopropyl Betaine",
+   "syn": [
+    "cocamidopropil betaina",
+    "cocamidopropyl betaine",
+    "cocamidopropyl hydroxysultaine",
+    "coco-betaine",
+    "cocobetaine"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 0.5,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Tensioactivo suave; rara sensibilización por impurezas.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "dioxane_surf",
+   "inci": "Sodium Laureth Sulfate",
+   "syn": [
+    "alquil etoxisulfato de sodio",
+    "ammonium laureth sulfate",
+    "laureth sulfato de sodio",
+    "laureth-sulfate",
+    "lauril eter sulfato de sodio",
+    "sles",
+    "sodium laureth sulfate",
+    "sodium myreth sulfate"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 1,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "leave_on": 1.5
+   },
+   "why_es": "Tensioactivo de limpieza, menos irritante que el SLS.",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "musk_synth",
+   "inci": "Musk Ketone",
+   "syn": [
+    "ahtn",
+    "almizcle cetona",
+    "almizcle xileno",
+    "musk ambrette",
+    "musk ketone",
+    "musk xylene",
+    "tonalide"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "environmental",
+    "restricted_use"
+   ],
+   "sev": 3,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "96-97",
+    "limit": "musk xylene 1.0% fine fragrance/0.4% EdT/0.03% other; musk ketone 1.4%/0.56%/0.042%"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Almizcles nitrados/policíclicos: bioacumulables; con límites UE.",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "dep",
+   "inci": "Diethyl Phthalate",
+   "syn": [
+    "dep",
+    "diethyl phthalate",
+    "dietil ftalato"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 2,
+   "status": "allowed",
+   "evidence": "design",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ftalato permitido (solvente de fragancias) con preocupación endocrina limitada; no es de los prohibidos.",
+   "src": [
+    "kemiluppen",
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "silver_micro",
+   "inci": "Silver",
+   "syn": [
+    "ci 77820",
+    "plata",
+    "silver",
+    "silver citrate",
+    "silver powder"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use"
+   ],
+   "sev": 1,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "limit": "silver powder 0.05% only in toothpaste and mouthwash (Reg. 2026/78, from 1 May 2026); nano and massive silver prohibited as CMR"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Plata: solo polvo micrométrico al 0,05 % en dentífricos/enjuagues (UE 2026/78).",
+   "src": [
+    "docs_v2",
+    "annexII_list"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "alkali",
+   "inci": "Sodium Hydroxide",
+   "syn": [
+    "hidroxido de potasio",
+    "hidroxido de sodio",
+    "potassium hydroxide",
+    "soda caustica",
+    "sodium hydroxide"
+   ],
+   "rx": [],
+   "cls": [
+    "corrosive",
+    "irritant"
+   ],
+   "sev": 1.0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "cleaning": 6.0,
+    "personal_care": 0.0
+   },
+   "why_es": "Álcali fuerte: corrosivo en productos de limpieza; en cosméticos solo ajusta pH.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "fluoride",
+   "inci": "Sodium Fluoride",
+   "syn": [
+    "amine fluoride",
+    "difluoruro de estano",
+    "fluor",
+    "fluoride",
+    "fluoruro de sodio",
+    "fluoruro estannoso",
+    "mfp",
+    "monofluorofosfato",
+    "monofluorofosfato de sodio",
+    "olaflur",
+    "sodium fluoride",
+    "sodium monofluorophosphate",
+    "sodium monofluorophosphate (mfp)",
+    "stannous fluoride"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "benefit",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "29-33",
+    "limit": "0.15% as F (1500 ppm); label advice for 1000-1500 ppm"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Fluoruro: beneficio anticaries (≥ 1000 ppm; 1350-1500 ppm en ≥ 7 años). Máx. UE 0,15 % (1500 ppm).",
+   "src": [
+    "reg1223",
+    "annexIII_cosing"
+   ],
+   "verified": "2026-12-20 online",
+   "note": "fluoride"
+  },
+  {
+   "id": "potassium_nitrate",
+   "inci": "Potassium Nitrate",
+   "syn": [
+    "nitrato de potasio",
+    "potassium nitrate"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "benefit",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Agente desensibilizante para dientes sensibles (información).",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "desensitizing"
+  },
+  {
+   "id": "xylitol",
+   "inci": "Xylitol",
+   "syn": [
+    "xilitol",
+    "xylitol"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Edulcorante no cariogénico; tóxico para perros (aviso para hogares con mascotas).",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "food_peanut",
+   "inci": "Arachis Hypogaea Oil",
+   "syn": [
+    "aceite de mani",
+    "arachis hypogaea",
+    "arachis hypogaea (peanut) oil",
+    "arachis hypogaea oil",
+    "peanut",
+    "peanut oil"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (mani): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:peanut",
+   "personal": {
+    "food_allergen": "peanut"
+   }
+  },
+  {
+   "id": "food_tree_nut",
+   "inci": "Prunus Amygdalus Dulcis Oil",
+   "syn": [
+    "aceite de almendra",
+    "aceite de almendras",
+    "almendra",
+    "almond oil",
+    "bertholletia excelsa",
+    "corylus avellana",
+    "juglans regia",
+    "macadamia",
+    "macadamia ternifolia",
+    "prunus amygdalus dulcis",
+    "prunus amygdalus dulcis (sweet almond) oil",
+    "prunus amygdalus dulcis oil",
+    "sweet almond"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (frutos secos): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:tree_nut",
+   "personal": {
+    "food_allergen": "tree_nut"
+   }
+  },
+  {
+   "id": "food_wheat",
+   "inci": "Triticum Vulgare Germ Oil",
+   "syn": [
+    "avena sativa",
+    "hordeum vulgare",
+    "hydrolyzed oat protein",
+    "hydrolyzed wheat protein",
+    "oat",
+    "proteina de trigo",
+    "secale cereale",
+    "trigo",
+    "triticum vulgare",
+    "triticum vulgare germ oil",
+    "wheat",
+    "wheat germ oil"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (gluten/trigo): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:wheat",
+   "personal": {
+    "food_allergen": "wheat"
+   }
+  },
+  {
+   "id": "food_soy",
+   "inci": "Glycine Soja Oil",
+   "syn": [
+    "aceite de soya",
+    "glycine soja",
+    "glycine soja oil",
+    "hydrogenated soybean oil",
+    "hydrolyzed soy protein",
+    "soja",
+    "soy protein",
+    "soybean oil"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (soya): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:soy",
+   "personal": {
+    "food_allergen": "soy"
+   }
+  },
+  {
+   "id": "food_milk",
+   "inci": "Hydrolyzed Milk Protein",
+   "syn": [
+    "casein",
+    "caseina",
+    "hydrolyzed casein",
+    "hydrolyzed milk protein",
+    "lac",
+    "lac (milk)",
+    "lactis proteinum",
+    "lactoferrin",
+    "leche",
+    "milk",
+    "milk protein",
+    "proteina de leche"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (leche): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:milk",
+   "personal": {
+    "food_allergen": "milk"
+   }
+  },
+  {
+   "id": "food_egg",
+   "inci": "Egg Yolk",
+   "syn": [
+    "albumen",
+    "egg",
+    "egg yolk",
+    "huevo",
+    "hydrolyzed egg",
+    "ovum",
+    "yema de huevo"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (huevo): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:egg",
+   "personal": {
+    "food_allergen": "egg"
+   }
+  },
+  {
+   "id": "food_sesame",
+   "inci": "Sesamum Indicum Seed Oil",
+   "syn": [
+    "aceite de ajonjoli",
+    "aceite de sesamo",
+    "sesame",
+    "sesame oil",
+    "sesamum indicum",
+    "sesamum indicum seed oil"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (sésamo): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:sesame",
+   "personal": {
+    "food_allergen": "sesame"
+   }
+  },
+  {
+   "id": "food_shellfish",
+   "inci": "Chitosan",
+   "syn": [
+    "chitosan",
+    "glucosamina",
+    "glucosamine",
+    "krill oil",
+    "quitosano"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (mariscos/crustáceos): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:shellfish",
+   "personal": {
+    "food_allergen": "shellfish"
+   }
+  },
+  {
+   "id": "food_fish",
+   "inci": "Hydrolyzed Collagen (marine)",
+   "syn": [
+    "aceite de pescado",
+    "colageno marino",
+    "fish collagen",
+    "fish oil",
+    "hydrolyzed collagen (marine)",
+    "hydrolyzed fish collagen",
+    "marine collagen"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (pescado): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:fish",
+   "personal": {
+    "food_allergen": "fish"
+   }
+  },
+  {
+   "id": "hypochlorite",
+   "inci": "Sodium Hypochlorite",
+   "syn": [
+    "blanqueador",
+    "bleach",
+    "cloro",
+    "hipoclorito",
+    "hipoclorito de sodio",
+    "lejia",
+    "sodium hypochlorite"
+   ],
+   "rx": [],
+   "cls": [
+    "corrosive",
+    "respiratory"
+   ],
+   "sev": 4,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Blanqueador: corrosivo; nunca mezclar con amoníaco ni ácidos (libera gases tóxicos).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified",
+   "note": "mix_warning:bleach"
+  },
+  {
+   "id": "quats_cleaning",
+   "inci": "Didecyldimethylammonium Chloride",
+   "syn": [
+    "alkyl dimethyl benzyl ammonium chloride",
+    "amonio cuaternario",
+    "cloruro de didecil dimetil amonio",
+    "compuestos de amonio cuaternario",
+    "cuaternarios de amonio",
+    "ddac",
+    "didecyldimethylammonium chloride",
+    "quaternary ammonium compounds"
+   ],
+   "rx": [],
+   "cls": [
+    "respiratory",
+    "irritant",
+    "environmental"
+   ],
+   "sev": 3,
+   "status": "hazard",
+   "evidence": "observational",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Amonios cuaternarios: se asocian con asma ocupacional; tóxicos acuáticos.",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "phosphates",
+   "inci": "Sodium Tripolyphosphate",
+   "syn": [
+    "fosfato trisodico",
+    "fosfatos",
+    "fosfonatos",
+    "pentasodium triphosphate",
+    "phosphates",
+    "phosphonates",
+    "polyphosphate",
+    "sodium tripolyphosphate",
+    "stpp",
+    "tripolifosfato de sodio",
+    "trisodium phosphate"
+   ],
+   "rx": [],
+   "cls": [
+    "environmental"
+   ],
+   "sev": 3,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Fosfatos: eutrofización de aguas; la UE limita el fósforo en detergentes (revisión en curso).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "npe",
+   "inci": "Nonylphenol Ethoxylate",
+   "syn": [
+    "nonilfenol",
+    "nonilfenol etoxilado",
+    "nonilfenoles etoxilados",
+    "nonoxinol",
+    "nonoxynol",
+    "nonoxynol-10",
+    "nonoxynol-9",
+    "nonylphenol",
+    "nonylphenol ethoxylate",
+    "nonylphenol ethoxylates",
+    "npe",
+    "npe-9"
+   ],
+   "rx": [
+    "^nonoxynol",
+    "nonylphenol"
+   ],
+   "cls": [
+    "endocrine",
+    "environmental",
+    "prohibited_eu"
+   ],
+   "sev": 8,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "note": "Andean Res. SG 2349/2023: < 0.1% in household hygiene products; transition ended Aug 2025"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "cleaning"
+     ],
+     "cap": true,
+     "why": "Nonilfenol/etoxilados > 0,1 % están prohibidos en productos de higiene doméstica de la Comunidad Andina (Res. 2349/2023)."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Disruptor endocrino: límite 0,1 % en productos de higiene doméstica andinos desde 2025.",
+   "src": [
+    "andean_2349",
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "enzymes",
+   "inci": "Subtilisin",
+   "syn": [
+    "amilasa",
+    "amylase",
+    "cellulase",
+    "celulasa",
+    "enzimas",
+    "enzymes",
+    "lipasa",
+    "lipase",
+    "mannanase",
+    "proteasa",
+    "protease",
+    "subtilisin",
+    "subtilisina"
+   ],
+   "rx": [],
+   "cls": [
+    "respiratory",
+    "sensitizer"
+   ],
+   "sev": 2,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Enzimas: sensibilizantes respiratorios (polvo de detergente).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "live_bacteria",
+   "inci": "Bacillus Subtilis",
+   "syn": [
+    "bacillus",
+    "bacillus amyloliquefaciens",
+    "bacillus licheniformis",
+    "bacillus megaterium",
+    "bacillus subtilis",
+    "bacterias",
+    "cultivo bacteriano",
+    "lactobacillus",
+    "microorganismos",
+    "probiotic cleaner"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Contiene microorganismos vivos (limpiador probiótico): evaluar si hay personas inmunodeprimidas.",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified",
+   "note": "live_bacteria"
+  },
+  {
+   "id": "glycol_ethers",
+   "inci": "Butoxyethanol",
+   "syn": [
+    "2-butoxyethanol",
+    "butil cellosolve",
+    "butoxietanol",
+    "butoxyethanol",
+    "butyl glycol",
+    "ethylene glycol monobutyl ether",
+    "glicol eter"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant",
+    "respiratory"
+   ],
+   "sev": 2,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Éter de glicol: irrita ojos y vías respiratorias.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "isothiazolinone_cleaner",
+   "inci": "Methylisothiazolinone (cleaning)",
+   "syn": [
+    "methylisothiazolinone (cleaning)"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "(reservado)",
+   "src": [],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "acid_cleaner",
+   "inci": "Hydrochloric Acid",
+   "syn": [
+    "acido clorhidrico",
+    "acido fluorhidrico",
+    "acido muriatico",
+    "acido oxalico",
+    "acido sulfamico",
+    "acido sulfurico",
+    "hydrochloric acid",
+    "hydrofluoric acid",
+    "oxalic acid",
+    "sulfamic acid",
+    "sulfuric acid"
+   ],
+   "rx": [],
+   "cls": [
+    "corrosive"
+   ],
+   "sev": 3,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "personal_care": 0.0
+   },
+   "why_es": "Ácido fuerte: corrosivo; no mezclar con cloro.",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified",
+   "note": "mix_warning:acid"
+  },
+  {
+   "id": "solvents_cleaner",
+   "inci": "Naphtha",
+   "syn": [
+    "aguarras",
+    "destilados de petroleo",
+    "distillates (petroleum)",
+    "hidrocarburos alifaticos",
+    "kerosene",
+    "nafta",
+    "naphtha",
+    "petroleum distillates",
+    "queroseno",
+    "solvent naphtha",
+    "white spirit",
+    "xileno",
+    "xylene"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant",
+    "respiratory",
+    "environmental"
+   ],
+   "sev": 3,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Disolventes de petróleo: irritantes y volátiles; ventilar.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "optical_brightener",
+   "inci": "Optical Brightener",
+   "syn": [
+    "abrillantadores opticos",
+    "blanqueador optico",
+    "ci fluorescent brightener 28",
+    "fluorescent brightener",
+    "fluorescent brightener 28",
+    "optical brightener",
+    "optical brighteners",
+    "stilbene brightener",
+    "tinopal"
+   ],
+   "rx": [],
+   "cls": [
+    "environmental"
+   ],
+   "sev": 1,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Abrillantador óptico: persistente en aguas; sin riesgo agudo.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "edta",
+   "inci": "Tetrasodium EDTA",
+   "syn": [
+    "disodium edta",
+    "edta",
+    "tetrasodium edta",
+    "tetrasodium glutamate diacetate",
+    "trisodium edta"
+   ],
+   "rx": [],
+   "cls": [
+    "environmental"
+   ],
+   "sev": 0.5,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "personal_care": 0.0
+   },
+   "why_es": "Quelante persistente (poco biodegradable); sin riesgo de salud a nivel de uso.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "comedogenic_info",
+   "inci": "Isopropyl Myristate",
+   "syn": [
+    "acetylated lanolin",
+    "butyl stearate",
+    "cocos nucifera oil",
+    "decyl oleate",
+    "isopropyl isostearate",
+    "isopropyl myristate",
+    "isopropyl palmitate",
+    "isostearyl neopentanoate",
+    "miristato de isopropilo",
+    "myristyl myristate",
+    "octyl palmitate",
+    "palmitato de isopropilo",
+    "theobroma cacao seed butter"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "design",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente con calificación comedogénica alta en el modelo de conejo; solo informativo: la evidencia en piel humana es inconsistente y depende de la fórmula completa.",
+   "src": [
+    "jaad_comedo"
+   ],
+   "verified": "2026-12-20 online",
+   "note": "comedogenic"
+  }
+ ]
+}
