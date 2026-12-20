@@ -506,3 +506,7 @@
 - Next trig_01Sz7LUy9TybhY8VXMCzqwEt (04:39). Autopilot dispatched. Discovery added 2 USD shops of Colombian goods (jeta-imports.com, mandalomarket.com) because JSON-LD gives prices as strings ("7.84") and the currency guard only counted numeric prices. Fixed guard (parses strings, pushed). Cleanup: 1,014 price_obs deleted, 1,916 listing prices nulled, 590 non-Colombian (non-770) products that only those shops carried deleted with 832 listings; 770-barcode Colombian products kept without prices; domains set foreign (15).
 - After cleanup: products 164,487; ingr 17,145; nutr 10,970; listings 509,928.
 - UI round 28 text size pass 2 (meta text-scale Chrome 146 only, not iOS; no double scaling; test to 300%; ~35% users change font size).
+
+## 2026-12-20 04:43 UTC - check-in
+- Next trig_01HzDC227w4jDzc1B6yyU25d (05:00). Autopilot dispatched. products 164,487; ingr 17,150; nutr 10,971; listings 509,928; foreign 15; no foreign-currency sources.
+- UI round 29 visual theme pass 2 (light default for food apps, near-black dark mode, M3 Expressive hero, Liquid Glass only for floating controls, Inter).
