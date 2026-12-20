@@ -7,7 +7,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Phones & viewports (mass + premium) | 3 | 0 | open (older phones + light mode) |
 | Barcode scanning in a PWA | 3 | 0 | open (no-navigation scanner, ponyfill) |
 | Onboarding / profile screens / consent | 3 | 0 | open (payoff before sign-in) |
-| Accessibility (WCAG) | 2 | 0 | open (NTC 5854 obsolete; WCAG 2.2 AA target) |
+| Accessibility (WCAG) | 3 | 0 | open (older adults: labelled icons, Modo sencillo) |
 | Device text size (OS font scale) | 2 | 0 | open (meta tag Android-only; iOS via -apple-system-body) |
 | Colombian seals & stores | 2 | 0 | open (draft 2026 resolution to replace 810) |
 | Login (email + Google) | 3 | 0 | open (passkey upgrade after email code) |
