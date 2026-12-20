@@ -448,3 +448,22 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
 - Both orientations supported (1.3.4); camera view adapts in landscape.
 - Test protocol: real phones, VoiceOver + TalkBack swipe-through, largest system text, rotation, 24/48 px measurement.
 => New vs pass 1: NTC 5854 obsolete, concrete scanner screen-reader flow, colour-independent score design, gesture alternatives. Not clean.
+
+## Round 27 - alternatives, pass 2 (food-swap trials 2019-2026)
+- Swaps work: systematic review (Nutrition Reviews, Oct 2026) - all but 1 grocery swap study changed behaviour; healthier basket,
+  less sat fat, sodium, sugary-drink calories. Acceptance ranges 13% (simple calorie swaps) to 23% (UPF swap, low income Italy)
+  to ~49-56% (sugary drinks for kids; personalised just-in-time nudges).
+- Similarity matters: similar alternatives accepted ~2x more than dissimilar (OR 2.2); in a mixed list users picked the similar
+  one 65% of the time -> show 2 close matches (same leaf subcategory) + 1 "más saludable aún" from a nearby subcategory
+  (30% of accepted salt swaps came from a different subcategory and gave double the benefit).
+- Say WHY, personally: a detailed, personalised justification ("40% menos sodio que el tuyo - cuida tu presión") beats a plain
+  "es más saludable" and beats no reason; "healthier" framing beat "cheaper" (59.5% vs 52.7%). -> reason line names the user's
+  priority nutrient with the exact difference; price shown as a fact, not the headline.
+- Don't fix one nutrient by worsening another (SwapSHOP complaint) -> alternative must be better overall AND not worse on any
+  of the user's hard filters/priority nutrients.
+- Availability: swaps not in the user's store frustrate people; own-brand (D1, Ara, Éxito Ekono) products must be in the pool
+  -> rank by "lo consigues en <store near / user's usual stores>".
+- Swaps help most those with low label knowledge; health-literate users mostly don't need them -> never nag: show the block only
+  when the product is not "Bueno" or conflicts with a filter.
+- Older users accept more swaps (age positively linked) -> big-text mode keeps the alternatives block visible, not collapsed.
+=> Changes: 2 similar + 1 stretch, personalised reason line with numbers, no-worse-on-any-priority rule, store availability first, health framing.
