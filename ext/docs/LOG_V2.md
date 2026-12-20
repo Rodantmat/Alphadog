@@ -9,3 +9,8 @@
 - Watch item: OCR is active (8,407 label_reads in last 3 h, 331,216 total) but ingredient/nutrition product counts flat for ~1 h -> recent reads likely hit products already filled or fail the quality gate; check yield next check-in.
 - Scoring round 16 additive classes pass 2 (FDA dye status Dec 2026, EFSA sweetener re-evaluations 2024-2026, aspartame/sucralose context).
 - LOG.md reached the 64 KB push limit; this file continues it.
+
+## 2026-12-20 07:55 UTC - check-in
+- Next trig_01AGcK75LkcafkaexHpyEt9Z (08:10). Autopilot dispatched. products 165,139; ingr 17,171; nutr 10,978; listings 516,405; no foreign-currency sources.
+- OCR yield check: last 3 h 4,962 reads -> only 21 with ingredients, 0 with nutrition (0.4%). Samples: front-of-pack photos, medicine boxes, a shop favicon, a banner. Shard-0 queue: 17,833 products, only 99 have label-named photos, 6,040 already failed 3+ times.
+- Fix pushed (ext/ocr_batch.py): skip logo/favicon/banner/menu/placeholder URLs; order = label-named photos first, then products with <3 failed reads, food first, fewer failures first. Will compare yield next check-ins.
