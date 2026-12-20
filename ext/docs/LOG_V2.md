@@ -291,3 +291,10 @@
   if ingredient hits stay below the old rate, add a time budget (live reader first, extra readers only when it fails).
 - Owner asked if the interface is ready: answered no (research 26 topics, none at 3 clean passes; no UI code; data coverage
   11 percent ingredients / 4 percent trusted nutrition) and gave 3 options; awaiting his choice.
+
+## 2026-12-20 23:10 UTC (check-in)
+- Wave 3 research (S5A-C, V1-V5) merged into SCORING_RESEARCH_V2 / UI_RESEARCH_V3; tracker updated (only Store availability clean, streak 2; Device text size back to 0).
+- Counts: products 166,645; ingredients 17,763; trusted nutrition 6,595; suspect 3,880.
+- App skeleton pushed to ext/app (Worker over Hyperdrive alphadog-postgres + R2 cpdb-thumbs + placeholder search page). Deploy workflow cpdb-app-deploy.yml is manual-only; NOT deployed (owner: deploy only when complete).
+- flags-v21-2 dispatched (flags-v2.1 recompute); previous flags-v21-1 had not applied.
+- Next check-in scheduled 23:21 UTC.
