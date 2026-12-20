@@ -1,0 +1,53 @@
+# Cleaning / household products: data-source plan (2026-12-20)
+
+## 0. The gap in numbers (read-only SELECTs)
+- cpdb 'cleaning' domain: 11,884 rows; with ingredients 250; of those only **86 are real chemical cleaners** (164 mis-classified, see calibration_clean.md).
+- Name-matched chemical cleaners WITHOUT ingredients: **2,512**, of which 2,475 have an image, 1,381 already went through label OCR, but **1,330 of those 1,381 were gated
+  "no_label_text"** and only 39 had a visible label. Cause: retailer photos are front-of-pack; composition sits on the back/side panel. 193 had download errors.
+- cpdb.invima holds 18,413 "ASEO Y LIMPIEZA" + 284 "PLAGUICIDAS" records (rsynso, producto, titular, estado, fechas, nivelriesgo) but NO ingredient column.
+- So the fix is data acquisition, not scoring. The scorer already returns "Sin datos" + product-type warnings for these (no invention).
+
+## 1. What Colombian labels legally show
+| Rule | What it requires | Consequence for us |
+|---|---|---|
+| CAN Decision 706/2008 art. 19 (household hygiene) | Spanish label with name, manufacturer, NSO holder/importer, origin, net content, precautions/warnings/conditions of use, lot, **NSO code**, and the **basic qualitative composition**; special storage; small packs may carry only name, NSO, lot, precautions (rest in an insert) | Composition is mandatory but only "basic qualitative": generic categories ("tensoactivos, fragancia, conservante") are legal. Quantities and CAS are NOT on the label. The full qual/quant formula is in the NSO file at INVIMA (not public). |
+| Res. SG-CAN 1370/2010, amended Res. 2335/2023 | NSO forms, code structure, procedure/documents (free-sale certificate dropped for some procedures, origin NSO copy accepted, contract manufacturers) | NSO number can be validated against INVIMA data (we have cpdb.invima) |
+| Decreto 1496/2018 (GHS) | Adopts GHS; per our reading, household hygiene products under Decision 706 and domestic pesticides (Decreto 1843/1991) have their own label regimes; SDS (FDS) duty for manufacturers/importers toward employers and workers | Consumer cleaners may carry GHS pictograms but it is not guaranteed; SDS/FDS exist for each hazardous product and are the best formula-level source |
+| Res. 773/2021 MinTrabajo | GHS workplace labels/SDS for hazardous chemicals; expressly excludes the categories of Decreto 1496 arts. 11-12 | Applies to professional/industrial lines, not to consumer packs |
+| Domestic insecticides | INVIMA registers domestic/public-health pesticides under Decretos 2092/1986 and 1843/1991; CAN Decision 804 is for AGRICULTURAL pesticides (do not cite it for household insecticides) | INVIMA PLAGUICIDAS registry should list the active ingredient |
+| Res. 689/2016 (MinSalud + MinAmbiente) | Technical regulation for detergents and soaps: max phosphorus 0.65% (1.5% P2O5) from 2018; registration/monitoring via ANLA | Basis of our phosphate warning; ANLA registry may hold phosphorus/biodegradability data (unverified) |
+Not in force in Colombia: EU 648/2004 band labelling (<5, 5-15, 15-30, >=30%), allergen declaration >0.01%, enzyme/brightener/preservative naming. Imported EU-market packs may carry them; Colombian-made packs usually do not.
+Source for the table: normograma.invima.gov.co (Decision 706, Res. 1370, Res. 2335), funcionpublica.gov.co (Decreto 1496), INVIMA higiene/plaguicidas pages, mincit (Res. 689/2016). Primary texts were summarised by a research tool; I did not read the full articles myself.
+
+## 2. Sources, legal status, expected yield, how to fetch
+Yield estimates are my own orders of magnitude, not measurements, except where a number is cited above.
+| # | Source | What it gives | Legal / reuse status | Expected yield (of ~3,700 chemical cleaners) | How our OCR/crawlers should fetch |
+|---|---|---|---|---|---|
+| 1 | **Back/side-panel label photos** (retailer galleries img2/img3, Mercado Libre, Rappi, manufacturer sites, user scans) | Basic composition, NSO code, H-statements, pictograms, "No mezclar", warnings | Facts on a label; images may be copyrighted: OCR and keep text/facts, not the image, as for food | Highest: 1,330 products already have only front images; if 25-40% of retailers expose a back image, +300-500 lists | New OCR gate: detect panel type (front vs back vs side) per image, request all gallery images, not only img1; prompt asks for "Ingredientes/Composicion", NSO code, H-codes (H2xx/H3xx/H4xx/EUH), signal word PELIGRO/ATENCION, UN number; keep the verbatim text and a "panel" tag. Reuse Res-1370 NSO regex; verify NSO against cpdb.invima. |
+| 2 | **Manufacturer FDS/SDS** (hojas de seguridad) | CAS numbers, hazardous ingredients with ranges, GHS classes, first-aid, exposure limits | SDS documents may be copyrighted (OSHA notes manufacturers can copyright); facts (CAS, H-codes) are reusable; link, do not republish the PDF | Medium: most national brands publish FDS for institutional lines, fewer for consumer lines; maybe 15-25% | Search "<marca> <producto> ficha de seguridad / FDS / SDS" site-limited to the manufacturer domain; fetch PDF; Firecrawl/pdf OCR; extract section 2 (classification) and 3 (composition) into structured fields, store source URL + date. Respect robots.txt and ToS. |
+| 3 | **Global-brand ingredient sites** (SC Johnson "What's Inside" for Glade/Raid, P&G, Clorox, Reckitt, Unilever, Colgate-Palmolive) | Full ingredient lists with functions, often fragrance allergens; US/EU market formulas | Pages are copyrighted; SmartLabel terms forbid scraping and copying without permission; Reckitt NA site limits to personal use; others not examined | Medium for brands we already see (Glade, Raid, Febreze, Downy, Dawn, Clorox, Vanish, Fabuloso, Axion): maybe 150-300 products, BUT formulas differ by market | Manual/assisted lookup per brand family, store facts only with source URL and flag "formulacion de otro mercado" (confidence one step lower). Ask permission or use only where ToS allow. Do NOT bulk-scrape SmartLabel. |
+| 4 | **INVIMA registries** (cpdb.invima: ASEO Y LIMPIEZA 18,413; PLAGUICIDAS 284; plus INVIMA online consultation) | NSO/registro number, product name, titular (holder), status, dates, risk level; for domestic pesticides the registry may list active ingredient (to verify) | Official public registry; reuse terms of datos.gov.co / INVIMA to verify | Link yield: only 41 of 2,512 linked by EAN today; name+holder matching could add notificado flag for ~40-60% | Fuzzy match product name + brand to titular; store NSO and status; use holder to find the manufacturer's website for source #3. For PLAGUICIDAS fetch the registry detail page and parse the active ingredient field if present. |
+| 5 | **ECHA / CLP Annex VI / PubChem GHS** | Per-substance GHS class by CAS/EC | Annex VI is EU law (reuse with attribution); ECHA legal notice allows use with acknowledgement but excludes substantial database copying and systematic extraction; PubChem GHS data: check provenance licence per record | Not product yield; gives the substance->class mapping we hand-wrote in clean_kb.json | Build the KB from Annex VI (EUR-Lex Excel/PDF) not by crawling ECHA pages; lookup single CAS values on demand; keep our own table, cite entry. |
+| 6 | **EPA Safer Choice** (product directory + Safer Chemical Ingredients List) | Certified products (US) and functional-class hazard calls; SCIL excludes fragrances | US gov data, generally public domain (check dataset metadata) | Few Colombian products; use SCIL to sanity-check surfactant/preservative classes and the logo as a positive seal | Download dataset, store; detect the Safer Choice / EU Ecolabel / Nordic Swan logo in OCR as an info seal (not a score input). |
+| 7 | **EWG Guide to Healthy Cleaning** | Ratings A-F, ingredient notes | Terms: personal non-commercial; bar commercial machine-readable use of a substantial part | None allowed | Do NOT ingest. Method reference only (done). |
+| 8 | **California SB 258 disclosures** (company sites, designated products) | Intentional ingredients, allergens >=0.01%, CAS, functions, SDS link | Statute mandates disclosure but does not license reuse of company pages | Same brands as #3, US formulas | Same handling as #3. |
+| 9 | **EU Reg 648/2004 / 2026/405 packs** (imported EU products) | Ingredient bands, allergen names, preservatives, enzymes always named; digital product passport from 23 Sep 2029 | EU law text reusable; DPP data terms to be seen | Small now; grows after 2029 | OCR band/allergen lines; when DPP QR codes appear, add a QR-resolve step. |
+| 10 | **Retailer product pages** (Exito, Jumbo, Olimpica, D1, Amazon, MeLi) | Some carry "Ingredientes/Composicion" tabs or FDS links | ToS per retailer; already crawled | The 250 rows came from here; yield low, but parse "composicion" tabs and FDS links systematically | Extend crawler selectors for composition tabs, "ficha tecnica" PDF links and all gallery images. |
+| 11 | **Open Products Facts** | Few household items | ODbL share-alike + attribution | Low | Optional EAN lookup; mark license on the row. |
+| 12 | **User-contributed photos of back panels** (app) | Same as #1 | Needs user content licence in app ToS and Ley 1581 consent | Grows with usage | Prompt "foto del reverso" when score says Sin datos; OCR; moderation via same pipeline. |
+| 13 | **Inference from brand/name or LLM memory** | Plausible but invented formulas | n/a | n/a | NOT allowed: "Sin datos" stays Sin datos (spec principle 5). |
+
+## 3. Recommended order (value / effort)
+1. Fix domain classification so effort goes only to ~3,700 true chemical cleaners (hours).
+2. Back-of-pack OCR on all gallery images (existing OCR infrastructure; biggest yield).
+3. INVIMA NSO linking by name+holder: NSO flag and manufacturer domain.
+4. FDS crawl through the manufacturer domain for the top 30 holders by product count.
+5. Global-brand lookups (SC Johnson, P&G, Clorox, Reckitt, Colgate) for the top 60 families, flagged as other-market formulas.
+6. Insecticides: INVIMA PLAGUICIDAS registry active ingredient (deterministic, highest hazard value).
+
+## 4. Unverifiable / unverified here
+- Whether INVIMA's public consultation exposes the active ingredient for domestic pesticides and a bulk/open-data licence for the NSO registry.
+- Whether ANLA's detergent registry is public and has phosphorus/biodegradability fields.
+- Current ToS of SC Johnson, Colgate-Palmolive Colombia, Unilever, Grupo Familia and other Colombian manufacturers (Unilever/Colgate terms were not examined).
+- The yield percentages in the table (my estimates).
+- Exact article numbers inside Decreto 1496 about household products; the research tool summarised them and I did not open the decree.
