@@ -467,3 +467,12 @@
 - Next trig_01QxwhVvRieyQMmDSfviJ4Ec (01:51). Autopilot dispatched. products 161,322; ingr 16,657; nutr 10,948.
 - probe4: discovery_loop writes probe statuses only after the whole sitemap_probe batch (up to 4 h) -> still running, normal.
 - UI round 24 login pass 2: Google OAuth fails inside iPhone Home Screen apps -> email code first + Safari hand-off + HttpOnly cookie + passkeys.
+
+## 2026-12-20 01:55 UTC - check-in
+- Next trig_01CYgZMtY7b1ySDYCDJvkjk3 (02:12). Autopilot dispatched. products 161,322; ingr 16,670; nutr 10,961.
+- probe4 finished: domains crawl 251 (+124: d1.com.co, hiperasia, supernaturista, puppis, farmaelglobo, multifarma, ronid,
+  monteverde, puntoscolombia, cerave.co, mccain.com.co, colcafe, chocolatecorona ...), dead 477, blocked 21, new 0.
+  Foreign rule already marking (tienda.gullon.es, pedigree.cl: kept known EANs, no prices).
+- NEW guard: foreign currency. Found 4 sources with peso-impossible prices (median < 500): dl_arrocha_com (Panama USD),
+  naturesway (USD), dl_perfumesclub_com (EUR), dl_ultrafarma_com_br (BRL) -> 958 price_obs deleted, 1,142 listing prices
+  nulled (no foreign-only products). discovery_loop now treats median price < 500 as foreign (drops prices).
