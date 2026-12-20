@@ -5,7 +5,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 |---|---|---|---|
 | Yuka/competitor anatomy & complaints | 3 | 0 | open (dedupe, custom allergens, score log) |
 | Phones & viewports (mass + premium) | 3 | 0 | open (older phones + light mode) |
-| Barcode scanning in a PWA | 3 | 0 | open (no-navigation scanner, ponyfill) |
+| Barcode scanning in a PWA | 4 | 0 | open (no _blank links, frame check, photo fallback) |
 | Onboarding / profile screens / consent | 3 | 0 | open (payoff before sign-in) |
 | Accessibility (WCAG) | 3 | 0 | open (older adults: labelled icons, Modo sencillo) |
 | Device text size (OS font scale) | 3 | 0 | open (in CSS Fonts 5 WD; test 85-300%) |
