@@ -484,3 +484,8 @@
 ## 2026-12-20 02:37 UTC - check-in
 - Next trig_018rw1kp9oLnCPioXpdD5sBj (02:54). Autopilot dispatched; discovery-auto crawling 10 domains. products 161,322; ingr 16,675; nutr 10,961. No low-price (foreign currency) sources left.
 - Scoring round 11 conditions pass 2 (AHA 2025 sodium, KDIGO 2024, ASN 2025 potassium/phosphate additive tiers, WHO sweeteners).
+
+## 2026-12-20 02:58 UTC - check-in
+- Next trig_01FE86q1LhVbH3MkZndDsVmC (03:15). Autopilot dispatched. products 163,097 (+1,775); ingr 16,818 (+143); nutr 10,961; listings 490,070.
+- 10 foreign-currency shops (MX, BR, ES, CH, USD stores) loaded from the 23:00 crawl, before the price guard went live: 1,361 price_obs deleted, listing prices nulled, domains set 'foreign' (now 13). Their products were all already known from Colombian sources (0 only-there), so nothing deleted.
+- UI round 26 accessibility pass 2 (WCAG 2.2 AA; NTC 5854 obsolete; scanner screen-reader flow; colour-independent score).
