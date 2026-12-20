@@ -78,3 +78,10 @@
 ## 2026-12-20 13:05 UTC - check-in
 - Next trig_01Wo4ipsXntnvZg2efx5iwme (13:25). Autopilot dispatched. products 165,139; ingr 17,485; nutr 11,057; listings 517,852; OCR 47 hits/h; no low-price sources. Los Precios: no reply yet.
 - UI round 45 visual theme pass 3 (glass only on bar + reduced-transparency fallback; lightness-stepped colour-blind-safe score scale).
+
+## 2026-12-20 13:26 UTC - check-in
+- Next trig_01Qx6v3CneKD8Vz1nu5YjwnN (13:46). Autopilot dispatched. Los Precios: no reply.
+- OCR yield check: reads 15-20k/h but ingredient hits ~60/h (0.3%). 15 photo hosts (drugstores/cosmetics/baby: surtibaby, farmalisto,
+  unoa, distripasteur, farmavida, ...) used ~114k reads in 3 days for ~90 hits. ocr_batch.py now sends hosts with >=1500 reads and
+  <0.3% hits (rolling 3 days) to the back of the queue (commit aad292ed). Watch hits/h next check-ins.
+- UI round 46 copy pass 3 (anti-fearmongering banned words, every warning paired with an action, voice sheet).
