@@ -261,3 +261,13 @@
   7/13 real ingredient lists.
 - Curved cans/jars: tried thresholds, CLAHE, cropping, larger detector input on both engines - still only fragments. Parked;
   needs real dewarping (or the flat store image of the same product).
+
+## 2026-12-20 21:10 UTC — check-in
+- Regression, same 80 trusted images, old strict check:
+  live reader 54 accepted / 385 fields same / 181 lost;  candidate (two engines) 48 / 318 / 223 -> candidate WORSE, not pushed live.
+- Two findings: (1) the strict check rejected good tables whose serving size was misread (ham 0.30, camembert 0.17 ratio):
+  ocr_batch now infers the serving size from a steady column ratio (a ratio of ~1 only when the label says ~100 g);
+  this is live in ocr_batch.py. (2) each reader wins on different labels.
+- New candidate = three readers (frozen previous reader ext/ocr_reader_live.py + RapidOCR v1 + v3); a read passing the
+  strict checks beats one that does not; fast path returns the previous reader's read when it is already complete.
+  Owner bench 148/240, golden 37/38 (unchanged). Regressions re-run under the new check: ocr-regress-base-2 vs ocr-regress-v2-5.
