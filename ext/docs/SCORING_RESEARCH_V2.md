@@ -286,3 +286,205 @@ New findings:
 ## Verdicts
 - Scoring: conditions: not clean
 - Scoring: supplements / baby / pet: not clean
+
+
+## Round S4A (2026-12-20 23:10 UTC, pass 4)
+Pass 4 (2026-12-20) — food systems, calibration method, GABA / golden set. Parallel round S4A. 11 searches and fetches.
+
+### Scoring: food systems
+- MinSalud's labelling impact analysis (AIN, March 2026) compared four options. It chose a new ultraprocessed seal plus "microsellos" for packs under 30 cm². Its stated goals include stopping QR codes or links from replacing the seals on the pack. The criteria for the ultraprocessed seal are still undefined: based on NOVA, ingredients and characteristic additives. It sets no new sodium, sugar or fat cut-offs. Industry gets at least 6 months to comply. The 20 Dec draft status (W3) is consistent: no final resolution yet.
+  https://www.minsalud.gov.co/Normativa/SiteAssets/Paginas/analisis-de-impacto-normativo/Documento%20Analisis%20de%20Impacto%20Normativo%20Etiquetado_20260317143726.pdf
+- The same analysis gives evidence of products reformulated just under the seal thresholds:
+  - A corn snack's sodium went from 586 to 228 mg/100 g, and its ingredient list from 7 to 20 items.
+  - A plantain chip's sodium went from 680 to 279 mg.
+  - A FIAN audit (Oct 2025) found that about 24% of the Bogotá drinks that should carry seals carried none and relied on QR codes.
+  - Our score should not read "no seal" as healthy. Processing and additive markers must still count, and the seal status we compute from nutrients should override the printed one.
+- Mexico (CDC Preventing Chronic Disease, June 2026; Mexico vs US surveys 2018-2023): after the warning labels, the share drinking sugary drinks rose less in Mexico than in the US (OR 0.88). The difference disappears when 2020 is left out, so the effect is modest and only associational. This adds no change to the score.
+  https://www.cdc.gov/pcd/issues/2026/25_0422.htm
+TOPIC: not clean
+
+### Scoring: calibration method
+- Norwegian reference-standard method (Food & Nutrition Research 2025):
+  - Panel: 29 nutrition experts rated 100 foods on a 1-6 healthiness scale, one item at a time in random order and against all foods. Agreement within the panel was very high (Cronbach alpha 0.98, sweets lowest at 0.86).
+  - Method: each Nutri-Score 2023 class was mapped to an expected expert score (A=6, B=5, C=3-4, D=2, E=1). Each disagreement was then graded as small or large.
+  - Results: good agreement 41%, small disagreement 35%, large disagreement 22%. The problem groups were whole-grain vs refined, full-fat vs reduced-fat dairy and cheese, smoked fish, and plant-based substitutes.
+  - Adopt this as the golden-set protocol: a 1-6 scale, Cronbach alpha of at least 0.8 per food group, and the expected-median mapping. Report the share of large disagreements next to kappa and rho, and give the four problem groups extra items.
+  https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12013598/
+- Gap: the numeric Nutri-Score 2023 parameters (sugar and salt scales, red-meat protein cap, fats ratio, beverage cut-offs) are only in Fig. 1 of the Nature Food 2024 paper and in the Scientific Committee reports. The text versions fetched here don't have them. Next pass: get the 2023 beverage and general-food tables from the Scientific Committee update report (rijksoverheid.nl, 30 Mar 2023).
+  https://www.nature.com/articles/s43016-024-00920-3
+TOPIC: not clean
+
+### Scoring: Colombian GABA guide / golden set
+- Sugary-drink tax (IBUA) 2026, per 100 ml: under 5 g added sugar $0; 5 to under 9 g $40; 9 g or more $68. Our doc only had the 2025 values ($38 / $65). DIAN's draft resolution of 14 Dec 2026 proposes $42 / $73 for 2027, with comments due 24 Dec. Update the tier labels in the golden set.
+  https://incp.org.co/publicaciones/infoincp-publicaciones/impuestos/2026/12/se-ajustarian-las-tarifas-del-impuesto-a-las-bebidas-ultraprocesadas-azucaradas-para-2027/
+- Tax on listed ultra-processed foods (ICUI): still 20% in 2026. Bills 201, 223 and 224 of 2026 in the House would repeal all or part of these taxes; as of 29 Nov 2026 nothing has been voted.
+  https://www.portafolio.co/economia/impuestos/impuestos-saludables-en-colombia-han-recaudado-8-17-billones-en-tres-anos-pero-que-tanto-cambio-el-consumo-507342
+- Anchors for the golden set:
+  - ANIF, from DANE's quality-of-life survey (ECV): daily sugary-drink consumption at ages 29-44 fell from 24.9% (2022) to 19.2% (2024).
+  - BMC Medicine 2025: the median sugar in 38 drinks fell from 8.9 to 4.8 g/100 ml between 2015 and 2024.
+  - Use these as reformulated drink items: re-check their current labels instead of trusting old Open Food Facts values.
+  - Same source as the ICUI line above.
+TOPIC: not clean
+
+
+## Round S4B (2026-12-20 23:10 UTC, pass 4)
+# Round S4B (pass 4) — 2026-12-20
+
+Topics: personal care / cleaning, additive risk classes, and ingredient knowledge-base sources.
+
+## Scoring: personal care / cleaning
+
+Not clean. The new findings are below.
+
+### PFAS (France)
+- France has banned making, importing and selling cosmetics that contain PFAS since January 2026, wherever a PFAS-free alternative exists.
+- The EU-wide PFAS restriction is still not adopted.
+- Change: add a PFAS ingredient flag for cosmetics. Look for INCI names with "perfluoro", "polyfluoro", "PTFE", "-fluoro-" or "fluoroalcohol". Score it as caution, and mention the French ban in learn-more.
+- Sources:
+  - https://www.cosmeticsdesign-europe.com/Article/2026/01/07/france-bans-pfas-in-cosmetics-as-forever-chemicals-concerns-rise
+  - https://www.ul.com/news/france-implements-major-pfas-restrictions
+
+### Microplastics (EU Reg. 2023/2055)
+The rule has staged sell-until dates for cosmetics:
+
+| Product type | Allowed until |
+|---|---|
+| Rinse-off | 16 Oct 2027 |
+| Leave-on | 16 Oct 2029 |
+| Make-up, lip and nail | 16 Oct 2035 |
+
+Make-up, lip and nail products must carry a "contains microplastics" label from 17 Oct 2031.
+- Change: add a microplastics flag (polyethylene, nylon-12, acrylates copolymer beads, PMMA, glitter in rinse-off products).
+  - Rinse-off: caution now, with a note that the EU bans them from 2027.
+  - Leave-on and make-up: informational only.
+- Source: https://single-market-economy.ec.europa.eu/sectors/chemicals/reach/restrictions/commission-regulation-eu-20232055-restriction-microplastics-intentionally-added-products_en
+
+### INVIMA cosmetic alerts, 2026 pattern
+- Most of the 2026 cosmetics/hygiene alerts concern fraudulent products with no NSO code, sold on Instagram, Facebook and WhatsApp. Examples:
+  - Skin lighteners: Alerta 162-2026, 5 Jun 2026.
+  - Kojic-acid peel spray: Alerta 248-2026, 12 Aug 2026.
+  - Hair masks and facial soaps.
+- The alerts rarely name an ingredient. The hazard they cite is that composition and safety are unverified.
+- Change: a cosmetic with no visible NSO code gets "sin notificación INVIMA visible". Skin-lightening or "despigmentante" products sold without an NSO get "Evitar", because this is a fraud pattern known for hidden mercury and steroids.
+- Sources:
+  - https://www.invima.gov.co/alertas-sanitarias/despigmentante-isabel-de-alba
+  - https://www.invima.gov.co/alertas-sanitarias/dr-melaxin-peel-shot-exfoliating-kojic-acid-turmeric-spray
+
+### Not new
+Sunscreen filter limits (benzophenone-3, octocrylene, homosalate) have nothing beyond what is already recorded. The only SCCS item found (2021) is already captured.
+
+**TOPIC: not clean**
+
+## Scoring: additive risk classes (EFSA/IARC)
+
+Not clean.
+
+### US dye phase-out, status in spring 2026
+- There is still no federal ban on the six petroleum dyes.
+- FDA's target for ending them moved from end of 2026 to 2027.
+- Revocation of Citrus Red 2 and Orange B was started.
+- Industry pledges are split:
+  - Tyson: done in 2025.
+  - General Mills: cereals by summer 2026, everything by end of 2027.
+  - Campbell's: second half of fiscal 2026.
+  - Mars: dye-free options from 2026.
+  - Coca-Cola, Unilever and Mondelez: no firm commitment.
+- States:
+  - West Virginia: statewide ban from 2028.
+  - California: school-meal ban from 2027.
+  - Texas and Louisiana: warning labels.
+  - Several of these state laws are being challenged in court.
+- Change: learn-more text for Red 40, Yellow 5 and Yellow 6 should say "EE. UU. planea retirarlos (meta 2027), aún permitidos". It must not say they are "prohibidos en EE. UU.". The status of imported US brands in Colombia is unchanged.
+- Sources:
+  - https://www.consumerreports.org/health/food-additives/one-year-later-are-synthetic-dyes-still-in-our-food-a5846944223/
+  - https://www.fda.gov/food/color-additives-information-consumers/tracking-food-industry-pledges-remove-petroleum-based-food-dyes
+
+### Not new
+Nitrites/nitrates: no EFSA opinion after 2023. The 2017 and 2023 opinions are already recorded.
+
+**TOPIC: not clean**
+
+## Scoring: ingredient knowledge base sources
+
+Not clean.
+
+### Open Beauty Facts licence
+- The database is ODbL and its contents DbCL, the same as Open Food Facts.
+- Images are CC BY-SA and may contain third-party copyrighted graphics.
+- Bulk exports are preferred, and scraping the API will be blocked.
+- Change: the same share-alike rule as OFF applies to any OBF-derived cosmetics data. Add an "Open Beauty Facts" attribution line wherever OBF data is shown.
+- Source: https://es-en.openbeautyfacts.org/data
+
+### NLM/PubChem reuse terms
+- PubChem's own policy page could not be fetched; the request returned a client error.
+- NLM's general data terms apply:
+  - US-government works are free of US copyright but may be protected in other countries.
+  - Attribution to NLM must be clear and conspicuous, and must not imply endorsement.
+  - Republished copies must be kept current or labelled as possibly out of date.
+  - There is no warranty.
+- This conflicts with the earlier data.gov note listing ODbL. Treat the strictest reading (ODbL share-alike) as binding until PubChem's own page confirms otherwise. Retry the policy page next pass.
+- Source: https://www.nlm.nih.gov/databases/download.html
+
+**TOPIC: not clean**
+
+
+## Round S4C (2026-12-20 23:10 UTC, pass 4)
+# Round S4C (pass 4) — Scoring: conditions; Scoring: supplements / baby / pet (2026-12-20)
+
+## Scoring: conditions
+
+New findings:
+
+- **PKU label legend is mandatory in Colombia, so it can be used as a trigger.**
+  - Res. 5109/2005 section 5.2.3(h) says any food with aspartame must carry "FENILCETONURICOS: CONTIENE FENILALANINA".
+  - Rule: the legend text, or aspartame (E951) or aspartame-acesulfame salt (E962) in the ingredients, sets PKU to "Evitar".
+  - When aspartame is listed but the legend is missing, mark it as a label issue ("leyenda obligatoria ausente").
+  - The same resolution has no mandatory legend for polyols or caffeine, so our laxative and caffeine notes are our own advice, not a label requirement. The copy must say so (no "el empaque debe advertir").
+  - https://normograma.invima.gov.co/compilacion/docs/resolucion_minproteccion_5109_2005.htm
+- **Migraine: the evidence for individual foods is weak.**
+  - A 2025 narrative review in Nutrients (Poboży et al.) finds the evidence for specific foods and additives inconsistent and mostly self-reported.
+  - The best-supported triggers are alcohol (red wine) and caffeine. With caffeine, the risk is in irregular or high intake and withdrawal; a steady intake under about 200 mg/day is the suggested ceiling.
+  - Chocolate, MSG, aspartame, nitrites and tyramine have only weak or anecdotal support.
+  - Rule: migraine profile gives "Precaución" only for alcohol and high caffeine (energy drinks, more than about 80 mg per serving). MSG, aspartame, nitrites, tyramine and chocolate become an info note ("algunas personas reportan..."), not a caution. Our current flags.py puts them in caution and needs downgrading.
+  - https://www.mdpi.com/2072-6643/17/21/3471
+- **GERD (pediatric): diet evidence is limited.**
+  - A 2025 systematic review (Alnaim) of 11 heterogeneous studies found the evidence on elimination diets limited, and found no consensus that dietary fat worsens reflux.
+  - Rule: GERD triggers (fat at or above 17.5 g/100 g, coffee, chocolate, mint, spicy food, alcohol, citrus) stay at "Precaución", never "Evitar". The wording should say "puede empeorar síntomas en algunas personas".
+  - https://pmc.ncbi.nlm.nih.gov/articles/PMC12219262
+- **Mercury and pregnancy in Colombia (two items, December 2026 and 2025).**
+  - On 6 December 2026, Minsalud issued a clinical protocol for mercury exposure. It names pregnant women and children as priority groups and fish as the main dietary source, but gives no portion advice. Our advice must therefore stay sourced to FDA/EPA or EFSA, with a note that Colombia has no national fish-portion guide.
+  - INVIMA's 2025 monitoring plan for canned tuna keeps the limit at 1.0 mg/kg total mercury (Res. 148/2007) and covers 172 samples. The 2021-2023 rounds were fully compliant; 2015-16 had 10.4% exceedances.
+  - Rule: canned tuna gets pregnancy "Precaución, limit portions", and the learn-more page shows the INVIMA monitoring.
+  - https://www.minsalud.gov.co/Comunicaciones/noticias/2026/Paginas/MinSalud-establece-protocolo-para-detectar-y-atender-a-personas-expuestas-al-mercurio.aspx
+  - https://www.invima.gov.co/invima_website/static/attachments/alimentos_pesca_y_acuicultura/plan_mercurio_en_atun_enlatado_2025.pdf
+
+Not re-searched because already recorded: KDOQI/KDIGO potassium and phosphate additives (rounds 18 and 22).
+
+TOPIC: Scoring: conditions — not clean
+
+## Scoring: supplements / baby / pet
+
+New findings:
+
+- **Codex CCNFSDU45 (Nuremberg, November 2026; pre-session working group 1 November) on infant and young-child foods.**
+  - Most countries (33, including the EU) back a full ban on added sugars. Others want limits per product category. Definitions of "added" and "free" sugars come first.
+  - There is broad support for restricting partially hydrogenated oils, non-nutritive sweeteners, artificial colours and artificial flavours in these foods.
+  - Sodium is to be limited, possibly per category.
+  - Nutrient reference values for children aged 6-36 months were finalised and sent to the Codex Commission.
+  - The committee will check whether the gluten-free standard should align with the new "may contain" allergen guidance.
+  - A new standard for complementary foods continues in an electronic working group led by Saudi Arabia.
+  - Rule for baby or toddler food:
+    - added sugar, sweetener, artificial colour, artificial flavour or hydrogenated oil → "Evitar";
+    - sodium above the category limit → "Precaución";
+    - if gluten-free alignment comes later, re-check the celiac wording.
+  - https://www.khlaw.com/codex-alimentarius-nutrition-and-foods-special-dietary-uses-main-outcome-ccnfsdu45
+- **Pet: the toxic agent in grapes and raisins is now identified.**
+  - Cornell and the ASPCA point to tartaric acid and potassium bitartrate (cream of tartar). Besides grapes, raisins, sultanas and currants, they occur in tamarind.
+  - No safe dose is known.
+  - Rule: pet toxic list adds "tamarindo", "cremor tártaro", "ácido tartárico", "bitartrato de potasio" and E334/E336 → "Evitar" for dogs.
+  - Watch for false positives: E334 in human food is irrelevant unless the product is pet food or treats.
+  - https://www.vet.cornell.edu/departments-centers-and-institutes/riney-canine-health-center/canine-health-information/grape-and-raisin-toxicity
+  - https://www.aspcapro.org/node/104073
+- **Supplements:** no change was found beyond round 22. Decreto 3249/2006 and Res. 3096/2007 still stand, as recorded.
+
+TOPIC: Scoring: supplements / baby / pet — not clean
