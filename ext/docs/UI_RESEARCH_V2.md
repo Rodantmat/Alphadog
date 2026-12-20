@@ -117,3 +117,17 @@
   green), always with word + icon (Excelente/Bueno/Regular/Malo + shape), and Esmeralda #107A57 vs danger tested in deuteranopia/
   protanopia simulators; add an optional "modo daltónico" (blue/orange scale) in Ajustes.
 => Changes: lightness-stepped score palette, word+shape always, colour-blind mode, reduced-transparency fallback. Not clean.
+
+## Round 46 - copy / voice, pass 3
+- JMIR-type content analysis (PubMed 43063485, Nov 2026): 78.5% of nutrition posts by top influencers were misinformation;
+  themes = fearmongering/chemophobia, healthism, absolutist claims, "natural" appeals, product promotion. => our copy must be
+  the opposite: no "tóxico/veneno/químicos", no absolutes ("nunca comas"), no "natural = bueno", no moralising ("culpa", "malo para
+  ti"); talk about amount and frequency ("mejor de vez en cuando", "en porciones pequeñas").
+- Fear appeals: work in smoking campaigns when paired with efficacy; SPSP: telling people to change their own behaviour raises
+  defensiveness. => every warning carries a doable next step (a better alternative, a portion), never fear alone.
+- Voice practice: write a one-page voice sheet with 3 words + "esto sí / esto no" pairs; facts first, mood after; no adjective
+  piles; register must not jump between formal data labels and slang (keep labels plain tú-Spanish; slang only in light moments
+  like empty states, max one colombianismo per screen, never in warnings or health text).
+- Voice sheet words: "Claro, cercano, sin sustos". Sí: "Tiene mucha azúcar: 18 g por porción. Mira estas opciones con menos."
+  No: "¡Cuidado! Este producto es veneno."
+=> Changes: banned-word list + every warning paired with an action; voice sheet in docs. Not clean.
