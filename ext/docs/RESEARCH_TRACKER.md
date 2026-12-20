@@ -12,7 +12,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Colombian seals & stores | 3 | 0 | open (draft still not final Dec 2026; trans rule changed) |
 | Login (email + Google) | 3 | 0 | open (passkey upgrade after email code) |
 | PWA install / offline / i18n / images | 3 | 0 | open (Web Install desktop-only; declarative push) |
-| Navigation / settings / freemium / price block | 2 | 0 | open (3 freemium options for owner) |
+| Navigation / settings / freemium / price block | 3 | 0 | open (owner decision pending; numbers added) |
 | Brand / name / icon / tone | 2 | 0 | decided by owner; trademark search pending |
 | Visual theme / colour / dark mode / type | 3 | 0 | colour-blind score scale, glass fallback |
 | Result-screen copy in es-CO (+en/pt/fr) | 3 | 0 | open (banned words, warning+action, voice sheet) |
