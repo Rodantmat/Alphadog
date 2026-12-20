@@ -14,3 +14,15 @@
 - Email: one-time CODE (not only magic link) so iOS web-app users finish inside the app (confirms round 24).
 - Signal API (Chrome 132, Safari 26): tell the OS when a passkey is deleted/renamed so stale passkeys don't linger.
 => Changes: passkey upgrade after first login (conditional create), passkey autofill, One Tap only on Android load, Signal API. Not clean.
+
+## Round 39 - phones, pass 3
+- Market shock: global shipments -22% YoY in Q3 2026 (IDC, Oct 2026) because a memory-chip shortage hit low-end Android hardest
+  (Xiaomi -29%, OPPO -35%, vivo -32%; Samsung -6%, Apple -4%); in the US Apple rose to 57% (Counterpoint). -> In Colombia people
+  will keep OLDER phones longer in 2027; our test matrix must keep 2-4-year-old budget Androids (3-4 GB RAM, Android 11-13), not
+  only 2026 models. No Colombia-specific Q3 2026 brand table found this pass (round 11 data stays).
+- Low RAM: Chrome on Android ships 64-bit only on phones with >= 8 GB RAM; below that it runs 32-bit (slower, less memory headroom).
+  navigator.deviceMemory (Chromium, values 0.25-8 GB) lets the app adapt: on <= 4 GB load smaller thumbnails, keep the offline
+  cache at ~100 products instead of 300, skip non-essential animations, always lazy-load the wasm decoder only on demand.
+- Android LMK kills background apps first -> the PWA must restore scanner/result state after being killed (keep last result in
+  IndexedDB, reopen on the same screen).
+=> Changes: older-phone budget in the matrix, deviceMemory-based light mode, state restore after process kill. Not clean.
