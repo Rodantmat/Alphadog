@@ -9,7 +9,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Onboarding / profile screens / consent | 3 | 0 | open (payoff before sign-in) |
 | Accessibility (WCAG) | 3 | 0 | open (older adults: labelled icons, Modo sencillo) |
 | Device text size (OS font scale) | 2 | 0 | open (meta tag Android-only; iOS via -apple-system-body) |
-| Colombian seals & stores | 2 | 0 | open (draft 2026 resolution to replace 810) |
+| Colombian seals & stores | 3 | 0 | open (draft still not final Dec 2026; trans rule changed) |
 | Login (email + Google) | 3 | 0 | open (passkey upgrade after email code) |
 | PWA install / offline / i18n / images | 3 | 0 | open (Web Install desktop-only; declarative push) |
 | Navigation / settings / freemium / price block | 2 | 0 | open (3 freemium options for owner) |
