@@ -168,3 +168,13 @@
   no low-price sources. OCR last 20 min only 471 reads (batches ending; next batch starts from this autopilot tick).
 - Scoring round 22 (baby food: juice concentrates as free sugar; pet food: AAFCO Aug 2026 cat phosphorus; supplements: INVIMA fraud alerts ->
   registration check + disease-claim detector).
+
+## 2026-12-20 17:17 UTC - check-in
+- Next trig_01EQ4idzQYF65CANCES7sLCY (17:37). Autopilot dispatched. products 165,139; ingredients 17,553; nutrition 11,082; listings 520,955; no low-price sources.
+- OCR STALL #2: no new cpdb-ocr batch since 15:33. Autopilot saw "active shard jobs=2" = the two straggler shards of the 15:31/15:33
+  batches, reading ~180 images per 20 min. Cause: fielo.co downloads all fail and fetch() did 3 tries x 30 s timeout + 2/4/6 s sleeps
+  (up to ~100 s per URL). Fixes: (1) ocr_batch.py 31faf2ef - 15 s timeout, 2 tries, per-process circuit breaker: a host with 5 failed
+  downloads in a row is skipped for the rest of the batch; (2) autopilot b9c6381d - only shard jobs started in the last 2 h count as
+  active, so stragglers cannot block new batches. New OCR batch dispatched by hand (2x3000).
+- UI round 53 scanning pass 4 (BarcodeDetector status unchanged; zxing-wasm 3.1.8; WebKit 332895 target=_blank trigger -> no _blank
+  links, fast-reject help, black-video frame check, photo fallback).
