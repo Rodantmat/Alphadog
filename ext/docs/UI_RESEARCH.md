@@ -328,3 +328,20 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
    recipes (written by us, nutrition computed from USDA FDC/our own DB, tagged with the same diet/allergen/condition
    rules as products), filter by user profile, link ingredients to products in our DB with good scores + price.
    No paid API needed; optional Edamam Basic later only if owner approves cost (he wants no extra costs).
+
+## Round 21 - barcode scanning, pass 2 (new details)
+- Still true Dec 2026: native BarcodeDetector only in Chrome/Samsung Internet on Android (needs Google Play Services;
+  phones without it report an EMPTY format list -> check getSupportedFormats() includes ean_13, not just the class).
+  Safari iOS 17-27: behind a flag, off; reported broken on iOS 18+ (WebKit 281848). => zxing-wasm fallback (~1 MiB
+  wasm, load lazily on first Scan tap, SELF-HOST the .wasm - no CDN, works offline / strict networks).
+- iPhone Home Screen web apps re-prompt for camera on EVERY launch (WebKit bug 327237, Oct 2026, status NEW); a
+  target=_blank link inside the app can make getUserMedia fail instantly until force-quit (WebKit 332895, iOS 27.2.1)
+  -> open external links (Invima PDF, store page) carefully (same-tab or via location), show a short priming line each
+  time on iPhone, and offer "Escribir código" + "Foto del código" (file input capture) as instant alternatives.
+- Scanner quality recipe (field-tested write-ups): ask 1920x1080 as ideal (not exact); apply focusMode 'continuous' and
+  zoom 2x when getCapabilities() offers them (2x zoom makes people hold the pack 20-30 cm away = in focus); downscale
+  frame to ~800 px long side before decoding; decode every 100-150 ms (not every frame); debounce repeats 1-2 s;
+  confirm with vibration + sound/flash; torch button when 'torch' capability exists (Android back camera; iOS ~17+);
+  stop tracks when leaving the scanner; facingMode 'environment' as ideal (exact throws on laptops); map getUserMedia
+  errors (NotAllowedError, NotFoundError, NotReadableError) to friendly es-CO messages; help tips: steady, light,
+  avoid glare (tilt shiny packs), whole code visible. ImageCapture.grabFrame available on iOS 26+.
