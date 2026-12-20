@@ -15,7 +15,7 @@ This is consumer information, not medical advice.
 import re
 import unicodedata
 
-VERSION = "flags-v1-2026-12-18"
+VERSION = "flags-v2-2026-12-20"   # 80+ fragrance allergens, gout/celiac/IBS/heart/kidney calibration on owner photos
 
 
 def norm(s):
@@ -47,7 +47,9 @@ EXCLUDE = [
 ]
 EXCLUDE_RX = rx(EXCLUDE)
 TRACES_SPLIT = re.compile(r"(puede contener|podria contener|contiene trazas|trazas de|puede tener trazas|elaborad[oa] en (una )?"
-                          r"(planta|linea|fabrica|instalacion)|procesad[oa] en (una )?(planta|linea)|may contain|traces of)")
+                          r"(planta|linea|fabrica|instalacion)|procesad[oa] en (una )?(planta|linea)|may contain|traces of"
+                          r"|(se )?manufactur\w* en (una )?(planta|linea)|fabricad[oa] en (una )?(planta|linea)"
+                          r"|en una planta (que|donde) (se )?(procesa|maneja|usa|utiliza))")
 
 # ---------------------------------- ALLERGENS (Colombia Res. 5109/2005 + Res. 810/2021, EU Reg. 1169/2011 Annex II)
 ALLERGENS = {
@@ -192,7 +194,9 @@ PHOSPHATES = ["fosfato", "fosfatos", "polifosfato", "pirofosfato", "tripolifosfa
 POTASSIUM_ADD = ["cloruro de potasio", "potassium chloride", "sal light", "sustituto de sal"] + enums("508")
 PURINES = ["higado", "rinon", "visceras", "corazon", "mollejas", "anchoa", "anchoas", "sardina", "sardinas", "arenque", "mejillon",
            "mejillones", "extracto de levadura", "levadura de cerveza", "caldo de carne", "extracto de carne", "consome", "cerveza",
-           "jarabe de maiz alto en fructosa", "fructosa", "trucha", "atun", "bacalao", "camaron", "langostino"]
+           "jarabe de maiz alto en fructosa", "fructosa"]
+# moderate-purine foods: limit, not avoid (ACR 2020 / round 25 2026-12-20)
+PURINES_MOD = ["trucha", "atun", "bacalao", "camaron", "langostino", "salmon", "carne de res", "cerdo", "cordero", "pollo"]
 TYRAMINE = ["queso madurado", "parmesano", "cheddar", "gouda", "queso azul", "salami", "chorizo", "embutido curado", "jamon serrano",
             "salsa de soya", "salsa de soja", "miso", "chucrut", "kimchi", "vino", "cerveza", "extracto de levadura"]
 REFLUX = ["cafe", "cafeina", "chocolate", "cacao", "menta", "hierbabuena", "peppermint", "alcohol", "aji", "chile", "picante", "jalapeno",
@@ -209,7 +213,19 @@ EU_FRAGRANCE_ALLERGENS = ["amyl cinnamal", "benzyl alcohol", "cinnamyl alcohol",
     "amylcinnamyl alcohol", "benzyl salicylate", "cinnamal", "coumarin", "geraniol", "hydroxyisohexyl 3 cyclohexene carboxaldehyde",
     "anise alcohol", "anisyl alcohol", "benzyl cinnamate", "farnesol", "butylphenyl methylpropional", "linalool", "benzyl benzoate",
     "citronellol", "hexyl cinnamal", "limonene", "d limonene", "methyl 2 octynoate", "alpha isomethyl ionone", "evernia prunastri",
-    "evernia furfuracea", "oakmoss", "treemoss", "lyral", "lilial"]
+    "evernia furfuracea", "oakmoss", "treemoss", "lyral", "lilial",
+    # + the 56 added by Regulation (EU) 2023/1545 (labelling mandatory for new products from 31 Jul 2026)
+    "3 propylidenephthalide", "acetyl cedrene", "alpha terpinene", "amyl salicylate", "anethole", "benzaldehyde",
+    "beta caryophyllene", "camphor", "cananga odorata", "carvone", "cedrus atlantica", "cinnamomum cassia", "cinnamomum zeylanicum",
+    "citrus aurantium bergamia", "citrus aurantium flower oil", "citrus aurantium peel oil", "citrus limon peel oil",
+    "dimethyl phenethyl acetate", "eucalyptus globulus oil", "eugenia caryophyllus", "eugenyl acetate", "geranyl acetate",
+    "hexadecanolactone", "hexamethylindanopyran", "isoeugenyl acetate", "jasmine oil", "jasminum", "juniperus virginiana",
+    "laurus nobilis", "lavandula", "lemongrass oil", "cymbopogon", "linalyl acetate", "lippia citriodora", "mentha piperita",
+    "mentha viridis", "menthol", "methyl salicylate", "myroxylon pereirae", "narcissus", "pelargonium graveolens", "pinene",
+    "pinus mugo", "pinus pumila", "pogostemon cablin", "rose flower oil", "rosa damascena", "rose ketones", "damascone",
+    "salicylaldehyde", "santalol", "santalum album", "sclareol", "terpineol", "terpinolene",
+    "tetramethyl acetyloctahydronaphthalenes", "trimethylbenzenepropanol", "trimethylcyclopentenyl methylisopentenol",
+    "turpentine", "vanillin", "6 methyl coumarin"]
 ISOTHIAZOLINONES = ["methylisothiazolinone", "methylchloroisothiazolinone", "metilisotiazolinona", "metilcloroisotiazolinona", "kathon",
                     "benzisothiazolinone", "octylisothiazolinone"]
 FORMALDEHYDE = ["formaldehyde", "formaldehido", "formalina", "dmdm hydantoin", "imidazolidinyl urea", "diazolidinyl urea", "quaternium 15",
@@ -286,7 +302,7 @@ for k, v in INTOLERANCES.items():
         R["in_" + k] = rx(v["terms"])
 for name in ["MEAT", "LAND_ANIMAL_BY", "FISH_SEAFOOD", "PORK", "PORK_MAYBE", "BEE", "INSECT", "OTHER_ANIMAL", "ANIMAL_MAYBE", "ROOT_VEG",
              "GRAINS", "LEGUMES", "REFINED_SUGARS", "SWEETENERS", "SEED_OILS", "PALM", "HYDROGENATED", "ALCOHOL_BEV", "UPF_MARKERS",
-             "PHOSPHATES", "POTASSIUM_ADD", "PURINES", "TYRAMINE", "REFLUX", "HIGH_MERCURY", "UNPASTEURIZED", "HERBS_PREGNANCY",
+             "PHOSPHATES", "POTASSIUM_ADD", "PURINES", "PURINES_MOD", "TYRAMINE", "REFLUX", "HIGH_MERCURY", "UNPASTEURIZED", "HERBS_PREGNANCY",
              "FRAGRANCE", "EU_FRAGRANCE_ALLERGENS", "ISOTHIAZOLINONES", "FORMALDEHYDE", "PARABENS", "SULFATES", "SLS_ONLY",
              "DRYING_ALCOHOL", "IRRITANT_COOLING", "AHA_BHA", "RETINOIDS", "PREG_COSMETIC_AVOID", "PREG_COSMETIC_CAUTION", "COMEDOGENIC",
              "PPD", "ENDOCRINE", "SILICONES", "MINERAL_OIL", "BABY_AVOID", "NICKEL", "RESPIRATORY", "CORROSIVE", "SOUTHAMPTON"]:
@@ -355,7 +371,7 @@ TAXONOMY = {
         "paraben_free": "Sin parabenos", "sulfate_free": "Sin sulfatos", "silicone_free": "Sin siliconas", "mineral_oil_free": "Sin aceite mineral",
     },
     "allergies": {k: v["label_es"] for k, v in ALLERGENS.items()} | {
-        "fragrance_allergens": "Alérgenos de fragancia (26 UE)", "isothiazolinones": "Metilisotiazolinona (MI/MCI)",
+        "fragrance_allergens": "Alérgenos de fragancia (lista UE, 80+)", "isothiazolinones": "Metilisotiazolinona (MI/MCI)",
         "formaldehyde": "Formaldehído y liberadores", "parabens": "Parabenos", "ppd_hair_dye": "PPD (tintes de cabello)",
         "lanolin": "Lanolina", "nickel": "Níquel", "propylene_glycol": "Propilenglicol", "cocamidopropyl_betaine": "Cocamidopropil betaína"},
     "intolerances": {k: v["label_es"] for k, v in INTOLERANCES.items()},
@@ -564,8 +580,12 @@ def compute(p):
         seals_on = [k for k in ("exceso_sodio", "exceso_grasas_saturadas", "exceso_grasas_trans", "exceso_azucares") if s.get(k)]
         put("d_dash", "no" if any(s.get(k) for k in ("exceso_sodio", "exceso_grasas_saturadas", "exceso_grasas_trans")) else "likely",
             [x.replace("_", " ") for x in seals_on])
-        put("d_mediterranean", "no" if s.get("exceso_grasas_trans") or hits("HYDROGENATED", main) or len(seals_on) >= 2 else
-            ("caution" if seals_on else "likely"), [x.replace("_", " ") for x in seals_on])
+        sweet_hi = (n.get("sugars_g") or 0) >= 15 or bool(hits("REFINED_SUGARS", main.split(",")[0] if main else ""))
+        upf = F.get("d_no_ultra_processed", [""])[0] == "no"
+        put("d_mediterranean", "no" if s.get("exceso_grasas_trans") or len(seals_on) >= 2 else
+            ("caution" if seals_on or hits("HYDROGENATED", main) or sweet_hi or upf else "likely"),
+            [x.replace("_", " ") for x in seals_on] + hits("HYDROGENATED", main) + (["dulce / alto en azúcares"] if sweet_hi else [])
+            + (["ultraprocesado"] if upf else []))
     # if no nutrition: sugar_free claim
     if dom in ("food", "supplement") and claim["sugar_free"] and "d_sugar_free" not in F:
         put("d_sugar_free", "yes", ["declaración en el empaque"])
@@ -613,27 +633,51 @@ def compute(p):
         cond("diabetes", (["sello exceso en azúcares"] if s.get("exceso_azucares") else []) + ([f"{sug:.0f} g azúcares/100"] if sug and sug >= 22.5 else [])
              + (["azúcar es el primer ingrediente"] if R["REFINED_SUGARS"].search(first) else []),
              sweet + (["harinas refinadas"] if hits("GRAINS", main) and (carbs or 0) > 60 else [])
+             + [x + " (señal cardiovascular en estudios 2023-24)" for x in [y for y in hits("in_polyols", main) if any(w in y for w in ("eritritol", "erythritol", "xilitol", "xylitol"))]]
              + (["bebida alcohólica (consumo moderado y con comida)"] if dom == "alcohol" else []), know)
         na = n.get("sodium_mg")
         cond("hypertension", (["sello exceso en sodio"] if s.get("exceso_sodio") else []) + ([f"{na:.0f} mg sodio/100"] if na and na >= 600 else []),
              ([f"{na:.0f} mg sodio/100"] if na and na >= 300 else []) + hits("in_msg_glutamate", main) + (["alcohol"] if alcohol_ing else []), know)
         hyd = hits("HYDROGENATED", main)
-        cond("high_cholesterol", (["sello exceso en grasas trans"] if s.get("exceso_grasas_trans") else []) + hyd
+        # fully hydrogenated fats carry ~no trans; when the label declares 0 trans, a 'hidrogenado' word is a caution, not avoid
+        tr = n.get("trans_fat_g")
+        hyd_avoid, hyd_caut = (hyd, []) if not (isinstance(tr, (int, float)) and tr <= 0.1) else ([], [h + " (0 g trans declarados)" for h in hyd])
+        polyol_ing = hits("in_polyols", main)
+        sugar_alc = [x for x in polyol_ing if any(w in x for w in ("eritritol", "erythritol", "xilitol", "xylitol", "968", "967"))]
+        cond("high_cholesterol", (["sello exceso en grasas trans"] if s.get("exceso_grasas_trans") else []) + hyd_avoid
              + (["sello exceso en grasas saturadas"] if s.get("exceso_grasas_saturadas") else []),
-             hits("PALM", main) + [x for x in ("manteca", "mantequilla", "aceite de coco", "tocino", "crema de leche") if x in main], know)
-        cond("heart_disease", [k.replace("exceso_", "exceso en ").replace("_", " ") for k in ("exceso_sodio", "exceso_grasas_trans", "exceso_grasas_saturadas") if s.get(k)] + hyd,
-             (["sello exceso en azúcares"] if s.get("exceso_azucares") else []) + (["alcohol"] if alcohol_ing else []), know)
-        cond("kidney_disease", hits("PHOSPHATES", main) + hits("POTASSIUM_ADD", main) + (["sello exceso en sodio"] if s.get("exceso_sodio") else []),
+             hyd_caut + hits("PALM", main) + [x for x in ("manteca", "mantequilla", "aceite de coco", "tocino", "crema de leche") if x in main], know)
+        cond("heart_disease", [k.replace("exceso_", "exceso en ").replace("_", " ") for k in ("exceso_sodio", "exceso_grasas_trans", "exceso_grasas_saturadas") if s.get(k)] + hyd_avoid,
+             hyd_caut + (["sello exceso en azúcares"] if s.get("exceso_azucares") else []) + (["alcohol"] if alcohol_ing else [])
+             + [x + " (estudios 2023-24: señal en coagulación; precaución)" for x in sugar_alc], know)
+        phos = [x for x in hits("PHOSPHATES", main) if not ("pirofosfato" in x and re.search(r"pirofosfato ferrico|ferric pyrophosphate", main))]
+        cond("kidney_disease", phos + hits("POTASSIUM_ADD", main) + (["sello exceso en sodio"] if s.get("exceso_sodio") else []),
              (["alto en proteína"] if F.get("d_high_protein", [""])[0] == "yes" else []), know)
-        cond("gout", hits("PURINES", main) + (["bebida alcohólica"] if dom == "alcohol" and "cerveza" in norm(p.get("name")) else []),
-             (["alcohol"] if alcohol_ing else []) + meat[:3] + hits("al_crustaceans", main), know)
+        sugary_drink = bool(re.search(r"gaseosa|refresco|bebida azucarada|jugo|nectar|soda", norm(p.get("name") or ""))) and (n.get("sugars_g") or 0) >= 5
+        cond("gout", hits("PURINES", main) + (["bebida alcohólica"] if dom == "alcohol" and "cerveza" in norm(p.get("name")) else [])
+             + (["bebida azucarada (fructosa)"] if sugary_drink else []),
+             (["alcohol"] if alcohol_ing else []) + hits("PURINES_MOD", main) + meat[:3] + hits("al_crustaceans", main), know)
         gl = F.get("al_gluten", ["unknown", []])
-        C["celiac"] = {"contains": ["avoid", gl[1]], "traces": ["avoid", gl[1] or ["trazas de gluten"]], "free": ["ok", ["certificado sin gluten"]],
-                       "not_detected": ["caution", ["sin gluten en la lista de ingredientes, pero no certificado: verifique el empaque"]]}.get(gl[0], ["unknown", []])
+        items = [x.strip() for x in re.split(r",|\by\b", main) if x.strip()]
+        risky = re.search(r"harina|almidon|cereal|malta|avena|cebada|centeno|trigo|saboriz|sabor|aroma|espesante|proteina vegetal|"
+                          r"hidrolizad|extracto|salsa|condimento|especia|levadura|modificad|maltodextrina|jarabe|fibra|galleta|pan", main)
+        simple_gf = gl[0] == "not_detected" and 0 < len(items) <= 5 and not risky
+        C["celiac"] = {"contains": ["avoid", gl[1]], "traces": ["avoid", gl[1] or ["trazas de gluten"]], "free": ["ok", ["declarado sin gluten en el empaque (< 20 mg/kg)"]],
+                       "not_detected": (["ok", ["ingredientes naturalmente sin gluten"]] if simple_gf else
+                                        ["caution", ["sin gluten en la lista de ingredientes, pero no certificado: verifique el empaque"]])}.get(gl[0], ["unknown", []])
         asp = [x for x in hits("SWEETENERS", main) if x.startswith(("aspart", "e951", "e 951", "ins 951", "e962", "e 962", "ins 962"))]
         cond("pku", asp + (["contiene fuente de fenilalanina"] if "fenilalanina" in raw else []),
              (["alto en proteína"] if F.get("d_high_protein", [""])[0] == "yes" else []), know)
-        cond("ibs", hits("in_polyols", main), hits("in_fodmap", main) + hits("in_caffeine", main) + hits("in_spicy_capsaicin", main), know)
+        pol100 = n.get("polyols_g")
+        pol_fodmap = [x for x in hits("in_polyols", main) if not any(w in x for w in ("eritritol", "erythritol", "968"))]
+        top3 = ",".join(main.split(",")[:3])
+        strong = (isinstance(pol100, (int, float)) and pol100 >= 10) or any(x in top3 for x in pol_fodmap)
+        lax = ([f"{pol100:.0f} g polialcoholes/100: efecto laxante" if isinstance(pol100, (int, float)) and pol100 >= 10
+                else "polialcoholes entre los primeros ingredientes: efecto laxante"] if strong and pol_fodmap else
+               (["polialcoholes: efecto laxante en exceso"] if pol_fodmap else []))
+        lactfree = bool(re.search(r"lactasa|deslactosad|sin lactosa|lactose free", main + " " + claims_txt))
+        fod = [x for x in hits("in_fodmap", main) if not (lactfree and x in ("leche", "lactosa", "milk", "lactose"))]
+        cond("ibs", [], pol_fodmap[:2] + lax + fod + hits("in_caffeine", main) + hits("in_spicy_capsaicin", main), know)
         fat = n.get("fat_g")
         cond("gerd", [], hits("REFLUX", main) + ([f"{fat:.0f} g grasa/100"] if fat and fat >= 17.5 else []) + (["alcohol"] if alcohol_ing else []), know)
         nseals = sum(1 for k in ("exceso_sodio", "exceso_grasas_saturadas", "exceso_grasas_trans", "exceso_azucares") if s.get(k))
@@ -651,7 +695,7 @@ def compute(p):
              + (["sello exceso en sodio"] if s.get("exceso_sodio") else []) + (["sello exceso en azúcares"] if s.get("exceso_azucares") else []),
              hits("SOUTHAMPTON", main) + hits("in_spicy_capsaicin", main), know)
         cond("young_children", alcohol_ing + caf + (["bebida energizante"] if energy else []),
-             hits("SWEETENERS", main) + hits("SOUTHAMPTON", main) + (["sello exceso en azúcares"] if s.get("exceso_azucares") else []), know)
+             lax + hits("SWEETENERS", main) + hits("SOUTHAMPTON", main) + (["sello exceso en azúcares"] if s.get("exceso_azucares") else []), know)
         cond("adhd", hits("SOUTHAMPTON", main), hits("in_benzoates", main) + caf, know)
         cond("migraine", [], hits("in_msg_glutamate", main) + asp + hits("in_nitrites", main) + hits("TYRAMINE", main) + caf + alcohol_ing, know)
         cond("osteoporosis", [], [x for x in hits("PHOSPHATES", main) if "fosforico" in x or "338" in x] + caf
