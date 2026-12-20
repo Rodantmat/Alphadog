@@ -217,3 +217,18 @@
   keep separate, credit). RecipeNLG / Recipe1M = research-only; Food.com "CC0" Kaggle labels are not trustworthy -> do not use.
 - SwapSHOP lesson applies: recipes must use products sold here (link ingredients to our Colombian product DB, prefer budget/store-brand).
 => Recipes stay a later feature: own recipes + USDA public-domain base, Colombian dishes from MinCultura only if terms allow. Not clean.
+
+## Round 53 - scanning, pass 4 (status 20 Dec 2026)
+- BarcodeDetector: still Chrome Android only (Chrome 159 supported); Safari iOS/macOS 17.0-27.3 "disabled by default"; Firefox none;
+  desktop Chromium partial (macOS/ChromeOS). Feature-detect with getSupportedFormats(), never constructor presence (desktop Chromium/
+  Electron expose a non-working constructor). Plan unchanged: native on Android, barcode-detector ponyfill (zxing-wasm) elsewhere.
+- zxing-wasm 3.1.8 (24 Nov 2026) now bundles ZXing-C++ 3.2.0 incl. upstream security fixes -> pin 3.1.8+ (self-hosted wasm).
+- iOS Home Screen camera: WebKit 327237 (Oct 2026) - permission lasts one launch, still NEW; WebKit 332895 (Nov 2026, iOS 27.2.1) -
+  getUserMedia rejected silently (<50 ms, no prompt) after opening/closing a target=_blank link inside the web app, only force-quit
+  clears it; 252465 black video (muted track) reports continue. Safari 26.1-27.3 beta release notes: no fix for any.
+  Since iOS 26 every site added to the Home Screen opens as a web app by default (manifest or not).
+  -> NEW rules: (1) never use target=_blank inside the app (open external links via a normal anchor with rel + system share, or
+  same-tab); (2) if getUserMedia rejects in <100 ms with NotAllowedError in standalone mode, show "Cierra la app y vuelve a abrirla"
+  help + manual barcode entry; (3) after start, check a frame arrives within 2 s (video.videoWidth > 0 and track not muted) else
+  restart once, then fall back to "Tomar foto del código" (input capture) which decodes a still image.
+=> Learned (332895 trigger, black-video check, photo fallback) -> not clean.
