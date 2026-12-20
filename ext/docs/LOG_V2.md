@@ -110,3 +110,11 @@
   dispatched. CORRECTION: that 13:04 batch checked out code BEFORE the badhost demotion (aad292ed, ~13:28), so the 13:20-13:40 yield
   bump was not from the demotion; the demotion takes effect from the next batch. Measure from 15:00 on.
 - UI round 50 freemium pass 3 (prices of Yuka/Fig, RevenueCat 2026 conversion numbers, 3 options with numbers for owner).
+
+## 2026-12-20 15:12 UTC - check-in
+- Next trig_01SY9cRwXY2ggLGzCQqpvScM (15:31). Autopilot dispatched. ingredients 17,516; nutrition 11,069.
+- BUG (mine): badhost commit aad292ed put a bare "%" in a SQL comment inside PICK; psycopg treats it as a placeholder, so every OCR
+  batch started after ~13:28 failed instantly (14:50 batch 50639829465: ProgrammingError). Reads since 14:40: ~350. Fixed in
+  fa0ff117 (comment reworded), full PICK query tested on Postgres (returns rows), OCR dispatched 2x3000 by hand.
+  Lesson: any edit to a psycopg SQL string -> run a placeholder check (only %s and %%) before pushing.
+- UI round 51 brand pass 3 (SIC 2026 fees, word mark ALPHADOG classes 9/42/44, "Salud" descriptive).
