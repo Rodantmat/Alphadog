@@ -264,3 +264,18 @@
   support landscape too (WCAG 1.3.4; mounted phones/tablets), single-tap alternatives for every swipe (alternatives carousel gets buttons),
   close buttons >= 44x44 pt tap area even if the icon is small.
 => Learned (EN 9.7 forced-colors rule, Android 16 outline text, landscape) -> not clean.
+
+## Round 56 - login, pass 4 (status 20 Dec 2026)
+- FIDO Passkey Index (Oct 2026, 15 consumer services incl. Google, Amazon, WhatsApp, TikTok, Mercari): 36% of successful sign-ins use a
+  passkey (26% in 2025); 42% of eligible accounts enrolled; the enrolled-vs-used gap shrank 8 -> 2 points; next gains come from making the
+  passkey the DEFAULT path for users who have one. Dashlane (Oct 2026): passkey logins doubled in a year; top domain (Google) 28%.
+  -> confirms email-code -> passkey upgrade; new: once a user has a passkey, the sign-in screen opens straight into the passkey
+  (conditional mediation / autofill first), email code only as "Usar otro método".
+- Google Identity Services: FedCM is mandatory for One Tap / auto sign-in (old Google Sign-In library deprecated, new apps blocked).
+  With FedCM the browser shows the prompt, no third-party cookies; auto sign-in for returning users without reconfirmation unless 3P
+  cookies restricted; cross-origin iframes need allow="identity-credentials-get"; prompt position cannot be customised.
+  -> use GIS with use_fedcm_for_prompt / use_fedcm_for_button = true; no iframes; do not design around a custom One Tap position.
+  FedCM is Chromium-only -> keep the redirect flow for iOS Safari (already planned).
+- WCAG 2.2 3.3.8 (accessible authentication) re-checked: allow paste + password managers, no puzzle -> email code field must accept paste
+  and autocomplete="one-time-code".
+=> Learned (passkey-default path, FedCM flags, one-time-code autocomplete) -> not clean.
