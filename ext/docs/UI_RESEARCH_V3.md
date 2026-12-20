@@ -241,3 +241,290 @@ Notifications / alerts: not clean
   - https://arxiv.org/html/2501.01958v1
 
 Recipes (future): not clean
+# Round V1 (2026-12-20, wave 3): competitors, phones, device text size, visual theme
+
+## Yuka/competitor anatomy & complaints
+- Yuka's personal-care reviews tab arrived with iOS 5.10 (24 Nov 2026) in 15 countries; food pages don't have it yet.
+  - Only users with an account who have scanned the barcode can rate; a search alone doesn't qualify.
+  - The star rating sits beside the 100-point score and never changes it.
+  - Moderation:
+    - An automatic filter blocks profanity, personal data and off-topic text; rejected reviews can go to human review.
+    - Medical advice and reviews written for a reward are banned, and brands can't pay to hide reviews.
+    - Users can report a review.
+  - Purchases are not verified.
+  - An AI summary of reviews is planned.
+  -> If we ever add reviews: require a scan, keep stars apart from our score, state "no verificamos compra", and publish moderation rules.
+  https://selectra.info/telecom/actualites/marche/yuka-avis-cosmetiques-2026-onglet-noter
+- Yuka has had a feature since Nov 2024 (France and US) that lets users send an editable pre-written message to the manufacturer about red-flagged additives, which they can also share on X. It wasn't in our competitor anatomy.
+  -> Possible future feature: "escribe a la marca", with a neutral template that keeps within SIC advertising rules.
+  https://korben.info/es/yuka-nueva-arma-contra-comida-basura-industrial.html
+- Google Play Colombia, health and fitness trending list (18 Dec 2026): calorie, blood-pressure and glucose trackers are rising, and no food-label scanner is in the top 100 movers. That suggests no local scanner competitor yet.
+  https://www.similarweb.com/top-apps/google/colombia/health-fitness/trending
+TOPIC: not clean
+
+## Phones & viewports (mass + premium)
+- Omdia Q2 2026 Colombia shipment shares: Xiaomi 27%, Samsung 22%, Motorola 15%, OPPO 11%, TRANSSION 10%; the top 5 hold 85%.
+  - OPPO entering the top 5 is new to our notes; Q1 had HONOR there instead.
+  - Mass-market models and prices:
+    - Redmi Note 15 4G: about COP 700-850k.
+    - Moto G17 / G67 / G77: COP 0.9 / 1.15 / 1.5M.
+    - TECNO Spark 50 5G: about COP 850k.
+    - OPPO Reno14 F 5G: about COP 2.3M.
+  -> Add OPPO Reno14 F, Moto G17/G67 and TECNO Spark 50 5G to the test matrix.
+  https://telecomlead.com/smart-phone/colombia-smartphone-market-q2-2026-xiaomi-leads-samsung-as-claro-and-tigo-movistar-reshape-mobile-competition-127570
+- Foldables in Colombia remain a high-end niche, with no share data:
+  - Z Fold7: COP 10.0-10.5M.
+  - Z Flip7: COP 6.7M; Flip7 FE: COP 5.1M.
+  - razr 60 Ultra: from COP 4.5M.
+  - Xiaomi Mix Flip: COP 4.3M.
+  - Honor Magic V5: COP 8.25M.
+  - Galaxy Z TriFold: not officially sold.
+  -> Keep the 2-column layout for unfolded screens, test Flip7 cover-screen width, and drop the TriFold from the test set.
+  https://www.elcolombiano.com/tecnologia/mejores-telefonos-plegables-colombia-2026-marcas-anuncios-analisis-NM32942843
+TOPIC: not clean
+
+## Device text size (OS font scale) (was streak 1)
+- iOS Safari 26 text autosizing ("Text Size Boosting") still changes rendered font sizes.
+  - WebKit bug 313905 (May 2026) is open: boosted text doesn't shrink with CSS zoom and overflows.
+  - WebKit says bug 293617 made `-webkit-text-size-adjust: none` work again, but more fixes remain.
+  - Bug 309551 (Mar 2026) was closed WONTFIX; the official fix is to set `-webkit-text-size-adjust: none` on the element or an ancestor.
+  -> Set `-webkit-text-size-adjust: 100%` (or `none`) on html for the app shell, never use CSS zoom for user scaling, and add an iOS test that turns autosizing on.
+  https://bugs.webkit.org/show_bug.cgi?id=313905
+  https://bugs.webkit.org/show_bug.cgi?id=309551
+TOPIC: not clean (streak resets to 0)
+
+## Visual theme / colour / dark mode / type
+- `prefers-reduced-transparency` is supported in Chrome 119+ and Samsung Internet 25+, but NOT in iOS Safari (through 27.3) or Firefox; global coverage is about 76%.
+  -> Our "glass bar falls back to solid when the user asks" rule can't rely on this media query on iPhone. Make the bar solid by default when `prefers-contrast: more` applies, use glass only as a progressive enhancement, and treat iOS as no-preference.
+  https://caniuse.com/wf-prefers-reduced-transparency
+- CSS `contrast-color()` became Baseline "newly available" on 10 Apr 2026 (Safari 26, Firefox 146, Chrome/Edge 147).
+  -> It can pick black or white text on score badges automatically, but the WCAG AA contrast check stays in the design tokens because the function only chooses between black and white.
+  https://web-platform-dx.github.io/web-features-explorer/features/contrast-color/
+  https://webkit.org/blog/16929/contrast-colo=
+TOPIC: not clean
+# Round V2 (2026-12-20, wave 3) — scanning, PWA/offline/i18n, login, accessibility
+
+## Barcode scanning in a PWA
+- In Colombia's in-store codes (GS1 prefixes 20–29), the prefix says whether the code carries a weight or a price. Under the GS1 national table, 24 = retailer item code + weight (5 digits), 25 and 26 = retailer item + price (5 digits), 27 = GS1 Colombia/manufacturer item + price, 29 = GS1 Colombia/manufacturer item + weight. 20–23 and 28 are reserved. These codes are not GTINs and are not unique worldwide, and Colombia has no national scheme for loose produce. Rules for us:
+  - Never look up a 20–29 code as a product.
+  - For 27/29, the 5 item digits after "27"/"29" plus the manufacturer part can be matched within one manufacturer's catalogue, if we ever hold one.
+  - For 24/25/26, show "producto pesado/empacado en la tienda: escanee la etiqueta del fabricante o busque por nombre".
+  - Read the embedded weight or price only as a display hint.
+  https://www.gs1.org/docs/barcodes/SummaryOfGS1MOPrefixes20-29.pdf
+- GS1's own rule pages (in Spanish) cover variable-measure items and bulk goods. They confirm that a variable-weight trade item never gets a normal GTIN-13 at the till, so the app needs a separate path for these codes.
+  https://gs1.org/1/gtinrules/es/rule/138/articulo-comercial-que-se-vende-con-medidas-variables-que-varia-en-su-peso-total
+  https://gs1.org/1/gtinrules/es/rule/167/articulos-a-granel
+- The check-digit check was already recorded. New: apply it to EAN-8 too (small packs such as chewing gum or sachets carry GTIN-8). Store GTIN-8 left-padded to 14 digits internally, but query sources with the 8-digit form as well, since our listings hold raw strings.
+  https://www.gs1.nl/en/products-services/digital-identity/other-codes/gtin-8ean-8/
+- TOPIC: not clean
+
+## PWA install / offline / i18n / images
+- Measured in Node, ICU 78:
+  - `Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0})` gives "$ 5.400", where the gap after "$" is a no-break space (U+00A0), not a normal space. String comparisons in tests and snapshot tests must account for it.
+  - es-CO groups 4-digit numbers ("1.234"), unlike es-ES, which writes "1234".
+  - Units: `style:'unit', unit:'gram'` gives "1.500 g". Use that for net quantity and price per kilo (PUM) instead of building strings by hand.
+- Firefox bug 1849971 shows that grouping separators can differ between engines for some locale and currency pairs, so ICU versions matter. The app must not parse formatted prices back into numbers. Keep a numeric value next to every formatted string, and test the formatting on Chrome Android, Safari iOS and Firefox.
+  https://bugzilla.mozilla.org/show_bug.cgi?id=1849971
+- Offline sync for the profile (conditions, allergies, history) should not be last-write-wins:
+  - Merge field by field, with a revision number on each record.
+  - Use tombstones for deletes, so a deleted history item doesn't come back.
+  - When the consent for health data was withdrawn on one device, treat that as a hard conflict that always wins. Never resurrect sensitive data from a stale device.
+  - Show a "sincronizado / pendiente" status line in Ajustes.
+  https://dev.to/crisiscoresystems/sync-conflict-handling-in-offline-first-pwas-how-to-merge-without-lying-to-the-user-59i3
+  https://alamb-hex.github.io/blog/2026/01/21/building-true-offline-first-pwas
+- Domain: .co is open to anyone and is run by a consortium under MinTIC (new operator since Oct 2025); .com.co is for commercial use. Retail .com.co prices are around USD 18 a year at registrars. Recommend registering both alphadogsalud.co and .com.co (or the final brand name) before launch, to block typo-squatting.
+  https://mintic.gov.co/portal/inicio/Sala-de-prensa/Noticias/407478:Consorcio-Equipo-PuntoCo-inicia-la-operacion-del-dominio-co-este-4-de-octubre
+  https://www.dynadot.com/es/dominio/com.co?select_tld=co
+- TOPIC: not clean
+
+## Login (email + Google)
+- Chrome 142 on Android adds conditional create, an automatic passkey upgrade. Right after a user signs in with a password saved in Google Password Manager, the site calls `navigator.credentials.create({..., mediation:'conditional'})`, and a passkey is created silently, with only a short toast. Detect support with `PublicKeyCredential.getClientCapabilities()`. Our flow is email code, not password, so check whether the code sign-in qualifies (the docs say "saved password"). If it doesn't, keep the explicit "crear llave de acceso" offer after the first sign-in.
+  https://developer.chrome.com/blog/automatic-passkey-creation-android
+  https://groups.google.com/a/chromium.org/g/Blink-dev/c/bTJ3EBKx8co
+- Cloudflare Turnstile Free has unlimited challenges, 20 widgets, 10 hostnames per widget, pre-clearance and WCAG 2.2 AAA, at no extra cost. Use it on the email-code request (protects SMS/email spend and abuse) and on sign-up. It stays within the $5 Cloudflare plan rule.
+  https://developers.cloudflare.com/turnstile/plans
+- TOPIC: not clean
+
+## Accessibility (WCAG)
+- WCAG 2.2 3.3.8 Accessible Authentication (AA): no cognitive test at login unless there is an alternative.
+  - The email one-time code must allow paste and `autocomplete="one-time-code"`.
+  - The W3C notes that retyping codes is a barrier.
+  - A magic link counts as an accessible method, so offer "abrir enlace" as well as the code.
+  - Passkeys need no cognitive test.
+  - Never use a CAPTCHA puzzle; Turnstile is non-interactive.
+  https://w3.org/WAI/standards-guidelines/wcag/new-in-22/
+- 3.3.7 Redundant Entry (A): don't re-ask data already given in the same process, for example the email between the code screen and the profile screen, or conditions chosen in onboarding when editing in Ajustes. Pre-fill them.
+- 2.4.11 Focus Not Obscured (AA): the sticky bottom navigation bar and the scan button must not cover the focused field when the keyboard is open. Set `scroll-padding-bottom` to the bar height.
+- 3.2.6 Consistent Help (A): the "Ayuda" item sits in the same place on every screen, in the top menu.
+- TOPIC: not clean
+# Round V3 (2026-12-20, wave 3) — onboarding/consent, navigation/freemium, brand/tone, seals & stores
+
+## Onboarding / profile screens / consent
+- Deletion must be as easy as sign-up. The SIC's Circular Externa 002 of 15 Jan 2026 is about electoral data, but it restates a general rule under Ley 1581. Data owners must always have a simple, agile and permanently available way to access, correct and delete their data, and changing or deleting data must be no harder than collecting it was.
+  -> Add "Borrar mi cuenta y mis datos" in Ajustes, at most 2 taps from the profile screen and with no email round-trip, and name it in the privacy policy.
+  https://sedeelectronica.sic.gov.co/sites/default/files/normativa/Circular%20externa%20002%20de%202026.pdf
+- The same circular says that where AI processes personal data, the SIC's AI circular (Circular 002 of 21 Aug 2024) applies.
+  -> If any personalisation or ML touches the profile, cite it in the privacy policy.
+- Analytics consent: a Ley 1581 compliance guide says non-essential tracking (analytics included) needs express, unambiguous, prior consent. It says implied consent, scroll-as-consent and pre-ticked boxes don't count, and "Rechazar" must sit on the same surface as "Aceptar", with analytics and marketing controlled separately. The source is a vendor blog citing the SIC's 2023 online-tracking guidance; the primary text was not checked this round.
+  -> Ship analytics off by default, or use cookieless first-party counts only.
+  https://flexyconsent.com/blog/colombia-law-1581-cookie-consent-compliance-guide/
+  https://www.asuntoslegales.com.co/consultorio/pixeles-cookies-y-tracking-tools-vs-la-proteccion-de-datos-3167533
+- TOPIC: not clean
+
+## Navigation / settings / freemium / price block
+- Yuka Premium in 2026 is annual only: 15 USD or 15 EUR a year on its site. The US App Store also lists 10 and 20 USD tiers with identical features (pay what you want). There is no monthly plan and no family plan.
+  https://nutriscan.app/blog/posts/is-yuka-free-2026-premium-pricing-32eae3fdda
+- Family-plan benchmark (Foodnoms+ Family):
+  - 69.99 USD a year or 9.99 USD a month, for up to 6 people through Apple Family Sharing.
+  - Each member keeps private logs; the subscription is shared, not the data.
+  - Comparable annual prices: Olive 29.99, YAZIO 47.90, Cronometer 59.99, MyFitnessPal 79.99 USD.
+  -> A family tier at about 2x the single price for up to 5-6 members is the market pattern. Each member's profile stays private and the subscription is shared.
+  https://foodnoms.com/family-plan
+- Tab bar finding from Baymard's 2026 app benchmark: hiding the main browse path behind an icon-only control (Amazon's hamburger) left about 60% of test users unable to find categories. 40% of apps lack a highly visible browse path.
+  -> Every tab gets a text label, and the "Biblioteca/Explorar" path must be a labelled tab, not an icon in a menu.
+  https://baymard.com/blog/mobile-app-ux-trends
+- TOPIC: not clean
+
+## Brand / name / icon / tone
+- Android 16 QPR2 auto-tints app icons that don't provide a themed variant, and Google Play's Developer Distribution Agreement section 5.3 now requires letting users recolour or theme apps. This applies to the later native Android app, not the PWA.
+  -> Design the Esmeralda logo so it still reads as a single-colour silhouette; keep the existing monochrome badge asset as the base.
+  https://9to5google.com/2025/09/16/android-16-auto-themed-icons-apps-cant-opt-out/
+- On iOS 26 there is no documented way for home-screen web apps to provide Dark/Clear/Tinted icon variants (an unanswered Apple developer forum thread).
+  -> A full-bleed opaque PNG icon is the safe choice; transparent icons can vanish in dark mode.
+  https://developer.apple.com/forums/thread/787919
+- TOPIC: not clean
+
+## Colombian seals & stores
+- Discounter store counts 2026:
+  - D1: 2,745 stores in 550 municipalities (Feb 2026).
+  - Ara: 1,708 stores at mid-2026 (64 opened in the first half), H1 sales about 8.5 trillion COP, up 21%.
+  - Ísimo (Olímpica): 305 stores, planning 80-100 more in 2026.
+  -> Discounters are the main channel for the mass market. Price and availability for D1, Ara and Ísimo should rank first in the store block.
+  https://www.larepublica.co/empresas/las-grandes-cadenas-del-formato-hard-discount-superaran-4-700-tiendas-este-ano-4326966
+  https://www.elcolombiano.com/negocios/tiendas-ara-supero-ventas-85-billones-abrio-locales-colombia-2026-PL39542591
+- Private label:
+  - NielsenIQ (to May 2025): own brands are 44.3% of sales value in chains and discounters, the highest in Latin America.
+  - Worldpanel: households spend 21% on own brands, up from 17%.
+  - D1 has 97 own brands; Olímpica has more than 900 own-brand items, about 20% of its sales.
+  -> Strengthens the planned "marca propia similar" alternative chip; own-label coverage in the database matters for alternatives.
+  https://www.portafolio.co/negocios/comercio/hogares-compran-mas-marcas-propias-para-estirar-la-plata-cuanto-crecen-estos-productos-636487
+- PriceSmart's online channel is the Aeropost-based app (since about 2020), mostly a membership and import catalogue, not a public price list. Makro remains store-based with promotional events (Black Days 2026). Neither is a scrapable public catalogue; no change to sources.
+  https://www.portafolio.co/negocios/empresas/pricesmart-fortalece-su-oferta-virtual-de-la-mano-de-aeropost-537104
+- TOPIC: not clean
+# Round V4 (2026-12-20 ~23:20 UTC) — result copy, alternatives, store availability, learn-more
+
+## Result-screen copy in es-CO (+en/pt/fr)
+- NEW: Res. 2654/2019 is no longer in force. MinSalud Res. 1644 of 31 Jul 2026 replaces it. It separates telesalud from telemedicina:
+  teleorientación, teleapoyo and teleeducación are informational, educational or counselling activities that need no habilitación.
+  Telemedicina (telexperticia, teleconcepto, teleconsulta, telemonitoreo) is a habilitated service registered in REPS.
+  AI may only support it, under human supervision.
+  -> Our app sits in information/education (teleeducación-type). Copy must never look like a diagnosis, treatment or prescription.
+     Profile verdicts are worded as "según la información de la etiqueta y tu perfil", never "no puedes comer".
+     Add a footer line: "Información educativa; no reemplaza la consulta con un profesional de salud".
+     Any future human advice (nutritionist chat) would be telemedicina and need REPS habilitación, so keep it out of scope.
+  https://www.minsalud.gov.co/Comunicaciones/noticias/2026/Paginas/colombia-da-un-salto-historico-en-telesalud-y-telemedicina-el-ministerio-de-salud-expide-una-reglamentacion-mas-moderna.aspx
+  https://www.enter.co/?p=589579 (messaging apps may give general guidance, but not replace an assessment; a needed physical exam goes in person)
+- NEW: Ley 1480 superlatives explainer (Asuntos Legales, May 2026). "El mejor" is tolerated as opinion, but verifiable-sounding
+  claims ("el más saludable de su categoría", "líder") need prior proof such as market or scientific studies.
+  SIC fines reach 2,000 monthly minimum wages per violation, plus corrective advertising.
+  -> Ranking copy is "mejor puntaje en nuestra evaluación" with method on tap; never "el más saludable".
+  https://www.asuntoslegales.com.co/consumidor/autonombrarse-el-mejor-es-un-engano-para-el-consumidor-4397670
+- TOPIC: not clean
+
+## Alternatives / suggestions ranking
+- NEW (evidence): Cambridge online-supermarket RCT (Forwood 2015) on within-category swaps.
+  - Median accepted swaps was 1 of about 4 offered, and 47 percent accepted none.
+  - Swaps offered at selection were accepted more than swaps at checkout (OR 1.22).
+  - Bigger improvements had lower acceptance.
+  - The authors expect cross-category swaps to gain more but be accepted less.
+  -> Show the swap on the result screen at scan time, not later. Rank modest same-category improvements first, with a
+     "cambio más grande" second option.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC4488046/
+- NEW (evidence): Dutch RCT 2023 (428 adults, simulated shop, Nutri-Score shown to all).
+  - Swaps improved basket quality over labels alone (FSA score -1.7, d about -0.5).
+  - Swaps similar to the original product were accepted about 2.2x more than dissimilar ones; mixed sets did best (OR 2.8).
+  -> Offer a mixed set: one similar product plus one different but healthier product.
+  https://www.pubmed.gov/38113984/
+- TOPIC: not clean
+
+## Store availability display
+- Searched: SIC precio por unidad de medida (PUM) online and the store-display norms. Found only the Feb 2026 PUM court ruling and
+  SIC warning, already recorded in round W3, plus the old Circular 0007/2017.
+- Nothing else new.
+  https://sedeelectronica.sic.gov.co/noticias/la-sic-publica-fallo-judicial-y-advierte-empresas-sobre-obligacion-de-informar-el-precio-por-unidad-de-medida-pum
+- TOPIC: clean (streak 2)
+
+## Learn-more pages (nutrition, ingredients, fit)
+- NEW: MedlinePlus en español reuse split.
+  - Public domain, reusable with credit: NLM-written health-topic intros, lab-test pages, recipes, videos, tutorials, XML feeds.
+  - Licensed, link-only: the A.D.A.M. encyclopedia, the ASHP drug monographs, Natural Medicines herb/supplement monographs, images.
+  - No framing, and no URL tricks to show their pages under our domain.
+  -> Learn-more can quote or adapt the public-domain parts with credit "Fuente: MedlinePlus (NLM)" and only link to the
+     A.D.A.M. and drug pages.
+  https://www.medlineplus.gov/spanish/acercade/uso/usodecontenido/
+- NEW: Spanish medical glossary sources.
+  - Diccionario panhispánico de términos médicos (RANM): free online consultation of 72k+ terms, but no open data licence.
+    -> Link only.
+  - MedLexSp lexicon: academic non-commercial only, no redistribution, institutions only.
+    -> Not usable for us.
+  https://www.aemps.gob.es/ciudadania/diccionario-panhispanico-de-terminos-medicos/
+  https://www.lllf.uam.es/ESP/nlpdata/wp1/MedLexSp_License.pdf
+- Not found: a usable 2026 study on how to show missing or uncertain nutrition data (JMIR Human Factors 2026 e81439 page empty).
+  Keep the current "Sin datos" grey state.
+- TOPIC: not clean
+# Round V5 (2026-12-20): notifications / alerts + recipes (one more pass)
+
+## Notifications / alerts
+
+- **INVIMA registration check: three official lookups, but no open data or API.**
+  - The "consulta registros sanitarios" page links three lookups: Consulta Básica (consultaregistro.invima.gov.co, registrosconsultaligera), Consulta Avanzada (captcha), and Consulta InvimÁgil (invimagil.invima.gov.co/searchRegister).
+  - Users pick the product group and search by name, registration number or expediente.
+  - No download, open dataset or API is offered.
+  - -> A "registro falso / vencido" check is possible only as a user-tap deep link to the Básica lookup for that number. Do no bulk scraping: the advanced lookup sits behind a captcha. In our own DB, only flag a number as "formato inválido" (pattern check: RSA/NSA/PSA/RSAE…).
+  - https://invima.gov.co/consulta-registros-sanitarios
+  - https://www.invima.gov.co/atencion-al-ciudadano/preguntas-frecuentes
+- **Ley 2300/2023 exemptions confirmed from the law text (Función Pública).**
+  - Art. 5 covers commercial and advertising messages by SMS, web or app messaging, e-mail and calls.
+  - Art. 8 exempts information the consumer requested, plus confirmations of operations and fraud alerts.
+  - Art. 5 par. 2 allows messages strictly related to a good or service the person acquired. It also forbids making marketing consent a condition of the sale.
+  - -> In our app, alerts the user set up (price alert, recall on a saved or scanned product, account and security mails) are exempt. Tips, offers and "new product" pushes are advertising and get the full hours, channel and weekly rules. Marketing consent must be a separate, unticked checkbox, never tied to signing up.
+  - https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=213990
+- **Push payload size.**
+  - Web Push caps the encrypted body at 4,096 bytes, leaving about 3,993 bytes of plaintext after RFC 8291 encryption overhead.
+  - FCM and APNs are also 4,096 bytes, and FCM topic messages only 2,048.
+  - -> Send a short payload (type + id + short es-CO title/body, well under 1 KB). The service worker or app then fetches the details. Truncate titles by bytes, not characters, because accents take 2 bytes.
+  - https://dev.to/devino/your-push-notification-is-4097-bytes-now-what-59bf
+- **Badging API support (Dec 2026).**
+  - Supported on Chrome/Edge desktop (81+) and on Safari macOS 17+ and iOS 16.4+ (installed PWA).
+  - Not supported on Chrome for Android, Samsung Internet or Firefox.
+  - -> "1 alerta nueva" badge works for iPhone users (about 25 percent of our web traffic) and desktop. Android relies on the notification itself. Always feature-detect.
+  - https://caniuse.com/mdn-api_navigator_setappbadge
+
+Notifications / alerts: not clean
+
+## Recipes (future)
+
+- **Res. 810/2021 Art. 9 gives the rounding and zero rules our recipe calculator, and the result screen, must follow.**
+  - Rounding:
+    - 1,000 and above: whole number.
+    - 100 to 999 and 10 to 99: whole number.
+    - 1 to 9.9: one decimal.
+    - Under 1: one decimal, two for vitamins and minerals.
+    - Exactly halfway rounds up.
+  - "0" is allowed only at or below these amounts per 100 g/ml: 4 kcal; 0.5 g carbohydrates, sugars, protein, fat or fibre; 0.1 g saturated fat; 100 mg trans; 5 mg cholesterol; 5 mg sodium.
+  - Art. 10.7 lets vitamins A and D, iron and zinc below 2 percent VRN, and saturated fat below 0.1 g, be omitted with the "No es fuente significativa de…" note.
+  - -> Calculated values (recipes, per-serving conversions, derived per-100) are displayed with these rules. OCR plausibility also gets a new rule: a label "0" is consistent with up to these thresholds.
+  - https://normograma.invima.gov.co/compilacion/docs/resolucion_minsaludps_0810_2021.htm
+- **Terms for user-submitted recipes: the common pitfalls.** Ingredient lists are not copyrightable; instructions and photos are. Disliked practices in platform terms:
+  - a perpetual, unpaid licence used beyond the service (cookbooks, ads);
+  - recipes not removed when the account is deleted;
+  - silent use of recipes for AI training.
+  - -> Our terms, if user recipes are ever added: a non-exclusive licence only to show the recipe inside the app; deleted when the user deletes it or the account; no AI training or outside use without separate opt-in; credit to the author.
+  - https://terms.law/Terms-Scanner/ugc/recipe-sharing/
+- **Open Food Facts recipe-estimator.**
+  - It estimates ingredient percentages by optimising against the product's nutrition table, using CIQUAL reference data. It runs in production in the OFF ecosystem.
+  - The repository shows no licence file.
+  - -> Use it as a method reference only, for estimating "% de azúcar / fruta" when the label gives no percentages. Copy no code until a licence is confirmed. The OFF wiki pages were blocked by a bot wall, so I didn't read them.
+  - https://github.com/openfoodfacts/recipe-estimator
+
+Recipes (future): not clean
