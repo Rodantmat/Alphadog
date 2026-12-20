@@ -60,6 +60,11 @@ def main():
     UFX={3:(3.25,1.09),4:(7.2,1.5)}; FLX={3:{3:float(os.environ.get('F3TOP') or 3.0),2:1.0},4:{4:float(os.environ.get('F4TOP') or 6.0),3:1.5}}
     def payout(legs,M,st):
         h=sum(l["w"] for l in legs); h=int(h)
+        if os.environ.get("USEMULT")=="1" and not ud:
+            if st=="P": return 0.0 if h!=M else PWR[M]*float(np.prod([l["m"] for l in legs]))
+            base=FLX[M].get(h,0.0)
+            if base==0.0: return 0.0
+            return base*float(np.prod([l["m"] for l in legs if (l["w"]==1 or h==M)]))
         if st=="P":
             if h!=M: return 0.0
             return PWR[M]*float(np.prod([l["m"] for l in legs])) if ud else PWR[M]
