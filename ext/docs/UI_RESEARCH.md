@@ -582,3 +582,23 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
 - Navigation: 3-4 tabs max with a raised central Escanear; Historial and Listas under "Mis productos"; menu (top-right) for settings,
   as owner asked. Paywall never blocks a safety warning (allergy/alert) - health-safety info is always free.
 => Changes: contextual paywall placement, safety-info-always-free rule, 3 freemium options with benchmarks for owner, annual-first COP pricing.
+
+## Round 34 - brand / icon / install name, pass 2
+- iOS 26: every site added to the Home Screen opens as a web app by default (user can turn "Open as Web App" off); Safari reads
+  name, short_name, start_url, scope, display, id, theme_color; apple-touch-icon TAKES PRECEDENCE over manifest icons and is never
+  masked by "maskable" -> must be opaque, square, full-bleed, no rounded corners/transparency (ours: 180x180 RGB opaque - OK).
+  Default Add-to-Home-Screen name = apple-mobile-web-app-title meta, else <title> -> set it to "AlphaDog" (short) so the label
+  isn't truncated; full "AlphaDog - Salud" in <title>/name.
+- iOS 26 lets users show icons dark / clear / tinted; the system auto-generates variants web apps can't supply -> our icon must
+  stay recognisable when tinted (single strong silhouette - the angel-dog shape works; avoid thin detail).
+- iOS never refreshes a Home Screen icon after it's added -> icon URLs must be immutable with a content hash in the file name;
+  pick the final icon before launch.
+- Android/Chrome: installability needs name/short_name, start_url, display standalone, an "any" icon >= 144 px (192 + 512);
+  maskable icons: logo inside central 80% circle (ours at 62% - OK); ship separate files for any vs maskable (don't combine
+  "any maskable"). Monochrome purpose is NOT used for Android themed icons today (WebAPK) - only notification badges, which are
+  alpha-only -> created brand/badge-monochrome-96.png (white silhouette on transparent) for push badges.
+- Safari 26 accepts SVG icons/favicons; keep PNGs for older iOS. Chromium treats a later name change of an installed app as
+  security-sensitive (asks the user) -> lock "AlphaDog - Salud" before launch.
+- Trademark: quick web search found no "AlphaDog" health/food app; a formal SIC (Colombia) and USPTO class 9/42/44 search is
+  still needed before launch -> pending for owner (not doable reliably from here).
+=> Changes: apple-mobile-web-app-title "AlphaDog", hashed icon file names, separate any/maskable, badge icon added, trademark check pending.
