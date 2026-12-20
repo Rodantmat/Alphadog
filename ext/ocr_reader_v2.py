@@ -182,16 +182,17 @@ def _split_concat(digits, ratio):
     return (best[1], best[2]) if best and best[0] < 0.2 else None
 
 
-def parse_table(a):
+def parse_table(a, res=None):
     """Two-column table ('Por 100 g' | 'Por porción') from RapidOCR boxes (2026-12-20 rewrite after the owner's test):
     - header boxes are never values (the old code read the '100' of 'Por 100 g' as kcal),
     - value columns come from where the numbers actually sit (headers are often merged into one box),
     - boxes holding two values ('110mg33mg', '3.9g1.2g', '483143') are split; unit-less glued numbers are split
       at the point whose ratio matches 100 / serving size,
     - Colombian Res. 810 tables put 'por 100 g' first (left) and 'por porción' second."""
-    if _RAPID is None:
-        return {}
-    res, _ = _RAPID(a)
+    if res is None:
+        if _RAPID is None:
+            return {}
+        res, _ = _RAPID(a)
     if not res:
         return {}
     boxes = []
@@ -221,15 +222,19 @@ def parse_table(a):
         # labels sit LEFT of the value columns (ingredient text printed beside the table also says 'aceite', 'sodio'...)
         for b in sorted(boxes, key=lambda b: b["y"]):
             if re.search(rx, b["t"]) and not re.match(r"^[<\d]", b["t"]) and b not in heads and b["y"] > head_y - 2 * b["h"] \
-                    and b["x"] < head_x0:
+                    and b["x"] < head_x0 and not re.search(r"no es fuente|significativ|no contiene", b["t"]) and len(b["t"]) <= 45:
                 labels.append((key, b)); break
     if len(labels) < 3:
         return r
-    lab_x1 = max(b["x1"] for _, b in labels if b["x1"] < a.shape[1] * 0.75) if labels else 0
+    lab_x1 = max([b["x1"] for _, b in labels if b["x1"] < head_x0 + 10] or [min(b["x1"] for _, b in labels)])
+    lab_ymax = max(b["y"] for _, b in labels)
+    head_x1 = max(h["x1"] for h in heads)
+    head_w = max(h["x1"] - h["x0"] for h in heads)
     # value tokens: (x, y, h, value, unit, digits)
     toks = []
     for b in boxes:
-        if b in heads or b["x0"] < lab_x1 - 10 or b["y"] < head_y - b["h"] or b["x0"] > max(h["x1"] for h in heads) + 150:
+        if b in heads or b["x0"] < lab_x1 - 10 or b["y"] < head_y - b["h"] or b["x0"] > head_x1 + min(150, 0.6 * head_w) \
+                or b["y"] > lab_ymax + 3 * max(b["h"], 20):
             continue
         found = list(VAL_RX.finditer(b["t"]))
         found = [m for m in found if m.group("v")]
@@ -266,6 +271,27 @@ def parse_table(a):
         if g > 40:
             left = xs[:i + 1]; right = xs[i + 1:]
             col = (sum(left) / len(left), sum(right) / len(right))
+        # three value columns (e.g. '2 medidas 21 g | porción 32 g | por 100 g'): take the column under the
+        # '100 g' header as per-100 and the one under the 'porción' header as per-serving, drop the third
+        cl, cur = [], [xs[0]]
+        for v in xs[1:]:
+            if v - cur[-1] > 40:
+                cl.append(cur); cur = [v]
+            else:
+                cur.append(v)
+        cl.append(cur)
+        cl = [c for c in cl if len(c) >= 3]
+        if len(cl) >= 3:
+            cx = [sum(c) / len(c) for c in cl]
+            h100 = [h for h in heads if re.search(r"100\s*(g|ml)|por\s*100", h["t"])]
+            hpor = [h for h in heads if re.search(r"porci", h["t"]) and not re.search(r"100", h["t"])]
+            if h100:
+                c100 = min(cx, key=lambda c: abs(c - h100[0]["x"]))
+                rest = [c for c in cx if c != c100]
+                cpor = min(rest, key=lambda c: abs(c - hpor[0]["x"])) if hpor else min(rest, key=lambda c: abs(c - c100))
+                col = (c100, cpor)
+                keep = (c100, cpor)
+                toks = [t for t in toks if t.get("glued") or min(cx, key=lambda c: abs(c - t["x"])) in keep]
     ratio = 100.0 / sg if sg else None
     out100, outpor = {}, {}
     # each value token belongs to the label row nearest to it in y (labels sit at their row's left; tilted photos
@@ -273,8 +299,62 @@ def parse_table(a):
     lab_ys = [(lab["y"], key) for key, lab in labels]
     for t in toks:
         t["row"] = min(lab_ys, key=lambda ly: abs(ly[0] - t["y"]))[1]
+    if col:
+        # phone photos of cups, cans and bags: each value column sits a little higher or lower than its labels and the
+        # shift drifts down the table, so nearest-y puts values one row off (owner photo test 2026-12-20). Align each
+        # column to the labels in order (one value per row, never crossing), with a fitted y offset.
+        labs = sorted(lab_ys)
+        rh = max(min((labs[i + 1][0] - labs[i][0]) for i in range(len(labs) - 1)) if len(labs) > 1 else 30, 8)
+        for ci in (0, 1):
+            ct = sorted((t for t in toks if not t.get("glued") and abs(t["x"] - col[ci]) < abs(t["x"] - col[1 - ci])),
+                        key=lambda t: t["y"])
+            if len(ct) < 3:
+                continue
+            fa, fb = 0.0, 0.0
+            for _ in range(3):
+                n, m = len(ct), len(labs)
+                INF = 1e18
+                # D[i][j]: best cost with first i tokens placed and labels < j used
+                D = [[INF] * (m + 1) for _ in range(n + 1)]
+                B = [[None] * (m + 1) for _ in range(n + 1)]
+                for j in range(m + 1):
+                    D[0][j] = 0.0
+                for i in range(1, n + 1):
+                    ty = ct[i - 1]["y"]
+                    for j in range(0, m + 1):
+                        best, arg = D[i - 1][j] + 1.0, ("skip", j)          # token is noise
+                        if j > 0:
+                            if D[i][j - 1] < best:
+                                best, arg = D[i][j - 1], ("lab", j - 1)       # label j-1 gets no value
+                            ly = labs[j - 1][0]
+                            c = D[i - 1][j - 1] + min(abs(ty - (ly + fa + fb * ly)) / rh, 1.0) ** 2
+                            if c < best:
+                                best, arg = c, ("take", j - 1)
+                        D[i][j], B[i][j] = best, arg
+                i, j, pairs = n, m, []
+                while i > 0 and j >= 0:
+                    op, jj = B[i][j]
+                    if op == "skip":
+                        i -= 1
+                    elif op == "lab":
+                        j = jj
+                    else:
+                        pairs.append((ct[i - 1], labs[jj])); i -= 1; j = jj
+                if len(pairs) < 2:
+                    break
+                for t, l in pairs:
+                    t["row"] = l[1]
+                ds = [(l[0], t["y"] - l[0]) for t, l in pairs]
+                mx = sum(d[0] for d in ds) / len(ds); my = sum(d[1] for d in ds) / len(ds)
+                vx = sum((d[0] - mx) ** 2 for d in ds)
+                fb = (sum((d[0] - mx) * (d[1] - my) for d in ds) / vx) if vx > 0 else 0.0
+                fb = max(-0.08, min(0.08, fb))
+                fa = my - fb * mx
+            for t in ct:
+                if t not in [p[0] for p in pairs]:
+                    t["row"] = None
     for key, lab in labels:
-        tol = max(lab["h"], 30) * 1.2
+        tol = max(lab["h"], 30) * 2.5
         row = [t for t in toks if t["row"] == key and abs(t["y"] - lab["y"]) < tol]
         if key == "energy_kcal" and not row:      # values often sit one line under 'Calorías (kcal)'
             below = sorted((t for t in toks if 0 < t["y"] - lab["y"] < 2.5 * max(lab["h"], 30)), key=lambda t: t["y"])
@@ -289,6 +369,14 @@ def parse_table(a):
             vals.append((t["x"], t["v"], t["u"]))
         if not vals:
             continue
+        if key.endswith("_g"):
+            fixed = []
+            for vx, vv, vu in vals:
+                if not vu and vv is not None and vv >= 10 and float(vv).is_integer() and str(int(vv)).endswith("9") and \
+                        (vv > 100 or (key != "energy_kcal" and len(vals) > 1 and any(o[1] and vv > 4 * o[1] * (ratio or 3.3) for o in vals if o[1] != vv))):
+                    vv = float(str(int(vv))[:-1] or 0)            # '52g' read as '529'
+                fixed.append((vx, vv, vu))
+            vals = fixed
         unit_default = "mg" if key.endswith("_mg") else ("kcal" if key == "energy_kcal" else "g")
         if col:
             v100 = min(vals, key=lambda v: abs(v[0] - col[0]))
@@ -302,6 +390,17 @@ def parse_table(a):
             out100[key] = norm_unit(key, vals[0][1], vals[0][2] or unit_default)
             if len(vals) > 1:
                 outpor[key] = norm_unit(key, vals[1][1], vals[1][2] or unit_default)
+    if ratio:
+        # a lost decimal point ('2.3' read as '23', '1.9g' as '199') shows as a 10x break of the 100 g : portion ratio
+        for k in set(out100) & set(outpor):
+            a0, b0 = out100[k], outpor[k]
+            if not a0 or not b0:
+                continue
+            q = (a0 / b0) / ratio
+            if 7 < 1 / q < 14:
+                outpor[k] = round(b0 / 10, 3)
+            elif 7 < q < 14:
+                out100[k] = round(a0 / 10, 3)
     if len(out100) >= 3:
         r["per_100"] = out100
     if len(outpor) >= 3:
@@ -385,16 +484,183 @@ def best_rotation(a):
     return 0, txt
 
 
+BACK = re.compile(r"empresarial|fabricad|elaborad|industria colombiana|cundinamarca|notificaci|registro|lote\b|vence|conserv|"
+                  r"consum|distribuid|importad|s\.a\.s|ltda|atencion al cliente|linea (nacional|gratuita)|servicio al cliente|edient|nutric",
+                  re.I)
+
+
 def quick_gate(img):
-    """Cheap first look (small image, one Tesseract pass, rotations only when text looks sideways)."""
+    """Cheap first look (small image, one Tesseract pass, rotations only when text looks sideways).
+    Display / hand-lettered fonts often defeat Tesseract at this size, so back-of-pack markers (maker address,
+    notificación sanitaria, 'conservar', customer-service line...) also send the image to the full read."""
     a = load(img, 1100)
     if a is None:
         return False, ""
     ang, txt = best_rotation(a)
-    return bool(KEY.search(strip_acc(txt))), txt
+    t = strip_acc(txt)
+    if KEY.search(t) or BACK.search(t):
+        return True, txt
+    # white-on-dark or glossy labels: Tesseract on the inverted image, then RapidOCR at the three orientations
+    g = cv2.cvtColor(a, cv2.COLOR_BGR2GRAY)
+    ti = pytesseract.image_to_string(255 - g, lang="spa+eng", config="--psm 3")
+    if KEY.search(strip_acc(ti)) or BACK.search(strip_acc(ti)):
+        return True, ti
+    if _RAPID is not None:
+        for ang2 in (0, 90, 270):
+            x = a if ang2 == 0 else cv2.rotate(a, ROT[ang2])
+            res, _ = _RAPID(x)
+            tr = strip_acc(" ".join(r[1] for r in (res or [])))
+            if KEY.search(tr) or BACK.search(tr):
+                return True, tr
+    return False, txt
+
+
+def rapid_ingredients(a, res=None):
+    """Ingredient list from RapidOCR boxes: take the boxes in the column under the 'INGREDIENTES' heading
+    (tables printed beside it are left out by x), in reading order, until a stop phrase."""
+    if res is None:
+        if _RAPID is None:
+            return None
+        res, _ = _RAPID(a)
+    if not res:
+        return None
+    bx = []
+    for pts, text, conf in res:
+        xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+        bx.append(dict(raw=text, t=strip_acc(text).lower(), x0=min(xs), x1=max(xs), y=(min(ys) + max(ys)) / 2, h=max(ys) - min(ys)))
+    heads = [b for b in bx if re.search(r"ngredient", b["t"])]
+    if not heads:
+        return None
+    hd = heads[0]
+    w = hd["x1"] - hd["x0"]
+    lo, hi = hd["x0"] - 0.9 * w, hd["x1"] + 0.9 * w
+    col = [b for b in bx if b is not hd and b["y"] > hd["y"] - 0.3 * hd["h"] and b["x0"] >= lo and b["x1"] <= hi + 0.5 * w
+           and not re.fullmatch(r"[<\d.,\s]*(g|mg|ug|µg|μg|kcal|er)?[\d.,\s]*(g|mg|ug|µg|μg|kcal|er)?", b["t"].strip())]
+    col.sort(key=lambda b: (round(b["y"] / max(hd["h"] * 0.6, 12)), b["x0"]))
+    tail = re.split(r"ngredientes?\s*[:;.]?", hd["raw"], maxsplit=1, flags=re.I)
+    parts = [tail[1].strip()] if len(tail) > 1 and tail[1].strip() else []
+    for b in col:
+        if re.search(STOP, b["t"]) and parts:
+            m = re.search(STOP, b["t"])
+            if m.start() > 0:
+                parts.append(b["raw"][:m.start()])
+            break
+        parts.append(b["raw"])
+    txt = " ".join(p.strip() for p in parts if p.strip())
+    txt = re.sub(r"\s+", " ", txt).strip(" .,:;")
+    return txt if len(txt) >= 20 else None
+
+
+def _rapid_score(res):
+    return sum(len(t) for _, t, c in (res or []) if float(c) > 0.8)
+
+
+def _rapid_lines(res):
+    """RapidOCR boxes -> reading-order text (boxes grouped into lines by their centre y)."""
+    if not res:
+        return ""
+    bx = []
+    for pts, t, c in res:
+        xs = [p[0] for p in pts]; ys = [p[1] for p in pts]
+        bx.append(((min(ys) + max(ys)) / 2, max(ys) - min(ys), min(xs), t))
+    hs = sorted(b[1] for b in bx); mh = max(hs[len(hs) // 2], 8)
+    bx.sort(key=lambda b: (b[0], b[2]))
+    lines, cur, cy = [], [], None
+    for b in bx:
+        if cy is None or abs(b[0] - cy) <= 0.55 * mh:
+            cur.append(b); cy = b[0] if cy is None else (cy + b[0]) / 2
+        else:
+            lines.append(cur); cur, cy = [b], b[0]
+    if cur:
+        lines.append(cur)
+    return "\n".join(" ".join(x[3] for x in sorted(l, key=lambda b: b[2])) for l in lines)
+
+
+def rapid_view(a):
+    """Pick the orientation RapidOCR reads best: 0/90/270 (180 is fixed by its own classifier), then, when the
+    text is still poorly read (curved cans, tilted phone photos), small deskews. Returns (image, res, angle)."""
+    if _RAPID is None:
+        return a, None, 0
+    best = None
+    for ang in (0, 90, 270):
+        x = a if ang == 0 else cv2.rotate(a, ROT[ang])
+        res, _ = _RAPID(x)
+        sc = _rapid_score(res)
+        if best is None or sc > best[0]:
+            best = (sc, x, res, ang)
+    if best[0] < 400:
+        h, w = best[1].shape[:2]
+        for sk in (-12, -6, 6, 12):
+            M = cv2.getRotationMatrix2D((w / 2, h / 2), sk, 1)
+            x = cv2.warpAffine(best[1], M, (w, h), borderValue=(255, 255, 255))
+            res, _ = _RAPID(x)
+            sc = _rapid_score(res)
+            if sc > best[0] * 1.15:
+                best = (sc, x, res, (best[3], sk))
+    return best[1], best[2], best[3]
+
+
+def _nn(d):
+    return len(d.get("nutrition_per_100") or {}) + len(d.get("nutrition_per_serving") or {})
 
 
 def parse_image(img):
+    """Tesseract pass first (fast, good on flat upright labels); when it misses the nutrition table or the
+    ingredients, a RapidOCR pass in the orientation RapidOCR reads best fills them in (phone photos, sideways
+    tables, white-on-dark labels). 2026-12-20 calibration on 20 owner photos."""
+    out = _parse_image_tess(img)
+    need_nut = _nn(out) < 6 or not (out.get("nutrition_per_100") and out.get("nutrition_per_serving")) \
+        or out.get("per_100_derived_from_serving")
+    need_ing = not out.get("ingredients") or out.get("ingredients_source") == "rapidocr"
+    if _RAPID is None or not (need_nut or need_ing):
+        return out
+    a = load(img, 1600)
+    if a is None:
+        return out
+    x, res, ang = rapid_view(a)
+    if not res:
+        return out
+    rtxt = _rapid_lines(res)
+    r = parse_text(rtxt)
+    nut = parse_inline(rtxt)
+    tab = parse_table(x, res)
+    sg = tab.pop("serving_g", None)
+    for k, v in tab.items():
+        if len(v) >= len(nut.get(k) or {}) or (tab.get("per_100") and tab.get("per_serving")):
+            nut[k] = v
+    alt = {}
+    if nut.get("per_100"):
+        alt["nutrition_per_100"] = nut["per_100"]
+    if nut.get("per_serving"):
+        alt["nutrition_per_serving"] = nut["per_serving"]
+    if need_nut and _nn(alt) > _nn(out):
+        out.pop("per_100_derived_from_serving", None)
+        out.pop("parsed_single_column", None)
+        out["nutrition_per_100"] = alt.get("nutrition_per_100") or out.get("nutrition_per_100")
+        out["nutrition_per_serving"] = alt.get("nutrition_per_serving") or out.get("nutrition_per_serving")
+        for k in ("nutrition_per_100", "nutrition_per_serving"):
+            if not out.get(k):
+                out.pop(k, None)
+        out["nutrition_source"] = "rapidocr"
+        if (sg or r.get("serving_g")) and not out.get("serving_g"):
+            out["serving_g"] = sg or r.get("serving_g")
+    if need_ing:
+        ing = rapid_ingredients(x, res) or r.get("ingredients")
+        # the RapidOCR view is the orientation the label reads best in, so its list wins over a rapid read of the
+        # unrotated photo; a Tesseract list (flat, upright labels) is only replaced by a clearly longer one
+        if ing and (out.get("ingredients_source") == "rapidocr" or not out.get("ingredients")
+                    or len(ing) > 1.3 * len(out.get("ingredients") or "")):
+            out["ingredients"] = ing
+            out["ingredients_source"] = "rapidocr"
+    for k in ("registro_sanitario", "allergens_contains", "allergens_traces", "claims", "servings_per_pack", "net_quantity"):
+        if r.get(k) and not out.get(k):
+            out[k] = r[k]
+    out["rapid_view"] = str(ang)
+    out["label_visible"] = bool(out.get("ingredients") or out.get("nutrition_per_100") or out.get("registro_sanitario"))
+    return out
+
+
+def _parse_image_tess(img):
     a = load(img)
     if a is None:
         return {"error": "unreadable"}
@@ -403,6 +669,12 @@ def parse_image(img):
         a = cv2.rotate(a, ROT[ang])
     txt = ocr_text(a)
     out = parse_text(txt)
+    if not out.get("ingredients") and re.search(r"edient|ngred", strip_acc(txt).lower() + " " + strip_acc(_gate_text(load(img, 1100))).lower()) \
+            or (not out.get("ingredients") and BACK.search(strip_acc(txt))):
+        ri = rapid_ingredients(a)
+        if ri:
+            out["ingredients"] = ri
+            out["ingredients_source"] = "rapidocr"
     nut = parse_inline(txt)
     if "per_100" not in nut:
         tab = parse_table(a)
