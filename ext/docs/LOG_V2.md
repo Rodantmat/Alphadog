@@ -85,3 +85,8 @@
   unoa, distripasteur, farmavida, ...) used ~114k reads in 3 days for ~90 hits. ocr_batch.py now sends hosts with >=1500 reads and
   <0.3% hits (rolling 3 days) to the back of the queue (commit aad292ed). Watch hits/h next check-ins.
 - UI round 46 copy pass 3 (anti-fearmongering banned words, every warning paired with an action, voice sheet).
+
+## 2026-12-20 13:47 UTC - check-in
+- Next trig_01DzRJeM6fzX1r5QXPu6U73J (14:07). Autopilot dispatched. ingredients 17,502 (+17 in 20 min). Los Precios: no reply.
+- OCR after badhost demotion: 13:20 slot 3,603 reads / 25 hits (0.69%) vs 12:00-12:40 0.2-0.24%. Early sign of ~3x yield; keep watching.
+- UI round 47 alternatives pass 3 (swaps on result screen, price-matched first, own-label twins, swaps only below subcategory median).
