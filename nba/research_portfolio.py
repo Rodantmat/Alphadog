@@ -22,7 +22,7 @@ def blk(d):
 W=[1.0,0.25,0.25,0.1]
 def main():
     conn=psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
-    rows=conn.execute("""SELECT game_date, side, prop, hit_prob, hit_rate_est, score_roi, roi, mult, won, replace(player_id,'nba_','')
+    rows=conn.execute("""SELECT game_date, side, prop, hit_prob, hit_rate_est, score_roi, roi, mult, won, replace(player_id,'nba_',''), line
       FROM nba_research.legs_graded WHERE app=%s AND (line_type=%s OR (%s::boolean AND line_type='lower_payout' AND game_date < DATE '2025-07-01' AND mult >= 1.75)) AND prop = ANY(%s) AND hit_rate_est IS NOT NULL""",(("underdog" if DER else APP),LT,os.environ.get("EQUIV")=="1",PROPS)).fetchall()
     print(f"CFG|app={APP}|derive={DER}|lt={LT}|rows={len(rows)}|sort={SORT}|pcap={PCAP}|tcap={TCAP}",flush=True)
     idx={"hit_prob":3,"hit_rate_est":4,"score_roi":5,"roi":6}[SORT]
@@ -35,7 +35,7 @@ def main():
         if os.environ.get('SKIPOLD')=='1' and r[0]<D('2025-07-01'): continue
         t=tmm.get((str(r[9]),r[0]))
         if t is None: continue
-        L.append(dict(d=r[0],s=r[1],p=r[2],v=float(v),m=(1.0 if DER else float(r[7])/1.7857),w=float(r[8]),pid=str(r[9]),t=t,b=blk(r[0])))
+        L.append(dict(d=r[0],s=r[1],p=r[2],v=float(v),m=(1.0 if DER else float(r[7])/1.7857),w=float(r[8]),pid=str(r[9]),ln=float(r[10]),t=t,b=blk(r[0])))
     days={}
     for l in L: days.setdefault(l["d"],[]).append(l)
     ud=APP=="underdog" and not DER
@@ -66,6 +66,15 @@ def main():
                 v.sort(key=lambda x:-x["v"])
                 bs.setdefault(k,[]).extend(x["w"] for x in v[:3])
         elig={k for k,v in bs.items() if len(v)>=150 and np.mean(v)>=THR}
+        LSEL=float(os.environ.get("LSEL") or 0); LMIN=int(os.environ.get("LMIN") or 150)
+        eligL=None
+        if LSEL>0:
+            ls_={}
+            for d,ls in days.items():
+                if d>=D("2026-07-01"): continue
+                for l in ls: ls_.setdefault((l["s"],l["p"],l["ln"]),[]).append(l["w"])
+            eligL={k for k,v in ls_.items() if len(v)>=LMIN and np.mean(v)>=LSEL}
+            print(f"LELIG|lsel={LSEL}|n={len(eligL)}",flush=True)
         print(f"ELIG|thr={THR}|train={'all' if train else 'older+last'}|{sorted(f'{a}.{b}' for a,b in elig)}",flush=True)
         for mix in MIXES:
             Ms=[int(x) for x in mix.split("+")]
@@ -73,7 +82,7 @@ def main():
                 per={}; cnt={}; legc={}
                 for d in sorted(days):
                     if not train and blk(d)<2 and False: pass
-                    cand=sorted([l for l in days[d] if (l["s"],l["p"]) in elig],key=lambda x:-x["v"])
+                    cand=sorted([l for l in days[d] if (eligL is not None and (l["s"],l["p"],l["ln"]) in eligL) or (eligL is None and (l["s"],l["p"]) in elig)],key=lambda x:-x["v"])
                     slips=[]; pc={}; tc={}
                     for si in range(N):
                         M=Ms[si%len(Ms)]; cur=[]
