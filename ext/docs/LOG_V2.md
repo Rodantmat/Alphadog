@@ -241,3 +241,12 @@
   100 g : portion ratio, footnote 'no es fuente significativa de grasas trans' no longer a label, gate also tries inverted + RapidOCR.
 - Regression on trusted products dispatched (cpdb-crawl id ocr-regress-v2-2). Push live only if no regressions.
 - Still failing: curved inline paragraphs (tuna can, Comapan jar), red-on-yellow Instacrem, ingredient lists on sideways bags.
+
+## 2026-12-20 20:05 UTC — check-in
+- Counts: products 166,645; ingredients 17,650; nutrition 11,087 (trusted 6,553); OCR last 20 min 10,803 reads / 54 ingredient hits / 3 strict rejections.
+- Regression ocr-regress-v2-2 sat queued 30+ min (runner slots busy with OCR shards + NBA jobs); superseded by ocr-regress-v2-3.
+- Tested rapidocr 3.x (PP-OCRv6 multilingual): keeps accents and reads Instacrem red-on-yellow (0 -> 16/18) but alone lost the
+  Vitad/Taeq golden (37 -> 27). Candidate now runs BOTH engines and keeps the read whose 100 g and portion columns agree best
+  (_quality). Owner-photo bench 125 -> 148/240, golden v1 37/38, ingredients 6/13. Cost ~2x per label image; gate's RapidOCR
+  fallback runs at 0.75 scale to keep front-of-pack images cheap.
+- Curved inline labels (tuna can, Comapan jar) still 0: text detection breaks on bowed lines; needs dewarping. Next.
