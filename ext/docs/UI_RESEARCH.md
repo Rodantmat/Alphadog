@@ -634,3 +634,22 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
   lazily; self-host the .wasm (no CDN) and pin version.
 - UX: request camera only when the user taps "Escanear" (not on load); stop camera when leaving the scanner (battery).
 => New: no-navigation scanner rule, stop-on-hidden, iOS pre-prompt copy, barcode-detector ponyfill choice. Not clean.
+
+## Round 37 - onboarding, pass 3
+- Length: median onboarding across 416 apps = 3 screens; health apps run long (Noom 93-113 screens, 29 questions, no sign-up
+  until the end; Cal AI ~45 frames). Long works ONLY when every question visibly changes the output: Noom explains WHY on the
+  same screen, shows progress ("sección 5 de 7"), gives reassurance right after sensitive answers, adapts follow-ups (diabetes
+  -> type); Cal AI shows an editable personalised plan BEFORE the sign-in ("guarda tu progreso"). Rule (ScreensDesign 2026):
+  drop any question whose answer changes nothing the user sees.
+- -> Our flow: (1) value preview: scan or try a demo product immediately (guest), (2) 3-6 skippable screens: allergies (with
+  severity), diets, intolerances, conditions (separate consent), each with a one-line "para qué" + progress bar, (3) show "Así se
+  ve este producto PARA TI" - the same product re-scored with their filters (visible payoff), (4) then "Guarda tu perfil" =
+  email code / Google. Supportive micro-copy after sensitive answers ("Gracias por contarnos, lo usamos solo para..."). Diabetes ->
+  one follow-up (tipo 1/2/prediabetes), CKD -> optional stage, allergy -> severity.
+- Law (SIC FAQ on Ley 1581): NO activity may be conditioned on the user giving sensitive data; must state the data is sensitive,
+  that answering is optional, the purpose, rights and channels; consent must be explicit and retrievable (stored with timestamp
+  and text version). -> app fully usable with zero health answers; conditions screen states "Es opcional"; we store consent
+  records (version, timestamp, scope) and a "Retirar consentimiento" in Ajustes that deletes condition data.
+- Conflict resolved with login research (round 24): guest first scan allowed in the browser; sign-in requested before iOS install
+  only when the user wants to keep the profile (prompt explains the iOS cookie copy).
+=> Changes: payoff screen before sign-in, guest first scan, follow-up questions, consent records + withdrawal. Not clean.
