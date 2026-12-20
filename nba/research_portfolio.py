@@ -32,6 +32,7 @@ def main():
     for r in rows:
         v=r[idx]
         if v is None: continue
+        if os.environ.get('SKIPOLD')=='1' and r[0]<D('2025-07-01'): continue
         t=tmm.get((str(r[9]),r[0]))
         if t is None: continue
         L.append(dict(d=r[0],s=r[1],p=r[2],v=float(v),m=(1.0 if DER else float(r[7])/1.7857),w=float(r[8]),pid=str(r[9]),t=t,b=blk(r[0])))
