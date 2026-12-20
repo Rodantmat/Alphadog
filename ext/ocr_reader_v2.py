@@ -649,23 +649,93 @@ def _quality(d):
     return len(p1) + len(ps) + 2 * agree + (3 if d.get("ingredients") else 0)
 
 
+def _strict_ok(d):
+    """Same rules as ocr_batch.strict_reason (kept in step by hand): a per-100 table we would store as trusted."""
+    n = d.get("nutrition_per_100") or {}
+    num = lambda k: n.get(k) if isinstance(n.get(k), (int, float)) else None
+    fat, carb, prot, kcal = num("fat_g"), num("carbohydrates_g"), num("protein_g"), num("energy_kcal")
+    if None in (fat, carb, prot) or n.get("decimal_repaired") or n.get("energy_estimated") or kcal is None:
+        return False
+    if fat + carb + prot > 100.5:
+        return False
+    for part, whole in (("saturated_fat_g", fat), ("sugars_g", carb), ("fiber_g", carb), ("polyols_g", carb)):
+        v = num(part)
+        if v is not None and v > whole + 0.5:
+            return False
+    pol, fib = num("polyols_g") or 0, num("fiber_g") or 0
+    est = 9 * fat + 4 * (carb - pol - fib) + 2.4 * pol + 2 * fib + 4 * prot
+    est2 = 9 * fat + 4 * carb + 4 * prot
+    if kcal > 0 and min(abs(kcal - est), abs(kcal - est2)) / kcal > 0.25:
+        return False
+    ps, sg = d.get("nutrition_per_serving"), d.get("serving_g")
+    if isinstance(ps, dict) and not d.get("per_100_derived_from_serving"):
+        rs = sorted(ps[k] / v for k, v in n.items() if k.endswith(("_g", "_mg", "_kcal")) and isinstance(v, (int, float))
+                    and v > 0.5 and isinstance(ps.get(k), (int, float)) and ps.get(k) > 0)
+        if len(rs) >= 3 and rs[-1] / rs[0] <= 1.3:
+            r = rs[len(rs) // 2]
+            if abs(r - 1) > 0.05 or (isinstance(sg, (int, float)) and abs(sg - 100) <= 5):
+                return True
+        if isinstance(sg, (int, float)) and sg > 0:
+            good = bad = 0
+            for k, v100 in n.items():
+                v = ps.get(k)
+                if k.endswith(("_g", "_mg", "_kcal")) and isinstance(v, (int, float)) and isinstance(v100, (int, float)) and v100 > 0.5:
+                    exp = v100 * sg / 100.0
+                    if abs(v - exp) <= max(0.25 * exp, 0.6):
+                        good += 1
+                    else:
+                        bad += 1
+            if good + bad >= 3 and bad > good:
+                return False
+    return True
+
+
+def _live_read(img):
+    try:
+        import ocr_reader_live as _lv
+    except Exception:
+        return None
+    try:
+        r = _lv.parse_image(img)
+        r["rapid_engine"] = "live"
+        return r
+    except Exception:
+        return None
+
+
 def parse_image(img):
-    """Runs the read with each available RapidOCR engine (old PP-OCRv3 and PP-OCRv6 multilingual: each wins on
-    different labels) and keeps the better result by _quality."""
+    """Reads a label with three readers and keeps the most trustworthy result (regression 2026-12-20 showed each
+    wins on different labels): the previous reader ('live'), and the RapidOCR-view reader with the old PP-OCRv3
+    and the PP-OCRv6 multilingual engine. A read that passes the strict table checks always beats one that does
+    not; ties go to _quality (nutrients found, columns agreeing, ingredients). Fast path: when the previous reader
+    already gives a strict-passing two-column table and ingredients, nothing else runs."""
     global _RAPID
-    if len(_ENGINES) < 2:
-        return _parse_image_one(img)
-    best, bq = None, -1
+    cands = []
+    lv = _live_read(img)
+    if lv is not None:
+        if _strict_ok(lv) and lv.get("nutrition_per_serving") and lv.get("ingredients"):
+            return lv
+        cands.append(lv)
     for name, eng in _ENGINES:
         _RAPID = eng
         try:
             r = _parse_image_one(img)
+        except Exception:
+            continue
         finally:
-            _RAPID = _ENGINES[0][1]
-        q = _quality(r)
+            _RAPID = _ENGINES[0][1] if _ENGINES else None
         r["rapid_engine"] = name
-        if q > bq:
-            best, bq = r, q
+        cands.append(r)
+    if not cands:
+        return {"error": "unreadable"}
+    best = max(cands, key=lambda d: (_strict_ok(d), _quality(d)))
+    # ingredients: keep the longest clean list any reader found (a table winner may have missed it)
+    if not best.get("ingredients"):
+        ings = [c for c in cands if c.get("ingredients")]
+        if ings:
+            c = max(ings, key=lambda c: len(c["ingredients"]))
+            best["ingredients"] = c["ingredients"]
+            best["ingredients_source"] = c.get("ingredients_source") or c.get("rapid_engine")
     return best
 
 
