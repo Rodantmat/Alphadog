@@ -1,0 +1,155 @@
+        elif grain and _has(ing, WHOLE_GRAIN) or (_has(hay, ["cereal", "cereales", "hojuelas"]) and _has(ing.split(",")[0], WHOLE_GRAIN)):
+            mult = 0.6                                                    # whole-grain UPF cereal lighter
+        sensory = {"flavour", "sweetener", "colour", "flavour_enhancer"}
+        clean_profile = cls in ("A", "B") and not who_gate_hard(gate_reasons)
+        sens_mult = 0.7 if clean_profile else 1.0                         # CSPI: sensory markers matter less when profile is clean
+        total_pen = 0.0
+        for k, wgt in markers.items():
+            m = mult * (sens_mult if k in sensory else 1.0)
+            total_pen += wgt * m
+        n_ing = len([x for x in re.split(r"[,;]", ing) if x.strip()])
+        poco = (not markers) and n_ing <= 5 and add_pen <= 5 and not a3
+        processing_part = 90.0 - total_pen + (10.0 if poco else 0.0)
+        processing_part = max(0.0, min(100.0, processing_part))
+        if markers:
+            reasons.append("Marcadores de ultraprocesado: " + ", ".join(sorted(markers)) + ".")
+        if poco:
+            reasons.append("Poco procesado: lista corta sin marcadores de ultraprocesado.")
+    else:
+        processing_part = None
+
+    # ---- combine ----------------------------------------------------------------------------------------------------
+    parts = {"nutrition": round(nut_score, 1),
+             "additives": None if additives_part is None else round(additives_part, 1),
+             "processing": None if processing_part is None else round(processing_part, 1)}
+    if not has_ing:
+        confidence -= 0.30
+        reasons.append("Sin lista de ingredientes: aditivos y procesamiento no evaluados (menor confianza).")
+    drink_sweet = bool(is_bev and not is_water and any(("azúcares" in r or "edulcorante" in r or "saborizante" in r or "colorante" in r) for r in gate_reasons))
+    cap_d = None
+    if not is_water and (processed_meat or _has(hay, DISCRETIONARY_TERMS)):
+        cap_d = CAP_PROCESSED_MEAT if processed_meat else CAP_DISCRETIONARY
+    ctx = dict(nut=nut_score, add=additives_part, proc=processing_part, cls=cls, is_water=is_water, a3=a3, who_gate=who_gate,
+               gate_nutrient=gate_nutrient, n_sensory=n_sensory, drink_sweet=drink_sweet, cap_d=cap_d,
+               nns=bool(nns), flavour=bool(flavour), colour=bool(colour), is_bev=bool(is_bev), seal_pen=seal_pen,
+               water_clean=not (add_list and any(a["cls"] != "A0" for a in add_list)))
+    score, new_caps = _finalize(ctx)
+    caps.extend(new_caps)
+    base["score_precap"] = ctx.get("score_precap")
+
+    if not reasons or (cls in ("A", "B") and not seals):
+        reasons.insert(0, f"Nutri-Score 2023 (modelo {variant}): clase {cls} (puntos {raw:+d}).")
+    else:
+        reasons.insert(0, f"Nutri-Score 2023 (modelo {variant}): clase {cls} (puntos {raw:+d}).")
+    if fvl_pct > 0:
+        reasons.append(f"Fruta/verdura/legumbre ≈ {fvl_pct:.0f}% ({fvl_method}).")
+    if inferred:
+        reasons.append("Datos inferidos: " + "; ".join(inferred) + ".")
+    if is_water:
+        reasons.append("Agua: única bebida clase A.")
+
+    base.update(score=score, band=_band(score), nutri_class=cls, parts=parts, who_gate=who_gate, seals=seals,
+                confidence=round(max(0.05, min(1.0, confidence)), 2), additives=add_view,
+                markers=sorted(markers) if has_ing else [])
+    base.update(score_precap=ctx.get("score_precap"), additive_penalty=round(add_pen, 2), ean=product.get("ean"), advisories=advisories,
+                child_warning=bool(advisories))
+    if _ctx is not None:
+        _ctx.update(ctx)
+    return base
+
+
+
+def _finalize(ctx, w=None):
+    """Combine the three parts and apply caps/deductions.  w = (nutrition, additives, processing) weights, default module values.
+    Returns (score int, caps list).  Kept separate so calibration tools can re-run it for any weights without re-scoring."""
+    wn, wa, wp = w if w else (W_NUTRITION, W_ADDITIVES, W_PROCESSING)
+    nut, cls, is_water = ctx["nut"], ctx["cls"], ctx["is_water"]
+    caps = []
+    wsum, tot = wn, wn * nut
+    if ctx["add"] is not None:
+        wsum += wa
+        tot += wa * ctx["add"]
+    if ctx["proc"] is not None:
+        wsum += wp
+        tot += wp * ctx["proc"]
+    score = tot / wsum
+    ctx["score_precap"] = round(score, 1)              # run 3: continuous composite before ceiling, deductions and caps (tie-break key)
+    # offsetting guard (design choice, spec 4.2 "nutrition stays the main driver" + HSR offsetting lesson): additives and
+    # processing can lower the score but never lift it above the top of the Nutri-Score class band (E<=24, D<=49, C<=69, B<=84).
+    ceiling = min(CLASS_SCORE[cls][0], nut + CEILING_MARGIN)
+    if score > ceiling and not is_water:
+        score = ceiling
+        caps.append(f"nutrition_ceiling<={ceiling:.0f}")
+    # run 3 deduction: sweetener (NNS only, once per product, never in drinks: Nutri-Score already adds +4 there) whenever present;
+    # flavour/colour only when the gate is sensory-only (as run 2).  Total <= SENSORY_DEDUCT_MAX and, with the seal penalty, <= OVERLAY_MAX.
+    sweet_ded = SENSORY_DEDUCT if (ctx.get("nns") and not ctx.get("is_bev")) else 0
+    sens_only = ctx["who_gate"] and not ctx["gate_nutrient"]
+    fc_ded = SENSORY_DEDUCT * (int(bool(ctx.get("flavour"))) + int(bool(ctx.get("colour")))) if sens_only else 0
+    ded = min(sweet_ded + fc_ded, SENSORY_DEDUCT_MAX, max(0, OVERLAY_MAX - ctx.get("seal_pen", 0)))
+    if ded:
+        score -= ded
+        caps.append(f"sensory_deduction-{ded}")
+    if ctx["a3"]:
+        score = min(score, CAP_A3)
+        caps.append("A3<=49")
+    if ctx["who_gate"]:
+        if ctx["gate_nutrient"]:
+            score = min(score, CAP_GATE)
+            caps.append("who_gate<=74")
+        if ctx["drink_sweet"] and score > CAP_DRINK_GATE:
+            score = CAP_DRINK_GATE
+            caps.append("drink_gate<=49")
+    if ctx["cap_d"] is not None and score > ctx["cap_d"]:
+        score = ctx["cap_d"]
+        caps.append(f"discretionary<={ctx['cap_d']}")
+    score = int(round(max(0.0, min(100.0, score))))
+    if is_water:
+        score = 100 if ctx["water_clean"] else score
+    if ctx["a3"]:
+        score = min(score, CAP_A3)
+    if ctx["who_gate"] and ctx["gate_nutrient"]:
+        score = min(score, CAP_GATE)
+    return score, caps
+
+
+def rank_key(result):
+    """Tie-break key (research rec. 5): (score, score_precap 1 dp, Nutri-Score raw points, additive penalty, processing markers, ean).
+    Order of preference: score DESC, precap DESC, raw ASC, additive penalty ASC, markers ASC, ean ASC; see sort_key for a sortable version."""
+    npts = result.get("nutri_points") or {}
+    return (result.get("score"), None if result.get("score_precap") is None else round(result["score_precap"], 1), npts.get("raw"),
+            result.get("additive_penalty"), len(result.get("markers") or []), str(result.get("ean") or ""))
+
+
+def sort_key(result):
+    """Ascending-sortable best-first version of rank_key (unscored products last)."""
+    s, pc, raw, ap, mk, ean = rank_key(result)
+    if s is None:
+        return (1, 0, 0, 0, 0, 0, ean)
+    return (0, -s, -(pc or 0.0), raw if raw is not None else 99, ap or 0.0, mk, ean)
+
+
+def suggest_alternatives(current, candidates, limit=5):
+    """Healthier alternatives (rec. 6): strictly higher score, or same score with >= ALT_MIN_PRECAP_GAIN more pre-cap points.
+    Caller supplies same-category candidates (score_food results); never suggests lower scores."""
+    if current.get("score") is None:
+        return []
+    cs, cp = current["score"], current.get("score_precap") or 0.0
+    out = []
+    for c in candidates:
+        if c.get("score") is None or (c.get("ean") is not None and c.get("ean") == current.get("ean")):
+            continue
+        if c["score"] > cs or (c["score"] == cs and (c.get("score_precap") or 0.0) - cp >= ALT_MIN_PRECAP_GAIN):
+            out.append(c)
+    return sorted(out, key=sort_key)[:limit]
+
+
+def who_gate_hard(gate_reasons):
+    """True when the gate was triggered by a nutrient threshold (not just by a flavour/colour/sweetener)."""
+    return any(("grasa" in r or "azúcares" in r or "sodio" in r) for r in gate_reasons)
+
+
+if __name__ == "__main__":  # tiny CLI: python score_food.py product.json
+    import json
+    import sys
+    data = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else json.load(sys.stdin)
+    print(json.dumps(score_food(data), ensure_ascii=False, indent=2))
