@@ -58,3 +58,16 @@
 - Family helper pattern: allow a relative to set up the profile for someone else (family profiles already planned) and a
   "Modo sencillo" (bigger result, fewer details) that the helper can switch on.
 => Changes: labelled icons everywhere, no truncation rule, OS-feature test matrix, Modo sencillo for older relatives. Not clean.
+
+## Round 42 - device text size, pass 3
+- Standardisation: <meta name="text-scale"> is now in the CSS Fonts Level 5 Working Draft (W3C, 2 Dec 2026) with keywords
+  legacy|scale -> on the standards track, so Safari/Firefox support is likely later; still Chromium-mobile only today (HTMHell,
+  19 Dec 2026). Also "legacy" can be declared explicitly (we will use "scale").
+- Test SMALLER text too: with "scale", Android users who set the OS font BELOW default (e.g. ~0.85 -> 13.6 px) get smaller text;
+  Chrome previously never scaled down (autosizer max()). -> test matrix 85%/100%/130%/200%/300%; minimum font floor for flag
+  chips via max(0.875rem, 12px)? No - keep rem but never set body below 1rem; check tap targets stay >= 48 px at 85%.
+- Chrome Android has its own "Default zoom" (Settings > Accessibility, page zoom per site) separate from OS font size; page zoom
+  scales everything (layout width shrinks) -> layout must also survive 320 CSS px width at 200% page zoom (ties to reflow 1.4.10).
+- Android WebView (if a future native wrapper/TWA is used): meta scale makes WebView behave like Chrome (no double scaling);
+  fixed px text stays unscaled -> reinforces no-px rule.
+=> New: scale-down testing (85%), page-zoom + reflow test, note for future Android wrapper. Not clean.
