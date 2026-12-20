@@ -388,3 +388,24 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
    (OCR + sources) instead of asking users to type; user reports are one tap; (5) price comparison, dark mode, search,
    supplements and honey are in scope from v1 (directly answer top complaints); (6) free tier must allow scanning +
    safety/allergy info (never paywall allergy danger).
+
+## Round 24 - login, pass 2 (IMPORTANT for directive 'email + automatic Google sign-in')
+- iPhone Home Screen web apps run in a WKWebView with storage ISOLATED from Safari. Google refuses OAuth in embedded
+  webviews (disallowed_user_agent, policy since 2016); popup flows open real Safari but cannot hand the result back
+  (separate storage) -> "Sign in with Google" inside the installed iPhone app fails or gets stuck on about:blank
+  (Firebase issue #77, still open-ended in 2026 write-ups). Android (WebAPK/Chrome) shares Chrome's storage -> Google
+  sign-in works normally; Google GIS uses FedCM on Chromium (One Tap auto-shown on load, not on a tap).
+- iOS 17.2+ copies Safari's COOKIES (not localStorage/IndexedDB) into the web app at "Add to Home Screen" -> a user
+  who signs in in Safari first arrives signed in, IF the session is an HttpOnly server cookie. Afterwards the two
+  sessions diverge.
+- Email magic links open in the default browser, not the installed app -> use one-time CODES (6 digits) typed in the
+  app, optionally link+code.
+- Passkeys (WebAuthn) work in iOS Home Screen apps (iOS 13+) and are stored in iCloud Keychain, shared with Safari ->
+  the most robust re-login on iPhone.
+=> Login design: (1) Android + any browser tab: Google button (GIS/FedCM) + email code. (2) iPhone installed app:
+   email code first; Google button opens sign-in in Safari via window.open and shows a 6-digit hand-off code to type in
+   the app (or detect and say "Toca aquí para continuar"); (3) install prompt on iPhone comes AFTER login in Safari, so
+   the cookie is copied; (4) sessions = server-set HttpOnly __Host- cookie, 30 days rolling (Chromium caps 400 days;
+   WebKit caps JS cookies at 7 days -> must be server-set); (5) offer passkey creation after first login (optional);
+   (6) "sesiones activas" list in settings (each installed copy is its own session). Reuse Alphadog-Styles worker
+   (Resend email code + Google OAuth) but add the iOS hand-off path.
