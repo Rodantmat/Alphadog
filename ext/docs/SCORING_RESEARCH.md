@@ -317,3 +317,21 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
   macadamia, alcohol).
 => Changes: INVIMA toxic-plant + authorised-ingredient lists to import, claim check vs Res 3096, per-programme seal recognition,
    baby-food NPPM thresholds, FEDIAF complete/complementary badge.
+
+## Round 16 - additive risk classes, pass 2 (status Dec 2026)
+- US synthetic dyes: Red No. 3 (E127 erythrosine) authorization REVOKED Jan 2025, out of US food by 15 Jan 2027 (drugs 18 Jan 2028);
+  Orange B revoked (Sept 2026); Citrus Red No. 2 revocation proposed (not final). Red 40 (E129), Yellow 5 (E102), Yellow 6 (E110),
+  Blue 1 (E133), Blue 2 (E132), Green 3 (E143) still AUTHORISED; FDA relies on voluntary pledges to remove them by end-2027
+  (32 pledges, 12 complete, Oct 2026). EU: E102/E110/E129 etc. carry the "may have an adverse effect on activity and attention in
+  children" warning (Southampton). -> class rules: E127 = A3 (revoked in US, regulators moved); E102/E110/E129/E122/E124/E104 = A2
+  with children's-attention note; E133/E132/E143 = A1-A2 (weaker evidence, mainly regulatory direction). Don't overclaim "banned".
+- Sweeteners, EFSA 2024-2026 re-evaluations: sucralose E955 ADI 15 mg/kg bw unchanged, no concern at authorised uses (Feb 2026),
+  BUT could not confirm safety for baking (chlorinated compounds) -> note "evita hornear con sucralosa" on baking products;
+  acesulfame-K E950 ADI revised to 15 mg/kg (2025); aspartame ADI 40 reconfirmed (Sept 2026, E962 opinion) - no causal link to
+  cancer at current exposure, while IARC 2B (2023) remains -> aspartame = A1 with "IARC posible (2B), EFSA sin preocupación a la
+  dosis actual" two-line context (hazard vs risk). Saccharin re-evaluated 2024, erythritol 2023, neotame 2025. Sorbitol, mannitol,
+  cyclamates, isomalt, maltitol, lactitol, xylitol re-evaluations still ongoing. Sweeteners overall: WHO NSS guideline (not for
+  weight control) handled in conditions layer, not as toxicity.
+- Classification principle confirmed: our A-class = weight of evidence from authorities (EFSA/JECFA/FDA/IARC) + regulatory actions,
+  each with its date; show the newest authority opinion first; never present IARC hazard alone without dose context.
+=> Changes: dye table updated with legal status & dates, sucralose-baking note, aspartame two-line context, re-evaluation dates stored per additive.
