@@ -195,3 +195,24 @@
 - Next trig_01Rx81oQL9579P9UuvdCNJ9C (18:40). Autopilot dispatched. products 165,139; ingredients 17,581; nutrition 11,095 (+5);
   listings 521,079; no low-price sources. OCR 4,820 reads / 31 ingredient + 12 nutrition hits in 20 min.
 - UI round 56 login pass 4 (FIDO Passkey Index 2026: 36% of sign-ins; passkey default path; GIS FedCM flags; one-time-code autocomplete).
+
+## 2026-12-20 18:45 UTC - owner test: Vitad mini brownies (7707823642624) + Taeq mini galleta (7701001962894)
+- Both already in DB (Vitad: metro/jumbo/carulla/OFF, COP 12,890-14,000; Taeq: carulla COP 2,175) but WITHOUT ingredients.
+  Vitad nutrition came from Open Food Facts and was WRONG (556.7 kcal, 0 g sat fat vs label 353 kcal, 2.1 g).
+- Our own reader on the owner's photos: Vitad ingredients -> rejected by the gate (hand-lettered all-caps font); Vitad table -> mixed
+  per-100 and per-portion columns (sat 0.6, carbs 24) and read the "Por 100 g" header as 100 kcal; Taeq ingredients -> only the sanitary
+  number; Taeq table -> columns swapped, fat 4831 "repaired" to 48.3. plausible() ACCEPTED both broken tables.
+- Data written from the owner's photos (manual transcription, source owner_label_photo_2026-12-20): full ingredients, per-100 and
+  per-serving nutrition, allergens (contains / may contain), seals, quantity; label issues stored (Vitad per-serving 162 kcal vs 106 kcal
+  computed; Taeq 16 g sugars with 0 added and no polyol line). Flags recomputed with flags.py and written to product_flags.
+- AUDIT: of 6,009 OCR nutrition records, 3,940 are now tagged nutrition.quality='suspect' (energy_estimated 1,876; missing macro 928;
+  energy_estimated+decimal_repaired 451; decimal_repaired+missing 364; decimal_repaired 321). Nothing deleted; reads kept in label_reads.
+- Golden set started: ocr_golden/truth.json (ground truth for these 2 products; photos kept in the workspace, not in the public repo).
+- Flag engine issues seen: c_celiac says "certificado sin gluten" for a plain claim (should say "declaración"); "hidrogenad" -> heart
+  "avoid" although trans = 0 mg and Colombia limits trans (fully hydrogenated = saturated, should be caution); polyols > 10% need a
+  laxative note (Vitad 14 g per portion); d_mediterranean "likely" on a sweetened cookie is too generous.
+- NEXT (OCR calibration, in this order): (1) two-column table parser: detect column headers' x-positions ("100 g" / "porción") and read
+  each row by column, cross-check per-serving = per-100 x serving/100; reject when they disagree; (2) plausible(): reject instead of
+  "repair" when the repaired value breaks the per-serving cross-check or energy (Atwater) by >20%; never accept 2-macro tables;
+  (3) ingredients gate: adaptive threshold + 2x upscale + psm 6 retry for display/hand-lettered fonts; (4) run the golden set on every
+  change; (5) re-run fixed reader on the 3,940 suspect products.
