@@ -335,3 +335,21 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
 - Classification principle confirmed: our A-class = weight of evidence from authorities (EFSA/JECFA/FDA/IARC) + regulatory actions,
   each with its date; show the newest authority opinion first; never present IARC hazard alone without dose context.
 => Changes: dye table updated with legal status & dates, sucralose-baking note, aspartame two-line context, re-evaluation dates stored per additive.
+
+## Round 17 - Colombian context / golden set, pass 2
+- Diet reality (ENSIN 2015 via PLOS GPH 2024): ultra-processed = 19.2% of energy, processed 14.4%, natural/minimally processed 59.2%;
+  UPF and processed rising 2005->2015. Icesi PROESA (Sept 2026): <10% of people meet all five food groups; sweetened drinks
+  consumed by ~63-77%, sweets 50-64%, processed meats 13-27%. Adults pre-tax: 84% drank taxed beverages, 63% from the >=9 g/100 ml tier.
+- Health taxes (Ley 2277/2022 art. 54; Estatuto Tributario 513-x): IBUA on sugary drinks by added sugar per 100 ml - 2025 tiers
+  <5 g = $0, 5-<9 g = $38, >=9 g = $65 per 100 ml (indexed to UVT from 2026); ICUI 20% (from 2025) on listed ultra-processed foods
+  high in added sugar/sodium/sat fat (artisan arequipe, bocadillo, bread excluded). Repeal bills 201/223/224 of 2026 in Congress.
+  Effects: drink sugar median fell 8.9 -> 4.8 g/100 ml (2015-2024, BMC Med 2025: 32 of 38 drinks reformulated under the 5 g line);
+  food sodium median 400 -> 296 mg/100 g; prevalence of SSB drinkers did not fall (63 -> 67%, Externado Dec 2026) though daily
+  heavy drinking fell. -> New calibration anchors: many Colombian drinks now sit just under 5 g sugar but use sweeteners -> our
+  score must catch the sugar->sweetener swap (octagon "contiene edulcorantes"); reformulation means OLD label photos/data may be
+  outdated -> prefer newest source date for nutrition, flag nutrition older than ~2023 for drinks as "puede haber cambiado".
+- Golden-set additions (Colombia-specific, ~40 of the 200): gaseosas regular vs zero vs <5 g; maltas; jugos de caja (Hit, Tutti
+  Frutti) vs 100% jugo; avena líquida; kumis/yogur con azúcar; arequipe y bocadillo (artisan, untaxed); salchichas/salchichón;
+  pan tajado; arepas empacadas; papas/chicharrones de paquete; galletas Festival/Saltín; chocolate de mesa con/sin azúcar;
+  panela; café 3-en-1; leche en polvo; compotas; Milo/Chocolisto; atún en agua vs aceite; consomés/caldo en cubo (sodium).
+=> Calibration gains Colombian anchors + "reformulated / outdated label" rule + sweetener-swap check.
