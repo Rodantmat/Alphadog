@@ -162,3 +162,9 @@
   picked before the cleanup (no new ones). Hits are mostly on products that already had store-text ingredients (they were queued for
   missing nutrition): 147 of 148 hits in 30 min. "nutrition_per_100" keys seen in results were JSON null (no table found) - no apply bug.
 - Scoring round 21 (calibration pass 3: NS2023 validation 2026, numeric agreement targets, HSR offsetting golden cases).
+
+## 2026-12-20 16:56 UTC - check-in
+- Next trig_01BxzSyiraV9eyF38deRRbB4 (17:16). Autopilot dispatched. products 165,139; ingredients 17,552; nutrition 11,082; listings 520,955;
+  no low-price sources. OCR last 20 min only 471 reads (batches ending; next batch starts from this autopilot tick).
+- Scoring round 22 (baby food: juice concentrates as free sugar; pet food: AAFCO Aug 2026 cat phosphorus; supplements: INVIMA fraud alerts ->
+  registration check + disease-claim detector).
