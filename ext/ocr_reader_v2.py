@@ -11,11 +11,38 @@ import cv2
 import numpy as np
 import pytesseract
 
+import os
+
+
+class _RapidV3:
+    """rapidocr >= 3 (PP-OCRv6 multilingual: keeps Spanish accents, reads coloured text far better than the old
+    Chinese PP-OCRv3 model; owner photo test 2026-12-20) wrapped to the old (boxes, elapse) call shape."""
+
+    def __init__(self):
+        import logging
+        from rapidocr import RapidOCR as _R
+        logging.getLogger("RapidOCR").setLevel(logging.WARNING)
+        self.eng = _R()
+
+    def __call__(self, img, **kw):
+        r = self.eng(img)
+        if r is None or r.boxes is None or r.txts is None:
+            return None, None
+        return [[b.tolist(), t, float(c)] for b, t, c in zip(r.boxes, r.txts, r.scores)], None
+
+
+_ENGINES = []
 try:
     from rapidocr_onnxruntime import RapidOCR
-    _RAPID = RapidOCR()
-except Exception:  # table parsing degrades to text-only
-    _RAPID = None
+    _ENGINES.append(("v1", RapidOCR()))
+except Exception:
+    pass
+if os.environ.get("CPDB_RAPID_V3", "1") == "1":
+    try:
+        _ENGINES.append(("v3", _RapidV3()))
+    except Exception:
+        pass
+_RAPID = _ENGINES[0][1] if _ENGINES else None   # table parsing degrades to text-only without any engine
 
 
 def strip_acc(s):
@@ -506,8 +533,9 @@ def quick_gate(img):
     if KEY.search(strip_acc(ti)) or BACK.search(strip_acc(ti)):
         return True, ti
     if _RAPID is not None:
+        sm = cv2.resize(a, None, fx=0.75, fy=0.75, interpolation=cv2.INTER_AREA)   # cheap: most images here are fronts
         for ang2 in (0, 90, 270):
-            x = a if ang2 == 0 else cv2.rotate(a, ROT[ang2])
+            x = sm if ang2 == 0 else cv2.rotate(sm, ROT[ang2])
             res, _ = _RAPID(x)
             tr = strip_acc(" ".join(r[1] for r in (res or [])))
             if KEY.search(tr) or BACK.search(tr):
@@ -604,7 +632,42 @@ def _nn(d):
     return len(d.get("nutrition_per_100") or {}) + len(d.get("nutrition_per_serving") or {})
 
 
+def _quality(d):
+    """How much of a read we can trust: nutrients present, plus a bonus for each nutrient whose two columns agree
+    with the serving size (a strong sign the right numbers landed in the right rows)."""
+    p1, ps, sg = d.get("nutrition_per_100") or {}, d.get("nutrition_per_serving") or {}, d.get("serving_g")
+    agree = 0
+    if sg:
+        for k in set(p1) & set(ps):
+            a0, b0 = p1[k], ps[k]
+            if a0 == 0 and b0 == 0:
+                agree += 1
+            elif a0 and b0 and abs(b0 / a0 - sg / 100.0) <= 0.25 * sg / 100.0 + 0.02:
+                agree += 1
+    return len(p1) + len(ps) + 2 * agree + (3 if d.get("ingredients") else 0)
+
+
 def parse_image(img):
+    """Runs the read with each available RapidOCR engine (old PP-OCRv3 and PP-OCRv6 multilingual: each wins on
+    different labels) and keeps the better result by _quality."""
+    global _RAPID
+    if len(_ENGINES) < 2:
+        return _parse_image_one(img)
+    best, bq = None, -1
+    for name, eng in _ENGINES:
+        _RAPID = eng
+        try:
+            r = _parse_image_one(img)
+        finally:
+            _RAPID = _ENGINES[0][1]
+        q = _quality(r)
+        r["rapid_engine"] = name
+        if q > bq:
+            best, bq = r, q
+    return best
+
+
+def _parse_image_one(img):
     """Tesseract pass first (fast, good on flat upright labels); when it misses the nutrition table or the
     ingredients, a RapidOCR pass in the orientation RapidOCR reads best fills them in (phone photos, sideways
     tables, white-on-dark labels). 2026-12-20 calibration on 20 owner photos."""
