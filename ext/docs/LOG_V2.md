@@ -118,3 +118,14 @@
   fa0ff117 (comment reworded), full PICK query tested on Postgres (returns rows), OCR dispatched 2x3000 by hand.
   Lesson: any edit to a psycopg SQL string -> run a placeholder check (only %s and %%) before pushing.
 - UI round 51 brand pass 3 (SIC 2026 fees, word mark ALPHADOG classes 9/42/44, "Salud" descriptive).
+
+## 2026-12-20 15:32 UTC - check-in
+- Next trig_01Wu7keB5Y3uwTVdpmB83Po2 (15:52). Autopilot dispatched. ingredients 17,522; nutrition 11,078. No low-price sources.
+- OCR back (fixed code fa0ff117): 15:10 8,428 reads / 26 hits; 15:20 11,835 / 11. Demoted drugstore hosts ~0 reads (demotion works),
+  but alpina.com 12k and super99.com 6.7k reads with 0 hits, all empty OCR text in 0.1-0.2 s.
+- BUG FOUND (old, affects all transparent images): ocr_reader.load() decoded with IMREAD_COLOR, which drops alpha; transparent PNG/WebP
+  backgrounds became black and dark label text vanished (synthetic test: old = '' / new = full label read, ingredients + nutrition parsed).
+  Fix 3e0a6253: decode IMREAD_UNCHANGED and composite onto white (also 16-bit and gray+alpha). Deleted ~61k "no_label_text" reads with
+  empty OCR text on .png/.webp/no-extension URLs (55k PNG, 23k products) so they are re-read; new OCR batch dispatched on the fixed code.
+  The 15:12 batch (old code) is still finishing -> rerun the same cleanup after it ends.
+- UI round 52 recipes pass 3 (USDA public domain originals only; MinCultura 1,989 recipes pending terms; ICBF link only).
