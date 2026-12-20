@@ -90,3 +90,9 @@
 - Next trig_01DzRJeM6fzX1r5QXPu6U73J (14:07). Autopilot dispatched. ingredients 17,502 (+17 in 20 min). Los Precios: no reply.
 - OCR after badhost demotion: 13:20 slot 3,603 reads / 25 hits (0.69%) vs 12:00-12:40 0.2-0.24%. Early sign of ~3x yield; keep watching.
 - UI round 47 alternatives pass 3 (swaps on result screen, price-matched first, own-label twins, swaps only below subcategory median).
+
+## 2026-12-20 14:08 UTC - check-in
+- Next trig_01HEtEAA3AyqmaDkp9LSQ1VK (14:28). Autopilot dispatched. products 165,139; ingredients 17,514; listings 537,597 (+19,745: ean_cdn photo
+  listings 20,000, maker sites zenu/colanta/mamaia/nutramerican, no prices). No low-price sources. Los Precios: no reply.
+- OCR after badhost demotion: 13:20 0.69%, 13:40 0.59% (18/3,075) vs 0.2-0.24% before -> holding ~2.5-3x.
+- UI round 48 store display pass 3 (SIC proof for "más barato", 14-day price staleness, PUM exemptions, food inflation 8.27%).
