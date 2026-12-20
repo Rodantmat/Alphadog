@@ -227,3 +227,17 @@
 - cpdb.nutrition_100 view now skips nutrition.quality='suspect' (6,544 rows feed flags/seals instead of 9,9xx) -> those products show
   "unknown" until re-read correctly. Reversible (drop the last WHERE condition).
 - Research rounds paused this check-in in favour of OCR calibration (owner priority).
+
+## 2026-12-20 19:35 UTC — OCR calibration round 2 (owner's 20 photos, 13 products)
+- Owner sent 20 more label photos (tuna, sardines, 2 bocadillos, Instacrem, Prowhey Plus, Nescafé, Toning granola, 2 mustards,
+  Karavansay quinoa flour, Alpina arequipe, Naturela rosquillas). 12/13 were already in the DB; Lonja Roja bocadillo (7707301470602) is new.
+- Ground truth written by hand from the photos -> work/golden2.json (not in the public repo: owner photos stay in the workspace).
+  All 13 upserted with nutrition.source='owner_label_photo_2026-12-20', quality='owner_verified' (replaced 3 'suspect' OCR reads).
+- Benchmark work/bench2.py (nutrients matched within 5 percent, both columns): live reader 49/240 -> candidate 125/240; golden v1 still 37/38.
+- Root causes found: Tesseract on whole phone photos misses small text; sideways tables picked the wrong rotation; white-on-dark
+  labels failed the gate; value columns drift a row off on curved cups/bags; '52g' read '529'; '2.3' read '23'; 3-column tables.
+- Fixes in ext/ocr_reader_v2.py (candidate): RapidOCR view (best of 0/90/270 + small deskew), per-column order-preserving alignment
+  of values to labels with a fitted y offset, 3-column (21 g | 32 g | 100 g) handling by header, g->9 and lost-decimal repair via the
+  100 g : portion ratio, footnote 'no es fuente significativa de grasas trans' no longer a label, gate also tries inverted + RapidOCR.
+- Regression on trusted products dispatched (cpdb-crawl id ocr-regress-v2-2). Push live only if no regressions.
+- Still failing: curved inline paragraphs (tuna can, Comapan jar), red-on-yellow Instacrem, ingredient lists on sideways bags.
