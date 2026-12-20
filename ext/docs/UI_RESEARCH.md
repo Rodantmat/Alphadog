@@ -345,3 +345,27 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
   stop tracks when leaving the scanner; facingMode 'environment' as ideal (exact throws on laptops); map getUserMedia
   errors (NotAllowedError, NotFoundError, NotReadableError) to friendly es-CO messages; help tips: steady, light,
   avoid glare (tilt shiny packs), whole code visible. ImageCapture.grabFrame available on iOS 26+.
+
+## Round 22 - onboarding / profile setup, pass 2 (new details)
+- Fig (closest competitor for profiles, ~35k installs/mo, ~US$80k/mo): starts with "what's been hardest for you?";
+  chip picker of 2,900 diets/conditions; tapping a restriction opens a severity sheet: Severe (cross-contact NOT ok) /
+  Intolerance / Preference; asks egg white vs yolk; "responsible friction" confirm modal when choosing Severe;
+  loading screen "Identifying 303,596 products you can eat" (abundance framing); up to 5 family profiles ("Figs")
+  switchable in the scanner sheet; one-tap "I can eat this" feedback when a rating is wrong; allergen disclaimer
+  checkbox; camera permission asked with its reason. Their mistakes: notification + tracking prompts on screens 1-2.
+- Yuka's alerts cover only gluten, lactose, sulfites, soy, palm oil + vegetarian/vegan/pork-free and IGNORE "may contain
+  traces" -> a clear gap we fill: contains vs may-contain stored separately, severity decides if traces trigger.
+- Onboarding length (Mobbin, 986 apps, Jul 2026): average 25 screens; Health & Fitness 35.8; Food & Drink 18.8; web flows
+  ~21% shorter than iOS. Apple: "fast, fun and optional"; Google: break into steps + show progress. Best rule: count what
+  must be collected; every step skippable; permissions only at the moment of use.
+- Colombian law (Ley 1581 Art. 6 & 12; SIC concept on health data): health data = sensitive; needs EXPLICIT authorization;
+  at the moment of asking we must state (a) purpose and treatment, (b) that answering questions about sensitive data
+  (and about minors) is OPTIONAL ("facultativo"), (c) user rights, (d) controller identity + contact. Collect only what
+  is necessary for the stated purpose.
+- Allergen data model (Newly 2026): product allergen facts are product data; a user's allergy is personal data - say
+  plainly on the asking screen that we store it; never call a product "safe" -> wording "No encontramos <X> en los
+  ingredientes" + "Revisa siempre el empaque".
+=> Our flow (target <= 10 screens incl. login, all skippable): welcome value + hero line -> login -> "¿Para quién
+   compras?" (yo / familia) -> allergies chips + severity sheet (Grave: también trazas / Intolerancia / Preferencia) ->
+   intolerances -> diet -> conditions (separate explicit consent screen with the 4 legal points, 'opcional' visible) ->
+   skin/hair (cosmetics) -> "Listo: X productos para ti" -> demo scan. Feedback button "Esto está mal" on every result.
