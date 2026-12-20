@@ -208,3 +208,12 @@
   helps all of them; check his existing filings first.
 => For owner (later, not blocking): run SIC background search for ALPHADOG in classes 9/42/44 (+USPTO knockout search) before launch.
    Not clean.
+
+## Round 52 - recipes, pass 3
+- Licences checked: USDA MyPlate Kitchen 1,072 recipes = US federal works, public domain (17 USC 105) incl. commercial; MyPlate.food's
+  cleaned/translated edition needs a licence for commercial apps -> use the ORIGINAL USDA records only, credit USDA. MinCultura
+  inventory of 1,989 traditional Colombian recipes (region, dept, municipality, preparation, use) - check reuse terms before use.
+  ICBF Recetario Étnico (9 regional PDFs) - licence still unclear, ask ICBF or link only. Wikibooks Cookbook CC BY-SA 4.0 (share-alike:
+  keep separate, credit). RecipeNLG / Recipe1M = research-only; Food.com "CC0" Kaggle labels are not trustworthy -> do not use.
+- SwapSHOP lesson applies: recipes must use products sold here (link ingredients to our Colombian product DB, prefer budget/store-brand).
+=> Recipes stay a later feature: own recipes + USDA public-domain base, Colombian dishes from MinCultura only if terms allow. Not clean.
