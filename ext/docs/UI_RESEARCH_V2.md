@@ -102,3 +102,18 @@
    ingredient to avoid (free tier); (3) score change log ("por qué cambió") so updates never silently drop scores; (4) screen-reader
    labels on every image + scan success sound/vibration; (5) "sin publicidad pagada, sin marcas pagando" trust line; (6) never
    gate guest scan behind login. Not clean.
+
+## Round 45 - visual theme, pass 3
+- Liquid Glass status Dec 2026: NN/g "Liquid Glass Is Cracked" (Oct 2025); iOS 26.1 added Clear/Tinted choice; Reduce
+  Transparency / Increase Contrast change the glass; Apple: glass only for controls/navigation, never content; dim layer 35%
+  under clear controls over bright content; compatibility opt-out ignored from iOS 27 SDK. Alan Dye interview (3 Dec 2026):
+  "couple of years to reach the vision". => confirms our rule: glass ONLY on the floating bottom bar, solid surfaces for score,
+  flags, nutrition; honour prefers-reduced-transparency / prefers-contrast: more -> solid bar.
+- Material 3 Expressive research (46 studies, 18k people): key action found up to 4x faster; 45+ users on par; a strong minority
+  prefers calmer versions. => expressive emphasis only on the 1-2 key actions (Escanear, Ver alternativas); calm default.
+- Android 18 Beta 1 (4 Dec 2026): makers can swap the default system font -> we self-host Inter; test with other system fonts too.
+- Colour blindness: red/amber/green at similar lightness is among the weakest sets (deuteranopia score 8.5); dark red + pale
+  green, or blue + orange, survive; WCAG 1.4.1 = never colour alone. => score scale must step in LIGHTNESS (dark red -> pale
+  green), always with word + icon (Excelente/Bueno/Regular/Malo + shape), and Esmeralda #107A57 vs danger tested in deuteranopia/
+  protanopia simulators; add an optional "modo daltónico" (blue/orange scale) in Ajustes.
+=> Changes: lightness-stepped score palette, word+shape always, colour-blind mode, reduced-transparency fallback. Not clean.
