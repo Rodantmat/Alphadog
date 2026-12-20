@@ -10,7 +10,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Accessibility (WCAG) | 4 | 0 | open (EN 301 549 v4 user prefs, outline text, landscape) |
 | Device text size (OS font scale) | 3 | 0 | open (in CSS Fonts 5 WD; test 85-300%) |
 | Colombian seals & stores | 3 | 0 | open (draft still not final Dec 2026; trans rule changed) |
-| Login (email + Google) | 3 | 0 | open (passkey upgrade after email code) |
+| Login (email + Google) | 4 | 0 | open (passkey as default path, FedCM flags) |
 | PWA install / offline / i18n / images | 3 | 0 | open (Web Install desktop-only; declarative push) |
 | Navigation / settings / freemium / price block | 3 | 0 | open (owner decision pending; numbers added) |
 | Brand / name / icon / tone | 3 | 0 | open (SIC search ALPHADOG 9/42/44 before launch) |
