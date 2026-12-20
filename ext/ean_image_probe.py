@@ -8,6 +8,7 @@ For every product still missing ingredients or nutrition we ask each template wi
 Usage: python ean_image_probe.py <offset> <count> <out.jsonl.gz>"""
 import os, sys, json, gzip, time, datetime, threading, urllib.robotparser
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
 import requests, psycopg
 
 OFFSET, COUNT, OUT = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
@@ -34,8 +35,18 @@ def robots_ok(host, path):
         return True
 
 
-def exists(sess, url):
+def exists(sess, url, sig=None):
+    """True when the URL serves a real image. `sig` = placeholder signatures of this template (size, md5):
+    many shop CDNs (Magento etc.) answer an unknown barcode with 200 + a generic 'no image' picture, so on those
+    templates the bytes are fetched and anything matching the placeholder is a miss."""
     try:
+        if sig:
+            r = sess.get(url, headers={"User-Agent": UA}, timeout=20)
+            ct = r.headers.get("content-type", "")
+            if r.status_code != 200 or not ct.startswith("image/") or len(r.content) <= 3000:
+                return False
+            return (len(r.content), hashlib.md5(r.content).hexdigest()) not in sig and \
+                hashlib.md5(r.content).hexdigest() not in {m for _, m in sig}
         r = sess.head(url, headers={"User-Agent": UA}, timeout=20, allow_redirects=True)
         if r.status_code == 405:
             r = sess.get(url, headers={"User-Agent": UA, "Range": "bytes=0-0"}, timeout=20, stream=True)
@@ -46,12 +57,34 @@ def exists(sess, url):
         return False
 
 
+FAKE_EANS = ["0000000000017", "9999999999994", "1234567000003"]   # barcodes no shop sells
+
+
+def placeholder_sig(sess, tpl):
+    """Ask the template for barcodes that cannot exist. If the host still returns an image, that image is its
+    'not found' placeholder: return its signatures so real probing can reject it. None = honest 404s."""
+    sig = set()
+    for fe in FAKE_EANS:
+        try:
+            r = sess.get(tpl.format(ean=fe, n=1), headers={"User-Agent": UA}, timeout=20)
+            if r.status_code == 200 and r.headers.get("content-type", "").startswith("image/"):
+                sig.add((len(r.content), hashlib.md5(r.content).hexdigest()))
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(0.4)
+    return sig or None
+
+
 def probe_host(host, eans, found, stats):
     tpls, multi = TEMPLATES[host]
     sample = tpls[0].format(ean="7702914159401", n=1)
     if not robots_ok(host, "/" + sample.split("/", 3)[3]):
         print("robots disallow", host, flush=True); return
     sess = requests.Session(); gap = 1.0 / RATE; last = 0.0
+    sigs = {t: placeholder_sig(sess, t) for t in tpls}
+    for t, sg in sigs.items():
+        if sg:
+            print("placeholder host/template", host, t, sorted(sg)[:2], flush=True)
     for ean in eans:
         if time.time() > DEADLINE:
             break
@@ -66,7 +99,7 @@ def probe_host(host, eans, found, stats):
                 if wait > 0:
                     time.sleep(wait)
                 last = time.time(); stats[host] = stats.get(host, 0) + 1
-                if exists(sess, u):
+                if exists(sess, u, sigs.get(t)):
                     found.setdefault(ean, []).append(u); hits += 1
                 elif multi and (hits or k >= 1):   # angles are numbered 1..n: stop at the first gap (or after 1-2 misses)
                     break
