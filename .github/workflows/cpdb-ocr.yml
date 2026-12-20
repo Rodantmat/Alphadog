@@ -2,6 +2,7 @@ name: cpdb-ocr
 # Colombia product DB: own OCR (no paid AI) over back/label photos of products still missing ingredients or nutrition.
 # Reads each image once (cpdb.label_reads, model ocr-v1) and fills cpdb.products only with plausible values.
 # No concurrency group: cpdb-autopilot allows at most 2 batches at once, so a slow last shard never stalls OCR.
+# 2026-12-20: reader = three readers (previous + RapidOCR PP-OCRv3 + rapidocr>=3 PP-OCRv6), needs `rapidocr onnxruntime`.
 on:
   workflow_dispatch:
     inputs:
@@ -40,7 +41,7 @@ jobs:
       - name: Install OCR
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-spa >/dev/null
-          pip install -q requests "psycopg[binary]" pytesseract opencv-python-headless numpy rapidocr_onnxruntime
+          pip install -q requests "psycopg[binary]" pytesseract opencv-python-headless numpy rapidocr_onnxruntime rapidocr onnxruntime
       - name: OCR batch
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
