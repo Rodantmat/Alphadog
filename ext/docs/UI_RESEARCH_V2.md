@@ -248,3 +248,19 @@
    otherwise cut it; (3) conditions screen: reason line before, "Prefiero no decir" option, thank-you after, follow-ups only when relevant
    (diabetes: tipo 1/2/gestacional; ERC: etapa); (4) store answers (we do) and echo them later on the paywall ("Para tu hipertensión...");
    (5) explicit consent screen for health data (Ley 1581 sensitive data) - only with explicit authorisation, revocable. Not clean.
+
+## Round 55 - accessibility, pass 4 (status 20 Dec 2026)
+- EN 301 549 v4.1.1 (published 2 Sep 2026; EU citation still pending, expected 16 Dec 2026 - 22 Jan 2027): now maps 1:1 to WCAG 2.2
+  A/AA (55 criteria) and treats mobile web apps as web pages. New clause 9.7 "User preferences": a web page must NOT override documented
+  platform accessibility features (colour filters, contrast, text size, cursor) unless essential; the note names CSS forced-color-adjust
+  as the kind of override limited to essential cases.
+  -> rules: never set forced-color-adjust: none except the score badge/logo if essential; test with Windows High Contrast / forced-colors,
+  Android 16 "Outline text" (replaces high-contrast text; Android 15- still high-contrast text), iOS Increase Contrast + Reduce
+  Transparency, system text size 200%+.
+- Colombia: MinTIC Res. 1519/2020 (WCAG 2.1 AA) binds public bodies only; private apps not bound, but WCAG 2.2 AA is our bar (already).
+  DANE: 2.65 M people with disability aged 5+ (2020) - market reason. Spain RD 707/2026 (cognitive accessibility, Sep 2026): consent,
+  identification and forms must be cognitively accessible -> our consent and login screens use plain language (already) + one step each.
+- Mobile failure list re-checked (labels, fixed text, swipe-only, portrait lock, tiny close buttons, paste-blocking PIN): new for us -
+  support landscape too (WCAG 1.3.4; mounted phones/tablets), single-tap alternatives for every swipe (alternatives carousel gets buttons),
+  close buttons >= 44x44 pt tap area even if the icon is small.
+=> Learned (EN 9.7 forced-colors rule, Android 16 outline text, landscape) -> not clean.
