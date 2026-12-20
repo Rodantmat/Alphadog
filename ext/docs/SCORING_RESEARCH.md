@@ -190,3 +190,24 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
   salchicha/salchichón, ramen/sopas instantáneas, papas de paquete, galletas rellenas -> Malo-Evítalo; diet soda ->
   Regular (sweeteners, no nutrients) ; arepa precocida plain -> Bueno-Regular by sodium; panela -> sugar (no Nutri-Score
   benefit) ; aceite vegetal -> oils scale.
+
+## Round 10 - personal care / cosmetics, pass 2 (EU rules 2024-2026 + Danish method data)
+- EU 1223/2009 consolidated 18-May-2026 + recent amendments to encode as rules (all useful even though Colombia follows
+  CAN Decision 833/2018, which references EU/US lists):
+  retinol/retinyl acetate/palmitate max 0.05% RE body lotion, 0.3% other + mandatory "Contains Vitamin A. Consider your
+  daily intake" (2024/996); kojic acid face/hand only 1%; alpha-arbutin 2% face/0.5% body; arbutin 7% face; genistein
+  0.007%, daidzein 0.02%; triclosan 0.3% only listed uses; salicylic acid 0.5%, not for <3 y (except shampoo), not oral;
+  hydroxyapatite nano only toothpaste 10%/mouthwash 0.465%; silver powder only toothpaste/mouthwash 0.05% (2026/78,
+  applies 1-May-2026; silver massive & nano now prohibited as CMR 2); TPO banned in nail products from 1-Sep-2025 (CMR 1B,
+  no sell-through); benzophenone-1 and benzophenone-2 proposed for Annex II prohibition (Sept 2026 draft); BHA safe
+  <=0.07% dermal only (SCCS Mar 2026); salicylic acid children's exposure opinion 2025.
+- Danish THINK Chemicals (Kemiluppen, 46k products): problem frequency in their DB - perfume 60%, environmental concern
+  45%, endocrine disruptors 25%, allergenic plant extracts 17%, CMRs 6%, allergenic preservatives 4%; common EDCs: benzyl
+  salicylate, BHT, salicylic acid, cyclopentasiloxane, ethylhexyl salicylate, methylparaben, hexamethylindanopyran;
+  cocktail effect of daily multi-product use is their rationale for flagging EDCs even when each product is within limits.
+=> Personal-care scoring v1 rules: (1) prohibited-in-EU substance present -> red flag "Prohibido en la UE" (neutral fact)
+   regardless of score; (2) restricted substance in wrong product type/age group -> red (e.g. salicylic acid in baby
+   leave-on); (3) concentration unknown -> show the EU limit as context, not an assumed overdose; (4) EDC list (edlists
+   I-III) -> orange with evidence level and the cocktail explanation; (5) fragrance allergens: flag only for users with
+   sensitive skin/allergy profile, mild info for others (60% of products have perfume - flagging all would be overkill);
+   (6) rinse-off vs leave-on and baby/child products change weights; (7) no reward for shorter or vaguer INCI lists.
