@@ -462,3 +462,8 @@
 ## 2026-12-20 01:12 UTC - check-in
 - Next trig_019TfWw51NiVH9R3SyfR19bY (01:30). Autopilot dispatched. products 161,322; ingr 16,653; nutr 10,935; listings 482,589.
 - probe4 still running (>1 h, no status changes yet) - check log when done. Scoring round 10 personal care pass 2 (EU 2024-2026 limits, TPO/silver/BP-1/BP-2, Danish data).
+
+## 2026-12-20 01:35 UTC - check-in
+- Next trig_01QxwhVvRieyQMmDSfviJ4Ec (01:51). Autopilot dispatched. products 161,322; ingr 16,657; nutr 10,948.
+- probe4: discovery_loop writes probe statuses only after the whole sitemap_probe batch (up to 4 h) -> still running, normal.
+- UI round 24 login pass 2: Google OAuth fails inside iPhone Home Screen apps -> email code first + Safari hand-off + HttpOnly cookie + passkeys.
