@@ -71,3 +71,18 @@
 - Android WebView (if a future native wrapper/TWA is used): meta scale makes WebView behave like Chrome (no double scaling);
   fixed px text stays unscaled -> reinforces no-px rule.
 => New: scale-down testing (85%), page-zoom + reflow test, note for future Android wrapper. Not clean.
+
+## Round 43 - notifications / alerts, pass 3
+- Opt-in reality: installed-app push median 53.3% Android / 48.85% iOS (Airship 2026, 2025 data); health & fitness ~55-58%; but
+  WEB push from a site averages only ~6-13% of visitors (PushPushGo 2025; PushEngage 2026: hard cold prompt ~9%, best two-step
+  styled prompts ~38%). Browsers rate-limit/permanently block low-engagement senders. -> Ask only (1) after install, (2) from a
+  tap on a soft pre-prompt with a concrete reason ("Te avisamos si INVIMA alerta un producto que escaneaste"), never cold;
+  never on first launch; offer again only from the bell in Ajustes.
+- Fatigue: "too many messages" is the #1 opt-out reason (51%), irrelevance #2 (40%); shopping apps send ~4.5/week; transactional/
+  personal-trigger alerts tolerated far more than promotions. -> our budget: safety alerts (Invima/recall on a scanned or saved
+  product) always; price-drop on a favourite max 2/week; tips/weekly digest max 1/week, opt-in only; no pure promotions.
+- Law 2300 de 2023 ("Dejen de fregar", Colombia): ADVERTISING contacts only Mon-Fri 07:00-19:00, Sat 08:00-15:00, never Sundays/
+  holidays; max once per day; only through the channel the person authorised; transactional messages exempt. -> any promotional
+  or price push obeys those hours (Bogotá time, holiday calendar) and 1/day; safety/recall alerts are informational (send any time,
+  but quiet hours 21:00-07:00 by default unless "urgente"). Store per-channel consent (push, email) with timestamp.
+=> Changes: two-step prompt after install, alert budget per type, Ley 2300 scheduler (hours, holidays, 1/day, channel consent). Not clean.
