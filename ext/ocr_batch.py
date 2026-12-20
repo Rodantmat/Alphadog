@@ -23,7 +23,7 @@ WITH need AS (
               OR coalesce(p.name,'') ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolate|cafe|atun|avena|harina|bebida|gaseosa|snack|papas|mani|arequipe|mermelada|vitamina|proteina'
               THEN 0 ELSE 1 END food_pri
   FROM cpdb.products p
-  WHERE (p.ingredients IS NULL OR p.nutrition IS NULL)
+  WHERE (p.ingredients IS NULL OR p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect')
     AND (hashtext(p.ean) & 2147483647) %% %s = %s
         AND coalesce(p.name,'') !~* '(cepillo|pa[nñ]alera|colch[oó]n|cojin|morral|juguete|tetero|biber[oó]n|chupo|mordedor|term[oó]metro|tensi[oó]metro|gluc[oó]metro|nebulizador|coche|cuna|silla|ba[nñ]era|bac[ií]n|extractor|plancha|secador|afeitadora|cuchilla|prestobarba|pa[nñ]al|tamp[oó]n|l[aá]mpara|lonchera|tapabocas|guantes|jeringa|aguja|gasa|curita|esparadrapo|venda|algod[oó]n|toallas? higi|protectores diarios|preservativ|condon)'
     AND coalesce(p.category,'') !~* '(RX MEDICAMENTOS|medicamentos formulados|dormitorio|juguete|accesorios|electro|hogar y|ferreter|tecnolog)'
@@ -382,8 +382,10 @@ def main():
                                       "serving_size": r.get("serving_size"), "source": MODEL,
                                       "derived_from_serving": r.get("per_100_derived_from_serving", False)})
                 if ing or nut:
+                    # a table tagged 'suspect' (failed the strict checks) is replaced by a strict-passing re-read
                     cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s),
-                        nutrition=coalesce(nutrition, %s::jsonb), updated_at=now() WHERE ean=%s""", (ing, nut, ean))
+                        nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect' THEN coalesce(%s::jsonb, nutrition)
+                                       ELSE nutrition END, updated_at=now() WHERE ean=%s""", (ing, nut, ean))
                     stats["ing"] += bool(ing); stats["nut"] += bool(nut)
                 stats["reg"] += bool(r.get("registro_sanitario"))
             if (i + 1) % 25 == 0:
