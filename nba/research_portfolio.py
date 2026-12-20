@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""
+RESEARCH (READ-ONLY) - PHASE 5/6 PORTFOLIO SIMULATION (owner 2026-12-19 15:00: 6-30 slips/day, strongest per-prop-line legs, exposure caps).
+Real legs only (nba_research.legs_graded). Eligible buckets (side,prop) chosen on TRAIN blocks (older+last) by top-3/day hit rate >= THR;
+per day legs ranked by hit_rate_est; greedy slips of mixed structure with caps: player<=PCAP slips, team<=TCAP slips, any two slips share <=1 player (owner rule).
+Env: APPS, LT, EQUIV, THR(list), NS(list), MIX(list like 4+4+3+3+2 ; sep ;), PCAP, TCAP, SORT (hit_rate_est|score_roi|roi|hit_prob), TRAINALL=1 (in-sample).
+Prints PF| lines.
+"""
+import os, itertools, datetime as dt
+import numpy as np, psycopg
+APP=(os.environ.get("APPS") or "underdog").split(",")[0]; LT=os.environ.get("LT") or "regular"
+SORT=os.environ.get("SORT") or "hit_rate_est"
+THRS=[float(x) for x in (os.environ.get("THR") or "0.52,0.55,0.58").split(",")]
+NS=[int(x) for x in (os.environ.get("NS") or "6,10,15,20,30").split(",")]
+MIXES=(os.environ.get("MIX") or "4;3;2;4+3;4+4+3+3+2").split(";")
+PCAP=int(os.environ.get("PCAP") or 3); TCAP=int(os.environ.get("TCAP") or 6)
+PROPS=["points","rebounds","assists","threes_made","pra","pts_reb","pts_ast","reb_ast","stocks","steals","blocks","turnovers"]
+def D(s): return dt.date.fromisoformat(s)
+def blk(d):
+    if d>=D("2026-07-01"): return 0 if d>=D("2026-11-07") else 1
+    return 2 if d>=D("2025-07-01") else 3
+W=[1.0,0.25,0.25,0.1]
+def main():
+    conn=psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
+    rows=conn.execute("""SELECT game_date, side, prop, hit_prob, hit_rate_est, score_roi, roi, mult, won, replace(player_id,'nba_','')
+      FROM nba_research.legs_graded WHERE app=%s AND (line_type=%s OR (%s::boolean AND line_type='lower_payout' AND game_date < DATE '2025-07-01' AND mult >= 1.75)) AND prop = ANY(%s) AND hit_rate_est IS NOT NULL""",(APP,LT,os.environ.get("EQUIV")=="1",PROPS)).fetchall()
+    print(f"CFG|app={APP}|lt={LT}|rows={len(rows)}|sort={SORT}|pcap={PCAP}|tcap={TCAP}",flush=True)
+    idx={"hit_prob":3,"hit_rate_est":4,"score_roi":5,"roi":6}[SORT]
+    tmm={}
+    for p_,g_,t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log order by 1,2"): tmm[(p_,g_)]=t_
+    L=[]
+    for r in rows:
+        v=r[idx]
+        if v is None: continue
+        t=tmm.get((str(r[9]),r[0]))
+        if t is None: continue
+        L.append(dict(d=r[0],s=r[1],p=r[2],v=float(v),m=float(r[7])/1.7857,w=float(r[8]),pid=str(r[9]),t=t,b=blk(r[0])))
+    days={}
+    for l in L: days.setdefault(l["d"],[]).append(l)
+    ud=APP=="underdog"
+    PWR={2:3.5 if ud else 3.0,3:6.0,4:10.0}; UFX={3:(3.25,1.09),4:(7.2,1.5)}; FLX={3:{3:3.0,2:1.0},4:{4:6.0,3:1.5}}
+    def payout(legs,M,st):
+        h=sum(l["w"] for l in legs); h=int(h)
+        if st=="P":
+            if h!=M: return 0.0
+            return PWR[M]*float(np.prod([l["m"] for l in legs])) if ud else PWR[M]
+        if ud:
+            t=UFX[M]; k=M-h
+            if k>=len(t): return 0.0
+            return t[k]*float(np.prod([l["m"] for l in legs if (l["w"]==1 or k==0)]))
+        return FLX[M].get(h,0.0)
+    def struct(M): return "P" if M==2 else "F"
+    # train bucket stats
+    train=os.environ.get("TRAINALL")=="1"
+    for THR in THRS:
+        bs={}
+        for d,ls in days.items():
+            if not train and blk(d)<2: continue
+            top={}
+            for l in ls: top.setdefault((l["s"],l["p"]),[]).append(l)
+            for k,v in top.items():
+                v.sort(key=lambda x:-x["v"])
+                bs.setdefault(k,[]).extend(x["w"] for x in v[:3])
+        elig={k for k,v in bs.items() if len(v)>=150 and np.mean(v)>=THR}
+        print(f"ELIG|thr={THR}|train={'all' if train else 'older+last'}|{sorted(f'{a}.{b}' for a,b in elig)}",flush=True)
+        for mix in MIXES:
+            Ms=[int(x) for x in mix.split("+")]
+            for N in NS:
+                per={}; cnt={}; legc={}
+                for d in sorted(days):
+                    if not train and blk(d)<2 and False: pass
+                    cand=sorted([l for l in days[d] if (l["s"],l["p"]) in elig],key=lambda x:-x["v"])
+                    slips=[]; pc={}; tc={}
+                    for si in range(N):
+                        M=Ms[si%len(Ms)]; cur=[]
+                        for l in cand:
+                            if len(cur)==M: break
+                            if any(l["pid"]==c["pid"] for c in cur) or any(l["t"]==c["t"] for c in cur): continue
+                            if pc.get(l["pid"],0)>=PCAP or tc.get(l["t"],0)>=TCAP: continue
+                            ids={c["pid"] for c in cur}|{l["pid"]}
+                            if any(len(ids&{c["pid"] for c in S})>=2 for S in slips): continue
+                            cur.append(l)
+                        if len(cur)<M: continue
+                        slips.append(cur)
+                        for c in cur: pc[c["pid"]]=pc.get(c["pid"],0)+1; tc[c["t"]]=tc.get(c["t"],0)+1
+                    if slips:
+                        pr=[payout(S,len(S),struct(len(S)))-1.0 for S in slips]
+                        per[d]=(sum(pr),len(slips),blk(d))
+                if not per: continue
+                ks=sorted(per); x=np.array([per[k][0] for k in ks]); n=np.array([per[k][1] for k in ks]); bb=np.array([per[k][2] for k in ks])
+                tot=x.sum()/n.sum(); cs=np.cumsum(x); dd=float((np.maximum.accumulate(cs)-cs).max()); run=bst=0
+                for v in x: run=run+1 if v<0 else 0; bst=max(bst,run)
+                parts=" ".join(f"{nm}={100*x[bb==k].sum()/n[bb==k].sum():+.1f}%/{int((bb==k).sum())}d" if (bb==k).sum() else f"{nm}=-" for k,nm in enumerate(["post","pre","last","old"]))
+                w20=min(x[i:i+20].sum() for i in range(0,max(len(x)-19,1)))
+                print(f"PF|thr={THR}|mix={mix}|N={N}|days={len(x)}|slips/day={n.mean():.1f}|ROI={100*tot:+.1f}%|units={x.sum():+.0f}|losing_days={100*(x<0).mean():.0f}%|maxDD={dd:.0f}u|losing_run={bst}d|worst_day={x.min():+.1f}u|worst20d={w20:+.0f}u|{parts}",flush=True)
+main()
