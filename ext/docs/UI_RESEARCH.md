@@ -619,3 +619,18 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
   engine, nutrients computed from USDA FDC + Colombian table, Colombian staples first (arepas, sancocho, ajiaco, frijoles, patacón
   al horno), photos our own or CC0. AI may draft, but a human checks every recipe for allergens and doses before publishing.
 => Recipes stay future scope; source decision = own recipes + FDC nutrients; no paid recipe API.
+
+## Round 36 - barcode scanning, pass 3
+- iOS Home Screen camera: re-prompts on EVERY launch (WebKit 327237, Oct 2026, still NEW) AND on hash-only/pushState navigation
+  while capturing (WebKit 215884, 2020-2026, regressed again in iOS 26.3.1 per reporters). Stream open while the screen is locked
+  also re-prompts on resume; stopping tracks before suspend avoids it.
+  -> Scanner rules: scanner lives on its own document/state with NO route/hash/pushState change while the camera is open; result
+  shown as an overlay sheet on the same page (not a navigation) while scanning continues; stop all tracks on visibilitychange
+  'hidden' / pagehide; on iOS standalone show one short pre-prompt "Tu iPhone pedirá permiso de cámara cada vez que abras la app;
+  es una limitación de Apple" + manual EAN entry; never advise allowing camera for all websites (security).
+- Decoder: native BarcodeDetector = Chrome/Edge Android + ChromeOS/macOS only (not Windows/Linux desktop Chrome, not Firefox, Safari
+  only behind a flag). Best wrapper: `barcode-detector` (Sec-ant) ponyfill implementing the standard API on zxing-wasm (3.1.8, Dec
+  2026, MIT, ~6 M weekly downloads) -> one code path: use native when getSupportedFormats() has ean_13, else the ponyfill loaded
+  lazily; self-host the .wasm (no CDN) and pin version.
+- UX: request camera only when the user taps "Escanear" (not on load); stop camera when leaving the scanner (battery).
+=> New: no-navigation scanner rule, stop-on-hidden, iOS pre-prompt copy, barcode-detector ponyfill choice. Not clean.
