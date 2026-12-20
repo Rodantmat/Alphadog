@@ -31,8 +31,14 @@ WITH need AS (
 ), need2 AS (
   -- non-food products have no nutrition table: only read them while ingredients are missing
   SELECT * FROM need n WHERE n.food_pri = 0 OR EXISTS (SELECT 1 FROM cpdb.products q WHERE q.ean = n.ean AND q.ingredients IS NULL)
+), badhost AS (
+  -- photo hosts that almost never carry a readable label (>=1500 reads in 3 days, <0.3% ingredient hits) go last
+  SELECT split_part(split_part(image_url,'://',2),'/',1) host FROM cpdb.label_reads
+  WHERE read_at > now() - interval '3 days' GROUP BY 1
+  HAVING count(*) >= 1500 AND count(*) FILTER (WHERE coalesce(result->>'ingredients','') <> '') < 0.003 * count(*)
 ), imgs AS (
   SELECT l.ean, u.url, u.ord, l.source,
+         CASE WHEN split_part(split_part(u.url,'://',2),'/',1) IN (SELECT host FROM badhost) THEN 1 ELSE 0 END hostpri,
          CASE WHEN u.url ~* '(nutrition|ingredients|nutri|tabla|label|etiqueta|reverso|back|posterior)' THEN 0 ELSE 1 END pri,
          CASE WHEN l.source IN ('img_search','img_api','ean_cdn','web_found') OR l.source LIKE 'dl\\_%%' THEN 0 ELSE 1 END srcpri
   FROM cpdb.listings l JOIN need2 n USING (ean), unnest(l.images) WITH ORDINALITY u(url, ord)
@@ -48,12 +54,12 @@ WITH need AS (
   SELECT r.ean, count(*) n_fail FROM cpdb.label_reads r JOIN need2 USING (ean)
   WHERE r.result->>'gate' = 'no_label_text' OR r.result ? 'error' GROUP BY r.ean
 ), ranked AS (
-  SELECT DISTINCT ON (ean, url) ean, url, pri, srcpri, ord, source FROM fresh ORDER BY ean, url, srcpri, pri, ord
+  SELECT DISTINCT ON (ean, url) ean, url, pri, srcpri, hostpri, ord, source FROM fresh ORDER BY ean, url, srcpri, pri, ord
 )
-SELECT r.ean, (array_agg(r.url ORDER BY r.pri, r.srcpri, r.ord, r.source))[1:6] urls
+SELECT r.ean, (array_agg(r.url ORDER BY r.hostpri, r.pri, r.srcpri, r.ord, r.source))[1:6] urls
 FROM ranked r JOIN need2 n USING (ean) LEFT JOIN tried t USING (ean)
 GROUP BY r.ean, n.food_pri, n.n_sources, t.n_fail
-ORDER BY min(r.pri), (coalesce(t.n_fail, 0) >= 3), n.food_pri, min(r.srcpri), coalesce(t.n_fail, 0), n.n_sources DESC, r.ean LIMIT %s
+ORDER BY min(r.hostpri), min(r.pri), (coalesce(t.n_fail, 0) >= 3), n.food_pri, min(r.srcpri), coalesce(t.n_fail, 0), n.n_sources DESC, r.ean LIMIT %s
 """
 
 
