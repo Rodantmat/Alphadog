@@ -91,6 +91,7 @@ def main():
                         pr=[payout(S,len(S),struct(len(S)))-1.0 for S in slips]
                         per[d]=(sum(pr),len(slips),blk(d))
                 if not per: continue
+                if os.environ.get("DUMP")=="1": print("DAYS|"+APP+"|"+str(THR)+"|"+mix+"|"+str(N)+"|"+";".join(f"{d.isoformat()}:{per[d][0]:.3f}:{per[d][1]}" for d in sorted(per)),flush=True)
                 ks=sorted(per); x=np.array([per[k][0] for k in ks]); n=np.array([per[k][1] for k in ks]); bb=np.array([per[k][2] for k in ks])
                 tot=x.sum()/n.sum(); cs=np.cumsum(x); dd=float((np.maximum.accumulate(cs)-cs).max()); run=bst=0
                 for v in x: run=run+1 if v<0 else 0; bst=max(bst,run)
