@@ -43,3 +43,18 @@
 - Safari 27 fixed IndexedDB bugs (version-0 db after aborted upgrade, worker recovery, blocked transactions) -> still wrap IDB opens
   with retry and an "empty cache" fallback for iOS 26.
 => Changes: Android keeps beforeinstallprompt (Web Install is desktop-only), declarative push payload, persist() after sign-in, IDB retry. Not clean.
+
+## Round 41 - accessibility, pass 3 (older adults + standards status)
+- Standards: WCAG 3.0 still a Working Draft (10 Sept 2026, "several years" away, not before ~2028); APCA NOT in the draft (contrast
+  algorithm "to be determined"). EN 301 549 (behind the European Accessibility Act) references WCAG 2.2 in its 2026 revision.
+  -> Target stays WCAG 2.2 AA with 4.5:1 / 3:1 ratios; APCA only as a design aid for dark-mode/thin text, never claimed.
+- Older adults (Frontiers Mar 2026 field study, 65+; JMIR systematic review; 132-study review): flat abstract icons without labels
+  perform worst -> every icon gets a text label (bottom bar: icon + "Escanear", "Historial", "Perfil"); concrete, familiar icons;
+  clear touchable boundaries (buttons look like buttons); linear navigation; error-tolerant flows; voice/audio feedback helps.
+  Text-size settings are usually set FOR them by family ("warm experts") and many apps then truncate labels to 2-3 letters ->
+  our labels must wrap, never truncate with ellipsis at large sizes; test the in-laws case (largest OS font) explicitly.
+  Turning on OS accessibility features sometimes breaks app layouts -> test with bold text, increased contrast, reduced motion,
+  reduced transparency ON.
+- Family helper pattern: allow a relative to set up the profile for someone else (family profiles already planned) and a
+  "Modo sencillo" (bigger result, fewer details) that the helper can switch on.
+=> Changes: labelled icons everywhere, no truncation rule, OS-feature test matrix, Modo sencillo for older relatives. Not clean.
