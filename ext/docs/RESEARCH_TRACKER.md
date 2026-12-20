@@ -16,7 +16,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Brand / name / icon / tone | 1 | 0 | decided by owner; keep learning |
 | Visual theme / colour / dark mode / type | 1 | 0 | open |
 | Result-screen copy in es-CO (+en/pt/fr) | 1 | 0 | open |
-| Alternatives / suggestions ranking | 1 | 0 | open |
+| Alternatives / suggestions ranking | 2 | 0 | open |
 | Store availability display | 1 | 0 | open |
 | Learn-more pages (nutrition, ingredients, fit) | 1 | 0 | open |
 | Notifications / alerts | 2 | 0 | open |
