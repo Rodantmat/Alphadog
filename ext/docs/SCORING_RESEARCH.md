@@ -353,3 +353,22 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
   pan tajado; arepas empacadas; papas/chicharrones de paquete; galletas Festival/Saltín; chocolate de mesa con/sin azúcar;
   panela; café 3-en-1; leche en polvo; compotas; Milo/Chocolisto; atún en agua vs aceite; consomés/caldo en cubo (sodium).
 => Calibration gains Colombian anchors + "reformulated / outdated label" rule + sweetener-swap check.
+
+## Round 18 - Colombian seals (front-of-pack), pass 3 (status 3 Dec 2026)
+- In force: Res 810/2021 as rewritten by Res 2492/2022 (corrected 254/2023) - five black octagons "EXCESO EN" sodio / azúcares /
+  grasas saturadas / grasas trans + "CONTIENE EDULCORANTES" (any amount); thresholds: sodium >= 1 mg/kcal and/or >= 300 mg/100 g
+  (non-caloric drinks >= 40 mg/100 ml; raw salted meat 300 mg/100 g only), free sugars >= 10% energy, sat fat >= 10% energy,
+  trans >= 1% energy. NEW since 23 Apr 2026 (Res 2066/2024): the trans-fat seal counts ONLY industrially produced trans fats
+  (dairy/ruminant trans no longer trigger it) -> our seal calculator must not seal butter/cheese for natural trans fat.
+  INVIMA circular (3 Aug 2026): complementary stickers allowed without prior authorisation.
+- Seals apply only when the nutrient/sweetener was ADDED in processing (art. 32) -> plain milk, 100% juice without added sugar,
+  nuts: no sugar seal even if natural sugars are high; our "would carry a seal" calculation needs the added-vs-intrinsic check.
+- Draft (MinSalud, Apr 2026; consultation; no final text as of 3 Dec 2026): repeals 810; keeps octagons; adds rectangular
+  "ADVERTENCIA ULTRAPROCESADO" warning (any ultra-processed ingredient and/or "cosmetic" additive; mandatory fortification of
+  Decreto 380/2026 excluded); numbered micro-seals (1-6) for packs < 5 cm²; voluntary green round "ALIMENTO SALUDABLE" seal for
+  unprocessed/minimally processed foods without added sugar/fat/sodium as first ingredient and no sweeteners; label stock run-off
+  requests to INVIMA until 31 Oct 2026, run-off max 15 Aug 2027; in force 6 months after publication.
+  -> Prepare: our NOVA/UPF-marker engine already computes "would be ULTRAPROCESADO"; store a seal_version so we can switch rules
+  on publication; show the official seal the product SHOULD carry next to what the label shows (mismatch = "etiqueta
+  desactualizada o incorrecta").
+=> New: industrial-trans-only rule, added-nutrient condition, draft's UPF/micro/healthy seals, seal_version design. Not clean.
