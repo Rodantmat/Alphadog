@@ -5,7 +5,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 |---|---|---|---|
 | Yuka/competitor anatomy & complaints | 2 | 0 | open |
 | Phones & viewports (mass + premium) | 2 | 0 | open |
-| Barcode scanning in a PWA | 2 | 0 | open |
+| Barcode scanning in a PWA | 3 | 0 | open (no-navigation scanner, ponyfill) |
 | Onboarding / profile screens / consent | 2 | 0 | open |
 | Accessibility (WCAG) | 2 | 0 | open (NTC 5854 obsolete; WCAG 2.2 AA target) |
 | Device text size (OS font scale) | 2 | 0 | open (meta tag Android-only; iOS via -apple-system-body) |
@@ -29,4 +29,4 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Scoring: supplements / baby / pet | 2 | 0 | open |
 | Scoring: additive risk classes (EFSA/IARC) | 2 | 0 | open (dye + sweetener status 2026) |
 | Scoring: Colombian GABA guide / golden set | 2 | 0 | open (health taxes + reformulation anchors) |
-| Data sources (exploration loop) | 4 | 0 | open (pass 4: 6 comparator leads) |
+| Data sources (exploration loop) | 5 | 0 | open (pass 5: maker VTEX shops none usable; OCR queue fix) |
