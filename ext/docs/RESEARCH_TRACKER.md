@@ -14,7 +14,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | PWA install / offline / i18n / images | 3 | 0 | open (Web Install desktop-only; declarative push) |
 | Navigation / settings / freemium / price block | 2 | 0 | open (3 freemium options for owner) |
 | Brand / name / icon / tone | 2 | 0 | decided by owner; trademark search pending |
-| Visual theme / colour / dark mode / type | 2 | 0 | open |
+| Visual theme / colour / dark mode / type | 3 | 0 | colour-blind score scale, glass fallback |
 | Result-screen copy in es-CO (+en/pt/fr) | 2 | 0 | open (tú-only voice rules) |
 | Alternatives / suggestions ranking | 2 | 0 | open |
 | Store availability display | 2 | 0 | open (PUM + store-brand twin) |
