@@ -16,7 +16,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Brand / name / icon / tone | 2 | 0 | decided by owner; trademark search pending |
 | Visual theme / colour / dark mode / type | 3 | 0 | colour-blind score scale, glass fallback |
 | Result-screen copy in es-CO (+en/pt/fr) | 3 | 0 | open (banned words, warning+action, voice sheet) |
-| Alternatives / suggestions ranking | 2 | 0 | open |
+| Alternatives / suggestions ranking | 3 | 0 | open (price-matched first, own-label, below-median only) |
 | Store availability display | 2 | 0 | open (PUM + store-brand twin) |
 | Learn-more pages (nutrition, ingredients, fit) | 2 | 0 | open (evidence badge, hazard vs dose) |
 | Notifications / alerts | 3 | 0 | open (Ley 2300 scheduler, alert budget) |
