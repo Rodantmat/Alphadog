@@ -22,13 +22,32 @@ def strip_acc(s):
     return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
 
 
+def flatten(a):
+    """Any decoded image -> 8-bit BGR. Transparent PNGs (very common on maker sites) are put on WHITE:
+    reading them as plain colour turns the transparent background black and the dark label text vanishes."""
+    if a.dtype != np.uint8:
+        a = (a / 257).astype(np.uint8) if a.dtype == np.uint16 else cv2.convertScaleAbs(a)
+    if a.ndim == 2:
+        return cv2.cvtColor(a, cv2.COLOR_GRAY2BGR)
+    if a.shape[2] == 4:
+        alpha = a[:, :, 3:4].astype(np.float32) / 255.0
+        rgb = a[:, :, :3].astype(np.float32)
+        return (rgb * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)
+    if a.shape[2] == 2:  # gray + alpha
+        alpha = a[:, :, 1:2].astype(np.float32) / 255.0
+        g = a[:, :, :1].astype(np.float32) * alpha + 255.0 * (1.0 - alpha)
+        return cv2.cvtColor(g.astype(np.uint8), cv2.COLOR_GRAY2BGR)
+    return a[:, :, :3]
+
+
 def load(img, side=2000):
     if isinstance(img, (bytes, bytearray)):
-        a = cv2.imdecode(np.frombuffer(img, np.uint8), cv2.IMREAD_COLOR)
+        a = cv2.imdecode(np.frombuffer(img, np.uint8), cv2.IMREAD_UNCHANGED)
     else:
-        a = cv2.imread(img)
+        a = cv2.imread(img, cv2.IMREAD_UNCHANGED)
     if a is None:
         return None
+    a = flatten(a)
     h, w = a.shape[:2]
     s = side / max(h, w)
     return cv2.resize(a, None, fx=s, fy=s, interpolation=cv2.INTER_CUBIC if s > 1 else cv2.INTER_AREA)
