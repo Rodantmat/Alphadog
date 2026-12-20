@@ -178,3 +178,10 @@
   active, so stragglers cannot block new batches. New OCR batch dispatched by hand (2x3000).
 - UI round 53 scanning pass 4 (BarcodeDetector status unchanged; zxing-wasm 3.1.8; WebKit 332895 target=_blank trigger -> no _blank
   links, fast-reject help, black-video frame check, photo fallback).
+
+## 2026-12-20 17:38 UTC - check-in
+- Next trig_01M6Wegr6eeNW4RR7cRUDSMW (17:58). Autopilot dispatched. products 165,139; ingredients 17,560 (+7); nutrition 11,087 (+5);
+  listings 521,079; no low-price sources.
+- OCR back to full speed after the circuit-breaker fix: 10,721 reads in 20 min (was 179), 28 ingredient + 14 nutrition hits, 48 download
+  errors (breaker skipping dead hosts).
+- UI round 54 onboarding pass 4 (screen 1 = scan, every question must change the result, sensitive-question pattern, consent screen).
