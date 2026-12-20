@@ -8,7 +8,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Barcode scanning in a PWA | 2 | 0 | open |
 | Onboarding / profile screens / consent | 2 | 0 | open |
 | Accessibility (WCAG) | 2 | 0 | open (NTC 5854 obsolete; WCAG 2.2 AA target) |
-| Device text size (OS font scale) | 1 | 0 | open |
+| Device text size (OS font scale) | 2 | 0 | open (meta tag Android-only; iOS via -apple-system-body) |
 | Colombian seals & stores | 2 | 0 | open (draft 2026 resolution to replace 810) |
 | Login (email + Google) | 2 | 0 | open (iOS Google sign-in limitation found) |
 | PWA install / offline / i18n / images | 2 | 0 | open |
