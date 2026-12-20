@@ -271,3 +271,26 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
 - Model disagreement (Frontiers Dec 2026): six NPMs agree on only 51% of products; kappa 0.29-0.76 -> never rely on one model;
   report category-level checks.
 => Changes: WHO "moderación" cap, poco-procesado bonus, fibre rule for refined grains, juice = free sugar, octagon badges shown.
+
+## Round 14 - ingredient knowledge-base sources, pass 2 (LICENCES matter)
+- EFSA OpenFoodTox 3.0 (Zenodo, Apr 2026): 7,880 substances, 45,682 study results, 19,452 reference values (ADI/TDI etc.), EFSA
+  outputs to Dec 2025; .xlsx export 22.6 MB + IUCLID 1.1 GB; Power BI dashboards. LICENCE CC BY-ND 4.0 (no derivatives):
+  we may USE it with attribution to derive our own judgements, but must NOT publish a restructured copy/extract -> keep any OFT
+  import in a private table, never commit OFT-derived files to the public repo; show only our own wording + citation link.
+- Codex GSFA / JECFA (FAO/WHO): free for NON-COMMERCIAL use with acknowledgement; adaptation/bulk restructuring needs FAO/WHO
+  written permission. Our app will be freemium (commercial) -> do not bulk-import GSFA/JECFA; link to individual pages, cite
+  individual ADI values in our own words; ask FAO (copyright@fao.org) if bulk is ever needed.
+- Open Food Facts (ODbL + DbCL; images CC BY-SA): free incl. commercial, but SHARE-ALIKE - if we publicly use a database
+  adapted from OFF, the adapted database must be offered under ODbL; attribution required ("Contiene datos de Open Food
+  Facts..."). Taxonomies (additives, ingredients, allergens, labels) usable on the same terms. -> legal note for owner: the
+  OFF-derived part of cpdb must stay ODbL-open (our repo is already public); app UI needs the attribution line; products with
+  OFF images keep CC BY-SA credit.
+- EU sources: CosIng is information-only (legal status only in Reg. 1223/2009 annexes); EUR-Lex/EU texts are CC BY 4.0
+  (reuse with attribution, derivatives allowed) -> preferred base for cosmetics limits and EU additive permissions.
+- US eCFR is public domain (additive permissions, GRAS) -> freely usable.
+- Colombia: Res. 2606/2009 (INVIMA) is the national food-additive regulation (permitted list by food type; others need SEAB
+  evaluation, Acta 5/2016). Government acts are public -> our "Estado en Colombia" field comes from it.
+- Food Additive Index (foodadditiveindex.com) shows the same licence analysis and publishes CSVs of 1,189 additives with E/INS/CAS/
+  PubChem ids (check its own licence before reuse).
+=> KB plan changed: public layer = OFF taxonomies (ODbL) + EU law (CC BY) + eCFR + Res 2606 + PubChem ids; private layer = OFT values
+   used for our judgements only; Codex/JECFA cited by link. Owner note: ODbL share-alike applies to the OFF-derived product data.
