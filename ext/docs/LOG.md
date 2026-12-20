@@ -522,3 +522,8 @@
 ## 2026-12-20 05:46 UTC - check-in
 - Next trig_018agBmiT2AEouHftNwGVpj5 (06:03). Autopilot dispatched. products 164,487; ingr 17,166; nutr 10,978; listings 510,116; no foreign-currency sources.
 - UI round 32 learn-more pass 2 (hazard vs risk gap, EWG data-availability rating -> our evidence badge, Yuka evidence ladder, 3-tier disclosure, OFF attribute match lines).
+
+## 2026-12-20 06:07 UTC - check-in
+- Next trig_01GirH22HYxHBuFzMNQ7e3MR (06:24). Autopilot dispatched. products 164,487; ingr 17,166; nutr 10,978; listings 510,116; no foreign-currency sources.
+- Gap noticed: products.img_r2 = 0 (R2 thumbnails not generated yet; image links img1-3 exist). Thumbnail job to be built with the PWA (directive: thumbnails) - added to pending.
+- UI round 33 navigation/freemium pass 2 (Yuka revenue model, RevenueCat SOSA 2026 hard vs freemium 10.7% vs 2.1%, Adapty, 3 options for owner).
