@@ -562,3 +562,23 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
   with match level + plain reason; traces of a severe allergen = incompatible (stricter than OFF).
 - Compare-to-category on nutrition page (OFF): "vs. similares" bar per nutrient + adjustable portion.
 => Changes: hazard vs real-dose wording, evidence badge, citation per claim, cumulative-exposure note, 3-tier pages, per-filter match lines.
+
+## Round 33 - navigation / freemium, pass 2 (benchmarks 2025-2026)
+- Yuka (2025 revenue USD 11.9 M, almost all Premium; ~1 M installs/month): soft paywall, scanning free and unlimited, no ads;
+  Premium = search without scanning, offline mode, diet/preference ALERTS, unlimited history; "pay what you want" slider
+  $10/$15/$20 per year framed as supporting independence; paywall shown in context (when the user tries search/preferences),
+  after the first scan; email sign-up before the first scan; tab bar redesigned to 3: Inicio / Escanear (centre) / Biblioteca.
+  A 2025 case study shows a variant capping free at 7 scans/day + 1 list.
+- RevenueCat SOSA 2026: hard paywall 10.7% download-to-paid by day 35 vs freemium 2.1% (5x), similar year-1 retention (27% vs 28%);
+  freemium wins when free users drive word of mouth / brand scale. Health & Fitness median 2.9% download-to-paid (top quartile
+  6.2%), median year-1 revenue per payer $35.64; annual plans ~55-61% of revenue; >80% of trial starts on day 0; 54% of trials
+  5-9 days; conversion much lower outside North America (down to 0.7%).
+- Adapty 2026: onboarding paywall with trial converts best (1.78% install-to-paid); soft paywalls convert ~50% better view-to-pay,
+  hard ones ~21% higher LTV -> test on revenue per install, not copy.
+- Owner directive (future): free profile ~3-4 scans, paid unlimited = close to a hard paywall. Options to present to owner with
+  numbers when we reach pricing: (A) 3-4 free scans then paywall with 7-day trial (hard-ish, highest conversion per RevenueCat);
+  (B) unlimited free scans, paid = personal alerts/conditions/family/offline/history (Yuka model, best word of mouth);
+  (C) hybrid: N free scans per day + paid personal features. Colombian pricing needs COP local tiers (annual-first). Decision is his.
+- Navigation: 3-4 tabs max with a raised central Escanear; Historial and Listas under "Mis productos"; menu (top-right) for settings,
+  as owner asked. Paywall never blocks a safety warning (allergy/alert) - health-safety info is always free.
+=> Changes: contextual paywall placement, safety-info-always-free rule, 3 freemium options with benchmarks for owner, annual-first COP pricing.
