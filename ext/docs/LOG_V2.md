@@ -102,3 +102,11 @@
 - products 165,139; ingredients 17,516; nutrition 11,065; listings 537,597. Domains: crawl 239, new 549, dead 477, blocked 21, foreign 15; found_domains 1,285. No low-price sources. Los Precios: no reply.
 - OCR last 20 min 1,033 reads / 3 hits; 13:20-13:40 slots 0.6-0.7%. Yield fluctuates as the best photo stock is used up; keep watching.
 - UI round 49 learn-more pass 3 (dose comparison first, common names first, myth card, lab-only evidence wording, 6th-grade reading level).
+
+## 2026-12-20 14:50 UTC - check-in
+- Next trig_01H9LuXQPT1tQtUvVaxH5fUh (15:10). products 165,139; ingredients 17,516; nutrition 11,067; listings 537,597. No low-price sources.
+- OCR stall found: run 13:04 (cpdb-ocr 50628865189) still has shard 1 running; autopilot only starts a new batch at 0 active shards, so
+  reads fell to 215 in the last 20 min. Fix: autopilot starts the next batch when <2 shards are active (max 3 at once) - commit bee6d6ba,
+  dispatched. CORRECTION: that 13:04 batch checked out code BEFORE the badhost demotion (aad292ed, ~13:28), so the 13:20-13:40 yield
+  bump was not from the demotion; the demotion takes effect from the next batch. Measure from 15:00 on.
+- UI round 50 freemium pass 3 (prices of Yuka/Fig, RevenueCat 2026 conversion numbers, 3 options with numbers for owner).
