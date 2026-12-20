@@ -20,7 +20,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Store availability display | 3 | 0 | open (proof-on-tap, 14-day staleness, PUM exemptions) |
 | Learn-more pages (nutrition, ingredients, fit) | 3 | 0 | open (dose comparison first, common names, reading level) |
 | Notifications / alerts | 3 | 0 | open (Ley 2300 scheduler, alert budget) |
-| Recipes (future) | 2 | 0 | open (own recipes + USDA FDC) |
+| Recipes (future) | 3 | 0 | open (USDA PD originals; MinCultura terms pending) |
 | Scoring: food systems | 2 | 0 | open (WHO integrated model 2026) |
 | Scoring: personal care / cleaning | 2 | 0 | open |
 | Scoring: conditions | 2 | 0 | open |
