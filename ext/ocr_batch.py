@@ -202,7 +202,8 @@ def plausible(n, name=""):
 
 
 def plausible_rec(res, name=""):
-    """plausible() on a read's per-100 table, knowing when it was derived from a per-serving column."""
+    """plausible() on a read's per-100 table, knowing when it was derived from a per-serving column,
+    then STRICT checks (2026-12-20 owner test: column mix-ups and 'repaired' decimals were slipping through)."""
     n = res.get("nutrition_per_100")
     if not n:
         return False
@@ -213,7 +214,50 @@ def plausible_rec(res, name=""):
             pass
     ok = plausible(n, name)
     n.pop("_serving_g", None)
+    if ok:
+        why = strict_reason(n, res)
+        if why:
+            res["nutrition_rejected_reason"] = why
+            return False
     return ok
+
+
+def strict_reason(n, res):
+    """Return why a per-100 table must not be trusted, or None. Rejecting beats storing a wrong table."""
+    num = lambda k: n.get(k) if isinstance(n.get(k), (int, float)) else None
+    fat, carb, prot, kcal = num("fat_g"), num("carbohydrates_g"), num("protein_g"), num("energy_kcal")
+    if None in (fat, carb, prot):
+        return "missing_macro"
+    if n.get("decimal_repaired"):
+        return "decimal_repaired"            # a guessed decimal place is too often a column mix-up
+    if n.get("energy_estimated") or kcal is None:
+        return "energy_not_read"            # the '100 g' header was read as kcal -> columns are not trustworthy
+    if fat + carb + prot > 100.5:
+        return "macros_over_100"
+    for part, whole in (("saturated_fat_g", fat), ("sugars_g", carb), ("fiber_g", carb), ("polyols_g", carb)):
+        v = num(part)
+        if v is not None and v > whole + 0.5:
+            return part + "_over_parent"
+    pol = num("polyols_g") or 0
+    fib = num("fiber_g") or 0
+    est = 9 * fat + 4 * (carb - pol - fib) + 2.4 * pol + 2 * fib + 4 * prot
+    est_simple = 9 * fat + 4 * carb + 4 * prot          # labels that count fibre/polyols as carbs at 4 kcal
+    if kcal > 0 and min(abs(kcal - est), abs(kcal - est_simple)) / kcal > 0.25:
+        return "energy_mismatch"
+    ps, sg = res.get("nutrition_per_serving"), res.get("serving_g")
+    if isinstance(ps, dict) and isinstance(sg, (int, float)) and sg > 0 and not res.get("per_100_derived_from_serving"):
+        good = bad = 0
+        for k, v100 in n.items():
+            v = ps.get(k)
+            if k.endswith(("_g", "_mg", "_kcal")) and isinstance(v, (int, float)) and isinstance(v100, (int, float)) and v100 > 0.5:
+                exp = v100 * sg / 100.0
+                if abs(v - exp) <= max(0.25 * exp, 0.6):
+                    good += 1
+                else:
+                    bad += 1
+        if good + bad >= 3 and bad > good:
+            return "serving_column_disagrees"
+    return None
 
 
 def read(job):
