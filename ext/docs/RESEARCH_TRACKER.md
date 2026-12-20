@@ -3,15 +3,15 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 
 | Aspect | Rounds | Clean streak | Status |
 |---|---|---|---|
-| Yuka/competitor anatomy & complaints | 1 | 0 | open |
+| Yuka/competitor anatomy & complaints | 2 | 0 | open |
 | Phones & viewports (mass + premium) | 2 | 0 | open |
-| Barcode scanning in a PWA | 1 | 0 | open |
-| Onboarding / profile screens / consent | 1 | 0 | open |
-| Accessibility (WCAG) | 1 | 0 | open |
+| Barcode scanning in a PWA | 2 | 0 | open |
+| Onboarding / profile screens / consent | 2 | 0 | open |
+| Accessibility (WCAG) | 2 | 0 | open (NTC 5854 obsolete; WCAG 2.2 AA target) |
 | Device text size (OS font scale) | 1 | 0 | open |
 | Colombian seals & stores | 2 | 0 | open (draft 2026 resolution to replace 810) |
-| Login (email + Google) | 1 | 0 | open |
-| PWA install / offline / i18n / images | 1 | 0 | open |
+| Login (email + Google) | 2 | 0 | open (iOS Google sign-in limitation found) |
+| PWA install / offline / i18n / images | 2 | 0 | open |
 | Navigation / settings / freemium / price block | 1 | 0 | open |
 | Brand / name / icon / tone | 1 | 0 | decided by owner; keep learning |
 | Visual theme / colour / dark mode / type | 1 | 0 | open |
@@ -19,14 +19,14 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Alternatives / suggestions ranking | 1 | 0 | open |
 | Store availability display | 1 | 0 | open |
 | Learn-more pages (nutrition, ingredients, fit) | 1 | 0 | open |
-| Notifications / alerts | 2 | 0 | open (Invima ingest live; display rules round 19) |
-| Recipes (future) | 1 | 0 | open (no free commercial API; own curated + ICBF) |
+| Notifications / alerts | 2 | 0 | open |
+| Recipes (future) | 1 | 0 | open |
 | Scoring: food systems | 1 | 0 | open |
-| Scoring: personal care / cleaning | 1 | 0 | open |
-| Scoring: conditions | 1 | 0 | open |
+| Scoring: personal care / cleaning | 2 | 0 | open |
+| Scoring: conditions | 2 | 0 | open |
 | Scoring: calibration method | 1 | 0 | open |
 | Scoring: ingredient knowledge base sources | 1 | 0 | open |
 | Scoring: supplements / baby / pet | 1 | 0 | open |
 | Scoring: additive risk classes (EFSA/IARC) | 1 | 0 | open |
 | Scoring: Colombian GABA guide / golden set | 1 | 0 | open (new ICBF 2025 guide adopts NOVA) |
-| Data sources (exploration loop) | 4 | 0 | open (pass 4: 6 comparator leads, 12 chains seeded) |
+| Data sources (exploration loop) | 4 | 0 | open (pass 4: 6 comparator leads) |
