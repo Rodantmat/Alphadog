@@ -131,3 +131,19 @@
 - Voice sheet words: "Claro, cercano, sin sustos". Sí: "Tiene mucha azúcar: 18 g por porción. Mira estas opciones con menos."
   No: "¡Cuidado! Este producto es veneno."
 => Changes: banned-word list + every warning paired with an action; voice sheet in docs. Not clean.
+
+## Round 47 - alternatives / swaps, pass 3
+- PLOS-type RCT (PMC13497253, Aug 2026, n=1,201 US online store): health swaps raised basket healthfulness +4.7/100;
+  2.3-3.6 swaps offered per trip, 25-27% accepted; 85-87% approved of swaps + labels; effect same across age and health
+  consciousness; authors flag price-matched swaps as likely to raise acceptance.
+- Systematic review (Nutrition Reviews, Oct 2026, 11 studies): all swaps were SAME category, 1-2 options per product; swaps offered
+  at the moment of choice beat swaps at checkout; most were no more expensive than the original.
+- Jansen 2021 RCT: swap offer cut the nutrient-profile score 41.7% vs 16.6% for Nutri-Score label alone; explaining the health reason
+  behind the swap helps credibility. SwapSHOP 2024: barriers = store not covered, swap not in that store, own-label products missing,
+  swap not a true replacement, improving one nutrient while worsening another; users wanted overall-healthiness swaps.
+- Yuka study (2019): swaps rejected when unavailable in store, in a distant aisle, or "too different" (cookie -> tartlet); some
+  were pleasantly cheaper.
+=> Confirms our design (same subcategory, 2 similar + 1 stretch, never worse on any priority, availability first). New:
+   (1) show swaps right on the result screen, not later; (2) price-matched tag "mismo precio o menos" ranked first; (3) include
+   store-brand twins (own-label); (4) one-line reason using the user's priority; (5) count "aceptadas" swaps to learn per user;
+   (6) show swaps only when the score is below the subcategory median (Yuka rule) so good products don't get nagged. Not clean.
