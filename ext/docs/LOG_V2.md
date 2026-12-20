@@ -271,3 +271,14 @@
 - New candidate = three readers (frozen previous reader ext/ocr_reader_live.py + RapidOCR v1 + v3); a read passing the
   strict checks beats one that does not; fast path returns the previous reader's read when it is already complete.
   Owner bench 148/240, golden 37/38 (unchanged). Regressions re-run under the new check: ocr-regress-base-2 vs ocr-regress-v2-5.
+
+## 2026-12-20 22:05 UTC — NEW LABEL READER LIVE
+- Regression, same 80 trusted images, new strict check (serving inferred from a steady column ratio):
+  live (previous) reader 63 accepted / 447 values same / 12 changed / 119 lost;
+  three-reader candidate 71 accepted / 476 same / 35 changed / 67 lost  -> better on every measure.
+- Pushed live: ext/ocr_reader.py = three readers (ext/ocr_reader_live.py frozen previous reader + RapidOCR PP-OCRv3 + rapidocr 3.x
+  PP-OCRv6 multilingual), strict-passing read wins. cpdb-ocr.yml now installs `rapidocr onnxruntime`.
+- ocr_batch: products whose table is tagged 'suspect' are queued again (need = ingredients/nutrition missing OR suspect) and a
+  strict-passing read replaces the suspect table (owner_verified and other sources untouched). Deleted the old cached
+  label_reads of the 3,922 suspect products (15,507 rows, cache only) so they are picked up again.
+- Watch next check-ins: ingredient hits / nutrition accepts per 20 min, runtime per batch (reader is ~2-3x slower per label image).
