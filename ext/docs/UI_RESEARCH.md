@@ -602,3 +602,20 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
 - Trademark: quick web search found no "AlphaDog" health/food app; a formal SIC (Colombia) and USPTO class 9/42/44 search is
   still needed before launch -> pending for owner (not doable reliably from here).
 => Changes: apple-mobile-web-app-title "AlphaDog", hashed icon file names, separate any/maskable, badge icon added, trademark check pending.
+
+## Round 35 - recipes (future), pass 2
+- Commercial recipe APIs (vendor pages read Nov-Dec 2026): no free recipe API is clearly licensed for commercial use.
+  Spoonacular: free 50 points/day + backlink; Cook $29/mo; may store only recipe id/title/image URL (rest cached <= 1 h, needs
+  written permission); forbids same-experience services. Edamam Recipe Search: no permanent free plan, Basic $9/mo (10k calls),
+  attribution badge mandatory, web recipes have no instructions (link out), caching mostly not allowed; free version is
+  personal/non-profit only. -> paid APIs conflict with owner's no-extra-cost rule and with offline/caching needs; not chosen.
+- Free + commercial-OK data without recipes: USDA FoodData Central (CC0) and Open Food Facts (ODbL) -> use FDC for recipe nutrient
+  computation (public domain composition per ingredient), our own Colombian composition table where available.
+- ICBF publishes free PDF regional "Recetarios Étnicos" (Cesar, La Guajira, Huila, San Andrés, Chocó, Antioquia, Amazonas, Tolima)
+  built with indigenous, raizal and afro communities; no reuse licence stated on the page -> treat as copyrighted government
+  publication: can link to them, cite them, write our OWN adapted recipes inspired by traditional dishes (recipes' ideas aren't
+  protected, the text/photos are), or ask ICBF for written permission to reproduce. Licence check still pending -> email ICBF later.
+- Plan: own curated recipe set (written by us / nutritionist-reviewed), each tagged by diet/allergy/condition rules from the scoring
+  engine, nutrients computed from USDA FDC + Colombian table, Colombian staples first (arepas, sancocho, ajiaco, frijoles, patacón
+  al horno), photos our own or CC0. AI may draft, but a human checks every recipe for allergens and doses before publishing.
+=> Recipes stay future scope; source decision = own recipes + FDC nutrients; no paid recipe API.
