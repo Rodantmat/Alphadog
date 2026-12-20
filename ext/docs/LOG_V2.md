@@ -155,3 +155,10 @@
   Other ean_cdn hosts look real (non-empty OCR text): storage.googleapis.com 89 hits, sucom 20, drogueriaspatria 26.
 - Counts: products 165,139; ingredients 17,551; nutrition 11,081; no low-price sources. ext/pngprobe.py left in repo (harmless helper, no delete tool).
 - Scoring round 20 (conditions pass 3: KDOQI potassium salts, KDIGO 2026 DKD, phosphate additives for all CKD).
+
+## 2026-12-20 16:35 UTC - check-in
+- Next trig_01DE4tJqZrWV4yYZdNB46zJP (16:55). Autopilot dispatched. products 165,139; ingredients 17,551; nutrition 11,081; listings 520,955; no low-price sources.
+- OCR last 20 min: colsubsidio 245 reads / 69 ingredient hits, locatel 160 / 63, olimpica 50 / 9; alpina+super99 342 reads were already
+  picked before the cleanup (no new ones). Hits are mostly on products that already had store-text ingredients (they were queued for
+  missing nutrition): 147 of 148 hits in 30 min. "nutrition_per_100" keys seen in results were JSON null (no table found) - no apply bug.
+- Scoring round 21 (calibration pass 3: NS2023 validation 2026, numeric agreement targets, HSR offsetting golden cases).
