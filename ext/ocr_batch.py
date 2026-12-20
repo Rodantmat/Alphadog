@@ -36,16 +36,24 @@ WITH need AS (
          CASE WHEN u.url ~* '(nutrition|ingredients|nutri|tabla|label|etiqueta|reverso|back|posterior)' THEN 0 ELSE 1 END pri,
          CASE WHEN l.source IN ('img_search','img_api','ean_cdn','web_found') OR l.source LIKE 'dl\\_%%' THEN 0 ELSE 1 END srcpri
   FROM cpdb.listings l JOIN need2 n USING (ean), unnest(l.images) WITH ORDINALITY u(url, ord)
-  WHERE u.url !~* '-\\d{2,3}x\\d{2,3}\\.(jpe?g|png|webp)' AND (u.ord >= 2 OR l.source IN ('off','obf','opf','opff','dsld','web_found','img_search','img_api','ean_cdn') OR l.source LIKE 'dl\\_%%' OR l.source LIKE 'intl\\_%%' OR l.specs->>'matched_by' = 'brand_match')
+  WHERE u.url !~* '-\\d{2,3}x\\d{2,3}\\.(jpe?g|png|webp)'
+    -- never logos, favicons, banners, menus, placeholders (they never carry a label)
+    AND u.url !~* '(favicon|logo|banner|_menu|menu_|icon|placeholder|sin[-_]?imagen|no[-_]?image|loader|sprite)'
+    AND (u.ord >= 2 OR l.source IN ('off','obf','opf','opff','dsld','web_found','img_search','img_api','ean_cdn') OR l.source LIKE 'dl\\_%%' OR l.source LIKE 'intl\\_%%' OR l.specs->>'matched_by' = 'brand_match')
 ), fresh AS (
   SELECT i.* FROM imgs i
   WHERE NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = i.ean AND r.image_url = i.url)
+), tried AS (
+  -- products whose earlier photos showed no label text go to the back of the queue (front-of-pack only)
+  SELECT r.ean, count(*) n_fail FROM cpdb.label_reads r JOIN need2 USING (ean)
+  WHERE r.result->>'gate' = 'no_label_text' OR r.result ? 'error' GROUP BY r.ean
 ), ranked AS (
   SELECT DISTINCT ON (ean, url) ean, url, pri, srcpri, ord, source FROM fresh ORDER BY ean, url, srcpri, pri, ord
 )
-SELECT r.ean, (array_agg(r.url ORDER BY r.srcpri, r.pri, r.ord, r.source))[1:6] urls
-FROM ranked r JOIN need2 n USING (ean)
-GROUP BY r.ean, n.food_pri, n.n_sources ORDER BY min(r.srcpri), n.food_pri, min(r.pri), n.n_sources DESC, r.ean LIMIT %s
+SELECT r.ean, (array_agg(r.url ORDER BY r.pri, r.srcpri, r.ord, r.source))[1:6] urls
+FROM ranked r JOIN need2 n USING (ean) LEFT JOIN tried t USING (ean)
+GROUP BY r.ean, n.food_pri, n.n_sources, t.n_fail
+ORDER BY min(r.pri), (coalesce(t.n_fail, 0) >= 3), n.food_pri, min(r.srcpri), coalesce(t.n_fail, 0), n.n_sources DESC, r.ean LIMIT %s
 """
 
 
@@ -314,3 +322,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
