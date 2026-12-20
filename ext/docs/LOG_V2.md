@@ -96,3 +96,9 @@
   listings 20,000, maker sites zenu/colanta/mamaia/nutramerican, no prices). No low-price sources. Los Precios: no reply.
 - OCR after badhost demotion: 13:20 0.69%, 13:40 0.59% (18/3,075) vs 0.2-0.24% before -> holding ~2.5-3x.
 - UI round 48 store display pass 3 (SIC proof for "más barato", 14-day price staleness, PUM exemptions, food inflation 8.27%).
+
+## 2026-12-20 14:29 UTC - check-in
+- Next trig_01M1HGDEavLmwe2tiikRge14 (14:49). Autopilot dispatched (previous runs finished; reads pause between cycles 14:08-14:12, 14:18-14:28).
+- products 165,139; ingredients 17,516; nutrition 11,065; listings 537,597. Domains: crawl 239, new 549, dead 477, blocked 21, foreign 15; found_domains 1,285. No low-price sources. Los Precios: no reply.
+- OCR last 20 min 1,033 reads / 3 hits; 13:20-13:40 slots 0.6-0.7%. Yield fluctuates as the best photo stock is used up; keep watching.
+- UI round 49 learn-more pass 3 (dose comparison first, common names first, myth card, lab-only evidence wording, 6th-grade reading level).
