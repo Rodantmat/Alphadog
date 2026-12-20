@@ -76,6 +76,55 @@ def snapshot(conn):
         n += cur.rowcount
         print(f"SHADOW|snapshot|{d}|{name}|{st}|logged={cur.rowcount}|legs=" + ",".join(f"{l['side']}.{l['prop']}:{l['pid']}@{l['line']}" for l in legs))
     print(f"SHADOW|snapshot|{d}|inserted={n}|board_built={bt}")
+    try:
+        snapshot_cons(conn, d, bt)
+    except Exception as e:
+        print(f"SHADOW|snapshot|{d}|CONS error {type(e).__name__}: {e}")
+
+
+CONS_APPS = {"fliff": 3, "sleeper": 3}   # app -> slips/day logged (Flex 4, consensus-ranked)
+MKEY = {"points":"player_points","rebounds":"player_rebounds","assists":"player_assists","threes_made":"player_threes","pra":"player_points_rebounds_assists","pts_reb":"player_points_rebounds","pts_ast":"player_points_assists","reb_ast":"player_rebounds_assists","stocks":"player_blocks_steals"}
+
+
+def snapshot_cons(conn, d, bt):
+    """Consensus-ranked Flex-4 comps for Fliff/Sleeper: legs ranked by devigged book p (window snapshot) >= 0.55,
+    distinct player+team inside a slip, any two slips share <=1 player, player cap 2 slips/day. Additive only."""
+    cp = float(os.environ.get("CTHR", "0.55"))
+    team = {}
+    for pid, tid in conn.execute("""select distinct on (replace(player_id,'nba_','')) replace(player_id,'nba_',''), team_id
+        from nba_stats.player_game_log where game_date<=%s order by 1, game_date desc""", (d,)):
+        team[pid] = tid
+    for app, nslips in CONS_APPS.items():
+        rows = conn.execute("""select replace(b.player_id,'nba_',''), b.prop, b.side, b.line,
+              case when b.side='Over' then c.p_over_mean else 1-c.p_over_mean end ps, c.books
+            from nba_score.board_roi b
+            join nba_ref.players p on replace(p.player_id,'nba_','')=replace(b.player_id,'nba_','')
+            join nba_market.market_consensus c on c.game_date=b.game_date and lower(c.player)=lower(p.full_name)
+              and c.line=b.line and c.snapshot_label='window' and c.books>=2
+            where b.game_date=%s and b.app=%s and b.line_type='regular' and b.prop = ANY(%s)
+              and c.market_key = CASE b.prop WHEN 'points' THEN 'player_points' WHEN 'rebounds' THEN 'player_rebounds' WHEN 'assists' THEN 'player_assists'
+                 WHEN 'threes_made' THEN 'player_threes' WHEN 'pra' THEN 'player_points_rebounds_assists' WHEN 'pts_reb' THEN 'player_points_rebounds'
+                 WHEN 'pts_ast' THEN 'player_points_assists' WHEN 'reb_ast' THEN 'player_rebounds_assists' WHEN 'stocks' THEN 'player_blocks_steals' END
+            order by 5 desc""", (d, app, list(MKEY))).fetchall()
+        cand = [dict(pid=r[0], prop=r[1], side=r[2], line=float(r[3]), ps=float(r[4]), books=int(r[5]), team=team.get(r[0]), mult=None) for r in rows if float(r[4]) >= cp]
+        slips, pc = [], {}
+        for k in range(nslips):
+            cur, ts, ps_ = [], set(), set()
+            for c in cand:
+                if len(cur) == 4: break
+                if c["team"] is None or c["team"] in ts or c["pid"] in ps_ or pc.get(c["pid"], 0) >= 2: continue
+                ids = ps_ | {c["pid"]}
+                if any(len(ids & {x["pid"] for x in S}) >= 2 for S in slips): continue
+                cur.append(c); ts.add(c["team"]); ps_.add(c["pid"])
+            if len(cur) < 4: break
+            slips.append(cur)
+            for c in cur: pc[c["pid"]] = pc.get(c["pid"], 0) + 1
+        print(f"SHADOW|snapshot|{d}|CONS_{app}|cands={len(cand)}|slips={len(slips)}")
+        for i, legs in enumerate(slips, 1):
+            name = f"CONS_{app.upper()}_{i}"
+            cur_ = conn.execute("""insert into nba_research.shadow_slips(game_date,comp,structure,legs,board_built_at)
+                values(%s,%s,%s,%s,%s) on conflict do nothing""", (d, name, "F4", json.dumps(legs), bt))
+            print(f"SHADOW|snapshot|{d}|{name}|F4|logged={cur_.rowcount}|legs=" + ",".join(f"{l['side']}.{l['prop']}:{l['pid']}@{l['line']}p{l['ps']:.2f}" for l in legs))
 
 
 def payout_ud(st, hits, mm):
@@ -114,8 +163,12 @@ def grade(conn):
             print(f"SHADOW|grade|{d}|{comp}|void_review|{res}"); continue
         mm = 1.0
         for l in legs: mm *= (l["mult"] / 1.7857) if l["mult"] else 1.0
-        pu = payout_ud(st, hits, mm) * (mm if hits > 0 and st[0] == "P" else 1.0) - 1.0
         pdv = {a: payout_der(a, st, hits) - 1.0 for a in ("fliff", "sleeper", "betr")}
+        if comp.startswith("CONS_"):
+            pdv["alt_top5"] = (5.0 if hits == 4 else (1.5 if hits == 3 else 0.0)) - 1.0
+            pu = pdv["fliff"] if "FLIFF" in comp else pdv["sleeper"]
+        else:
+            pu = payout_ud(st, hits, mm) * (mm if hits > 0 and st[0] == "P" else 1.0) - 1.0
         conn.execute("update nba_research.shadow_slips set status='graded', hits=%s, voids=0, profit_ud=%s, profit_derived=%s, graded_at=now() where game_date=%s and comp=%s",
                      (hits, pu, json.dumps(pdv), d, comp))
         print(f"SHADOW|grade|{d}|{comp}|{st}|hits={hits}|ud={pu:+.2f}|{res}")
@@ -132,3 +185,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
