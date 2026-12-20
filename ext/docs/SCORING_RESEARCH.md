@@ -396,3 +396,17 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
   salt/saturates for canned veg and cheese. -> keep our NS2023 base but parametrise these components so a 2027 revision is a config change.
 - Colombia: MinSalud draft (Apr 2026, repeals Res 810) still a project; no final resolution found as of 20 Dec 2026.
 => Changes: ADI table update, markers-not-safety wording, weighted UPF markers + subgroups, NS components parametrised. Not clean.
+
+## Round 20 - condition rules, pass 3 (status 20 Dec 2026)
+- Re-checked: 2025 AHA/ACC hypertension guideline: sodium <2,300 mg/d, ideal <1,500 (1/A); DASH pattern; potassium-based salt
+  substitutes useful (2a/A) EXCEPT CKD or potassium-retaining drugs. KDIGO 2024 CKD: sodium <2 g/d (2C); protein 0.8 g/kg/d in G3-G5,
+  avoid >1.3; limit bioavailable potassium (processed foods) in G3-G5 with hyperkalaemia history. Unchanged vs pass 2 (confirmed).
+- New this pass: KDOQI commentary (AJKD Nov 2026) - avoid potassium salts in CKD 3-5D because 85-90% is absorbed; KDIGO 2026 diabetes+CKD
+  guideline (Apr 2026): same sodium/protein targets, pattern high in vegetables/whole grains/legumes, lower in processed meats, refined
+  carbs, sweetened drinks. ASN 2025: phosphorus additives have no benefit -> limit for ALL CKD users; potassium additives probably fine
+  in G1-3 low-risk.
+  -> Rules: (a) CKD profile: flag "cloruro de potasio / sal light" ingredients as conflict (already designed) - wording now cites KDOQI;
+  (b) phosphate additives (E338-E343, E450-E452) flagged for every CKD user regardless of stage; (c) potassium additives flagged only
+  if the user marks "potasio alto" or advanced stage; (d) processed-meat subgroup penalty also for diabetes+CKD profile.
+  Gluten: "sin gluten" claim = <20 ppm (Codex/FDA) - Colombia follows Codex for the claim; we show the claim, never certify it.
+=> Learned (KDOQI potassium-salt wording, KDIGO 2026 DKD pattern) -> not clean, but close to stable.

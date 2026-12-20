@@ -139,3 +139,19 @@
   Probe job dispatched (cpdb-crawl id pngprobe-1552, run 50646629993: http status, size, md5, alpha, OCR text per URL); still queued for a runner.
   Temporary helper ext/pngprobe.py - delete after the probe.
 - Scoring round 19 pushed (sweetener ADI updates: ace-K 15; WHO draft profiling model; UPF evidence both sides -> weighted UPF markers).
+
+## 2026-12-20 16:14 UTC - check-in
+- Next trig_01JAy3eqiB8Exz5AgxPFfMw8 (16:34). Autopilot dispatched.
+- PROBE RESULT (pngprobe-1552): super99.com guessed URLs -1 and -2 return the SAME image (md5 b07e8f8c59, 37 KB, 90% transparent) =
+  "not found" placeholder; alpina.com guessed 0000000200523 = 141x85 placeholder; a real alpina image (7702001044450_1) is a front-of-pack
+  photo and the PNG fix now reads its text (so fix 3e0a6253 works; those photos just have no label).
+- ROOT CAUSE: ean_image_probe.py accepted any HTTP 200 image; Magento shops answer unknown barcodes with 200 + placeholder. It stored
+  40,000 alpina URLs for 20,000 barcodes (Alpina sells ~350 products) and 42,924 super99 URLs (6,132 barcodes); 10.8k OCR reads -> 1 hit.
+  FIX c2993d60: before probing, each template is asked for 3 impossible barcodes; if it still returns an image, its size+md5 become a
+  placeholder signature and matching images are rejected (GET instead of HEAD on those templates). Unit-tested (real kept, placeholder
+  rejected, honest-404 hosts unchanged).
+  CLEANUP: removed alpina.com + super99.com URLs from ean_cdn listings, deleted ean_cdn listings left without images (listings 537,608 ->
+  520,955; products unchanged), deleted their 10 learned templates. Real Alpina photos from alpina / dl_alpina_com sources kept.
+  Other ean_cdn hosts look real (non-empty OCR text): storage.googleapis.com 89 hits, sucom 20, drogueriaspatria 26.
+- Counts: products 165,139; ingredients 17,551; nutrition 11,081; no low-price sources. ext/pngprobe.py left in repo (harmless helper, no delete tool).
+- Scoring round 20 (conditions pass 3: KDOQI potassium salts, KDIGO 2026 DKD, phosphate additives for all CKD).
