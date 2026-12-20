@@ -32,7 +32,7 @@ WITH need AS (
   -- non-food products have no nutrition table: only read them while ingredients are missing
   SELECT * FROM need n WHERE n.food_pri = 0 OR EXISTS (SELECT 1 FROM cpdb.products q WHERE q.ean = n.ean AND q.ingredients IS NULL)
 ), badhost AS (
-  -- photo hosts that almost never carry a readable label (>=1500 reads in 3 days, <0.3% ingredient hits) go last
+  -- photo hosts that almost never carry a readable label (>=1500 reads in 3 days, under 0.3 percent ingredient hits) go last
   SELECT split_part(split_part(image_url,'://',2),'/',1) host FROM cpdb.label_reads
   WHERE read_at > now() - interval '3 days' GROUP BY 1
   HAVING count(*) >= 1500 AND count(*) FILTER (WHERE coalesce(result->>'ingredients','') <> '') < 0.003 * count(*)
