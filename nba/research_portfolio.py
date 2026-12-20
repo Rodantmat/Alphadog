@@ -68,7 +68,7 @@ def main():
         elig={k for k,v in bs.items() if len(v)>=150 and np.mean(v)>=THR}
         LSEL=float(os.environ.get("LSEL") or 0); LMIN=int(os.environ.get("LMIN") or 150)
         eligL=None
-        if LSEL>0:
+        if LSEL>0 and os.environ.get('WF')!='1':
             ls_={}
             for d,ls in days.items():
                 if d>=D("2026-07-01"): continue
@@ -80,8 +80,10 @@ def main():
             Ms=[int(x) for x in mix.split("+")]
             for N in NS:
                 per={}; cnt={}; legc={}
+                WF=os.environ.get("WF")=="1"; cum={}; WSEAS=[1.0,0.25,0.25,0.1]
                 for d in sorted(days):
-                    if not train and blk(d)<2 and False: pass
+                    if WF:
+                        eligL={k for k,(a,b) in cum.items() if b>=LMIN and a/b>=LSEL}
                     cand=sorted([l for l in days[d] if (eligL is not None and (l["s"],l["p"],l["ln"]) in eligL) or (eligL is None and (l["s"],l["p"]) in elig)],key=lambda x:-x["v"])
                     slips=[]; pc={}; tc={}
                     for si in range(N):
@@ -96,6 +98,9 @@ def main():
                         if len(cur)<M: continue
                         slips.append(cur)
                         for c in cur: pc[c["pid"]]=pc.get(c["pid"],0)+1; tc[c["t"]]=tc.get(c["t"],0)+1
+                    if WF:
+                        for l in days[d]:
+                            a=cum.setdefault((l["s"],l["p"],l["ln"]),[0.0,0.0]); a[0]+=l["w"]*WSEAS[l["b"]]; a[1]+=WSEAS[l["b"]]
                     if slips:
                         pr=[payout(S,len(S),struct(len(S)))-1.0 for S in slips]
                         per[d]=(sum(pr),len(slips),blk(d))
