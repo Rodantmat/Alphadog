@@ -19,3 +19,8 @@
 - Next trig_016QDtYPrZmuXsKK1J4Vee3q (08:31). Autopilot dispatched. products 165,139; ingr 17,171; nutr 10,978; listings 516,405; no foreign-currency sources.
 - OCR after queue fix: only 144 reads since 07:58 (0 hits yet) - too early; re-check next.
 - UI round 35 recipes pass 2 (no free commercial recipe API; Spoonacular/Edamam terms; FDC CC0 for nutrients; ICBF recetarios no stated licence -> own recipes).
+
+## 2026-12-20 08:35 UTC - check-in
+- Next trig_01VDAmJ8pXecwRDSELMmJKrS (08:52). Autopilot dispatched. products 165,139; ingr 17,171; nutr 10,978; listings 516,405; no foreign-currency sources.
+- OCR after fix: 332 reads since 07:58, 229 "no_label_text", 0 ingredients/nutrition -> the existing photo pool is exhausted of back labels; gains now depend on NEW back-of-pack images (img_api found 596 at 06 UTC; img_search last 06:31). Next: research how to source back-label photos at scale with own tools.
+- Scoring round 17 Colombian context pass 2 (ENSIN UPF 19% energy, health taxes IBUA/ICUI 2025 tiers + repeal bills, reformulation 8.9->4.8 g/100 ml, golden-set Colombian anchors).
