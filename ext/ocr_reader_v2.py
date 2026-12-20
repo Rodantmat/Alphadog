@@ -562,7 +562,9 @@ def rapid_ingredients(a, res=None):
     hd = heads[0]
     w = hd["x1"] - hd["x0"]
     lo, hi = hd["x0"] - 0.9 * w, hd["x1"] + 0.9 * w
-    col = [b for b in bx if b is not hd and b["y"] > hd["y"] - 0.3 * hd["h"] and b["x0"] >= lo and b["x1"] <= hi + 0.5 * w
+    # a list line starts near the heading's left edge (it may run far to the right); a box starting well to the
+    # right of the heading belongs to a neighbouring column (maker address, a table)
+    col = [b for b in bx if b is not hd and b["y"] > hd["y"] - 0.3 * hd["h"] and lo <= b["x0"] <= hd["x0"] + 1.2 * w
            and not re.fullmatch(r"[<\d.,\s]*(g|mg|ug|µg|μg|kcal|er)?[\d.,\s]*(g|mg|ug|µg|μg|kcal|er)?", b["t"].strip())]
     col.sort(key=lambda b: (round(b["y"] / max(hd["h"] * 0.6, 12)), b["x0"]))
     tail = re.split(r"ngredientes?\s*[:;.]?", hd["raw"], maxsplit=1, flags=re.I)
