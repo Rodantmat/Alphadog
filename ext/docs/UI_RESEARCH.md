@@ -467,3 +467,18 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
   when the product is not "Bueno" or conflicts with a filter.
 - Older users accept more swaps (age positively linked) -> big-text mode keeps the alternatives block visible, not collapsed.
 => Changes: 2 similar + 1 stretch, personalised reason line with numbers, no-worse-on-any-priority rule, store availability first, health framing.
+
+## Round 28 - device text size, pass 2
+- Support status (caniuse / Chrome release notes): <meta name="text-scale" content="scale"> shipped in Chrome 146 (Mar 2026),
+  Chrome Android, Edge, Opera, Android Browser; NOT Safari/iOS (27.x) nor Firefox. env(preferred-text-scale): Chrome 138+,
+  Samsung Internet 30+, not Safari. -> Android users (~85% of Colombia) get OS text scale automatically with the meta tag;
+  iPhone needs the -apple-system-body path (font: -apple-system-body on :root, then rem everywhere).
+- Chrome guidance: do NOT combine meta text-scale with calc(1rem*env(preferred-text-scale)) -> double scaling. Leave root
+  font-size alone; use env() only for non-text tweaks (e.g. hide secondary chips when scale >= 1.6).
+- With the meta tag, fixed px font sizes stay unscaled -> lint rule: zero px font sizes in our CSS; rem/em only; min-height not height.
+- Text autosizing is being deprecated in Chrome (crbug 391990606) -> the meta opt-in is the only future-proof route.
+- Scale range to test: 200% to 300%+ on mobile (MDN warning), not just 85-200% -> test matrix extended to 300%.
+- Usage: ~37% of Android and ~34% of iOS users change system font size (CSSWG explainer) -> big-text layout is a primary path,
+  not an edge case (fits the in-laws example).
+- Graceful fallback: unsupported browsers show 16px base + pinch-zoom stays enabled (never user-scalable=no).
+=> Changes: platform split (meta tag Android / -apple-system-body iOS), no-px lint, test to 300%, never disable zoom.
