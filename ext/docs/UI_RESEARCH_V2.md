@@ -180,3 +180,19 @@
   time 64% as barriers). Ingredient lists are mostly 8th-grade+ reading level. => do the maths for the user (per portion, per day,
   % of limit as a bar), never ask them to compute; target 6th-grade reading level in Spanish (Fernández-Huerta >= 70).
 => Changes: dose comparison first, common name first, myth card, lab-only evidence wording, reading-level check in CI. Not clean.
+
+## Round 50 - navigation / freemium, pass 3
+- Market prices checked Nov 2026 (US stores): Yuka scan free, Premium yearly "open pricing" $10/$15/$20 (same features: search,
+  offline, diet alerts, full history); Fig 5 free scans/month, Fig+ from $5.99/month or $39.99/year; Bobby, Open Food Facts,
+  WISEcode fully free; several new apps sell weekly plans from $4.99.
+- RevenueCat SOSA 2026: hard paywall 10.7% download-to-paid by day 35 vs freemium 2.1%, but year-one retention nearly the same;
+  freemium is the right call when free users drive word of mouth. Health & Fitness: trial-to-paid median 37.7%; Latin America
+  trial-to-paid ~20-23% median; LatAm test: showing yearly plan as "solo $X al mes" raised trial starts 30% and yearly take 10%.
+  Trials 17-32 days convert better than 5-9 days; 82% of trials start on install day. H&F median prices $4.99 wk / $9.99 mo / $39.94 yr.
+- Our case: growth depends on word of mouth in families and supermarket aisles, LatAm converts lower, and IngrediCheck's 1-scan
+  paywall drew uninstall reviews. => keep the 3 options for the owner, now with numbers:
+  A) 3-4 free scans/day then paywall + trial (closest to his idea; higher conversion, more 1-star risk);
+  B) Yuka model: free unlimited scans + score, paid = search, offline, personal alerts, family profiles, history, price alerts;
+  C) hybrid: unlimited score free, the personal layer (conditions/allergy matches, alternatives ranked for you) N times/day free.
+  In all: safety info (allergens, INVIMA alerts) always free; yearly plan shown per month in COP; 14-day trial; one price, no weekly plans.
+=> Owner decision still pending; numbers added. Not clean.
