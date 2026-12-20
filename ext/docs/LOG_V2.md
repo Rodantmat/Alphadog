@@ -50,3 +50,7 @@
 ## 2026-12-20 10:41 UTC - check-in
 - Next trig_01Vuc5jUAYhnbbgT1x8t9iFW (10:58). Autopilot dispatched. products 165,139; ingr 17,445; nutr 10,991; listings 517,852; OCR 10,231 reads/h, 18 hits; Invima alerts 1,590 (newest 2026-12-04, daily run fine); no foreign-currency sources.
 - UI round 39 phones pass 3 (Q3 2026 shipments -22% from memory shortage -> older phones longer; 32-bit Chrome <8 GB; deviceMemory light mode; restore after kill). UI research now continues in docs/UI_RESEARCH_V2.md.
+
+## 2026-12-20 11:02 UTC - check-in
+- Next trig_01L4EEHqPbFxhK6i5RpD8aL2 (11:19). Autopilot dispatched. products 165,139; ingr 17,440; nutr 11,025 (+34); listings 517,852; OCR 9,575 reads/h, 45 hits; no foreign-currency sources.
+- UI round 40 PWA pass 3 (Web Install API Chrome 158 desktop-only; Declarative Web Push for iOS alerts; persist(); IDB fixes in Safari 27).
