@@ -211,3 +211,22 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
    I-III) -> orange with evidence level and the cocktail explanation; (5) fragrance allergens: flag only for users with
    sensitive skin/allergy profile, mild info for others (60% of products have perfume - flagging all would be overkill);
    (6) rinse-off vs leave-on and baby/child products change weights; (7) no reward for shorter or vaguer INCI lists.
+
+## Round 11 - conditions, pass 2 (2024-2026 guidelines)
+- Hypertension (2025 AHA/ACC, Sept 2025; KDOQI commentary Nov 2026): sodium < 2,300 mg/day, ideal < 1,500; DASH pattern;
+  potassium 3,500-5,000 mg/day from food; alcohol: abstinence optimal. Potassium-based SALT SUBSTITUTES (25-30% KCl) help BP
+  BUT must be flagged for CKD and for people on drugs that reduce potassium excretion (ACEi, ARBs, MRAs, potassium-sparing
+  diuretics) -> condition-conflict rule: salt substitute = good flag for HTA, red flag for CKD / those drugs (we can't know
+  drugs -> show caution text "si tomas medicamentos para la presión, consulta").
+- WHO (2024-2026): sodium < 2 g/day adults (5 g salt), children lower by energy; potassium >= 3,510 mg/day; free sugars < 10%
+  energy (<5% better); non-sugar sweeteners NOT recommended for weight control or NCD prevention (conditional) -> for
+  weight/diabetes profiles show sweeteners as neutral-to-caution info, not as a 'good swap'.
+- CKD (KDIGO 2024 + ASN Kidney Health Guidance on potassium & phosphorus food additives, JASN Nov 2025): sodium < 2 g/day;
+  more plant foods, fewer ultra-processed; potassium additives ranked: HIGH likelihood to raise serum K = potassium phosphate,
+  potassium chloride; LIKELY HIGH = potassium lactate, potassium citrate; LITTLE effect = potassium sorbate, acesulfame-K.
+  Phosphorus additives (phosphates, E338-E343, E450-E452) highly absorbed -> flag for CKD G3-G5 (we ask stage optionally).
+  Word "potasio"/"fosfato" in ingredients is the trigger (ingredient KB maps E-numbers and Spanish names).
+- Pregnancy: NICE - no salt restriction solely to prevent pre-eclampsia (so don't over-flag salt for pregnancy profile).
+=> Rules refined: per-condition daily references (sodium 2,300 / 1,500 HTA & CKD 2,000), per-serving % of daily limit shown
+   ("Esta porción = 35% de tu sodio diario"), additive-level renal flags with the ASN likelihood tier, salt-substitute
+   conflict handling, sweetener messaging aligned with WHO 2023/2024.
