@@ -29,3 +29,8 @@
 - Next trig_01BRMYhpdNGyaQnY7xhAdyzz (09:13). Autopilot dispatched. products 165,139; ingr 17,201 (+30); nutr 10,980; listings 516,405; food products still missing ingredients ~26,283; no foreign-currency sources.
 - OCR yield by source (all time): best D1 11.7%, colsubsidio_mercado 10.6%, puppis 7.9%, colsubsidio 7.4%; carulla 2.8% (78k reads); shopify dl_ shops <1%. Nutrition from OCR is rare (olimpica/metro/d1 only).
 - Data sources pass 5 (back-label sourcing): manufacturer VTEX shops publish specs/ingredients and back photos (e.g. tiendaramo.com.co linked from OFF). Our sitemap probe had marked tiendaramo "dead" (no GTIN in sitemap) but VTEX's public catalog search by EAN works without sitemap GTIN. Dispatched cpdb-crawl id=vtex-co-makers: vtex_ean_lookup over 770/771 barcodes missing ingredients against 10 Colombian maker/VTEX candidates (robots + API check per store, 1 req/s).
+
+## 2026-12-20 09:18 UTC - check-in
+- Next trig_01Ry6RvBoBsbPiqKKs5WLUBK (09:34). Autopilot dispatched. products 165,139; ingr 17,206; nutr 10,985; listings 516,405; no foreign-currency sources.
+- OCR after the queue fix is now faster and better: 10,458 reads in the last hour with 151 ingredient hits (1.4%, up from 0.4%); most hits land on products that had ingredients but lacked nutrition, so the product count moves slowly.
+- vtex-co-makers run: 0 usable stores (no Colombian maker candidate answered the VTEX catalog API). Probe: tiendaramo.com.co no longer resolves in DNS (the page OFF links to is gone; a search engine still has it cached) -> registry "dead" was correct. Maker-shop route closed for now; back-label sourcing stays: retailer photo sets (D1/Olímpica/Metro best yields) + img_api/img_search daily + manufacturer PDF fichas.
