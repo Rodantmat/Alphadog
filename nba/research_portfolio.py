@@ -36,6 +36,21 @@ def main():
         t=tmm.get((str(r[9]),r[0]))
         if t is None: continue
         L.append(dict(d=r[0],s=r[1],p=r[2],v=float(v),m=(1.0 if DER else float(r[7])/1.7857),w=float(r[8]),pid=str(r[9]),ln=float(r[10]),t=t,b=blk(r[0])))
+    if os.environ.get("CONS")=="1":
+        CT=float(os.environ.get("CTHR") or 0.55); CB=int(os.environ.get("CBOOKS") or 2)
+        cr=conn.execute("""with m as (select * from (values ('points','player_points'),('rebounds','player_rebounds'),('assists','player_assists'),('threes_made','player_threes'),('pra','player_points_rebounds_assists'),('pts_reb','player_points_rebounds'),('pts_ast','player_points_assists'),('reb_ast','player_rebounds_assists'),('stocks','player_blocks_steals')) v(prop,mk)),
+        c as (select game_date, lower(player) pl, market_key, line, p_over_mean p, books from nba_market.market_consensus where snapshot_label='window' and books>=%s)
+        select g.game_date, replace(g.player_id,'nba_',''), g.prop, g.line, g.side, case when g.side='Over' then c.p else 1-c.p end
+        from nba_research.legs_graded g join nba_ref.players p on replace(p.player_id,'nba_','')=replace(g.player_id,'nba_','') join m on m.prop=g.prop
+        join c on c.game_date=g.game_date and c.pl=lower(p.full_name) and c.market_key=m.mk and c.line=g.line
+        where g.app=%s and g.line_type=%s""",(CB,APP,LT)).fetchall()
+        cm={(r[0],str(r[1]),r[2],float(r[3]),r[4]):float(r[5]) for r in cr}
+        L2=[]
+        for l in L:
+            ps=cm.get((l["d"],l["pid"],l["p"],l["ln"],l["s"]))
+            if ps is None or ps<CT: continue
+            l["v"]=ps; L2.append(l)
+        L=L2; print(f"CONS|app={APP}|lt={LT}|legs={len(L)}|days={len({l['d'] for l in L})}",flush=True)
     days={}
     for l in L: days.setdefault(l["d"],[]).append(l)
     ud=APP=="underdog" and not DER
@@ -66,6 +81,7 @@ def main():
                 v.sort(key=lambda x:-x["v"])
                 bs.setdefault(k,[]).extend(x["w"] for x in v[:3])
         elig={k for k,v in bs.items() if len(v)>=150 and np.mean(v)>=THR}
+        if os.environ.get('CONS')=='1': elig={(l['s'],l['p']) for ls in days.values() for l in ls}
         LSEL=float(os.environ.get("LSEL") or 0); LMIN=int(os.environ.get("LMIN") or 150)
         eligL=None
         if LSEL>0 and os.environ.get('WF')!='1':
