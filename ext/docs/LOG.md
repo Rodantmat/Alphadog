@@ -476,3 +476,7 @@
 - NEW guard: foreign currency. Found 4 sources with peso-impossible prices (median < 500): dl_arrocha_com (Panama USD),
   naturesway (USD), dl_perfumesclub_com (EUR), dl_ultrafarma_com_br (BRL) -> 958 price_obs deleted, 1,142 listing prices
   nulled (no foreign-only products). discovery_loop now treats median price < 500 as foreign (drops prices).
+
+## 2026-12-20 02:15 UTC - check-in
+- Next trig_013s9ZXTUbnC3qqvt3azuVvT (02:33). Autopilot dispatched (02 UTC -> discovery-auto 150/10 should start). products 161,322; ingr 16,671; nutr 10,961.
+- UI round 25 PWA install/offline pass 2 (no SW needed to install; iOS exempt from 7-day wipe when installed; offline plan).
