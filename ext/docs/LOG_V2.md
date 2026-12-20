@@ -54,3 +54,7 @@
 ## 2026-12-20 11:02 UTC - check-in
 - Next trig_01L4EEHqPbFxhK6i5RpD8aL2 (11:19). Autopilot dispatched. products 165,139; ingr 17,440; nutr 11,025 (+34); listings 517,852; OCR 9,575 reads/h, 45 hits; no foreign-currency sources.
 - UI round 40 PWA pass 3 (Web Install API Chrome 158 desktop-only; Declarative Web Push for iOS alerts; persist(); IDB fixes in Safari 27).
+
+## 2026-12-20 11:23 UTC - check-in
+- Next trig_01JudUkmrv64UPkRqFaDCsdD (11:40). Autopilot dispatched; cpdb-load 11:23 (flags rebuild) due. products 165,139; ingr 17,450; nutr 11,027; listings 517,852; OCR 11,761 reads/h, 63 hits; no foreign-currency sources.
+- UI round 41 accessibility pass 3 (WCAG 3 draft, APCA not adopted; older-adult studies: labelled icons, no truncation, warm-expert setup, Modo sencillo).
