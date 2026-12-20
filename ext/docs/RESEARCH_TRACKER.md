@@ -24,7 +24,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Scoring: food systems | 1 | 0 | open |
 | Scoring: personal care / cleaning | 2 | 0 | open |
 | Scoring: conditions | 2 | 0 | open |
-| Scoring: calibration method | 1 | 0 | open |
+| Scoring: calibration method | 2 | 0 | open (criteria suite + expert panel + UPF-halo test) |
 | Scoring: ingredient knowledge base sources | 1 | 0 | open |
 | Scoring: supplements / baby / pet | 1 | 0 | open |
 | Scoring: additive risk classes (EFSA/IARC) | 1 | 0 | open |
