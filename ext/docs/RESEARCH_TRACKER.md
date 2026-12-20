@@ -19,7 +19,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Alternatives / suggestions ranking | 2 | 0 | open |
 | Store availability display | 2 | 0 | open (PUM + store-brand twin) |
 | Learn-more pages (nutrition, ingredients, fit) | 2 | 0 | open (evidence badge, hazard vs dose) |
-| Notifications / alerts | 2 | 0 | open |
+| Notifications / alerts | 3 | 0 | open (Ley 2300 scheduler, alert budget) |
 | Recipes (future) | 2 | 0 | open (own recipes + USDA FDC) |
 | Scoring: food systems | 2 | 0 | open (WHO integrated model 2026) |
 | Scoring: personal care / cleaning | 2 | 0 | open |
