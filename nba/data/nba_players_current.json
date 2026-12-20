@@ -3381,6 +3381,19 @@
       "team_abbreviation": "LAL"
     },
     {
+      "id": 1642615,
+      "full_name": "Tyreke Key",
+      "last_comma_first": "Key, Tyreke",
+      "roster_status": 1,
+      "from_year": "2026",
+      "to_year": "2026",
+      "player_code": "tyreke_key",
+      "team_id": 1610612761,
+      "team_city": "Toronto",
+      "team_name": "Raptors",
+      "team_abbreviation": "TOR"
+    },
+    {
       "id": 1630557,
       "full_name": "Corey Kispert",
       "last_comma_first": "Kispert, Corey",
@@ -3977,19 +3990,6 @@
       "team_city": "Indiana",
       "team_name": "Pacers",
       "team_abbreviation": "IND"
-    },
-    {
-      "id": 1641755,
-      "full_name": "Kevin McCullar Jr.",
-      "last_comma_first": "McCullar Jr., Kevin",
-      "roster_status": 1,
-      "from_year": "2024",
-      "to_year": "2026",
-      "player_code": "kevin_mccullar_jr",
-      "team_id": 1610612761,
-      "team_city": "Toronto",
-      "team_name": "Raptors",
-      "team_abbreviation": "TOR"
     },
     {
       "id": 1630183,
