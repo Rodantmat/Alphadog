@@ -21,7 +21,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Learn-more pages (nutrition, ingredients, fit) | 1 | 0 | open |
 | Notifications / alerts | 2 | 0 | open |
 | Recipes (future) | 1 | 0 | open |
-| Scoring: food systems | 1 | 0 | open |
+| Scoring: food systems | 2 | 0 | open (WHO integrated model 2026) |
 | Scoring: personal care / cleaning | 2 | 0 | open |
 | Scoring: conditions | 2 | 0 | open |
 | Scoring: calibration method | 2 | 0 | open (criteria suite + expert panel + UPF-halo test) |
