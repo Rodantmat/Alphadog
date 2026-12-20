@@ -13,7 +13,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Login (email + Google) | 2 | 0 | open (iOS Google sign-in limitation found) |
 | PWA install / offline / i18n / images | 2 | 0 | open |
 | Navigation / settings / freemium / price block | 2 | 0 | open (3 freemium options for owner) |
-| Brand / name / icon / tone | 1 | 0 | decided by owner; keep learning |
+| Brand / name / icon / tone | 2 | 0 | decided by owner; trademark search pending |
 | Visual theme / colour / dark mode / type | 2 | 0 | open |
 | Result-screen copy in es-CO (+en/pt/fr) | 2 | 0 | open (tú-only voice rules) |
 | Alternatives / suggestions ranking | 2 | 0 | open |
