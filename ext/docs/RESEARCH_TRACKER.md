@@ -21,12 +21,14 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Learn-more pages (nutrition, ingredients, fit) | 3 | 0 | open (dose comparison first, common names, reading level) |
 | Notifications / alerts | 3 | 0 | open (Ley 2300 scheduler, alert budget) |
 | Recipes (future) | 3 | 0 | open (USDA PD originals; MinCultura terms pending) |
-| Scoring: food systems | 2 | 0 | open (WHO integrated model 2026) |
-| Scoring: personal care / cleaning | 2 | 0 | open |
-| Scoring: conditions | 2 | 0 | open |
-| Scoring: calibration method | 2 | 0 | open |
-| Scoring: ingredient knowledge base sources | 2 | 0 | open (licence split public/private) |
-| Scoring: supplements / baby / pet | 2 | 0 | open |
-| Scoring: additive risk classes (EFSA/IARC) | 2 | 0 | open (dye + sweetener status 2026) |
-| Scoring: Colombian GABA guide / golden set | 2 | 0 | open (health taxes + reformulation anchors) |
+| Scoring: food systems | 3 | 0 | open (WHO integrated model 2026) |
+| Scoring: personal care / cleaning | 3 | 0 | open |
+| Scoring: conditions | 3 | 0 | open |
+| Scoring: calibration method | 3 | 0 | open |
+| Scoring: ingredient knowledge base sources | 3 | 0 | open (licence split public/private) |
+| Scoring: supplements / baby / pet | 3 | 0 | open |
+| Scoring: additive risk classes (EFSA/IARC) | 3 | 0 | open (dye + sweetener status 2026) |
+| Scoring: Colombian GABA guide / golden set | 3 | 0 | open (health taxes + reformulation anchors) |
 | Data sources (exploration loop) | 5 | 0 | open (pass 5: maker VTEX shops none usable; OCR queue fix) |
+
+- 2026-12-20 21:50 UTC: scoring topics pass 3 run in parallel (rounds 23-25, docs/SCORING_RESEARCH_V2.md): all not clean.
