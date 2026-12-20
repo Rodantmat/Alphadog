@@ -1,0 +1,700 @@
+"""Dietary-supplement label-safety score (0-100) and OTC/medicine information card for the Colombia product DB.
+Pure Python, no dependencies.
+
+    score_supp(product: dict, profile: dict | None = None) -> dict
+
+Input (cpdb.products row + optional extras): ean, name, brand, category, ingredients (free text; DSLD "Supplement Facts: ..." or
+Spanish label text), nutrition (jsonb, optional), domain ("supplement" | "medicine", optional: guessed if absent), registro /
+invima_registro (optional), seals (list, optional), claims (list, optional), servings_per_day (optional, default 1).
+profile (optional): {age_group: inf|1-3|4-8|9-13|14-18|19-50|51+, pregnant, lactating, conditions: [...]}.  The headline score
+is always computed for a healthy adult; personal_flags are computed for every condition so the app can filter per profile.
+
+Output: {score int|None, band, kind, facts, dose_checks, alerts, third_party_seals, registration, personal_flags, reasons,
+         confidence, version, ...}.  score None + band "Sin datos" when the label cannot be read; band "Informacion" (score None)
+for medicines (domain medicine): active ingredients, strength, pregnancy / children flags, never advice.
+
+WHAT THE SCORE IS (and is not).  It rates LABEL SAFETY AND TRANSPARENCY: legal status (INVIMA registration visible, forbidden
+disease claims, INVIMA alert blocklist), dose against Tolerable Upper Intake Levels, undeclared amounts (proprietary blends),
+adulteration-prone categories, stimulants, third-party testing seals.  It NEVER scores efficacy ("does it work") - there is no
+validation evidence for such a score (work/benchmark_systems.md section 5 item 7).  Seals are risk reduction per lot, never "seguro".
+
+SOURCES (verified 20 Dec 2026 unless marked UNVERIFIED):
+ [S1] Colombia Res. 810/2021 art. 15 Table 9 (VRN-N), kept by Res. 2492/2022 and the Apr-2026 draft; adults >4 y and children 6 m-4 y:
+      https://www.minsalud.gov.co/Normatividad_Nuevo/Resoluci%C3%B3n%20No.%20810de%202021.pdf
+ [S2] IOM / NASEM Dietary Reference Intakes, Tolerable Upper Intake Levels (vitamins, elements; supplemental forms for Mg, folic acid,
+      vit E, niacin): https://www.nationalacademies.org/read/25353/chapter/28 , Ca/D https://www.nationalacademies.org/read/13050/chapter/8
+ [S3] EFSA, Overview on Tolerable Upper Intake Levels (v11, Aug 2025): https://www.efsa.europa.eu/sites/default/files/2024-05/ul-summary-report.pdf
+ [S4] Decreto 3249/2006 (art. 3: max vitamins/minerals = UL of its Annex 1; arts 20-21: label must carry "no sirve para el diagnostico,
+      tratamiento, cura o prevencion de enfermedad"; art. 9 registro sanitario), Decreto 3863/2008, Decreto 272/2009, Res. 3096/2007:
+      https://invima.gov.co/biblioteca/preview/102894
+ [S5] INVIMA Listado de plantas de toxicidad comprobada o potencialmente toxicas (Mar 2025; Decreto 2266/2004). Only the species
+      confirmed in the sources fetched are marked [S5]; the rest of TOXIC_PLANTS is from general toxicology (UNVERIFIED against the PDF):
+      https://invima.gov.co/invima_website/static/attachments/medicamentos_sala_especializada_fitoterapicos_homeopaticos_suplementos/listado_de_plantas_toxicas_-_marzo_de_2025.pdf
+ [S6] INVIMA alerts: 29-Sep-2025 withdrawal (Vifer Max, VitAfer-L, VitAfer-L Gold = tadalafil; X-BULL = sildenafil); 20-Oct-2026 "sin registro"
+      (Magnesium L-Threonate, Glyconorm, Diabetna, Calcitrin Gold, Flex-A, Carditone, Prostatof, Moovix, Crystalix, Arteritone, Vivalis,
+      Hipertonica, Artica, Artralon); 7-Sep-2026 e-commerce (Nordic Naturals, BioSchwartz, Naturebell, Horbaach Mg bisglycinate, Solgar chelated
+      copper, Magnesium citrate Kids gummies); INVIMA 2023 undeclared-substance programme: sibutramine, phenolphthalein, methylhexanamine,
+      sildenafil, tadalafil, NSAIDs, prednisolone.  Rows are in ALERT_BLOCKLIST; the app should refresh them from cpdb.invima_alerts.
+ [S7] Third-party seals: USADA 2026 review as recorded in docs/SCORING_RESEARCH.md round 15 (banned-substance programmes: NSF Certified for Sport,
+      Informed Sport, BSCG, Eurofins Clean Sport, TruShield; content programmes: USP Verified, NSF/ANSI 173).
+ [S8] Evidence for the alert tiers (benchmark_systems.md section 1, not re-opened here): JAMA 2023 melatonin gummies 22/25 outside +/-10%
+      (jamanetwork.com/journals/jama/fullarticle/2804077); JAMA Netw Open 2018 FDA tainted products 2007-16 (45.5% sexual enhancement, 40.9%
+      weight loss, 11.9% muscle building); JAMA Netw Open 2025 sports supplements 23/57 without the target ingredient.
+ [S9] Consumer Reports Oct 2025 lead in protein powders (plant > dairy) - recorded in docs/SCORING_RESEARCH_V2.md round S5C.
+ [S10] Caffeine 400 mg/day (200 mg pregnancy): EFSA 2015 opinion, UNVERIFIED re-fetch here.  Vitamin A pregnancy / biotin lab interference
+      (FDA safety communication 2017) / vitamin K-warfarin / St John's wort: NIH ODS fact sheets + MedlinePlus (UNVERIFIED re-fetch here).
+ [S11] DSLD (NIH ODS), CC0: parsed label format "Supplement Facts: ...; Other ingredients: ..." (crawler/dsld.py).  MedlinePlus (public
+      domain) for the medicine card: https://medlineplus.gov/druginformation.html  (strengths/pregnancy rows UNVERIFIED line by line).
+"""
+import re
+import unicodedata
+
+VERSION = "score_supp-v1-2026-12-20"
+BANDS = [(75, "Excelente"), (50, "Bueno"), (25, "Regular"), (0, "Malo")]
+DISCLAIMER = ("Informacion de referencia, no es una recomendacion medica ni sustituye la consulta con un profesional de la salud.")
+
+
+def norm(s):
+    s = (s or "").replace("\u00b5", "u").replace("\u03bc", "u")
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"\s+", " ", s)
+
+
+def _rx(terms):
+    parts = sorted({t for t in terms if t}, key=len, reverse=True)
+    return re.compile(r"(?<![a-z0-9])(" + "|".join(re.escape(t).replace(r"\ ", r"[\s-]+") for t in parts) + r")(?![a-z0-9])")
+
+
+def _band(score):
+    for lo, b in BANDS:
+        if score >= lo:
+            return b
+    return "Malo"
+
+
+# ============================================================================================================================
+# NUTRIENT REGISTRY.  unit = canonical unit.  vrn = (child 6m-4y, adult) per [S1].  ul_iom / ul_efsa = {age_group: value} per [S2]/[S3]
+# (EFSA bands mapped to IOM bands conservatively: 4-8 <- 4-6 y, 9-13 <- 7-10 y, 14-18 <- 15-17 y).
+# ============================================================================================================================
+AGES = ["inf", "1-3", "4-8", "9-13", "14-18", "19-50", "51+"]
+
+
+def _u(inf, a13, a48, a913, a1418, adult, a51=None):
+    return dict(zip(AGES, [inf, a13, a48, a913, a1418, adult, adult if a51 is None else a51]))
+
+
+NUT = {
+    "vit_a": dict(es="Vitamina A (retinol preformado)", unit="mcg RAE", vrn=(300, 800),
+                  iom=_u(600, 600, 900, 1700, 2800, 3000), efsa=_u(600, 800, 1100, 1500, 2600, 3000), ul_note="solo retinol preformado"),
+    "beta_carotene": dict(es="Betacaroteno", unit="mcg", vrn=(None, None), iom={}, efsa={}, ul_note="sin UL; no suplementar en fumadores"),
+    "vit_c": dict(es="Vitamina C", unit="mg", vrn=(15, 83), iom=_u(None, 400, 650, 1200, 1800, 2000), efsa={}),
+    "vit_d": dict(es="Vitamina D", unit="mcg", vrn=(15, 15), iom=_u(25, 63, 75, 100, 100, 100), efsa=_u(25, 50, 50, 50, 100, 100)),
+    "vit_e": dict(es="Vitamina E", unit="mg", vrn=(5, 9), iom=_u(None, 200, 300, 600, 800, 1000), efsa=_u(None, 100, 120, 160, 260, 300),
+                  ul_note="IOM: alfa-tocoferol suplementario"),
+    "vit_k": dict(es="Vitamina K", unit="mcg", vrn=(25, 65), iom={}, efsa={}),
+    "b1": dict(es="Vitamina B1 (tiamina)", unit="mg", vrn=(0.5, 1.15), iom={}, efsa={}),
+    "b2": dict(es="Vitamina B2 (riboflavina)", unit="mg", vrn=(0.5, 1.2), iom={}, efsa={}),
+    "niacin": dict(es="Niacina (acido nicotinico)", unit="mg", vrn=(6, 15), iom=_u(None, 10, 15, 20, 30, 35),
+                   efsa=_u(None, 2, 3, 4, 8, 10), ul_note="EFSA acido nicotinico; IOM niacina suplementaria"),
+    "niacinamide": dict(es="Niacinamida (nicotinamida)", unit="mg", vrn=(6, 15), iom={},
+                        efsa=_u(None, 150, 220, 350, 700, 900),
+                        ul_note="UL EFSA nicotinamida; el UL IOM de 35 mg se basa en el rubor del acido nicotinico y no se aplica a la nicotinamida"),
+    "b5": dict(es="Acido pantotenico (B5)", unit="mg", vrn=(2, 5), iom={}, efsa={}),
+    "b6": dict(es="Vitamina B6", unit="mg", vrn=(0.5, 1.3), iom=_u(None, 30, 40, 60, 80, 100), efsa=_u(2.5, 3.2, 4.5, 6.1, 10.7, 12)),
+    "biotin": dict(es="Biotina (B7)", unit="mcg", vrn=(None, None), iom={}, efsa={}, ul_note="sin UL; interfiere con examenes de laboratorio"),
+    "folate": dict(es="Acido folico / folato", unit="mcg folic acid", vrn=(150, 400), iom=_u(None, 300, 400, 600, 800, 1000),
+                   efsa=_u(200, 200, 300, 400, 800, 1000), ul_note="UL = acido folico sintetico (no DFE)"),
+    "b12": dict(es="Vitamina B12", unit="mcg", vrn=(0.9, 2.4), iom={}, efsa={}),
+    "choline": dict(es="Colina", unit="mg", vrn=(None, None), iom=_u(None, 1000, 1000, 2000, 3000, 3500), efsa={}),
+    "calcium": dict(es="Calcio", unit="mg", vrn=(700, 1000), iom=_u(1500, 2500, 2500, 3000, 3000, 2500, 2000),
+                    efsa=_u(None, None, None, None, None, 2500)),
+    "iron": dict(es="Hierro", unit="mg", vrn=(11, 20), iom=_u(40, 40, 40, 40, 45, 45), efsa={}, ul_note="EFSA 2024: sin UL"),
+    "zinc": dict(es="Zinc", unit="mg", vrn=(3, 11), iom=_u(5, 7, 12, 23, 34, 40), efsa=_u(10, 7, 10, 13, 22, 25)),
+    "magnesium": dict(es="Magnesio", unit="mg", vrn=(80, 310), iom=_u(None, 65, 110, 350, 350, 350), efsa=_u(None, None, 250, 250, 250, 250),
+                      ul_note="solo magnesio suplementario"),
+    "copper": dict(es="Cobre", unit="mcg", vrn=(340, 900), iom=_u(None, 1000, 3000, 5000, 8000, 10000), efsa=_u(None, 1000, 2000, 3000, 4000, 5000)),
+    "selenium": dict(es="Selenio", unit="mcg", vrn=(20, 70), iom=_u(45, 90, 150, 280, 400, 400), efsa=_u(55, 70, 95, 130, 230, 255)),
+    "iodine": dict(es="Yodo", unit="mcg", vrn=(90, 150), iom=_u(None, 200, 300, 600, 900, 1100), efsa=_u(250, 200, 250, 300, 500, 600)),
+    "manganese": dict(es="Manganeso", unit="mg", vrn=(None, None), iom=_u(None, 2, 3, 6, 9, 11), efsa={}),
+    "chromium": dict(es="Cromo", unit="mcg", vrn=(None, None), iom={}, efsa={}),
+    "molybdenum": dict(es="Molibdeno", unit="mcg", vrn=(None, None), iom=_u(None, 300, 600, 1100, 1700, 2000), efsa=_u(200, 100, 200, 250, 500, 600)),
+    "boron": dict(es="Boro", unit="mg", vrn=(None, None), iom=_u(None, 3, 6, 11, 17, 20), efsa=_u(4, 3, 4, 5, 9, 10)),
+    "phosphorus": dict(es="Fosforo", unit="mg", vrn=(460, 700), iom=_u(None, 3000, 3000, 4000, 4000, 4000), efsa={}),
+    "potassium": dict(es="Potasio", unit="mg", vrn=(3000, 4700), iom={}, efsa={}),
+    "caffeine": dict(es="Cafeina", unit="mg", vrn=(None, None), iom={}, efsa={}, ul_note="400 mg/dia adultos, 200 mg embarazo [S10]"),
+    "melatonin": dict(es="Melatonina", unit="mg", vrn=(None, None), iom={}, efsa={}),
+}
+
+# aliases (accent-free).  Order of detection = longest match wins.
+ALIASES = {
+    "beta_carotene": ["beta caroteno", "betacaroteno", "beta carotene", "betacarotene"],
+    "vit_a": ["vitamina a", "vit a", "vitamin a", "retinol", "palmitato de retinol", "acetato de retinol", "retinyl palmitate", "retinyl acetate", "vitamina a palmitato"],
+    "vit_c": ["vitamina c", "vit c", "vitamin c", "acido ascorbico", "ascorbic acid", "ascorbato de sodio", "ascorbato de calcio", "ascorbil palmitato"],
+    "vit_d": ["vitamina d3", "vitamina d2", "vitamina d", "vit d3", "vit d", "vitamin d3", "vitamin d2", "vitamin d", "colecalciferol", "cholecalciferol", "ergocalciferol"],
+    "vit_e": ["vitamina e", "vit e", "vitamin e", "tocoferol", "tocopherol", "d-alfa tocoferol", "acetato de tocoferol", "tocoferil"],
+    "vit_k": ["vitamina k2", "vitamina k1", "vitamina k", "vitamin k2", "vitamin k1", "vitamin k", "fitonadiona", "menaquinona", "phylloquinone", "menaquinone"],
+    "b1": ["vitamina b1", "vitamin b1", "tiamina", "thiamin", "thiamine"],
+    "b2": ["vitamina b2", "vitamin b2", "riboflavina", "riboflavin"],
+    "niacinamide": ["niacinamida", "nicotinamida", "nicotinamide", "niacinamide"],
+    "niacin": ["vitamina b3", "vitamin b3", "niacina", "niacin", "acido nicotinico", "nicotinic acid"],
+    "b5": ["vitamina b5", "vitamin b5", "acido pantotenico", "pantotenato de calcio", "pantothenic acid", "pantotenico", "d-pantothenate"],
+    "b6": ["vitamina b6", "vitamin b6", "piridoxina", "pyridoxine", "piridoxal", "pyridoxal"],
+    "biotin": ["biotina", "biotin", "vitamina b7", "vitamin b7"],
+    "folate": ["acido folico", "folic acid", "folato", "folate", "metilfolato", "methylfolate", "5-mthf", "vitamina b9", "vitamin b9", "folacina"],
+    "b12": ["vitamina b12", "vitamin b12", "cobalamina", "cianocobalamina", "metilcobalamina", "cobalamin", "cyanocobalamin", "methylcobalamin"],
+    "choline": ["colina", "choline", "bitartrato de colina"],
+    "calcium": ["calcio", "calcium", "carbonato de calcio", "citrato de calcio", "calcium carbonate", "calcium citrate", "lactato de calcio", "gluconato de calcio"],
+    "iron": ["hierro", "iron", "fumarato ferroso", "sulfato ferroso", "gluconato ferroso", "bisglicinato ferroso", "bisglicinato de hierro", "ferrous fumarate",
+             "ferrous sulfate", "ferrous bisglycinate", "iron bisglycinate", "hierro aminoquelado"],
+    "zinc": ["zinc", "cinc", "sulfato de zinc", "gluconato de zinc", "picolinato de zinc", "oxido de zinc", "zinc gluconate", "zinc picolinate", "zinc glycinate"],
+    "magnesium": ["magnesio", "magnesium", "oxido de magnesio", "citrato de magnesio", "bisglicinato de magnesio", "cloruro de magnesio", "magnesium oxide",
+                  "magnesium citrate", "magnesium glycinate", "magnesium bisglycinate", "treonato de magnesio", "magnesium l-threonate"],
+    "copper": ["cobre", "copper", "sulfato de cobre", "copper gluconate", "copper glycinate"],
+    "selenium": ["selenio", "selenium", "selenito de sodio", "selenito sodico", "selenometionina", "selenomethionine", "sodium selenite"],
+    "iodine": ["yodo", "iodo", "iodine", "yoduro de potasio", "yoduro potasico", "potassium iodide"],
+    "manganese": ["manganeso", "manganese", "sulfato de manganeso"],
+    "chromium": ["cromo", "chromium", "picolinato de cromo", "cloruro de cromo", "chromium picolinate"],
+    "molybdenum": ["molibdeno", "molybdenum", "molibdato de sodio"],
+    "boron": ["boro", "boron"],
+    "phosphorus": ["fosforo", "phosphorus", "fosfato dicalcico", "fosfato tricalcico"],
+    "potassium": ["potasio", "potassium", "cloruro de potasio", "potassium chloride"],
+    "caffeine": ["cafeina", "caffeine", "caffeine anhydrous", "cafeina anhidra", "anhidro de cafeina"],
+    "melatonin": ["melatonina", "melatonin"],
+}
+# salt aliases whose AMOUNT is for the whole salt: elemental fraction (typical) -> used only when the label head is the salt itself
+SALT_FRAC = {
+    "carbonato de calcio": ("calcium", .40), "calcium carbonate": ("calcium", .40), "citrato de calcio": ("calcium", .21), "calcium citrate": ("calcium", .21),
+    "lactato de calcio": ("calcium", .13), "gluconato de calcio": ("calcium", .09),
+    "fumarato ferroso": ("iron", .33), "ferrous fumarate": ("iron", .33), "sulfato ferroso": ("iron", .20), "ferrous sulfate": ("iron", .20),
+    "gluconato ferroso": ("iron", .12), "bisglicinato ferroso": ("iron", .20), "bisglicinato de hierro": ("iron", .20), "ferrous bisglycinate": ("iron", .20),
+    "iron bisglycinate": ("iron", .20),
+    "sulfato de zinc": ("zinc", .23), "gluconato de zinc": ("zinc", .14), "zinc gluconate": ("zinc", .14), "picolinato de zinc": ("zinc", .21),
+    "zinc picolinate": ("zinc", .21), "oxido de zinc": ("zinc", .80),
+    "oxido de magnesio": ("magnesium", .60), "magnesium oxide": ("magnesium", .60), "citrato de magnesio": ("magnesium", .16), "magnesium citrate": ("magnesium", .16),
+    "bisglicinato de magnesio": ("magnesium", .14), "magnesium bisglycinate": ("magnesium", .14), "magnesium glycinate": ("magnesium", .14),
+    "cloruro de magnesio": ("magnesium", .12), "treonato de magnesio": ("magnesium", .08), "magnesium l-threonate": ("magnesium", .08),
+    "sulfato de cobre": ("copper", .25), "sulfato de manganeso": ("manganese", .32),
+    "yoduro de potasio": ("iodine", .76), "yoduro potasico": ("iodine", .76), "potassium iodide": ("iodine", .76),
+    "selenito de sodio": ("selenium", .46), "selenito sodico": ("selenium", .46), "sodium selenite": ("selenium", .46),
+    "picolinato de cromo": ("chromium", .12), "chromium picolinate": ("chromium", .12), "cloruro de potasio": ("potassium", .52), "potassium chloride": ("potassium", .52),
+}
+_ALIAS_ITEMS = sorted(((a, k) for k, al in ALIASES.items() for a in al), key=lambda t: -len(t[0]))
+_ALIAS_RX = [(a, k, _rx([a])) for a, k in _ALIAS_ITEMS]
+
+MINERALS = {"calcium", "iron", "zinc", "magnesium", "copper", "selenium", "iodine", "manganese", "chromium", "molybdenum", "boron", "phosphorus", "potassium"}
+_STOP = {"total", "elemental", "as", "de", "del", "from", "dietary", "supplemental", "mineral", "minerals", "natural", "chelated", "quelado", "organico", "elemento", "contenido", "en", "y", "and", "mg", "mcg", "gram", "grams", "gr", "g", "ui", "iu", "dv", "vd", "np", "eq", "unit", "units"}
+PLAIN_ELEMENT_ALIASES = {"calcio", "calcium", "hierro", "iron", "zinc", "cinc", "magnesio", "magnesium", "cobre", "copper", "selenio", "selenium", "yodo", "iodo", "iodine", "manganeso",
+                         "manganese", "cromo", "chromium", "molibdeno", "molybdenum", "boro", "boron", "fosforo", "phosphorus", "potasio", "potassium"}
+# non-vitamin classes (name -> class) for the facts table
+AMINO = _rx(["l-arginina", "arginina", "arginine", "l-glutamina", "glutamina", "glutamine", "bcaa", "leucina", "leucine", "isoleucina", "valina", "valine",
+             "l-carnitina", "carnitina", "carnitine", "taurina", "taurine", "lisina", "lysine", "tirosina", "tyrosine", "triptofano", "tryptophan", "5-htp", "5 htp",
+             "citrulina", "citrulline", "beta alanina", "beta-alanine", "glicina", "glycine", "teanina", "theanine", "metionina", "methionine", "cisteina", "cysteine",
+             "n-acetil", "acetilcisteina", "nac", "hmb", "creatina", "creatine"])
+BOTANICALS = _rx(["ginkgo", "ginseng", "panax", "hierba de san juan", "st john", "hypericum", "valeriana", "valerian", "kava", "ashwagandha", "curcuma", "turmeric",
+                  "curcumina", "garcinia", "guarana", "te verde", "green tea", "camellia sinensis", "yohimbe", "yohimbina", "naranja amarga", "bitter orange", "citrus aurantium",
+                  "cascara sagrada", "senna", "sen ", "jengibre", "ginger", "ajo", "garlic", "cranberry", "arandano", "equinacea", "echinacea", "maca", "tribulus", "saw palmetto",
+                  "palma enana", "cardo mariano", "milk thistle", "silimarina", "boldo", "regaliz", "licorice", "moringa", "espirulina", "spirulina", "chlorella", "cinamomo",
+                  "canela", "cinnamon", "berberina", "berberine", "gymnema", "resveratrol", "quercetina", "quercetin", "luteina", "lutein", "astaxantina", "coenzima q10",
+                  "coq10", "ubiquinol", "extracto de", "extract", "raiz de", "hoja de", "hojas de", "kola", "cola nitida", "mate", "cafe verde", "green coffee", "cohosh",
+                  "dong quai", "angelica", "pasiflora", "pasionaria", "melisa", "lavanda", "manzanilla", "tilo", "diente de leon", "alcachofa", "psyllium", "glucomanano",
+                  "glucomannan", "fucus", "kelp", "alga", "noni", "sacha inchi", "chia", "linaza", "flaxseed", "propolis", "jalea real", "calendula", "stevia", "omega",
+                  "aceite de pescado", "fish oil", "krill", "epa", "dha", "colageno", "collagen", "glucosamina", "glucosamine", "condroitina", "chondroitin", "msm", "lecitina",
+                  "colostro", "levadura", "inulina", "fos", "fructooligosacaridos"])
+PROBIOTIC_RX = _rx(["lactobacillus", "bifidobacterium", "saccharomyces", "bacillus coagulans", "bacillus subtilis", "streptococcus thermophilus", "l acidophilus",
+                    "l. acidophilus", "b. bifidum", "b. infantis", "l. rhamnosus", "probiotico", "probioticos", "probiotic", "probiotics", "lactobacilos", "cepa", "strain",
+                    "acidophilus", "rhamnosus", "reuteri", "plantarum", "casei", "bifidum", "infantis", "longum", "lactis"])
+MACRO_RX = _rx(["calorias", "calories", "calories from fat", "total fat", "grasa total", "saturated fat", "grasa saturada", "trans fat", "cholesterol", "colesterol",
+                "sodium", "sodio", "total carbohydrates", "carbohidratos", "dietary fiber", "fibra", "sugar", "sugars", "azucar", "azucares", "protein", "proteina", "proteinas",
+                "energia", "energy", "grasa", "fat"])
+BLEND_RX = _rx(["proprietary blend", "proprietary", "blend", "matrix", "complex", "complejo", "mezcla", "matriz", "formula exclusiva", "mezcla patentada", "stack", "formula"])
+
+# ============================================================================================================================
+# PARSER
+# ============================================================================================================================
+_NUM = r"(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)"
+AMT_RX = re.compile(_NUM + r"\s*(?:de\s+)?(mcg|ug|mg|gramos?|grams?|gr|g|ui|iu|u\.i\.|ufc|cfu|billones?|billion|millones|ml|units?)(?![a-z])"
+                    r"(?:\s*(rae|er|re|dfe|ne|et))?", re.I)
+NP_RX = re.compile(r"(?<![\d.,])0\s*np\b", re.I)
+EQ_RX = re.compile(r"(?:eq\.?|equivalente a|equiv\.? a)\s*(?:a\s*)?" + _NUM + r"\s*(mg|mcg|ug|g)\s*(?:de\s*)?([a-z]+)", re.I)
+OTHER_SPLIT = re.compile(r"(other ingredients?|otros ingredientes|ingredientes no activos|excipientes?|ingredientes adicionales)\s*[:\-]", re.I)
+FACT_PREFIX = re.compile(r"^\s*(supplement facts|informacion nutricional|datos de suplemento|cada [^:]{0,60}contiene|contiene|composicion|ingredientes activos?|"
+                         r"por (porcion|tableta|capsula|sobre|dosis)[^:]{0,30}|serving size[^:]{0,40})\s*[:\-]?\s*", re.I)
+
+
+def _num(s):
+    s = s.strip()
+    if re.fullmatch(r"\d{1,3}([.,]\d{3})+", s) and not s.startswith("0"):
+        return float(re.sub(r"[.,]", "", s))
+    return float(s.replace(",", "."))
+
+
+def _split_top(s, seps=";,"):
+    """split on seps at paren depth 0; a comma between digits (1,5 mg) is NOT a separator."""
+    out, depth, cur = [], 0, []
+    for i, ch in enumerate(s):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth = max(0, depth - 1)
+        if depth == 0 and ch in seps:
+            if ch == "," and i > 0 and i + 1 < len(s) and s[i - 1].isdigit() and s[i + 1].isdigit():
+                cur.append(ch)
+                continue
+            out.append("".join(cur)); cur = []
+        else:
+            cur.append(ch)
+    out.append("".join(cur))
+    return [x.strip() for x in out if x.strip()]
+
+
+def _head_inner(tok):
+    head, inner, depth, buf = [], [], 0, []
+    for ch in tok:
+        if ch in "([{":
+            if depth == 0:
+                buf = []
+            else:
+                buf.append(ch)
+            depth += 1
+        elif ch in ")]}":
+            depth = max(0, depth - 1)
+            if depth == 0:
+                inner.append("".join(buf)); buf = []
+            else:
+                buf.append(ch)
+        elif depth == 0:
+            head.append(ch)
+        else:
+            buf.append(ch)
+    if depth > 0 and buf:
+        inner.append("".join(buf))
+    return "".join(head).strip(), inner
+
+
+def _match_nutrient(text):
+    t = norm(text)
+    for a, k, r in _ALIAS_RX:
+        if r.search(t):
+            return k, a
+    return None, None
+
+
+def _classify(name):
+    t = norm(name)
+    if MACRO_RX.fullmatch(t.strip(" :")) or re.match(r"^(calorias|calories|total fat|total carbohydrates|saturated fat|trans fat|dietary fiber|cholesterol|sodium|sugar|protein)", t):
+        return "macro"
+    if PROBIOTIC_RX.search(t):
+        return "probiotic"
+    if AMINO.search(t):
+        return "amino_acid"
+    if BOTANICALS.search(t):
+        return "botanical"
+    return "other"
+
+
+def _amount(text):
+    """first amount in text -> (value, unit_raw, qualifier) or None"""
+    m = AMT_RX.search(text)
+    if not m:
+        return None
+    if re.match(r"\s*/\s*\d*\s*(ml|l\b|100)", text[m.end():], re.I):
+        return None                      # per volume ("500 mg/5 ml"): the daily amount depends on the volume taken
+    try:
+        v = _num(m.group(1))
+    except ValueError:
+        return None
+    return v, m.group(2).lower().replace("units", "unit"), (m.group(3) or "").lower()
+
+
+def _canon(key, v, u, qual, form_text):
+    """-> (value, unit) in the registry's canonical unit; None when it cannot be converted."""
+    f = norm(form_text)
+    u = {"ug": "mcg", "gramos": "g", "gramo": "g", "grams": "g", "gram": "g", "gr": "g", "iu": "ui", "u.i.": "ui"}.get(u, u)
+    if u == "g":
+        v, u = v * 1000, "mg"
+    nut = NUT.get(key)
+    if key == "beta_carotene":
+        if u == "ui":
+            return v * 0.15, "mcg RAE"
+        return (v * 1000 if u == "mg" else v), "mcg"
+    if key == "vit_a":
+        if u == "ui":
+            carot = bool(re.search(r"caroten", f))
+            return v * (0.15 if carot else 0.3), "mcg RAE"
+        if u in ("mcg", "mg"):
+            return (v * 1000 if u == "mg" else v), "mcg RAE"       # ER / RE ~ RAE for retinol
+    if key == "vit_d":
+        if u == "ui":
+            return v / 40.0, "mcg"
+        if u == "mcg":
+            return v, "mcg"
+        if u == "mg":
+            return v * 1000, "mcg"
+    if key == "vit_e":
+        if u == "ui":
+            return v * (0.45 if re.search(r"\bdl\b|sintetic|synthetic", f) else 0.67), "mg"
+        if u in ("mg", "mcg"):
+            return (v / 1000 if u == "mcg" else v), "mg"
+    if key == "folate":
+        if u == "mcg":
+            return (v / 1.7 if qual == "dfe" else v), "mcg folic acid"
+        if u == "mg":
+            return v * 1000, "mcg folic acid"
+    if nut:
+        cu = nut["unit"]
+        if cu in ("mg",) and u in ("mg", "mcg"):
+            return (v / 1000.0 if u == "mcg" else v), "mg"
+        if cu == "mcg" and u in ("mcg", "mg"):
+            return (v * 1000.0 if u == "mg" else v), "mcg"
+    return None
+
+
+def parse_facts(text, name=""):
+    """Parse a Supplement Facts / Informacion nutricional text into ingredient rows.
+    Row: {name, key, cls, amount, unit, amount_raw, unit_raw, np, form, parent, blend, basis}"""
+    if not text:
+        return [], ""
+    import html as _html
+    t = re.sub(r"(?i)</(p|div|li|tr|td|th|h[1-6]|ul|ol)>|<br\s*/?>", ";", str(text))
+    t = _html.unescape(re.sub(r"<[^>]{1,400}>", " ", t))
+    t = re.sub(r"(?<=[0-9a-zA-Z])\s*/\s*(?=[A-Za-z]{4})", "; ", t)
+    t = re.sub(r"\{\s*unit\(s\)\s*\}", " units", t, flags=re.I)
+    t = re.sub(r"(?<=[A-Za-z])\(s\)", "s", t)
+    other = ""
+    m = OTHER_SPLIT.search(t)
+    if m:
+        other = t[m.end():]
+        t = t[:m.start()]
+    t = FACT_PREFIX.sub("", t)
+    rows = []
+
+    def handle(tok, parent=None, depth=0):
+        head, inner = _head_inner(tok)
+        inner_txt = " ".join(inner)
+        head = head.strip(" :-.*\u2020\u2021\u2022")
+        if not head and inner:
+            for sub in _split_top(inner_txt, ";,"):
+                handle(sub, parent, depth + 1)
+            return
+        np_ = bool(NP_RX.search(head))
+        am = None if np_ else _amount(head)
+        # amount may be in the inner part for "Vitamina C (500 mg)" style
+        if am is None and not np_ and inner and depth < 3:
+            am = _amount(inner[0]) if len(inner) == 1 and not _split_top(inner[0], ";,")[1:] else None
+        key, alias = _match_nutrient(head)
+        if key is None and inner:
+            key, alias = None, None
+        form_n = norm(inner_txt)
+        if key == "vit_a" and "caroten" in (form_n + " " + norm(head)):
+            key = "beta_carotene"
+        if key == "niacin" and re.search(r"amid", form_n + " " + norm(head)):
+            key = "niacinamide"
+        cls = "vitamin" if key and key in NUT and NUT[key]["unit"] and key not in ("caffeine", "melatonin") and key.startswith(("vit", "b", "folate", "niac", "biotin", "choline", "beta")) \
+            else ("mineral" if key in ("calcium", "iron", "zinc", "magnesium", "copper", "selenium", "iodine", "manganese", "chromium", "molybdenum", "boron", "phosphorus", "potassium")
+                  else _classify(head))
+        if key in ("caffeine", "melatonin"):
+            cls = "other"
+        is_blend = bool(BLEND_RX.search(norm(head))) and not key
+        child_amounts = bool(inner) and any(AMT_RX.search(x) or NP_RX.search(x) for x in inner)
+        row = {"name": head[:80], "key": key, "cls": ("blend" if is_blend else cls), "amount": None, "unit": None, "amount_raw": None, "unit_raw": None,
+               "np": np_, "form": inner_txt[:100] if inner and not child_amounts else "", "parent": parent, "blend": is_blend, "basis": "label"}
+        if am:
+            v, u, q = am
+            row["amount_raw"], row["unit_raw"] = v, u + (" " + q.upper() if q else "")
+            if row["cls"] == "probiotic" or u in ("ufc", "cfu", "billon", "billones", "billion", "millones", "unit") and (v >= 1e6 or u in ("ufc", "cfu", "billon", "billones", "billion")):
+                mult = {"billones": 1e9, "billion": 1e9, "millones": 1e6}.get(u, 1.0)
+                row["amount"], row["unit"], row["cls"] = v * mult, "CFU", "probiotic"
+            elif key:
+                # compound-named head (e.g. "Carbonato de calcio 500 mg"): convert to elemental
+                salt = SALT_FRAC.get(alias) if alias else None
+                plain = alias in PLAIN_ELEMENT_ALIASES if alias else True
+                if not plain and not salt and key in MINERALS:
+                    row["basis"] = "compound_unknown_fraction"
+                elif plain and key in MINERALS and not salt:
+                    extra = set(re.findall(r"[a-z]+", norm(head))) - set(re.findall(r"[a-z]+", alias or "")) - _STOP
+                    if extra:
+                        row["basis"] = "compound_unknown_fraction"
+                eqm = EQ_RX.search(tok)
+                c = _canon(key, v, u, q, row["form"] + " " + head + " " + inner_txt)
+                if eqm and norm(eqm.group(3))[:2] in ("na", "ca", "k", "mg", "zn", "fe", "i", "se", "cu", "mn") and not salt:
+                    pass
+                if c and row["basis"] == "compound_unknown_fraction":
+                    row["amount"], row["unit"] = None, None
+                elif c:
+                    val, unit = c
+                    if salt and salt[0] == key:
+                        val, row["basis"] = val * salt[1], "estimated_from_salt"
+                    row["amount"], row["unit"] = round(val, 4), unit
+            elif u in ("mg", "mcg", "g", "ug", "ml"):
+                c = _canon(None, v, u, q, "") if False else None
+                u2 = {"ug": "mcg", "gramos": "g", "gramo": "g", "gr": "g", "grams": "g", "gram": "g"}.get(u, u)
+                row["amount"], row["unit"] = (v * 1000, "mg") if u2 == "g" else (v, u2)
+                if u2 == "g":
+                    row["unit"] = "mg"
+        rows.append(row)
+        if child_amounts and (is_blend or np_ or am is None or key is None):
+            for x in inner:
+                for sub in _split_top(x, ";,"):
+                    handle(sub, parent=head[:60], depth=depth + 1)
+        elif child_amounts and row["amount"] is not None:
+            for x in inner:
+                for sub in _split_top(x, ";,"):
+                    handle(sub, parent=head[:60], depth=depth + 1)
+
+    for tok in _split_top(t, ";,\n|"):
+        for part in re.split(r"\s\+\s", tok):
+            if part.strip():
+                handle(part.strip())
+    # drop rows with neither amount, key nor useful class (noise such as "Serving size")
+    clean = [r for r in rows if r["name"] and (r["key"] or r["amount"] is not None or r["np"] or r["cls"] in ("probiotic", "blend", "amino_acid", "botanical", "macro")
+                                              or len(r["name"]) > 3)]
+    return clean, other
+
+
+# ============================================================================================================================
+# REGISTRATION, ALERTS, CLAIMS, SEALS
+# ============================================================================================================================
+REG_RX = re.compile(
+    r"(?:registro\s*(?:sanitario|invima)?|reg\.?\s*(?:san\.?|invima)|invima|notificacion sanitaria|rsa|rsd|nso|ns|sd)\s*[:#nº°\.\-]*\s*"
+    r"((?:rs[ad]|nso|ns|sd|inv|rsia|rsiv)?[\s\-]*[a-z]{0,3}\d{2,4}[a-z]?[\s\-]?\d{3,7}(?:[\s\-]?[a-z]\d?)?|\d{4}[a-z]{1,2}[\-\s]?\d{5,8}(?:[\-\s]?r\d+)?)", re.I)
+REG_FORMAT_RX = re.compile(r"\b(rs[ad][a-z]?\d{2}[a-z]?\d{4,7}|nso\d{2}[a-z]?\d{3,7}|sd\d{4}[\-]?\d{4,6}|\d{4}m[\-]?\d{5,8}(?:[\-]?r\d+)?|invima\s*\d{4}[a-z]{1,2}[\-]?\d{5,8})\b", re.I)
+INVIMA_WORD = re.compile(r"registro\s+(sanitario\s+)?(invima|no\.?|n[o°º])|invima\s*(rsa|rsd|nso|sd|\d)|reg\.?\s*san")
+
+TOXIC_PLANTS = [  # (regex term, scientific name, source tag)
+    ("arnica montana|arnica", "Arnica montana (uso oral)", "S5"), ("acorus calamus|calamo aromatico|acoro", "Acorus calamus", "S5"),
+    ("allamanda", "Allamanda cathartica/schottii", "S5"), ("aristolochia|aristoloquia|aristolochic", "Aristolochia spp.", "S5"),
+    ("asclepias curassavica|asclepia", "Asclepias curassavica", "S5"), ("lantana camara|lantana", "Lantana camara", "S5"),
+    ("mimosa pudica|dormidera", "Mimosa pudica", "S5"), ("rauvolfia", "Rauvolfia serpentina", "S5"),
+    ("ephedra|ma huang|efedra", "Ephedra spp.", "gen"), ("datura|estramonio|borrachero|brugmansia", "Datura / Brugmansia", "gen"),
+    ("belladona|atropa", "Atropa belladonna", "gen"), ("digitalis|dedalera", "Digitalis spp.", "gen"), ("oleandro|adelfa|nerium", "Nerium oleander", "gen"),
+    ("consuelda|symphytum", "Symphytum (uso oral)", "gen"), ("tussilago|farfara|petasites", "Tussilago / Petasites (alcaloides pirrolizidinicos)", "gen"),
+    ("senecio", "Senecio", "gen"), ("crotalaria", "Crotalaria", "gen"), ("germander|teucrium|camedrio", "Teucrium chamaedrys", "gen"),
+    ("chaparral|larrea", "Larrea tridentata", "gen"), ("pennyroyal|poleo|mentha pulegium", "Mentha pulegium", "gen"),
+    ("sassafras", "Sassafras", "gen"), ("acónito|aconito|aconitum", "Aconitum", "gen"), ("colchicum|colchico", "Colchicum", "gen"),
+    ("podophyllum|podofilo", "Podophyllum", "gen"), ("lobelia", "Lobelia inflata", "gen"), ("tejo|taxus", "Taxus", "gen"),
+    ("ricino|ricinus", "Ricinus communis (semilla)", "gen"), ("kava|piper methysticum", "Piper methysticum (hepatotoxico)", "gen"),
+]
+TOXIC_RX = [(re.compile(r"(?<![a-z0-9])(" + norm(a).replace("|", "|") + r")(?![a-z0-9])"), sci, src) for a, sci, src in TOXIC_PLANTS]
+
+# INVIMA alert blocklist [S6].  type: 'adulterated' (red always) | 'sin_registro' (red if no registro visible)
+ALERT_BLOCKLIST = [
+    (r"vifer\s*max", "adulterated", "Alerta INVIMA 29-sep-2025: contiene tadalafilo no declarado", None),
+    (r"vitafer[\s-]*l(\s*gold)?", "adulterated", "Alerta INVIMA 29-sep-2025: contiene tadalafilo no declarado", None),
+    (r"x[\s-]*bull", "adulterated", "Alerta INVIMA 29-sep-2025: contiene sildenafil no declarado", None),
+    (r"glyconorm|diabetna|calcitrin\s*gold|\bflex[\s-]*a\b|carditone|prostatof|moovix|crystalix|arteritone|vivalis|hipertonica|\bartica\b|artralon",
+     "sin_registro", "Alerta INVIMA 20-oct-2026: comercializado como suplemento sin registro sanitario", None),
+    (r"magnesium\s*l[\s-]*threonate|treonato de magnesio", "sin_registro", "Alerta INVIMA 20-oct-2026: Magnesium L-Threonate sin registro sanitario", None),
+    (r"nordic naturals|bioschwartz|naturebell|krill oil|horbaach|horbach", "sin_registro", "Alerta INVIMA 7-sep-2026: comercio electronico sin registro sanitario", None),
+    (r"magnesium citrate kids|chelated copper", "sin_registro", "Alerta INVIMA 7-sep-2026: comercio electronico sin registro sanitario", None),
+]
+ALERT_BLOCKLIST = [(re.compile(norm(p)), t, m, r) for p, t, m, r in ALERT_BLOCKLIST]
+
+HIDDEN_DRUGS = _rx(["sildenafil", "sildenafilo", "tadalafil", "tadalafilo", "vardenafil", "vardenafilo", "sibutramina", "sibutramine", "fenolftaleina", "phenolphthalein",
+                    "metilhexanamina", "methylhexanamine", "dmaa", "dmha", "fluoxetina", "prednisolona", "prednisona", "dexametasona", "diclofenaco", "ibuprofeno",
+                    "orlistat", "clembuterol", "clenbuterol", "anfetamina", "metformina", "levotiroxina", "ostarine", "ostarina", "ligandrol", "rad140", "andarine", "sarms",
+                    "pro-hormona", "prohormona", "prohormone", "yohimbina hcl", "dapoxetina", "acetildenafil", "hongdenafil"])
+CLAIM_VERB = (r"(?:cura|curar|curan|sana|sanar|trata|tratar|tratamiento|previene|prevenir|prevencion|elimina|eliminar|combate|revierte|controla|controlar|"
+              r"baja|bajar|reduce|reducir|disminuye|regula|normaliza|alivia|aliviar|erradica|destruye|protege contra|ayuda a (?:curar|tratar|controlar|prevenir|bajar))")
+CLAIM_DIS = (r"(?:diabetes|azucar(?: en la sangre| alta)?|glucosa|glicemia|presion(?: alta| arterial)?|hipertension|colesterol|trigliceridos|cancer|tumores?|artritis|artrosis|"
+             r"osteoporosis|alzheimer|parkinson|covid|coronavirus|vih|sida|gastritis|ulcera|hepatitis|asma|migrana|depresion|ansiedad|epilepsia|prostata|cirrosis|"
+             r"varices|hemorroides|infeccion(?:es)?|virus|bacterias|hongos|parasitos|erectil|disfuncion|insuficiencia|arritmia|neuropatia|psoriasis|vitiligo|glaucoma|catarata)")
+CLAIM_RX = re.compile(CLAIM_VERB + r"\s+(?:el |la |los |las |de |del |su |sus |un |una |tu |tus )?(?:[a-z]+ ){0,2}?" + CLAIM_DIS)
+CLAIM_RX2 = re.compile(r"(?:sustituye|reemplaza|alternativa a)\s+(?:a\s+)?(?:los\s+)?(?:medicamentos|medicinas|tratamiento)|100% efectivo contra|cura definitiva|milagro")
+ALLOWED_DISCLAIMER = re.compile(r"no sirve para el diagnostico|no (?:es|esta) (?:un )?medicamento")
+
+WEIGHT_RX = _rx(["adelgaz", "adelgazante", "quemador", "quema grasa", "quemagrasa", "quemagrasas", "fat burner", "termogenico", "thermogenic", "slimming", "baja de peso",
+                 "bajar de peso", "perdida de peso", "perder peso", "pierde peso", "reduce medidas", "reductor", "detox", "garcinia", "lipo", "diet pill", "weight loss", "cetona de frambuesa",
+                 "raspberry ketone", "citrus aurantium", "naranja amarga", "bitter orange", "apetito", "supresor", "saciedad", "drenaje linfatico", "desinflama"])
+SEXUAL_RX = _rx(["potenciador sexual", "mejora sexual", "male enhancement", "virilidad", "ereccion", "erectil", "libido", "rendimiento sexual", "viagra", "afrodisiaco", "afrodisiaca",
+                 "potencia sexual", "estimulante sexual", "sexual", "macho", "x bull", "xbull", "maca negra", "vigorizante masculino", "tribulus"])
+MUSCLE_RX = _rx(["testosterona", "testosterone", "test booster", "prohormona", "prohormone", "sarm", "sarms", "anabolico", "anabolic", "esteroide", "ostarine", "ligandrol",
+                 "rad140", "ganador de masa muscular", "tribulus", "dhea", "andro", "estimulador de testosterona", "booster de testosterona", "trembolona", "clembuterol", "hgh"])
+STIM_RX = _rx(["pre entreno", "pre-entreno", "preentreno", "pre workout", "pre-workout", "preworkout", "energizante", "energy", "estimulante", "stimulant", "yohimbe", "yohimbina",
+               "dmaa", "dmha", "efedrina", "ephedra", "ma huang", "sinefrina", "synephrine", "naranja amarga", "higenamina", "guarana", "geranio", "cafeina", "caffeine", "kola", "cafe verde",
+               "yerba mate", "mate", "taurina", "taurine", "quemador", "termogenico"])
+SPORT_RX = _rx(["pre entreno", "pre-entreno", "pre workout", "preworkout", "deportivo", "deportiva", "nutricion deportiva", "sports nutrition", "rendimiento deportivo", "atleta",
+                "testosterona", "quemador", "termogenico", "bcaa", "creatina", "creatine", "proteina", "protein", "whey", "gainer", "ganador de masa", "masa muscular", "muscle", "hmb",
+                "oxido nitrico", "citrulina", "beta alanina", "energizante"])
+MELATONIN_GUMMY_RX = re.compile(r"(gomita|gomitas|gummy|gummies|masticable|chewable|goma\b|gomas)")
+PLANT_PROTEIN_RX = _rx(["proteina vegetal", "plant protein", "plant-based protein", "proteina de soya", "proteina de soja", "soy protein", "aislado de soya", "proteina de guisante",
+                        "pea protein", "proteina de arroz", "rice protein", "proteina de arveja", "proteina de canamo", "hemp protein", "vegan protein", "proteina vegana", "herbivore"])
+PROTEIN_POWDER_RX = _rx(["proteina", "protein", "whey", "suero de leche", "caseina", "casein", "aislado", "isolate", "gainer"])
+COLOR_RX = _rx(["rojo 40", "rojo no 40", "red 40", "allura", "amarillo 5", "amarillo 6", "tartrazina", "tartrazine", "azul 1", "azul brillante", "rojo 3", "eritrosina", "color rojo",
+                "colorante", "dioxido de titanio", "titanium dioxide", "e171", "e102", "e110", "e129", "e124", "e122", "e133", "e127"])
+PRESERV_RX = _rx(["benzoato de sodio", "sodium benzoate", "parabeno", "paraben", "propil parabeno", "metil parabeno", "sorbato", "sulfito", "bht", "bha"])
+SWEET_RX = _rx(["sucralosa", "sucralose", "aspartame", "acesulfame", "sacarina", "saccharin", "ciclamato", "azucar", "sacarosa", "jarabe de glucosa", "jarabe de maiz", "sugar", "fructosa"])
+
+SEALS = [  # (id, regex, group, label)
+    ("nsf_173", r"nsf[\s/]*ansi[\s/]*173|nsf contents? certified|nsf certified contents?|nsf 173", "content", "NSF/ANSI 173 (verifica contenido)"),
+    ("usp", r"usp verified|usp verificado|usp-verified|\busp\b verif", "content", "USP Verified (verifica contenido)"),
+    ("nsf_sport", r"nsf certified for sport|certified for sport|nsf for sport", "banned", "NSF Certified for Sport (sin sustancias prohibidas)"),
+    ("informed_sport", r"informed[\s-]*sport|informed[\s-]*protein", "banned", "Informed Sport (sin sustancias prohibidas)"),
+    ("bscg", r"bscg|drug free sport|banned substances control group", "banned", "BSCG Certified Drug Free (sin sustancias prohibidas)"),
+    ("eurofins", r"eurofins clean sport|clean sport", "banned", "Eurofins Clean Sport (sin sustancias prohibidas)"),
+    ("trushield", r"trushield", "banned", "TruShield (sin sustancias prohibidas)"),
+    ("informed_choice", r"informed[\s-]*choice", "other", "Informed Choice (programa distinto de Informed Sport; no se cuenta como sin sustancias prohibidas)"),
+    ("consumerlab", r"consumerlab|labdoor|\bifos\b|non[\s-]*gmo project", "other", "Sello/resena de laboratorio privado (no certifica el lote)"),
+]
+SEALS = [(i, re.compile(norm(r)), g, l) for i, r, g, l in SEALS]
+
+
+def _registration(p, text):
+    reg = p.get("registro") or p.get("invima_registro") or p.get("registro_sanitario")
+    src = "campo"
+    if not reg:
+        m = REG_FORMAT_RX.search(text) or None
+        if m:
+            reg, src = m.group(1).upper(), "texto"
+        else:
+            m2 = REG_RX.search(text)
+            if m2 and re.search(r"\d{4,}", m2.group(1)):
+                reg, src = m2.group(1).upper().strip(), "texto"
+    claimed = bool(INVIMA_WORD.search(text))
+    if reg:
+        return {"status": "visible", "number": str(reg)[:40], "source": src, "check_url": "https://consultaregistro.invima.gov.co/Consultas/consultas/consreg_encabcum.jsp",
+                "note": "Numero declarado en el listado; verificar en INVIMA (Decreto 3249/2006 art. 9)."}
+    if claimed:
+        return {"status": "mencionado", "number": None, "source": "texto", "check_url": "https://consultaregistro.invima.gov.co/Consultas/consultas/consreg_encabcum.jsp",
+                "note": "El listado dice 'registro INVIMA' sin numero verificable."}
+    return {"status": "no_visible", "number": None, "source": None, "check_url": "https://consultaregistro.invima.gov.co/Consultas/consultas/consreg_encabcum.jsp",
+            "note": "Sin registro sanitario visible en los datos; no prueba que no exista. Verifique en INVIMA."}
+
+
+# ============================================================================================================================
+# MEDICINE (OTC / pharmacy) INFORMATION CARD  [S11 MedlinePlus; strengths UNVERIFIED line by line]
+# key regex -> dict(name, rx (needs prescription in Colombia/USA typical), max_adult_mg_day (reference ceiling OTC label), preg, kids, contra, note)
+# preg: 'evitar' | 'consultar' | 'generalmente_aceptado' ; kids: min-age text
+# ============================================================================================================================
+MED_KB = [
+    (r"acetaminofen|paracetamol|acetaminophen|\bdolex\b|panadol|tylenol|winadol|tempra|\bmk acetamin|doliren|dolofen|sevedol|x ray dol", dict(name="Acetaminofen (paracetamol)", rx=False, max=4000, preg="consultar", kids="Dosis por peso en menores; consulte antes de dar a menores de 2 anos",
+        contra=["enfermedad hepatica", "consumo cronico de alcohol"], note="Ingrediente muy comun en combinados para gripa y dolor: revise todos los productos que toma.")),
+    (r"ibuprofeno|ibuprofen|\badvil\b|motrin|dolorsin|brufen", dict(name="Ibuprofeno (AINE)", rx=False, max=1200, preg="evitar", kids="No en menores de 6 meses sin consulta",
+        contra=["ulcera gastrica / sangrado digestivo", "enfermedad renal", "insuficiencia cardiaca", "asma sensible a aspirina", "tercer trimestre del embarazo"], note="Tomar con alimento reduce molestias gastricas.")),
+    (r"naproxeno|naproxen|naproflash|aleve|naprox", dict(name="Naproxeno (AINE)", rx=False, max=660, preg="evitar", kids="No en menores de 12 anos como venta libre",
+        contra=["ulcera gastrica", "enfermedad renal", "enfermedad cardiaca", "tercer trimestre"], note="")),
+    (r"diclofenaco|diclofenac", dict(name="Diclofenaco (AINE)", rx=True, max=150, preg="evitar", kids="Consulte pediatra",
+        contra=["ulcera gastrica", "enfermedad renal", "enfermedad cardiovascular", "tercer trimestre"], note="Topico (gel) tiene menor absorcion que oral.")),
+    (r"acido acetilsalicilico|aspirina|aspirin|\bass\b", dict(name="Aspirina (acido acetilsalicilico)", rx=False, max=4000, preg="evitar", kids="No en menores de 16 anos (riesgo de sindrome de Reye)",
+        contra=["sangrado", "anticoagulantes", "ulcera", "asma sensible a aspirina", "dengue / fiebre viral (no usar)"], note="")),
+    (r"ketoprofeno|ketoprofen|etoricoxib|celecoxib|meloxicam|piroxicam|indometacina", dict(name="AINE (antiinflamatorio)", rx=True, max=None, preg="evitar", kids="Consulte pediatra",
+        contra=["ulcera gastrica", "enfermedad renal", "enfermedad cardiovascular"], note="")),
+    (r"dipirona|metamizol|novalgina|noramidopirina", dict(name="Dipirona (metamizol)", rx=False, max=4000, preg="evitar", kids="Consulte pediatra",
+        contra=["riesgo raro de agranulocitosis", "alergia a pirazolonas"], note="No esta aprobada en EE. UU.; si hay fiebre con dolor de garganta tras tomarla, consulte.")),
+    (r"loratadina|loratadine|fexofenadina|fexofenadine|desloratadina|rinolast|clarityne", dict(name="Loratadina (antihistaminico)", rx=False, max=10, preg="consultar", kids="Desde 2 anos con dosis pediatrica", contra=["enfermedad hepatica"], note="")),
+    (r"cetirizina|cetirizine|levocetirizina", dict(name="Cetirizina (antihistaminico)", rx=False, max=10, preg="consultar", kids="Desde 2 anos con dosis pediatrica", contra=["enfermedad renal"], note="Puede dar sueno.")),
+    (r"clorfenamina|clorfeniramina|chlorphenamine|chlorpheniramine|difenhidramina|diphenhydramine|dimenhidrinato", dict(name="Antihistaminico sedante", rx=False, max=None, preg="consultar",
+        kids="No en menores de 2 anos; evitar en gripa infantil sin consulta", contra=["glaucoma de angulo cerrado", "hipertrofia prostatica", "conducir / maquinaria"], note="Produce somnolencia.")),
+    (r"pseudoefedrina|pseudoephedrine|fenilefrina|phenylephrine|oximetazolina|oxymetazoline", dict(name="Descongestionante", rx=False, max=240, preg="consultar",
+        kids="No en menores de 4 anos; consulte en menores de 12", contra=["hipertension", "enfermedad cardiaca", "hipertiroidismo", "glaucoma"], note="La pseudoefedrina puede subir la presion.")),
+    (r"dextrometorfano|dextromethorphan", dict(name="Dextrometorfano (antitusivo)", rx=False, max=120, preg="consultar", kids="No en menores de 4 anos", contra=["IMAO / antidepresivos"], note="")),
+    (r"guaifenesina|guaifenesin|ambroxol|bromhexina|acetilcisteina|carbocisteina", dict(name="Expectorante / mucolitico", rx=False, max=None, preg="consultar", kids="Consulte pediatra en menores de 6 anos", contra=[], note="")),
+    (r"omeprazol|omeprazole|esomeprazol|pantoprazol|lansoprazol|rabeprazol|nexium|losec", dict(name="Inhibidor de bomba de protones", rx=False, max=40, preg="consultar", kids="Consulte pediatra",
+        contra=["uso prolongado sin control medico"], note="Uso de venta libre por periodos cortos.")),
+    (r"ranitidina|famotidina|famotidine|hidroxido de aluminio|hidroxido de magnesio|sucralfato|carbonato de calcio.*antiacid|antiacido|tums", dict(name="Antiacido / antiulceroso", rx=False, max=None, preg="generalmente_aceptado",
+        kids="Consulte pediatra", contra=["enfermedad renal (aluminio / magnesio)"], note="")),
+    (r"simeticona|simethicone", dict(name="Simeticona (antiflatulento)", rx=False, max=None, preg="generalmente_aceptado", kids="Presentaciones pediatricas disponibles", contra=[], note="")),
+    (r"leche de magnesia|hidroxido de magnesio|magnesia", dict(name="Hidroxido de magnesio (antiacido / laxante suave)", rx=False, max=None, preg="generalmente_aceptado", kids="Consulte pediatra", contra=["enfermedad renal"], note="")),
+    (r"bisacodilo|dulcolax|picosulfato|senosido|lactulosa|polietilenglicol|laxante", dict(name="Laxante", rx=False, max=None, preg="consultar", kids="Consulte pediatra", contra=["obstruccion intestinal", "dolor abdominal sin causa"], note="Uso corto; no usar de forma prolongada.")),
+    (r"bromhexina|bisolvon|fluimucil|mucosolvan", dict(name="Mucolitico", rx=False, max=None, preg="consultar", kids="Presentaciones pediatricas", contra=[], note="")),
+    (r"montelukast|fexofenadina", dict(name="Antialergico / antiasmatico", rx=True, max=None, preg="consultar", kids="Presentaciones pediatricas; vigilar cambios de animo (montelukast)", contra=[], note="")),
+    (r"metocarbamol|ciclobenzaprina|tizanidina|carisoprodol|orfenadrina", dict(name="Relajante muscular", rx=True, max=None, preg="consultar", kids="Consulte pediatra", contra=["conducir / maquinaria", "alcohol"], note="Produce somnolencia.")),
+    (r"colchicina|alopurinol|febuxostat", dict(name="Antigotoso", rx=True, max=None, preg="consultar", kids="Solo bajo control medico", contra=["enfermedad renal / hepatica", "interacciones con claritromicina"], note="")),
+    (r"eutirox|synthroid|tiroxin|prolevo|euthyrox", dict(name="Levotiroxina (tiroideo)", rx=True, max=None, preg="consultar", kids="Solo bajo control medico", contra=["separar de calcio / hierro"], note="")),
+    (r"pregabalina|lyrica|gabapentina|vortioxetina|brintellix|imipramina|pramipexol|pramixole|levodopa|donepezilo|memantina", dict(name="Neurologico / psiquiatrico", rx=True, max=None, preg="consultar", kids="Solo bajo control medico", contra=["no suspender de golpe", "conducir / maquinaria"], note="Requiere formula medica.")),
+    (r"micardis|vytorin|cardik|brasartan|iltuxam|rumada|tensofar|jardiance|glucophage|diovan|cozaar|norvasc", dict(name="Cardiovascular / metabolico (marca)", rx=True, max=None, preg="evitar", kids="Solo bajo control medico", contra=["embarazo (ARA-II / IECA / estatinas)"], note="Requiere formula medica.")),
+    (r"klaricid|keflex|vigamox|dexaflox|fixamicin|levofloxacina|ciprofloxacina|moxifloxacina|cefadroxilo|ampicilina|dicloxacilina", dict(name="Antibiotico", rx=True, max=None, preg="consultar", kids="Dosis por peso", contra=["alergia a betalactamicos / quinolonas"], note="Requiere formula medica.")),
+    (r"gotas oftalmicas|colirio|solucion oftalmica|oftalmic|ofteno|duotrav|latanoprost|timolol|dorzolamida", dict(name="Oftalmico", rx=False, max=None, preg="consultar", kids="Consulte pediatra", contra=["lentes de contacto (segun producto)"], note="Uso ocular.")),
+    (r"acido borico|borico|iodoplus|yodopovidona|clorhexidina", dict(name="Antiseptico topico", rx=False, max=None, preg="consultar", kids="Evitar en recien nacidos", contra=["no ingerir"], note="Uso externo.")),
+    (r"hioscina|butilbromuro|scopolamina|buscapina|dicicloverina|trimebutina", dict(name="Antiespasmodico", rx=False, max=100, preg="consultar", kids="Consulte pediatra", contra=["glaucoma", "retencion urinaria", "obstruccion intestinal"], note="")),
+    (r"loperamida|loperamide", dict(name="Loperamida (antidiarreico)", rx=False, max=8, preg="consultar", kids="No en menores de 2 anos; OTC desde 12", contra=["diarrea con sangre o fiebre alta", "colitis"], note="No sustituye la rehidratacion.")),
+    (r"metoclopramida|domperidona|ondansetron", dict(name="Antiemetico / procinetico", rx=True, max=None, preg="consultar", kids="Restricciones en menores", contra=["obstruccion intestinal", "movimientos involuntarios (metoclopramida)"], note="")),
+    (r"salbutamol|albuterol|ipratropio|budesonida|fluticasona|beclometasona", dict(name="Broncodilatador / corticoide inhalado", rx=True, max=None, preg="consultar", kids="Dosis pediatrica especifica", contra=[], note="")),
+    (r"amoxicilina|amoxicillin|azitromicina|azithromycin|ciprofloxacino|cefalexina|cefuroxima|claritromicina|doxiciclina|metronidazol|trimetoprim|sulfametoxazol|clindamicina|gentamicina|penicilina|ceftriaxona|levofloxacino|tinidazol|nitrofurantoina|fluconazol|ketoconazol|aciclovir|valaciclovir", dict(name="Antimicrobiano (antibiotico / antifungico / antiviral)", rx=True, max=None, preg="consultar",
+        kids="Dosis por peso", contra=["alergia a penicilinas (betalactamicos)", "tetraciclinas y quinolonas: restricciones en embarazo y ninos"], note="Requiere formula medica.")),
+    (r"clotrimazol|miconazol|nistatina|terbinafina|econazol", dict(name="Antifungico topico", rx=False, max=None, preg="consultar", kids="Consulte pediatra", contra=[], note="")),
+    (r"betametasona|hidrocortisona|clobetasol|mometasona|dexametasona|prednisona|prednisolona|triamcinolona|metilprednisolona", dict(name="Corticoide", rx=True, max=None, preg="consultar", kids="Consulte pediatra", contra=["infecciones no tratadas", "diabetes (oral)"], note="")),
+    (r"isotretinoina|isotretinoin|acitretina", dict(name="Retinoide oral", rx=True, max=None, preg="evitar", kids="Solo bajo control medico", contra=["embarazo (teratogenico)"], note="Riesgo de malformaciones fetales.")),
+    (r"atorvastatina|simvastatina|rosuvastatina|pravastatina|lovastatina|ezetimiba|fenofibrato|gemfibrozilo", dict(name="Hipolipemiante", rx=True, max=None, preg="evitar", kids="Solo bajo control medico", contra=["embarazo y lactancia", "enfermedad hepatica activa"], note="")),
+    (r"losartan|valsartan|candesartan|telmisartan|irbesartan|olmesartan|enalapril|captopril|lisinopril|ramipril|amlodipino|nifedipino|hidroclorotiazida|clortalidona|furosemida|espironolactona|metoprolol|atenolol|bisoprolol|carvedilol|propranolol",
+        dict(name="Antihipertensivo / cardiovascular", rx=True, max=None, preg="evitar", kids="Solo bajo control medico", contra=["embarazo (ARA-II / IECA)", "hiperpotasemia (espironolactona / IECA)"], note="")),
+    (r"warfarina|acenocumarol|rivaroxaban|apixaban|dabigatran|clopidogrel|heparina|enoxaparina", dict(name="Anticoagulante / antiagregante", rx=True, max=None, preg="consultar", kids="Solo bajo control medico", contra=["sangrado", "interacciones con vitamina K, AINE y hierbas"], note="")),
+    (r"metformina|glibenclamida|glimepirida|vildagliptina|sitagliptina|linagliptina|empagliflozina|dapagliflozina|insulina|gliclazida", dict(name="Antidiabetico", rx=True, max=None, preg="consultar", kids="Solo bajo control medico", contra=["hipoglucemia", "enfermedad renal (segun principio activo)"], note="")),
+    (r"levotiroxina|levothyroxine|metimazol|tiamazol", dict(name="Tiroideo", rx=True, max=None, preg="consultar", kids="Solo bajo control medico", contra=["interacciona con calcio / hierro (separar tomas)"], note="")),
+    (r"sildenafil|sildenafilo|tadalafil|tadalafilo|vardenafil", dict(name="Inhibidor de PDE5", rx=True, max=100, preg="no_aplica", kids="No para menores", contra=["nitratos (riesgo de hipotension grave)", "enfermedad cardiaca grave"], note="")),
+    (r"duloxetina|fluoxetina|sertralina|escitalopram|citalopram|paroxetina|venlafaxina|amitriptilina|mirtazapina|bupropion|trazodona|alprazolam|clonazepam|diazepam|lorazepam|zolpidem|quetiapina|risperidona|olanzapina|sulpirida|haloperidol|litio|carbamazepina|valproato|acido valproico|lamotrigina|levetiracetam|topiramato|fenitoina|gabapentina|pregabalina|tramadol|codeina|morfina|oxicodona|metadona",
+        dict(name="Psicofarmaco / neurologico / opioide", rx=True, max=None, preg="consultar", kids="Solo bajo control medico", contra=["no suspender de golpe sin consultar", "alcohol", "conducir / maquinaria"], note="Requiere formula medica.")),
+    (r"hidroxiurea|hydroxyurea|metotrexato|methotrexate|tamoxifeno|anastrozol|letrozol|capecitabina|imatinib|ciclofosfamida|azatioprina|micofenolato|tacrolimus", dict(name="Citostatico / inmunosupresor", rx=True, max=None, preg="evitar", kids="Solo especialista", contra=["embarazo"], note="Requiere formula medica y vigilancia.")),
+    (r"misoprostol|mifepristona|ergometrina", dict(name="Uterotonico", rx=True, max=None, preg="evitar", kids="No aplica", contra=["embarazo"], note="")),
+    (r"ivermectina|albendazol|mebendazol|praziquantel|nitazoxanida|secnidazol", dict(name="Antiparasitario", rx=False, max=None, preg="consultar", kids="Dosis por peso; consulte en menores de 2 anos", contra=[], note="")),
+    (r"sales de rehidratacion|suero oral|rehidratante|electrolitos|cloruro de sodio.*cloruro de potasio", dict(name="Rehidratante oral", rx=False, max=None, preg="generalmente_aceptado", kids="Uso pediatrico habitual con indicacion del empaque", contra=["enfermedad renal avanzada", "vomito persistente"], note="")),
+    (r"alcohol (antiseptico|isopropilico|etilico|al 70)|alcohol jgb|povidona|yodopovidona|clorhexidina|agua oxigenada|peroxido de hidrogeno", dict(name="Antiseptico topico", rx=False, max=None, preg="generalmente_aceptado", kids="Uso externo; evitar ingestion", contra=["no ingerir", "no usar en heridas profundas"], note="Uso externo.")),
+]
+MED_KB = [(re.compile(norm(p)), d) for p, d in MED_KB]
+MED_STRENGTH = re.compile(_NUM + r"\s*(mg|mcg|ug|g|ui|ml|%)\b", re.I)
+RX_HINT = _rx(["bajo formula medica", "venta bajo formula", "solo con formula", "requiere formula", "rx", "inyectable", "ampolla", "ampollas", "vial"])
+NOT_MED_RX = _rx(["chocolatina", "chocolatinas", "capuccino", "cappuccino", "golosina", "confiteria", "dulce", "bombon", "chocolate", "tableta rocher", "hershey", "m&ms", "condon", "preservativo", "antitranspirante", "desodorante", "cafe", "capsulas de cafe", "dolce gusto", "bicarbonato", "pure baking",
+                  "arm & hammer", "shampoo", "champu", "protector solar", "crema dental", "enjuague", "toalla", "panal", "pañal", "jabon", "jabón", "alimento", "galleta", "mascota", "perro", "gato", "pet"])
+
+PET_RX = re.compile(r"perros?\b|gatos?\b|mascotas?|veterinari|pipeta|antipulgas|garrapatas|canino|felino")
+NONMED_ITEM = re.compile(r"cuchilla|afeitar|rasuradora|gillette|\bmach ?3\b|esparadrapo|curita|algodon|gasa\b|tapabocas|jeringa|condon|preservativo|toalla|panal|tratamiento capilar|herbal essences|champu|shampoo|acondicionador")
+TOPICAL_RX = _rx(["crema", "creme", "pomada", "unguento", "topico", "gel", "spray", "locion"])
+COSMETIC_RX = _rx(["serum", "crema facial", "facial", "mascarilla", "shampoo", "champu", "acondicionador", "locion", "protector solar", "bloqueador", "labial", "esmalte", "tinte",
+                   "desodorante", "antitranspirante", "jabon", "gel de ducha", "crema corporal", "exfoliante", "tonico facial", "mascarilla facial", "tratamiento capilar"])
+FOOD_NOT_SUPP = _rx(["chocolate", "tableta rocher", "galleta", "galletas", "snack", "gaseosa", "jugo", "cereal", "pan ", "cafe", "capsulas de cafe", "dolce gusto", "bicarbonato", "pure baking"])
+INFANT_SPECIAL = _rx(["pediasure", "glucerna", "nutren", "ensure", "formula infantil", "formula de inicio", "formula lactea", "formula de continuacion", "enfamil", "nan ", "similac",
+                      "alimento para propositos medicos", "sustituto de leche materna", "nido", "s-26", "nutramigen", "pregestimil", "aptamil", "gerber"])
+VITAMIN_STEM = re.compile(r"vitamin|multivit|suplement|supplement|mineral|omega|colageno|collagen|probiotic|proteina|protein|whey|creatin|magnesi|\bzinc|hierro|calcio|biotin|melatonin|"
+                          r"coenzima|luteina|resveratrol|ginkgo|lecitina|glucosamin|condroitin|htp|bcaa|aminoacid|cromo|chromium|kelp|colostr|cranberry|glucomann|enzym|enzima|"
+                          r"lisina|lysine|tirosin|tyrosin|carnitin|krill|garlic|clorofila|chlorophyll|acidophilus|dophilus|nutricion deportiva|\bvita\b|lemovit|cebion|caltrate|"
+                          r"biocalcium|b formula|sporogenex|lactobacil|bifido|extracto de|forever|spirulina|espirulina|moringa|ashwagandha|curcuma")
+VITAMIN_NAME_RX = _rx(["vitamina", "vitamin", "multivitamin", "multivitaminico", "suplemento", "supplement", "mineral", "omega", "colageno", "collagen", "probiotico", "probiotic", "proteina",
+                       "protein", "whey", "creatina", "creatine", "magnesio", "zinc", "hierro", "calcio", "biotina", "melatonina", "coenzima", "luteina", "resveratrol", "ginkgo", "lecitina",
+                       "glucosamina", "condroitina", "5 htp", "5-htp", "bcaa", "amino", "aminoacido", "cromo", "kelp", "colostro", "colostrum", "cranberry", "glucomannan", "glucomanano",
+                       "fosfogen", "enzimas", "enzimatico", "lisina", "l lysine", "tirosina", "lactoferrina", "ashwagandha", "curcuma", "moringa", "espirulina", "centrum", "sobres", "nutricion deportiva"])
+
+
+# ============================================================================================================================
+# PERSONAL FLAGS
+# ============================================================================================================================
+def _personal(F, dose, botan_keys, cafe_mg, text):
+    """F: key -> [status, reasons]; status avoid|caution|ok|unknown.  Values are by DAILY dose (grid assumption)."""
+    flags = {}
+
+    def put(k, st, reasons):
+        flags[k] = [st, sorted(set(reasons))[:5]]
+    va = dose.get("vit_a")
+    retinol = va or 0
+    vk = dose.get("vit_k") or 0
+    vc = dose.get("vit_c") or 0
+    ca = dose.get("calcium") or 0
+    fe = dose.get("iron") or 0
+    vd = dose.get("vit_d") or 0
+    ve = dose.get("vit_e") or 0
+    bio = dose.get("biotin") or 0
+    iod = dose.get("iodine") or 0
+    liver_text = bool(re.search(r"higado|liver|aceite de higado|cod liver", text))
+    # pregnancy
+    r = []
+    st = "ok"
+    if retinol and retinol > 3000:
+        st, r = "avoid", [f"vitamina A preformada {retinol:.0f} mcg RAE/dia > 3000 (UL; riesgo teratogenico)"]
+    elif retinol and retinol >= 1500 or liver_text:
+        st, r = "caution", ["vitamina A preformada alta o aceite de higado: evitar dosis altas en el embarazo"]
+    if cafe_mg and cafe_mg > 200:
+        st, r = "avoid", r + [f"cafeina {cafe_mg:.0f} mg/dia > 200 mg (limite en embarazo)"]
+    risky_preg = [b for b in botan_keys if b in ("st_johns_wort", "ginkgo", "kava", "black_cohosh", "dong_quai", "senna", "licorice", "ginseng", "yohimbe", "bitter_orange", "ashwagandha", "ephedra", "aloe")]
+    if risky_preg:
+        st = "caution" if st == "ok" else st
+        r += ["hierbas sin datos de seguridad en embarazo: " + ", ".join(risky_preg)]
+    if iod and iod > 600:
+        st = "caution" if st == "ok" else st
+        r.append("yodo > 600 mcg/dia (UL EFSA en embarazo)")
+    put("pregnancy", st if (r or st != "ok") else "ok", r)
+    put("lactation", "caution" if (r and st != "ok") else "ok", r[:3])
+    # children
+    rc, stc = [], "ok"
+    if cafe_mg:
+        stc, rc = "avoid", ["cafeina / estimulantes no recomendados en ninos"]
+    if any(b in botan_keys for b in ("yohimbe", "ephedra", "bitter_orange", "kava", "st_johns_wort")):
+        stc = "avoid"; rc.append("hierbas sin evaluacion pediatrica")
+    if fe and fe >= 30:
