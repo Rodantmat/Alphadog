@@ -521,3 +521,23 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
 - Buttons = verb + object ("Escanear producto", "Guardar perfil"); empty states give a first step ("Aún no has escaneado nada.
   Escanea tu primer producto"). Leave 30% extra room for pt/fr/es string length.
 => Voice rules written: tú-only, informal-respectful, 3-point messages, emotional flow, plain-language limits, inclusive forms, error recipe.
+
+## Round 31 - store / price display, pass 2 (Colombian shopping reality 2025-2026)
+- Where Colombians buy (Flipp, Dec 2026): hard discount D1/Ara 79% regular use, tiendas de barrio 68%, super/hiper 64%,
+  plazas de mercado 39%, mayoristas (Makro/PriceSmart) 36%, droguerías 38%, delivery apps 12%. 68% changed stores in 2 years,
+  36% of those moved to hard discount. 82% compare or are open to new stores; 98% try to save; "good value" (price+quality) beats
+  lowest price (49%); 76% changed a purchase because of a promotion; 78% switch to a cheaper brand at least sometimes; 81% use a
+  digital tool to plan; 59% check flyers; 51% compare prices.
+- Market (NielsenIQ / ANDI 2025-26): tiendas de barrio still 37% of mass consumption, 92% of people visit them; hard discount
+  23% (unique in LatAm, 4% elsewhere); D1 is #1 retailer (COP 21.6 tn, ~2,580-2,860 stores), Ara fastest growing (+18.4%);
+  private labels 15% of basket (Ara 40%, Ísimo ~50%, Olímpica 20%), 25-53% cheaper by volume. Cencosud buying Makro (2026).
+- -> Price block order: D1 / Ara / Olímpica / Éxito / Jumbo first; "Marca propia similar" chip linking to the store-brand twin
+  (huge in Colombia, ties into alternatives); barrio stores have no online prices -> show "También en tiendas de barrio" for
+  mass brands instead of a fake price; promotions labelled with end date when known.
+- Unit price (PUM, SIC): legally COP per kg / litre / metre; required in Colombia for products sold by measure; exempt for many
+  cosmetics, perfumery and pasabocas. -> show "$ X/kg" or "$ X/L" in the price block (same unit as shelf labels people know);
+  skip PUM for exempt categories unless sizes differ among alternatives.
+- Comparator UX norms (Pillelo guide, Oct 2026): compare the same product (brand+variant+size), by kg/L when sizes differ, only
+  the stores people really use, recent dated prices (distrust undated or weeks-old), sort by price never by payment, alert when
+  it drops. Real example: same 1 kg rice $4,800 Olímpica vs $6,870 Éxito (30% spread, same day) -> our "ahorras $2.070" line.
+=> Changes: store order by real usage, store-brand twin chip, barrio fallback text, PUM in COP/kg-L, dated prices, never paid ranking, savings line.
