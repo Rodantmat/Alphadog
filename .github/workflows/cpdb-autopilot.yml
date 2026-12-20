@@ -22,7 +22,7 @@ jobs:
       - name: Keep OCR running
         run: |
           # count OCR shard JOBS still working (not runs): a batch whose last 1-2 shards straggle must not block the next
-          since=$(date -u -d '6 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          since=$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)  # older straggler shards no longer block a new batch
           gh run list -R "$R" -w cpdb-ocr.yml -L 30 --json databaseId,status,createdAt > runs.json
           ids=$(jq -r --arg s "$since" '.[] | select(.status!="completed" and .createdAt > $s) | .databaseId' runs.json)
           jobs=0
