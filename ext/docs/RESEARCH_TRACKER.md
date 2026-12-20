@@ -27,6 +27,6 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Scoring: calibration method | 2 | 0 | open (criteria suite + expert panel + UPF-halo test) |
 | Scoring: ingredient knowledge base sources | 2 | 0 | open (licence split public/private) |
 | Scoring: supplements / baby / pet | 2 | 0 | open |
-| Scoring: additive risk classes (EFSA/IARC) | 1 | 0 | open |
+| Scoring: additive risk classes (EFSA/IARC) | 2 | 0 | open (dye + sweetener status 2026) |
 | Scoring: Colombian GABA guide / golden set | 1 | 0 | open (new ICBF 2025 guide adopts NOVA) |
 | Data sources (exploration loop) | 4 | 0 | open (pass 4: 6 comparator leads) |
