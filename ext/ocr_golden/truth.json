@@ -1,0 +1,18 @@
+{
+ "7707823642624": {
+  "name": "Vitad mini brownies chocolate sin gluten 120 g",
+  "photos": ["vitad_ing.jpg", "vitad_nut.jpg", "vitad_front.jpg"],
+  "per_100": {"energy_kcal": 353, "fat_g": 11, "saturated_fat_g": 2.1, "trans_fat_g": 0, "carbohydrates_g": 80, "fiber_g": 3.0, "polyols_g": 48, "sugars_g": 1.7, "added_sugars_g": 0, "protein_g": 4.1, "sodium_mg": 110},
+  "per_serving": {"energy_kcal": 162, "fat_g": 3.2, "saturated_fat_g": 0.6, "carbohydrates_g": 24, "fiber_g": 0.9, "polyols_g": 14, "sugars_g": 0.5, "protein_g": 1.2, "sodium_mg": 33},
+  "ingredients_first_words": "Harina sin gluten [harina de arroz integral",
+  "challenges": ["hand-lettered all-caps font", "curved pouch", "two-column table per 100 / per portion", "OCR read 'Por 100 g' header as kcal"]
+ },
+ "7701001962894": {
+  "name": "Taeq mini galleta de chocolate 30 g",
+  "photos": ["taeq_ing.jpg", "taeq_nut.jpg", "taeq_front.jpg"],
+  "per_100": {"energy_kcal": 483, "fat_g": 25, "saturated_fat_g": 3.9, "trans_fat_g": 0, "carbohydrates_g": 68, "fiber_g": 13, "sugars_g": 16, "added_sugars_g": 0, "protein_g": 3.0, "sodium_mg": 145},
+  "per_serving": {"energy_kcal": 143, "fat_g": 7.5, "saturated_fat_g": 1.2, "carbohydrates_g": 20, "fiber_g": 3.9, "sugars_g": 4.8, "protein_g": 0.9, "sodium_mg": 44},
+  "ingredients_first_words": "Almidón de maíz, mezcla edulcorante",
+  "challenges": ["two-column table, our reader swapped columns and read fat 4831", "ingredients block found but text not extracted", "crinkled foil"]
+ }
+}
