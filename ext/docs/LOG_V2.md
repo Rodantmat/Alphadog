@@ -216,3 +216,14 @@
   "repair" when the repaired value breaks the per-serving cross-check or energy (Atwater) by >20%; never accept 2-macro tables;
   (3) ingredients gate: adaptive threshold + 2x upscale + psm 6 retry for display/hand-lettered fonts; (4) run the golden set on every
   change; (5) re-run fixed reader on the 3,940 suspect products.
+
+## 2026-12-20 18:43 UTC - check-in (OCR calibration started)
+- Next trig_011jaJRQ38d2EyMTqg3EcNyb (19:03). Autopilot dispatched. products 165,139; ingredients 17,597; nutrition 11,098 of which
+  7,158 not suspect; listings 521,079; no low-price sources. OCR 5,704 reads / 40 ingredient hits in 20 min.
+- STRICT nutrition checks pushed (ocr_batch.py f61f8db0, strict_reason()): reject missing macro, any decimal "repair", energy not read
+  (header read as kcal), macros > 100 g, part > parent, energy vs Atwater > 25% (with and without polyol/fibre factors), per-serving
+  column disagreeing with per-100 x serving. Golden test: both owner photos (broken reads) now rejected (energy_not_read / missing_macro);
+  both true tables accepted.
+- cpdb.nutrition_100 view now skips nutrition.quality='suspect' (6,544 rows feed flags/seals instead of 9,9xx) -> those products show
+  "unknown" until re-read correctly. Reversible (drop the last WHERE condition).
+- Research rounds paused this check-in in favour of OCR calibration (owner priority).
