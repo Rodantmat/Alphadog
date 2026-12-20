@@ -534,8 +534,10 @@ def quick_gate(img):
         return True, ti
     if _RAPID is not None:
         sm = cv2.resize(a, None, fx=0.75, fy=0.75, interpolation=cv2.INTER_AREA)   # cheap: most images here are fronts
-        for ang2 in (0, 90, 270):
-            x = sm if ang2 == 0 else cv2.rotate(sm, ROT[ang2])
+        # upright only: the 3-angle version cut batch throughput ~5x (2026-12-20 22:40 check-in); sideways labels
+        # are still caught by Tesseract's own rotation search above
+        for ang2 in (0,):
+            x = sm
             res, _ = _RAPID(x)
             tr = strip_acc(" ".join(r[1] for r in (res or [])))
             if KEY.search(tr) or BACK.search(tr):
