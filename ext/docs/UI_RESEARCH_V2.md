@@ -196,3 +196,15 @@
   C) hybrid: unlimited score free, the personal layer (conditions/allergy matches, alternatives ranked for you) N times/day free.
   In all: safety info (allergens, INVIMA alerts) always free; yearly plan shown per month in COP; 14-day trial; one price, no weekly plans.
 => Owner decision still pending; numbers added. Not clean.
+
+## Round 51 - brand / trademark, pass 3
+- SIC 2026 fees (Res. 6167 of 30 Jan 2026), online: background search per sign COP 29,500 (+16,500 per extra class); application
+  first class COP 1,347,500, each extra class 673,500; accredited MiPyme 970,000 / 485,000. Word mark, logo mark and mixed mark are
+  separate filings. Decision 486: signs that only describe the product ("salud") are not distinctive - "AlphaDog" carries the
+  distinctiveness, "Salud" is descriptive; Nice classes do not by themselves decide confusion.
+- Classes to consider: 9 (downloadable app), 42 (SaaS/online non-downloadable software), 44 (health/nutrition information).
+  Cheapest sensible start: word mark "ALPHADOG" in 9 + 42 (+44 later), after a SIC background search (~COP 46,000).
+- Note: owner already uses "AlphaDog" for other projects (AlphaDog Styles, NBA app) -> one word-mark covering several classes
+  helps all of them; check his existing filings first.
+=> For owner (later, not blocking): run SIC background search for ALPHADOG in classes 9/42/44 (+USPTO knockout search) before launch.
+   Not clean.
