@@ -372,3 +372,27 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
   on publication; show the official seal the product SHOULD carry next to what the label shows (mismatch = "etiqueta
   desactualizada o incorrecta").
 => New: industrial-trans-only rule, added-nutrient condition, draft's UPF/micro/healthy seals, seal_version design. Not clean.
+
+## Round 19 - additives / sweeteners / UPF evidence, pass 3 (status 20 Dec 2026)
+- Sweetener ADIs now (EFSA): acesulfame K 15 (since Apr 2025; was 9), saccharin 9 as free imide (Nov 2024), neotame 10 (Jul 2025),
+  neohesperidine DC 20 (JECFA Jun 2026 only temporary 0-3.8), sucralose 15 unchanged (Feb 2026; no conclusion for baking/frying),
+  aspartame 40 (restated), salt of aspartame-acesulfame E962 no concern (10 Sep 2026). Pending: cyclamates (EFSA by Jun 2027, ADI 7),
+  six polyols (from 2027). JECFA Jun 2026: steviol 4 confirmed; monk fruit temporary 0-10 (children's exposure may exceed).
+  -> update our additive KB numbers (ace-K 15 not 9); keep "no conclusion when heated" note on sucralose in baked goods;
+  keep acesulfame impurity note (5-chloro-acesulfame) as "dato pendiente", not a risk claim.
+- WHO draft Food Profiling Model (industry comments due 11 Dec 2026): flavours, colours and sweeteners act as regulatory triggers
+  even though WHO says that "does not imply that these ingredients are unsafe". -> our scoring keeps those as UPF markers in the
+  processing dimension, NOT as safety penalties; wording must say "marcador de ultraprocesado", not "riesgo".
+- UPF evidence, both sides (Dec 2026): Br J Nutr Rev / Nutr Res Rev critical review (5 Dec 2026): none of Bradford Hill's 9
+  viewpoints fully met; HRs 1.10-1.30; several E-values < 1.5 -> association may partly reflect diet quality/socioeconomics.
+  ARIC 30-y cohort (Oct 2026): total UPF not linked to mortality (HR 0.99), but UPF meats +11%, spirits +12%, UPF cereals -13%.
+  NIH-AARP-type cohort (Frontiers May 2026): highest vs lowest quarter +10% all-cause; better diet quality attenuates it.
+  UK Biobank markers study (Neatic, Dec 2026): flavours, sweeteners, sugars varieties, flavour enhancers, colours linked to mortality;
+  processing aids, modified oils, protein isolates, added fibre not.
+  -> Design consequence (important): do NOT score all NOVA 4 the same. Processing dimension = weighted markers (flavour, sweetener,
+  sugar varieties, enhancer, colour) + subgroup (processed meat heavier; whole-grain UPF cereal lighter); nutrition stays the main
+  driver (60%+); evidence badge on the UPF line says "asociación en estudios observacionales".
+- Nutri-Score 2026-27 scientific work list: legumes in FVL, processing in FVL, sugars component discrimination + sweeteners in solids,
+  salt/saturates for canned veg and cheese. -> keep our NS2023 base but parametrise these components so a 2027 revision is a config change.
+- Colombia: MinSalud draft (Apr 2026, repeals Res 810) still a project; no final resolution found as of 20 Dec 2026.
+=> Changes: ADI table update, markers-not-safety wording, weighted UPF markers + subgroups, NS components parametrised. Not clean.
