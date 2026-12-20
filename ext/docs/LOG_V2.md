@@ -185,3 +185,8 @@
 - OCR back to full speed after the circuit-breaker fix: 10,721 reads in 20 min (was 179), 28 ingredient + 14 nutrition hits, 48 download
   errors (breaker skipping dead hosts).
 - UI round 54 onboarding pass 4 (screen 1 = scan, every question must change the result, sensitive-question pattern, consent screen).
+
+## 2026-12-20 17:59 UTC - check-in
+- Next trig_016qJVLN3yWS1yBfj9uDogy9 (18:19). Autopilot dispatched. products 165,139; ingredients 17,580 (+20); nutrition 11,090 (+3);
+  listings 521,079; no low-price sources. OCR 5,321 reads / 49 ingredient + 29 nutrition hits in 20 min (yield 0.9% ingredients).
+- UI round 55 accessibility pass 4 (EN 301 549 v4.1.1 clause 9.7 user preferences, Android 16 outline text, landscape, tap targets).
