@@ -230,3 +230,22 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
 => Rules refined: per-condition daily references (sodium 2,300 / 1,500 HTA & CKD 2,000), per-serving % of daily limit shown
    ("Esta porción = 35% de tu sodio diario"), additive-level renal flags with the ASN likelihood tier, salt-substitute
    conflict handling, sweetener messaging aligned with WHO 2023/2024.
+
+## Round 12 - calibration method, pass 2 (how real profiling models are validated)
+- WHO 3-step validation for any nutrient profile model: (1) content validity (does it sort foods by healthfulness),
+  (2) convergent validity (agreement with another system / national dietary guidelines), (3) predictive validity
+  (diets scored high -> lower disease risk; Nutri-Score has the strongest evidence: HR ~0.74 CVD/mortality, AJCN 2024 meta-analysis).
+- Criteria-checklist method (J Nutr 2024): turn dietary guidelines into ~41 testable criteria ("fresh vegetables must rate
+  well", "sweetened drinks below plain water", "salted nuts below plain nuts"); NS2023 met 85% vs NS2021 63%.
+  -> We build the same from GABA/ICBF 2025: ~40-60 Colombian criteria (panela vs sugar, arepas, bocadillo, gaseosas, embutidos,
+  leche saborizada vs leche, avena, granola "fit"), each a pass/fail test in the calibration suite.
+- Expert-panel reference standard (Norway 2025): 29 experts rated 100 foods 1-6; agreement Cronbach alpha 0.98; exclude raters
+  who give identical scores to a whole group. -> Our golden set: ~200 products, 3+ raters (Gemini as one opinion only, plus
+  published Colombian dietitian content), report alpha, then weighted kappa / Spearman of our score vs panel.
+- Agreement benchmarks to aim for: NS2023 vs WHO Europe profile kappa 0.65 overall (87% agreement) but weak for oils (0.18),
+  sauces (0.35), dairy (0.46), convenience foods (0.46), meat (0.47) -> those categories need extra rules / checks in our model.
+  Canada's CFSS: rho 0.78 vs food-guide classification = "good"; rho >= 0.40 minimum acceptable.
+- Known failure to avoid: Australia's HSR gives >= 2.5 stars to ~74-78% of ultra-processed foods (kappa with NOVA 0.09) ->
+  "health halo". Our test: % of NOVA-4 products scoring "Bueno" must be low and reported every calibration.
+- Discordance metric (CFSS): share of products >= 2 quintiles apart from the reference; target < 15%.
+=> Calibration doc spec updated: criteria suite + golden panel (alpha, kappa, rho) + UPF-halo rate + per-category kappa + discordance.
