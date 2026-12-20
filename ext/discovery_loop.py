@@ -117,7 +117,11 @@ def crawl(d, rx):
     co_share = sum(e.startswith("770") for e in eans) / max(1, len(eans))
     known_share = sum(e in KNOWN for e in eans) / max(1, len(eans))
     # foreign = other country's domain, or a generic .com whose catalogue is barely Colombian (770 prefix) and mostly unknown
-    foreign = cc_foreign or (not d.endswith(".co") and len(eans) >= 50 and co_share < 0.05 and known_share < 0.3)
+    prices = sorted(float(r["price_cop"]) for r in recs if isinstance(r.get("price_cop"), (int, float)) and r["price_cop"] > 0)
+    med_price = prices[len(prices) // 2] if prices else None
+    # Colombian peso prices are in the thousands; a median under 500 means another currency (USD/EUR shops of Colombian goods)
+    other_currency = med_price is not None and len(prices) >= 20 and med_price < 500
+    foreign = cc_foreign or other_currency or (not d.endswith(".co") and len(eans) >= 50 and co_share < 0.05 and known_share < 0.3)
     if foreign:   # keep only products we already know (Colombian imports), never their prices (other currency)
         rows = []
         for r in recs:
