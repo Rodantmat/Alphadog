@@ -518,3 +518,7 @@
 ## 2026-12-20 05:25 UTC - check-in
 - Next trig_01EEvyNux84e54FWEc3TQyyL (05:42). Autopilot dispatched. products 164,487; ingr 17,153; nutr 10,976; listings 509,928; found_domains 656; no foreign-currency sources.
 - UI round 31 store display pass 2 (Flipp Dec 2026 shopping study, NielsenIQ barrio 37% / hard discount 23%, PUM rules SIC, comparator norms).
+
+## 2026-12-20 05:46 UTC - check-in
+- Next trig_018agBmiT2AEouHftNwGVpj5 (06:03). Autopilot dispatched. products 164,487; ingr 17,166; nutr 10,978; listings 510,116; no foreign-currency sources.
+- UI round 32 learn-more pass 2 (hazard vs risk gap, EWG data-availability rating -> our evidence badge, Yuka evidence ladder, 3-tier disclosure, OFF attribute match lines).
