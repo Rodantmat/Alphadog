@@ -31,7 +31,7 @@ jobs:
             jobs=$((jobs + n))
           done
           echo "OCR active shard jobs=$jobs"
-          if [ "$jobs" -lt 1 ]; then
+          if [ "$jobs" -lt 2 ]; then  # one straggler shard may keep running; never more than 3 shards at once
             gh workflow run cpdb-ocr.yml -R "$R" -f max_products=3000 -f shards=2 && echo "OCR: started 2x3000 (active shards was $jobs)" >> $GITHUB_STEP_SUMMARY
           else
             echo "OCR: busy ($jobs shards)" >> $GITHUB_STEP_SUMMARY
@@ -86,4 +86,5 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=namematch-auto -f cmd="python ../ext/name_match_all.py '%' 300000"
             echo "name matcher started" >> $GITHUB_STEP_SUMMARY
           fi
+
 
