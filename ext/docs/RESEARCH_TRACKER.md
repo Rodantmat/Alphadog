@@ -13,7 +13,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Login (email + Google) | 3 | 0 | open (passkey upgrade after email code) |
 | PWA install / offline / i18n / images | 3 | 0 | open (Web Install desktop-only; declarative push) |
 | Navigation / settings / freemium / price block | 3 | 0 | open (owner decision pending; numbers added) |
-| Brand / name / icon / tone | 2 | 0 | decided by owner; trademark search pending |
+| Brand / name / icon / tone | 3 | 0 | open (SIC search ALPHADOG 9/42/44 before launch) |
 | Visual theme / colour / dark mode / type | 3 | 0 | colour-blind score scale, glass fallback |
 | Result-screen copy in es-CO (+en/pt/fr) | 3 | 0 | open (banned words, warning+action, voice sheet) |
 | Alternatives / suggestions ranking | 3 | 0 | open (price-matched first, own-label, below-median only) |
