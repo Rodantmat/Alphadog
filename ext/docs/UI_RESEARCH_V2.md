@@ -279,3 +279,323 @@
 - WCAG 2.2 3.3.8 (accessible authentication) re-checked: allow paste + password managers, no puzzle -> email code field must accept paste
   and autocomplete="one-time-code".
 => Learned (passkey-default path, FedCM flags, one-time-code autocomplete) -> not clean.
+
+
+## Parallel round W1 (2026-12-20 22:55 UTC)
+## Round 57 (2026-12-20) — competitors, phones, device text size, visual theme (pass 4/4/4/4)
+
+### Yuka / competitor anatomy & complaints
+- Copycat apps are trading on the Yuka name. "Yuka AI: Food & Cosmetic Scan" on the US App Store is from an unrelated developer (© 2026 Smartify). It charges $14.99/month or $34.99/year and has too few ratings to show a score. https://apps.apple.com/us/app/-/id6761550844
+  -> We need a distinctive name in the stores, we never use "Yuka" as a store keyword, and the SIC trademark search before launch matters more now.
+- FoodNavigator (9 Feb 2026) on Yuka:
+  - 80M+ users in 14 countries; additives make up 30% of its score.
+  - Yuka gives manufacturers a free formula-testing tool but refuses any other help. Makers complain they get no guidance on how to improve a score.
+  - Critics say the score ignores additive "cocktail" effects and hyperpalatability, and they question the organic bonus.
+  - https://www.foodnavigator.com/Article/2026/02/09/yuka-drives-reformulation-but-shuts-out-food-makers/
+  -> Differentiator: every result shows a breakdown of what costs points and what would raise the score, for shoppers and makers alike.
+- Diario Extra Ecuador (19 Nov 2026), Latin American nutrition-app roundup:
+  - Fitia's barcode scanner is free. MyFitnessPal moved its scanner to Premium in 2024. Yazio's barcode coverage outside Europe is weak.
+  - Yearly prices run about USD 40-80. Yuka is not mentioned at all.
+  - https://www.extra.ec/noticia/tecnologia/mejores-apps-nutricion-2027-168353.html
+  -> In Latin America free scanning is expected; Fitia is the Spanish-language reference to benchmark.
+TOPIC: not clean
+
+### Phones & viewports (mass + premium)
+- Omdia, Latin America Q3 2026:
+  - Shipments fell 26% YoY to 26.2M.
+  - Samsung led at 41% (10.8M units), then Xiaomi 4.3M, Motorola 15% (3.8M), HONOR 2.2M, and Apple 1.5M in fifth.
+  - Phones under USD 200 fell 56%. The average selling price rose 39% to a record USD 444.
+  - Omdia forecasts a further 10% decline in 2027.
+  - https://omdia.tech.informa.com/pr/2026/nov/latin-american-smartphone-shipments-fell-26percent-in-3q26-with-a-further-10percent-decline-forecast-for-2027
+  -> Budget phones already in use will stay in use longer, and new buyers lean mid/high-end. The test list keeps 2-4-year-old budget Androids and the premium allowance stays.
+- Colombia Q1 2026 shipments (TelecomLead):
+  - Xiaomi 32%, Samsung 22%, TRANSSION 12%, Motorola 11%, HONOR 8%.
+  - Most demand is at COP 0.7-2.5M. Key models: Galaxy A16 5G and A55, Redmi Note, Poco, Moto G, Infinix/Tecno.
+  - https://telecomlead.com/smart-phone/colombia-smartphone-market-q1-2026-xiaomi-leads-as-samsung-transsion-motorola-and-honor-intensify-affordable-5g-competition-125925
+  -> TRANSSION is larger than our earlier ~10%. Add an Infinix/Tecno phone with a 720p screen and a low-RAM model to the test list.
+- StatCounter, Colombia, Nov 2026 (devices in use):
+  - Apple 24.7%, Xiaomi 13.7%, Samsung 12.8%, Motorola 5.8%, Honor 3.1%, unknown 30%.
+  - https://gs.statcounter.com/vendor-market-share/mobile/colombia
+  -> Apple is about 25% of web traffic, above our 22% figure. iOS Safari has no text-scale meta, so iPhone testing at large text sizes needs extra weight.
+TOPIC: not clean
+
+### Device text size (OS font scale)
+- Chrome's "Respect OS text scale" guide (updated 2 Nov 2026) adds rules we don't yet have:
+  - Use em- or container-based breakpoints instead of pixel breakpoints.
+  - Use unitless line heights.
+  - Avoid fixed heights and nowrap on text blocks.
+  - Never set a font size on :root or html.
+  - Browsers without support fall back to 16 px.
+  - https://developer.chrome.com/docs/modern-web-guidance/guides/accessibility/respect-os-text-scale
+  -> Add em media queries and container queries to the layout rules, and lint for px breakpoints and nowrap.
+- Chromium blink-dev PSA (M113, 2023): Android Chrome's default page zoom follows the OS font size. About 40% of Android users have a non-default font size, so window.innerWidth values shift and no site can opt out. WebView is not affected.
+  - https://groups.google.com/a/chromium.org/g/blink-dev/c/rTNCw0lHmZk
+  -> A figure for prioritising tests: 40% of Android users don't use the default text size. Layouts must not assume a 360-414 px width.
+- Apple Developer Forums (9 Feb 2026): after iOS 26, the same HTML renders smaller in WKWebView. The thread is unanswered.
+  - https://developer.apple.com/forums/thread/815108
+  -> Flag for any future iOS wrapper: check text size against Safari.
+TOPIC: not clean
+
+### Visual theme / colour / dark mode / type
+- iOS 26.2 extends the Liquid Glass controls again, letting users dial back the glass on the Lock Screen clock (TechCrunch, 12 Dec 2025; 9to5Mac, 15 Dec 2025).
+  - https://techcrunch.com/2025/12/12/with-ios-26-2-apple-lets-you-roll-back-liquid-glass-again-this-time-on-the-lock-screen/
+  - https://9to5mac.com/2025/12/15/ios-26-2-expands-liquid-glass-in-three-ways-heres-whats-new/
+  -> Users keep getting more control over transparency. This confirms our rule: glass only on the bottom bar, with a solid fallback. No design change.
+- Colour-blind scales: nothing new. Searches returned only general guidance (shape plus colour, never colour alone), already in round 45.
+- Material 3 Expressive for the web: no new release or research found this pass.
+TOPIC: not clean (minor: the iOS 26.2 transparency controls are new to our docs but change nothing)
+
+
+## Parallel round W2 (2026-12-20 22:55 UTC)
+# Round W2 (2026-12-20) — scanning, PWA install/offline/i18n/images, login, accessibility (system topics, new pass)
+
+Checked against UI_RESEARCH.md + UI_RESEARCH_V2.md first. Already known and NOT repeated here: BarcodeDetector support
+(Chrome Android only, Safari disabled), zxing-wasm 3.1.8, iOS 26 "every Home Screen site opens as a web app", Web Install API
+desktop-only, FedCM mandatory for One Tap, passkey index numbers, Signal API, WCAG 3.0 draft status, EN 301 549 v4.1.1,
+MinTIC Res. 1519/2020 = WCAG 2.1 AA for public bodies only.
+
+## Barcode scanning in a PWA
+- Safari 26.4 (24 Mar 2026): camera device lists (MediaDeviceInfo) are now only exposed on HTTPS pages. We are HTTPS-only
+  anyway, but local dev testing over plain http on a phone will not list cameras -> use an https tunnel for device tests.
+  https://webkit.org/?p=17862
+- Safari 26.2: fix for the camera indicator staying on after camera access ends -> release the camera track explicitly when the
+  scan sheet closes (track.stop()), still good practice on older iOS. https://webkit.org/?p=17640
+- No change to BarcodeDetector status found this round.
+Barcode scanning in a PWA: not clean
+
+## PWA install / offline / i18n / images
+- Images: Chrome announced JPEG XL decoding from Chrome 155 (post 6 Oct 2026); Firefox intent to ship (decoder for Firefox 157,
+  Aug 2026, Rust decoder jxl-rs); Safari has had partial JXL since 2023 (no progressive). Our image plan stores links to shop
+  images (mostly JPEG/PNG/WebP) and R2 thumbnails: keep thumbnails as WebP/AVIF for now; JXL is optional later once Android
+  Chrome support is confirmed (the post does not say Android). https://developer.chrome.com/blog/jpeg-xl-in-chrome ,
+  https://hacks.mozilla.org/?p=48385
+- Safari 26.2: Navigation API shipped (SPA routing with real back/forward handling in Home Screen apps); field-sizing: content
+  (auto-growing inputs, useful for the search box / custom-allergen field); full-width digits normalised in number inputs;
+  fix for service-worker downloads; fix for audio not replaying when a Home Screen web app is reopened.
+  https://webkit.org/?p=17640
+- Safari 26.4 i18n: Intl.DateTimeFormat throws RangeError for legacy non-IANA time zones (always pass "America/Bogota");
+  Intl.NumberFormat now honours min/max fraction digits for currency/compact -> COP prices with maximumFractionDigits:0 now
+  render the same on iOS as on Android. https://webkit.org/?p=17862
+- Safari 26.4 text zoom: line-height in font-relative units now scales correctly under text zoom -> use unitless or em
+  line-heights (fits the OS text-size directive 28).
+PWA install / offline / i18n / images: not clean
+
+## Login (email + Google)
+- Supabase free plan (pricing page, read 20 Dec 2026): 50,000 auth MAU + 50,000 third-party MAU, 500 MB DB, 5 GB egress,
+  2 active projects, free projects PAUSE after 1 week of inactivity (a launched app with daily users will not pause, but a
+  test/staging project will). Pro from 25 USD/month incl. 100,000 MAU. https://supabase.com/pricing.md
+- Firebase Auth (Logto summary, July 2026 prices): email/social/anonymous free to 50,000 MAU on Spark and Blaze; SMS never
+  free (needs Blaze, from 0.01 USD/SMS); with Identity Platform enabled the free Spark tier caps 3,000 daily active users;
+  NO production passkey support in Firebase Auth as of mid-2026 (emulator mock only). https://blog.logto.io/firebase-authentication-pricing
+  -> Consequence: our passkey-first plan (email code -> passkey upgrade) cannot run on Firebase Auth today; Supabase Auth or
+  our own WebAuthn on Cloudflare Workers (owner already pays Cloudflare 5 USD) are the candidates. Both stay inside budget at
+  launch scale (<50k MAU). Avoid SMS login entirely (cost).
+- Safari 26.4 adds the WebAuthn PRF extension (passkey-bound secrets) - not needed now; could later encrypt a user's health
+  profile with a key only their passkey unlocks (strong privacy story for Ley 1581 sensitive data). https://webkit.org/?p=17862
+- Safari 26.2 brings CHIPS (partitioned cookies) back as opt-in and Storage Access API fixes - relevant only if login ever
+  runs in an embedded iframe; our redirect flow is unaffected. https://webkit.org/?p=17640
+Login (email + Google): not clean
+
+## Accessibility (WCAG)
+- Colombia check (Colombia Compra Eficiente follow-up report, Sep 2026): Res. 1519/2020 Annex 1 still requires WCAG 2.1 AA
+  for "sujetos obligados" (Ley 1712/2014); NTC 5854 (2011) is still cited; no new MinTIC resolution in 2026. Agencies are
+  voluntarily moving to WCAG 2.2. Nothing binds private apps -> our WCAG 2.2 AA bar stands.
+  https://www.colombiacompra.gov.co/wp-content/uploads/2026/09/Informe-Seguimiento-NTC-5854-2026.pdf
+- Safari 26.2: aria-colindextext / aria-rowindextext supported (human-readable labels for the nutrition table cells, e.g.
+  "por 100 g" / "por porción" read by VoiceOver); accent-color auto-adjusts for legibility in light/dark (our Esmeralda
+  checkboxes/toggles); Voice Control labels work in iframes; hidden=until-found content auto-expands in find-in-page (useful
+  for collapsed learn-more sections). https://webkit.org/?p=17640
+- Safari 26.4: VoiceOver no longer lists hidden aria-controls/aria-expanded elements in the Form Controls menu (cleaner
+  expanders). https://webkit.org/?p=17862
+Accessibility (WCAG): not clean
+
+
+## Parallel round W3 (2026-12-20 22:55 UTC)
+# Round W3 (2026-12-20): onboarding/consent, navigation/freemium/price, brand, Colombian seals & stores
+
+## Onboarding / profile screens / consent
+- SIC enforcement action on health data, 13 Apr 2026. The SIC ordered a departmental hospital and an Indigenous health promoter (AIC EPSI) to build a full data-protection programme with specific controls for sensitive health data. It found that health data had been shared without prior, express, informed consent. The SIC is actively enforcing the sensitive-data rule in health. This confirms our design (separate, explicit, revocable consent screen for conditions, with no sharing of health data). It also adds two items: a written data-treatment policy specific to health data, and an internal access log.
+  https://sedeelectronica.sic.gov.co/comunicado/mediante-orden-administrativa-la-sic-busca-blindar-el-tratamiento-de-la-informacion-relacionada-con-la-salud-y-las-decisiones
+- SIC Circular Externa 002, 15 Jan 2026 (political data, but its rules are general). Uploading contact lists to platform tools counts as processing and needs provable consent. Using bought or scraped databases is not allowed without verified authorisation. Any processing that uses AI must follow the SIC AI guidelines (Circular 002/2024) and must disclose the segmentation logic in plain language. For us: if the score or alternatives are ever personalised with AI using profile data, add a plain-language "cómo personalizamos" note, and never import contact lists for invites.
+  https://sedeelectronica.sic.gov.co/sites/default/files/normativa/Circular%20externa%20002%20de%202026.pdf
+- Lazyweb (Jul 2026): Health & Fitness quiz onboarding averages 6.2 question screens, median 4.5, max 21 (n=24), about 3x Education apps. This narrows our target of a profile in 4-6 questions, below Adapty's 12-screen Health & Fitness median, which counts all screens.
+  https://design.lazyweb.com/blog/how-many-quiz-questions-health-fitness-apps.md
+TOPIC: not clean
+
+## Navigation / settings / freemium / price block
+- PUM ruling extended to e-commerce. On 20 Feb 2026 a Bogotá civil court (popular action against ABM Domicilios) held that not showing the price per unit of measure for food and drinks sold online violates collective consumer rights. The SIC (notice of 20 Mar 2026) warns that every seller of food and drinks must show the PUM clearly, visibly and next to the total price, in person and in e-commerce, apps and catalogues.
+  For us: our PUM-exemption idea for snacks and cosmetics needs re-checking against the Circular Única. Food PUM should always be shown next to any price we display. Showing other stores' prices does not make us the seller, but showing the PUM avoids a misleading-price claim.
+  https://sedeelectronica.sic.gov.co/noticias/la-sic-publica-fallo-judicial-y-advierte-empresas-sobre-obligacion-de-informar-el-precio-por-unidad-de-medida-pum
+- Yuka premium, re-checked Aug-Dec 2026 (third-party blog):
+  - Price: US $10/$15/$20 a year at the buyer's choice; yuka.io sells at $15 or €15 a year; local currencies elsewhere.
+  - Premium features: search without scanning, offline mode for the most-scanned products only, diet alerts, unlimited history.
+  - 2024 premium revenue: about US$7.17 M (blog's figure from public filings).
+  This adds a revenue anchor for option B (Yuka model): about 85 M installs give a low single-digit paying share.
+  https://nutriscan.app/blog/posts/is-yuka-free-2026-premium-pricing-32eae3fdda
+- Fitia (strong in LatAm): the free tier keeps barcode scanning, the verified database, targets and up to 4 meals a day. Premium carries planning, recipes, shopping lists, AI and photo logging, health-app sync and no ads.
+  This supports keeping scanning free and selling the personal layer, as in options B and C.
+  https://fitia.app/es/ayuda/articulos/free-vs-premium-fitia
+TOPIC: not clean
+
+## Brand / name / icon / tone
+- No public SIC record for "AlphaDog" was findable by web search. The SIC database needs the paid background search (COP 29,500 per sign, already noted).
+- 2026 SIC opposition decisions with animal names:
+  - DOGO was registered despite opposition from DOGOURMET (Jul 2026).
+  - LAIKA blocked DOGGIES (Jul 2026).
+  - ALKIS HOT DOGS was registered despite opposition from ALKOSTO (Aug 2026).
+  So the SIC weighs overall phonetic and visual similarity case by case. "Dog" alone is weak, while ALPHA+DOG as a whole should be compared with pet and health marks in classes 9/42/44.
+  The background search remains a must before launch, and it should include classes 31 and 35 if the AlphaDog Styles pet merch shares the mark.
+  https://www.asuntoslegales.com.co/pleitos/la-marca-dogo-logro-registrarse-ante-la-superindustria-pese-oposicion-de-dogourmet-3134160
+  https://www.asuntoslegales.com.co/pleitos/laika-freno-el-registro-de-doggies-ante-la-superintendencia-de-industria-y-comercio-3553424
+  https://www.asuntoslegales.com.co/pleitos/alkis-hot-dogs-obtuvo-registro-marcario-ante-la-superintendencia-de-industria-y-comercio-pese-a-oposicion-presentada-por-alkosto-3718960
+TOPIC: not clean
+
+## Colombian seals & stores
+- Seal draft, details not in our docs before (draft of Apr 2026; comments closed 6 May 2026; no final text found as of 20 Dec 2026):
+  - The ultra-processed seal is a rectangle with a triangle and exclamation mark and the word MINSALUD.
+  - A product counts as ultra-processed if it contains at least one listed ultra-processed ingredient or a "cosmetic" additive.
+  - The voluntary green "ALIMENTO SALUDABLE" seal requires that the first ingredient is not added sodium, fat or sugar, and that there are no sweeteners.
+  - Proposed transition: 6 months after publication; existing label stock usable to 31 Oct 2026; stick-on labels for domestic products end 15 Jan 2027; non-compliant products withdrawn by 15 Aug 2027; returnable packaging gets 5 years (2031).
+  Those dates were written before publication and will shift. Our seal_version switch stays on hold. Add the healthy-seal criteria (first-ingredient rule) to the "would carry" calculator as a draft rule.
+  https://pluralidadz.com/tendencias/sello-de-ultraprocesados-microsellos-y-alimento-saludable-asi-seria-el-nuevo-etiquetado/
+  https://www.minsalud.gov.co/Normatividad_Nuevo/PR%20Etiquetado%20Frontal.pdf
+- Stores:
+  - The SIC approved (2 Apr 2025) Ara (Jerónimo Martins) taking over 73 of the closing Colsubsidio supermarkets. The Colsubsidio supermarket chain (104 points) is closed.
+  - Store display and source lists should map former Colsubsidio supermarket listings to "cerrado / ahora Ara".
+  - Our "colsubsidio_mercado" source may be stale. Check its price dates before showing any price from it.
+  https://www.larepublica.co/empresas/sic-aprobo-solicitud-para-que-ara-se-quede-con-la-operacion-de-tiendas-colsubsidio-4100840
+  https://www.larepublica.co/empresas/abc-del-cierre-de-los-supermercados-colsubsidio-y-la-solicitud-de-integracion-con-ara-4033011
+  Other 2026 headlines on chain closures (Cencosud Spid, "cadena cerró más de 100 locales" in Aug 2026) were not opened this round. Check them next round.
+  https://www.noticiasrcn.com/economia/supermercados-spid-cencosud-cierra-1052045
+  https://www.canal26.com/economia/2026/08/19/oficial-y-confirmado-una-reconocida-cadena-de-supermercados-cerro-mas-de-100-locales/
+TOPIC: not clean
+
+
+## Parallel round W4 (2026-12-20 22:55 UTC)
+# Round W4 (2026-12-20): copy, alternatives, store display, learn-more (pass 4)
+
+## Result-screen copy in es-CO (+en/pt/fr)
+- SIC precedent, new to our docs: Res. 59176/2016 against Educar Consumidores (old case, reported by Asuntos Legales).
+  - The SIC treated a health-information campaign about sugary drinks as advertising under Ley 1480 art. 5(12), because it sought to influence consumption.
+  - It held that such messages must be "claro, veraz y suficiente".
+  - The Constitutional Court later ordered the investigation closed because the content was mainly informative.
+  - For us: health warnings on the result screen can be read as advertising when they push people towards a choice. Every warning must be verifiable (source on tap) and complete enough not to mislead. No absolute health claims.
+  - https://www.asuntoslegales.com.co/consumidor/educar-consumidores-habria-caido-en-publicidad-enganosa-segun-afirmo-la-sic-2916356
+- Superlatives (Asuntos Legales, May 2026): "el mejor" or "líder" claims stated as fact need prior evidence. SIC fines go up to 2,000 minimum monthly wages per breach, plus corrective ads.
+  - For us: never use "la mejor opción" or "el más saludable" in alternatives copy. Say "mejor puntaje en esta categoría según nuestro método", linked to the method.
+  - https://www.asuntoslegales.com.co/consumidor/autonombrarse-el-mejor-es-un-engano-para-el-consumidor-4397670
+- Plain-language law (Asuntos Legales; ISO 24495-2:2025 issued Aug 2025):
+  - In Colombia plain language is mandatory only for the public sector (CONPES 3785, Ley 1712).
+  - For private firms it becomes a reasonable-accommodation duty towards people with disabilities (Ley 1996/2019 art. 3).
+  - "Lectura fácil" (easy-to-read) is a separate, stricter level, required for people with cognitive disabilities (Ley 1712 art. 8, Ley 1996 art. 3.8).
+  - For us: offer an optional "Lectura fácil" mode for health text, alongside the plain-language default.
+  - https://www.asuntoslegales.com.co/consultorio/transformacion-de-la-comunicacion-juridica-un-nuevo-estandar-internacional-para-la-implementacion-del-lenguaje-claro-4234060
+- Colombian public guides that can serve as our style references: Colombia Compra Eficiente "Manual de Lenguaje Claro e Incluyente 2025" (published Jan 2026) and MinCIT guía CR-DR-013.
+  - https://www.colombiacompra.gov.co/wp-content/uploads/2026/01/Manual-de-Lenguaje-Claro-e-Incluyente-2025_Para-publicacion.pdf
+- UNE 153101:2018 EX (Spain) is the reference method for easy-to-read text: drafting rules plus validation by readers with reading difficulties (UNE 153102 EX).
+  - For us: validate the lectura-fácil mode with 3-5 real readers before launch.
+  - https://en.tienda.aenor.com/al-dia/noticias/une-153101-une-153102-lectura-facil
+- TOPIC: not clean
+
+## Alternatives / suggestions ranking
+- Yuka help centre (checked Dec 2026): Yuka ranks by (1) closest category, (2) availability, (3) only products rated "Good"/"Excellent". It sorts by availability by default, or by rating if the user switches, and says no brand pays for placement.
+  - Suggestions appear only when the product is below average. "No recommendations" is shown honestly when no better product exists.
+  - For us: (a) add a user toggle between "más fácil de encontrar" and "mejor puntaje"; (b) state in copy that no brand pays for placement; (c) write a clear empty state.
+  - https://help.yuka.io/l/en/article/s71arvkw6u-selection-recommendations
+  - https://help.yuka.io/l/en/article/dc4vmg886k-absence-of-recommendations
+- Open Food Facts personal ranking: each user criterion is marked mandatory, "very important" (counts 2x) or "important".
+  - A failed mandatory criterion turns the product red and removes it from results. Matching runs on the device, so preferences stay private.
+  - For us: profile allergies and celiac act as mandatory filters (never suggest a failing product); conditions act as weights; consider computing the personal match on the device.
+  - https://blog.openfoodfacts.org/en/news/choosing-the-best-food-becomes-personal-on-open-food-facts
+- NAD decision (Jan 2026, Lidl vs Ahold): comparing a store brand to a national brand is not "the same product", and the difference must be disclosed.
+  - For us: tag store-brand swaps "marca propia (producto similar)", never "el mismo".
+  - https://www.kelleydrye.com/viewpoints/blogs/ad-law-access/nad-decision-provides-guidance-on-price-comparisons.md
+- TOPIC: not clean
+
+## Store availability display
+- NAD (Jan 2026): price-comparison claims need checking within 7 days when prices change weekly. A date disclosure only helps if it is clear and prominent. Say whether the price is the base price or a loyalty/discount price.
+  - For us: tighten the 14-day rule. "Más barato en X" only when the observation is 7 days old or less; between 8 and 14 days show the price with "hace N días" but no "más barato" claim; grey out after 14 days.
+  - Label loyalty prices ("precio con tarjeta / Puntos Colombia") separately from the shelf price.
+  - https://www.kelleydrye.com/viewpoints/blogs/ad-law-access/nad-decision-provides-guidance-on-price-comparisons.md
+- CHOICE (Australia, Feb 2026):
+  - "Was/now" discounts should be measured against a price held for at least 30 days. Keep pricing records for 3 years.
+  - Produce should be priced per kg, because "per each" prices can't be compared.
+  - Scraped prices go stale or wrong when site layouts change.
+  - For us: never show "antes/ahora" unless we hold 30 days of price history; keep price observations for 3 years; run a layout-change check (sudden price jumps above X% flagged before display).
+  - https://www.choice.com.au/wp-content/uploads/2026/02/2026-02-Improving_price_transparency_in_the_supermarkets_industry.pdf
+- MinSalud labelling impact analysis (2026): 24% of drinks in small packs checked in Bogotá (FIAN, Oct 2025) carried no printed seal and relied on a QR code. Only 5 of those QR links led to product-specific warnings.
+  - For us: when a small pack has no printed seal, the app should compute and show the seals itself, with a note that the label sends people to a QR code.
+  - https://www.minsalud.gov.co/Normativa/SiteAssets/Paginas/analisis-de-impacto-normativo/Documento%20Analisis%20de%20Impacto%20Normativo%20Etiquetado_20260317143726.pdf
+- TOPIC: not clean
+
+## Learn-more pages (nutrition, ingredients, fit)
+- CDC Clear Communication Index (page reviewed Apr 2023, republished Feb 2024): 20 yes/no items in 7 areas: main message and call to action, plain language, information design, state of the science, behavioural recommendations, numbers, risk. Pass mark is 90/100.
+  - For us: adopt it as the scoring checklist for every learn-more page before publishing; aim for 90 or more, and log the score per page.
+  - https://www.cdc.gov/ccindex/tool/faq.html
+- MinSalud labelling analysis (2026): companies reformulate to sit just under the seal thresholds, often by adding sweeteners or flavour enhancers. In one snack example the ingredient list grew from 7 to more than 20 items between 2018 and 2025.
+  - For us: a learn-more card "Sin sellos no siempre es más sano", shown when a product has no seals but carries sweeteners or many additives. This also matches the WHO/UPF marker work in the scoring research.
+  - https://www.minsalud.gov.co/Normativa/SiteAssets/Paginas/analisis-de-impacto-normativo/Documento%20Analisis%20de%20Impacto%20Normativo%20Etiquetado_20260317143726.pdf
+- TOPIC: not clean
+
+## Verdicts
+- Result-screen copy: not clean
+- Alternatives ranking: not clean
+- Store availability display: not clean
+- Learn-more pages: not clean
+
+
+## Parallel round W5 (2026-12-20 22:55 UTC)
+# Round W5 (2026-12-20): notifications / alerts, recipes, FODMAP polyol cut-offs
+
+## Notifications / alerts (pass 4)
+- **Chrome push rate limits (new):** Chrome started rate-limiting the Push API in January 2026. It targets sites that send many pushes and prompts relative to the time users spend on them, with low engagement. A flagged site is capped and gets HTTP 429. The penalty escalates: 1 day, then 7, then 14+ days, and resets after 42 clean days. In-page Notifications API calls are not limited.
+  -> Our alert budget (safety always; price at most 2 a week; tips at most 1 a week) already fits. Add: log any 429 from the push service and pause non-safety pushes for that day.
+  Source: https://developer.chrome.com/blog/web-push-rate-limits
+- **Chrome 155 Android quiet prompt (new, July 2026):** the permission prompt is now non-blocking and can time out. `requestPermission()` may resolve to `'default'`. Users can opt in later through Site Controls.
+  -> Treat `'default'` as "not now", not "denied". Watch `navigator.permissions.query({name:'notifications'}).onchange` and subscribe as soon as it turns `'granted'`. Ask only in context (after a scan of a product with an Invima alert, or after saving a favourite).
+  Source: https://developer.chrome.com/blog/notification-prompts-android?hl=en
+- **Declarative Web Push status (update):**
+  - In the W3C Push API Working Draft of 1 Dec 2025 as a normative section.
+  - Safari: iOS 18.4 and macOS 15.5.
+  - Firefox: a parsing bug is open (Mozilla bug 2068765) and Mozilla's standards position is "positive".
+  - Chrome: no shipping signal.
+  -> Keep sending the declarative JSON to all browsers. The service worker parses the same JSON where declarative isn't supported. No change to the plan.
+  Sources: https://aimtell.com/blog/state-of-declarative-web-push-2026 ; https://bugzilla.mozilla.org/show_bug.cgi?id=2068765
+- **Ley 2300/2023 details (new nuances):**
+  - The same channel may contact a consumer only once a day and only once a week (per the 25 Aug 2026 analysis).
+  - A consumer can authorise contact outside the legal hours, but only in a separate written authorisation, apart from the contract.
+  - Messages carrying information the consumer requested are exempt.
+  -> Price-drop and "tips" pushes count as commercial: at most 1 per channel per week (tighter than our earlier 2 a week). A price alert the user set up for a specific product is "information requested", so it is exempt but still kept within quiet hours. Add an optional "Recibir alertas fuera de horario" consent as its own screen with timestamp.
+  Source: https://www.asuntoslegales.com.co/analisis/manuel-serrano-rey-3340544/principales-cambios-ley-2300-de-2023-sobre-comunicaciones-comerciales-3748648
+- **SIC enforcement trend:** 2024-25 brought fewer consumer-protection sanctions but larger ones (255 vs 316, +17% in value). The SIC may push for higher caps under Estatuto del Consumidor art. 61; this is not enacted. No rule change for us, but it raises the cost of mistakes.
+  Source: https://www.asuntoslegales.com.co/analisis/cesar-arturo-herrera-4320640/el-nuevo-rasero-sancionatorio-de-la-sic-en-proteccion-al-consumidor-4354610
+
+Notifications / alerts: not clean
+
+## Recipes (future) (pass 4)
+- **GastroHerencia Colombia (new source):** a MinCultura + MinTIC platform launched Oct 2021 with more than 2,000 traditional preparations, a contributor model and a culinary map. No reuse licence is stated.
+  -> Link only, or ask MinCultura for terms. This is the same status as the inventory matrix.
+  Source: https://radionacional.co/cultura/gastronomia/cocina-colombiana-recetas-plataforma-gastroherencia
+- **Recipe nutrition method (new):**
+  - EuroFIR's harmonised rules apply the weight-yield factor (water/fat loss or gain) at recipe level and retention factors (nutrient losses on cooking) at ingredient level.
+  - FAO/INFOODS publishes the matching procedure (Vásquez-Caicedo et al. 2007 recipe rules).
+  -> Our future recipe calculator: sum ingredient nutrients × retention factor, then divide by the cooked weight (raw weight × yield factor). Show per 100 g and per portion. Use the USDA retention factor table (public domain).
+  Sources: https://www.eurofir.org/report-on-collection-of-rules-on-use-of-recipe-calculation-procedures-including-the-use-of-yield-and-retention-factors-for-imputing-nutrient-values-for-composite-foods/ ; https://fao.org/uploads/media/vasquez-caicedo_et_al__2007_recipe_rulesD2.2.9_02.pdf
+
+Recipes (future): not clean
+
+## FODMAP polyol cut-offs (carried over from round C)
+- **Monash/Gibson review in the Monash PDF (Varney et al. 2017 content):**
+  - Numeric cut-offs are given only for fructans (>0.2 g per serve) and excess fructose (>0.5 g per 100 g, plus a ">3 g fructose per serve" load idea that hasn't been evaluated).
+  - It gives no per-serve gram cut-off for sorbitol, mannitol, total polyols, GOS or lactose.
+  - It says cut-offs "are not clearly defined" and that the total FODMAP load per meal matters more.
+  Source: https://www.monash.edu/__data/assets/pdf_file/0006/1077666/jgh-fodmap-review.pdf
+- **Monash polyols page:** only sorbitol and mannitol are treated as FODMAP polyols. Xylitol, maltitol and isomalt are named as added sweeteners with a laxative warning. Erythritol is not mentioned. Tolerance is individual.
+  Source: https://monashfodmap.com/blog/what-are-polyols/
+- -> Final design, with no gram thresholds from Monash available:
+  - IBS profile: any sorbitol, mannitol (natural FODMAP polyols), maltitol, xylitol or isomalt in the ingredient list gives "Precaución".
+  - Stronger wording when it is listed among the first three ingredients, or when the label declares polyols ≥ 10 g per 100 g. That 10 g mark is the EU laxative-warning level, which we already use.
+  - Erythritol: not flagged for IBS. The note is only cardiovascular (round C).
+  - No invented cut-offs.
+
+FODMAP polyol cut-offs: not clean (resolved: no published per-serve polyol cut-off exists; design fixed as above)
