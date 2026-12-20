@@ -8,7 +8,7 @@ Prints PF| lines.
 """
 import os, itertools, datetime as dt
 import numpy as np, psycopg
-APP=(os.environ.get("APPS") or "underdog").split(",")[0]; LT=os.environ.get("LT") or "regular"
+APP=(os.environ.get("APPS") or "underdog").split(",")[0]; DER=os.environ.get("DERIVE") or ""; LT=os.environ.get("LT") or "regular"
 SORT=os.environ.get("SORT") or "hit_rate_est"
 THRS=[float(x) for x in (os.environ.get("THR") or "0.52,0.55,0.58").split(",")]
 NS=[int(x) for x in (os.environ.get("NS") or "6,10,15,20,30").split(",")]
@@ -23,8 +23,8 @@ W=[1.0,0.25,0.25,0.1]
 def main():
     conn=psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     rows=conn.execute("""SELECT game_date, side, prop, hit_prob, hit_rate_est, score_roi, roi, mult, won, replace(player_id,'nba_','')
-      FROM nba_research.legs_graded WHERE app=%s AND (line_type=%s OR (%s::boolean AND line_type='lower_payout' AND game_date < DATE '2025-07-01' AND mult >= 1.75)) AND prop = ANY(%s) AND hit_rate_est IS NOT NULL""",(APP,LT,os.environ.get("EQUIV")=="1",PROPS)).fetchall()
-    print(f"CFG|app={APP}|lt={LT}|rows={len(rows)}|sort={SORT}|pcap={PCAP}|tcap={TCAP}",flush=True)
+      FROM nba_research.legs_graded WHERE app=%s AND (line_type=%s OR (%s::boolean AND line_type='lower_payout' AND game_date < DATE '2025-07-01' AND mult >= 1.75)) AND prop = ANY(%s) AND hit_rate_est IS NOT NULL""",(("underdog" if DER else APP),LT,os.environ.get("EQUIV")=="1",PROPS)).fetchall()
+    print(f"CFG|app={APP}|derive={DER}|lt={LT}|rows={len(rows)}|sort={SORT}|pcap={PCAP}|tcap={TCAP}",flush=True)
     idx={"hit_prob":3,"hit_rate_est":4,"score_roi":5,"roi":6}[SORT]
     tmm={}
     for p_,g_,t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log order by 1,2"): tmm[(p_,g_)]=t_
@@ -34,11 +34,14 @@ def main():
         if v is None: continue
         t=tmm.get((str(r[9]),r[0]))
         if t is None: continue
-        L.append(dict(d=r[0],s=r[1],p=r[2],v=float(v),m=float(r[7])/1.7857,w=float(r[8]),pid=str(r[9]),t=t,b=blk(r[0])))
+        L.append(dict(d=r[0],s=r[1],p=r[2],v=float(v),m=(1.0 if DER else float(r[7])/1.7857),w=float(r[8]),pid=str(r[9]),t=t,b=blk(r[0])))
     days={}
     for l in L: days.setdefault(l["d"],[]).append(l)
-    ud=APP=="underdog"
-    PWR={2:3.5 if ud else 3.0,3:6.0,4:10.0}; UFX={3:(3.25,1.09),4:(7.2,1.5)}; FLX={3:{3:3.0,2:1.0},4:{4:6.0,3:1.5}}
+    ud=APP=="underdog" and not DER
+    CP=1.788; SLB={2:1.0,3:1.0797,4:1.102}
+    PWR={2:3.5 if ud else 3.0,3:6.0,4:10.0};
+    if DER in ("sleeper","fliff"): PWR={M:(CP**M)*(SLB[M] if DER=="sleeper" else 1.0) for M in (2,3,4)}
+    UFX={3:(3.25,1.09),4:(7.2,1.5)}; FLX={3:{3:3.0,2:1.0},4:{4:6.0,3:1.5}}
     def payout(legs,M,st):
         h=sum(l["w"] for l in legs); h=int(h)
         if st=="P":
