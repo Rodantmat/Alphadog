@@ -429,3 +429,22 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
    Android, retry on next open on iOS); auth/POST network-only. Manifest shortcuts ("Escanear", "Mis listas") for
    Android. Install prompt: Android after 2nd successful scan via beforeinstallprompt; iPhone: 3-step Share sheet hint
    after login (so the session cookie is copied).
+
+## Round 26 - accessibility, pass 2 (WCAG 2.2 AA on phones)
+- Standard: WCAG 2.2 AA applies to mobile web/PWA the same as desktop. Colombia: NTC 5854 is now marked "no vigente" (SIC, May 2026);
+  the live reference is Res. MinTIC 1519/2020 Annex 1 (WCAG 2.1 AA, binding on public entities only) -> we target WCAG 2.2 AA anyway.
+- Touch targets: AA floor 24x24 CSS px; build to 48 px (Android 48dp / Apple 44pt) with 8 px gaps, especially menu icons, chips,
+  "ver más" links (2.5.8). Actions fire on finger-up, never touch-down (2.5.2).
+- No swipe-only actions: swipe-to-delete history, carousel of alternatives, drag sliders (price range bar) all need tap buttons (2.5.1/2.5.7).
+- Reflow at 320 CSS px with no sideways scroll (1.4.10) and text to 200% (1.4.4) -> joins round 13 text-size plan; 1.4.12 spacing.
+- Sticky header / bottom scan button must never fully cover a focused field (2.4.11) -> scroll-padding equal to bar heights.
+- Score never by colour alone (1.4.1): letter/number + word ("Bueno"/"Malo") + shape icon (check / triangle / octagon) besides
+  the colour; flags in lists use icon + text. Our Esmeralda/red/amber palette checked with a colour-blind simulator before ship.
+- Screen readers (VoiceOver / TalkBack): scanner screen announces "Cámara lista, apunta al código de barras"; on detect: short
+  vibration + optional beep + aria-live polite "Producto encontrado: <nombre>, puntaje <n>, <palabra>". Manual barcode entry
+  field always one tap away (also covers low vision & bad lighting). Every icon button has an accessible name with the action
+  ("Abrir menú", "Ver alternativas"), not the icon name. Announce result order: puntaje -> tus alertas -> precio.
+- Login code: 6-digit field allows paste & OS autofill (one-time-code), no puzzles (3.3.8).
+- Both orientations supported (1.3.4); camera view adapts in landscape.
+- Test protocol: real phones, VoiceOver + TalkBack swipe-through, largest system text, rotation, 24/48 px measurement.
+=> New vs pass 1: NTC 5854 obsolete, concrete scanner screen-reader flow, colour-independent score design, gesture alternatives. Not clean.
