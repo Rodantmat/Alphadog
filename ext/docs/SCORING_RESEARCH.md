@@ -294,3 +294,26 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
   PubChem ids (check its own licence before reuse).
 => KB plan changed: public layer = OFF taxonomies (ODbL) + EU law (CC BY) + eCFR + Res 2606 + PubChem ids; private layer = OFT values
    used for our judgements only; Codex/JECFA cited by link. Owner note: ODbL share-alike applies to the OFF-derived product data.
+
+## Round 15 - supplements / baby / pet, pass 2
+- Supplements, Colombia: Decreto 3249/2006 (amended by Decreto 3863/2008, Decreto 272/2009) + Res. 3096/2007 (nutrition/health
+  claims); INVIMA registro sanitario required; INVIMA publishes "ingredientes autorizados para suplementos dietarios" and
+  "listados de plantas tóxicas" -> rule: an ingredient on INVIMA's toxic-plant list = red flag; unregistered (no RSAD/SD code
+  in our listings) = "sin registro INVIMA visible" caution; claims outside Res 3096's accepted list = "afirmación no autorizada".
+- Third-party seals (USADA 2026 review): recognised banned-substance programmes = NSF Certified for Sport, Informed SPORT (NOT
+  Informed Choice), BSCG Drug Free, Eurofins Clean Sport, TruShield; quality/label-accuracy seals = USP Verified, NSF/ANSI 173
+  Contents Certified. Certification is risk REDUCTION, not proof of safety/efficacy, and is per LOT -> positive flag
+  "Certificado por tercero (NSF/USP/Informed Sport)" only when the seal is on the label/listing; never call it "seguro".
+  Sports supplements (pre-workouts, "quemadores", testosterone boosters) without such seal get an adulteration-risk note
+  (links to our Invima-alert matches: GMN/Megaplex/Isopure fakes seen in cpdb.alert_matches).
+- Baby food (WHO Europe NPPM as adopted in UK voluntary guidelines, Aug 2025; review Maternal & Child Nutrition 2025): no added
+  sugars or sweeteners under 36 months; no confectionery, sweet snacks, juices or sweetened milks marketed to <36 m; savoury
+  snacks >15% energy from sugars not for <36 m; "high sugar" front-of-pack when fruit/veg purees, desserts, dry fruit snacks
+  >30% energy from total sugars, dairy >40%; minimum age 6 m; pouches with spouts need "use a spoon"; name must reveal sweet/fruit
+  content; most health/nutrition claims removed. -> baby-food rules implemented as checklist items with exact thresholds.
+- Pet food: FEDIAF Nutritional Guidelines Sept 2025 (min/max nutrient levels; complete vs complementary food; complementary
+  treats must state role in daily ration) -> "Alimento completo" vs "complementario/snack" badge; nutrient checks vs FEDIAF
+  min/max per 100 g DM where label allows; pet-toxic flags unchanged (xylitol, grapes/raisins, onion/garlic, chocolate/theobromine,
+  macadamia, alcohol).
+=> Changes: INVIMA toxic-plant + authorised-ingredient lists to import, claim check vs Res 3096, per-programme seal recognition,
+   baby-food NPPM thresholds, FEDIAF complete/complementary badge.
