@@ -450,3 +450,7 @@
 ## 2026-12-20 00:10 UTC - check-in
 - Next trig_01GsR37YzpdL4qjJ75rM2gwN (00:27). Autopilot dispatched; probe4 dispatched (320 new domains, 25 crawls).
 - products 160,056; ingr 16,366; nutr 10,923; listings 461,350. UI round 21: scanning pass 2 (new: iOS re-prompt bug, target=_blank camera bug, Play-Services format check, focus/zoom recipe).
+
+## 2026-12-20 00:32 UTC - check-in
+- Next trig_0148SLzuqQgZpEbD8qPXy3WG (00:48). Autopilot dispatched. products 160,056; ingr 16,369; nutr 10,923; listings 465,938.
+- UI round 22 onboarding pass 2 (Fig teardown, Yuka trace gap, Mobbin lengths, Ley 1581 Art.12 duties).
