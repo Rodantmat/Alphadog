@@ -1,0 +1,502 @@
+        stc = "caution" if stc == "ok" else stc; rc.append("hierro: la sobredosis accidental es una causa grave de intoxicacion infantil")
+    put("children", stc, rc)
+    # anticoagulants / warfarin
+    rw, stw = [], "ok"
+    if vk and vk >= 25:
+        stw, rw = "caution", [f"vitamina K {vk:.0f} mcg/dia: mantener ingesta constante con warfarina; consulte"]
+    if ve and ve >= 268:
+        stw, rw = "caution", rw + ["vitamina E >= 400 UI: efecto anticoagulante"]
+    bleeders = [b for b in botan_keys if b in ("ginkgo", "garlic", "ginger", "ginseng", "st_johns_wort", "turmeric", "fish_oil", "dong_quai", "green_tea")]
+    if bleeders:
+        stw = "caution"; rw.append("puede interactuar con anticoagulantes: " + ", ".join(bleeders))
+    put("anticoagulants", stw, rw)
+    # kidney
+    rk, stk = [], "ok"
+    if fe >= 18:
+        stk, rk = "caution", ["hierro: la dosis en enfermedad renal la define el medico"]
+    if (dose.get("potassium") or 0) >= 200 or (dose.get("phosphorus") or 0) >= 250 or (dose.get("magnesium") or 0) >= 100:
+        stk = "caution"; rk.append("potasio / fosforo / magnesio se acumulan en enfermedad renal")
+    if re.search(r"creatina|creatine", text):
+        stk = "caution"; rk.append("creatina: consulte si tiene enfermedad renal")
+    if "aristolochia" in botan_keys:
+        stk = "avoid"; rk.append("acido aristolochico: nefrotoxico")
+    put("kidney_disease", stk, rk)
+    # hemochromatosis / iron
+    put("hemochromatosis", "avoid" if fe >= 5 or re.search(r"hierro|iron", text) and fe == 0 and "iron" in dose else ("caution" if (fe or vc >= 500) else "ok"),
+        ["contiene hierro" if fe else ("vitamina C alta aumenta la absorcion de hierro" if vc >= 500 else "")])
+    # kidney stones
+    rs, sts = [], "ok"
+    if ca >= 500:
+        sts, rs = "caution", [f"calcio suplementario {ca:.0f} mg/dia (riesgo de calculos)"]
+    if vc >= 1000:
+        sts = "caution"; rs.append("vitamina C >= 1000 mg/dia aumenta el oxalato urinario")
+    put("kidney_stones", sts, rs)
+    # thyroid
+    rt, stt = [], "ok"
+    if bio >= 1000:
+        stt, rt = "caution", ["biotina >= 1000 mcg puede alterar examenes de tiroides y troponina (aviso FDA 2017)"]
+    if iod >= 300 or "kelp" in botan_keys:
+        stt = "caution"; rt.append("yodo / algas: puede afectar la funcion tiroidea")
+    put("thyroid", stt, rt)
+    # hypertension
+    rh, sth = [], "ok"
+    hyp = [b for b in botan_keys if b in ("licorice", "yohimbe", "bitter_orange", "ephedra", "ginseng")]
+    if cafe_mg and cafe_mg >= 200 or hyp:
+        sth, rh = "caution", ["estimulantes / regaliz pueden subir la presion"]
+    put("hypertension", sth, rh)
+    # liver
+    rl, stl = [], "ok"
+    liv = [b for b in botan_keys if b in ("kava", "green_tea", "ashwagandha", "turmeric", "germander", "chaparral")]
+    if liv:
+        stl, rl = "caution", ["hierbas con casos de dano hepatico: " + ", ".join(liv)]
+    if (dose.get("niacin") or 0) >= 500 or retinol > 3000:
+        stl = "caution"; rl.append("niacina / vitamina A en dosis altas")
+    put("liver_disease", stl, rl)
+    # diabetes meds
+    rd, std_ = [], "ok"
+    dia = [b for b in botan_keys if b in ("berberine", "cinnamon", "gymnema", "bitter_melon", "fenugreek")]
+    if dia or (dose.get("chromium") or 0) >= 200:
+        std_, rd = "caution", ["puede modificar la glucosa; consulte si usa antidiabeticos o insulina"]
+    put("diabetes_medication", std_, rd)
+    # drug interactions
+    ri, sti = [], "ok"
+    if "st_johns_wort" in botan_keys:
+        sti, ri = "avoid", ["hierba de San Juan: interactua con anticonceptivos, antidepresivos, anticoagulantes, inmunosupresores y antirretrovirales"]
+    if any(b in botan_keys for b in ("kava", "ginkgo", "licorice")):
+        sti = "caution" if sti == "ok" else sti; ri.append("hierbas con multiples interacciones")
+    put("drug_interactions", sti, ri)
+    # surgery
+    put("surgery", "caution" if bleeders or ve >= 268 else "ok", ["suspender suplementos que afectan la coagulacion segun indique el equipo medico"] if bleeders or ve >= 268 else [])
+    return flags
+
+
+BOT_KEYS = [  # normalised botanical keys used in interactions
+    ("st_johns_wort", r"hierba de san juan|st john|hypericum"), ("ginkgo", r"ginkgo"), ("kava", r"\bkava\b|piper methysticum"), ("black_cohosh", r"cohosh|cimicifuga"),
+    ("dong_quai", r"dong quai|angelica sinensis"), ("senna", r"\bsenna\b|\bsen\b|cascara sagrada"), ("licorice", r"regaliz|licorice|glycyrrhiza"), ("ginseng", r"ginseng|panax"),
+    ("yohimbe", r"yohimbe|yohimbina"), ("bitter_orange", r"naranja amarga|bitter orange|citrus aurantium|sinefrina|synephrine"), ("ashwagandha", r"ashwagandha|withania"),
+    ("ephedra", r"ephedra|efedra|ma huang"), ("aloe", r"aloe"), ("garlic", r"\bajo\b|garlic|kyolic"), ("ginger", r"jengibre|ginger"), ("turmeric", r"curcuma|turmeric|curcumina|curcumin"),
+    ("fish_oil", r"aceite de pescado|fish oil|krill|omega[\s-]*3|\bepa\b|\bdha\b"), ("green_tea", r"te verde|green tea|camellia sinensis|egcg"), ("berberine", r"berberina|berberine"),
+    ("cinnamon", r"canela|cinnamon|cinamomo"), ("gymnema", r"gymnema"), ("bitter_melon", r"melon amargo|momordica"), ("fenugreek", r"fenogreco|fenugreek"), ("kelp", r"\bkelp\b|fucus|alga"),
+    ("aristolochia", r"aristolochia|aristoloquia"), ("germander", r"germander|teucrium"), ("chaparral", r"chaparral|larrea"),
+]
+BOT_KEYS = [(k, re.compile(norm(r))) for k, r in BOT_KEYS]
+
+
+# ============================================================================================================================
+# MAIN
+# ============================================================================================================================
+def _age_key(profile):
+    return (profile or {}).get("age_group") or "19-50"
+
+
+def _empty(kind, band, reasons, **extra):
+    d = dict(score=None, band=band, kind=kind, facts=[], dose_checks=[], alerts=[], third_party_seals=[], registration=None, personal_flags={}, reasons=reasons,
+             confidence=0.0, version=VERSION, disclaimer=DISCLAIMER)
+    d.update(extra)
+    return d
+
+
+ORAL_FORM_RX = re.compile(r"capsula|tableta|sachet|sobres?\b|gomita|gomas\b|gummy|gummies|polvo|softgel|comprimido|\bte\b|gotas|jarabe|ampolla")
+
+
+def looks_like_supplement(p):
+    """Routing helper for rows filed under another domain (food / other / personal_care / medicine): True when the row should be run through
+    score_supp as a supplement.  In the Dec-2026 DB a withdrawn INVIMA product (VITAFER-L) sat in domain 'other' and melatonin gummies in
+    'personal_care', so the domain bucket alone is not reliable."""
+    n = norm((p.get("name") or "") + " " + (p.get("category") or ""))
+    if PET_RX.search(n) or NONMED_ITEM.search(n) or INFANT_SPECIAL.search(n):
+        return False
+    if any(r.search(norm(p.get("name"))) for r, _, _, _ in ALERT_BLOCKLIST):
+        return True
+    if COSMETIC_RX.search(n) and not ORAL_FORM_RX.search(n):
+        return False
+    if (VITAMIN_NAME_RX.search(n) or VITAMIN_STEM.search(n)) and not TOPICAL_RX.search(n):
+        return True
+    if (WEIGHT_RX.search(n) or SEXUAL_RX.search(n) or MUSCLE_RX.search(n)) and ORAL_FORM_RX.search(n) and not TOPICAL_RX.search(n):
+        return True
+    return False
+
+
+def guess_domain(p):
+    d = (p.get("domain") or "").lower()
+    if d in ("supplement", "medicine"):
+        return d
+    t = norm((p.get("name") or "") + " " + (p.get("category") or ""))
+    return "supplement" if (VITAMIN_NAME_RX.search(t) or VITAMIN_STEM.search(t)) else "medicine"
+
+
+def score_supp(product, profile=None):
+    p = product or {}
+    domain = guess_domain(p)
+    name = norm(p.get("name"))
+    cat = norm(p.get("category"))
+    ing_raw = p.get("ingredients") or p.get("ingredients_text") or ""
+    hay = f"{name} {cat}"
+    full_text = norm(" ".join(str(x) for x in [p.get("name") or "", p.get("category") or "", ing_raw, p.get("description") or "", " ".join(map(str, p.get("claims") or [])),
+                                            " ".join(map(str, p.get("seals") or []))]))
+
+    if domain == "medicine" and not PET_RX.search(hay):
+        kb = [d for rxx, d in MED_KB if rxx.search(name)]
+        if kb and not (VITAMIN_NAME_RX.search(name) or VITAMIN_STEM.search(name)):
+            return _medicine_card(p, name, full_text, ing_raw)
+
+    # --- guards: the "supplement"/"medicine" domain buckets also hold cosmetics, foods and special-purpose nutrition --------------
+    topical = domain == "supplement" and TOPICAL_RX.search(hay) and not re.search(r"\boral\b|capsula|tableta|energetic|softgel|geles blandos|gel blando", hay)
+    if (COSMETIC_RX.search(hay) and not re.search(r"suplemento|capsulas|tabletas|\boral\b", hay)) or topical:
+        return _empty("fuera_de_alcance", "Sin datos", ["Sin puntaje: parece un producto cosmetico, no un suplemento (el dominio fue mal asignado)."], out_of_scope="cosmetic")
+    if INFANT_SPECIAL.search(hay):
+        return _empty("fuera_de_alcance", "Sin datos", ["Sin puntaje: formula / alimento nutricional especial; su composicion esta regulada y no se ordena como suplemento."], out_of_scope="special_nutrition")
+    is_supp_text = bool(VITAMIN_NAME_RX.search(hay) or VITAMIN_STEM.search(hay) or "supplement facts" in norm(str(ing_raw))[:40])
+    if PET_RX.search(hay) or NONMED_ITEM.search(hay):
+        return _empty("fuera_de_alcance", "Sin datos", ["Sin puntaje: producto veterinario o articulo no alimentario/no medicamento (el dominio fue mal asignado)."], out_of_scope="not_in_scope")
+    if FOOD_NOT_SUPP.search(hay) and not is_supp_text:
+        return _empty("fuera_de_alcance", "Sin datos", ["Sin puntaje: parece un alimento corriente, no un suplemento ni un medicamento."], out_of_scope="food")
+
+    # medicines: only when the text really looks like a drug (not vitamins)
+    if domain == "medicine":
+        med = _medicine_card(p, name, full_text, ing_raw)
+        if med is not None:
+            return med
+        domain = "supplement"           # misfiled vitamin / supplement
+
+    return _score_supplement(p, profile, name, cat, ing_raw, full_text)
+
+
+def _name_rows(name):
+    """Dose from the product name, ONLY when exactly one nutrient is named and its amount (mcg/mg/UI) follows it closely.
+    Pack weights (x 180 g), counts and tablet weights are never used."""
+    n = norm(name)
+    keys = {k for a, k, r in _ALIAS_RX if r.search(n)}
+    if len(keys) != 1:
+        return []
+    key = next(iter(keys))
+    out = []
+    for a, k, r in _ALIAS_RX:
+        if k != key:
+            continue
+        for m in r.finditer(n):
+            tail = n[m.end():m.end() + 42]
+            am = re.match(r"(?:\s+[a-z0-9]+){0,4}?\s*" + _NUM + r"\s*(mcg|ug|mg|ui|iu)\b(?!\s*/)", tail)
+            if am:
+                v = _num(am.group(1))
+                c = _canon(key, v, am.group(2), "", n)
+                if c and key in NUT:
+                    return [{"name": name[:80], "key": key, "cls": "vitamin" if not key in MINERALS else "mineral", "amount": round(c[0], 4), "unit": c[1], "amount_raw": v,
+                             "unit_raw": am.group(2), "np": False, "form": "", "parent": None, "blend": False, "basis": "name"}]
+    return []
+
+
+# --------------------------------------------------------------------------------------------------------------------------
+def _medicine_card(p, name, full_text, ing_raw):
+    if NOT_MED_RX.search(name) and not (VITAMIN_NAME_RX.search(name) or VITAMIN_STEM.search(name)):
+        return _empty("fuera_de_alcance", "Sin datos", ["Sin puntaje: no es un medicamento."], out_of_scope="not_medicine")
+    hits = [(rxx, d) for rxx, d in MED_KB if rxx.search(name) or rxx.search(norm(ing_raw)[:400])]
+    vit_hits = [k for a, k, r in _ALIAS_RX if r.search(name)]
+    if not hits and (VITAMIN_NAME_RX.search(name) or VITAMIN_STEM.search(name) or vit_hits):
+        return None                                     # route to supplement scoring
+    if not hits:
+        return _empty("medicamento", "Informacion",
+                      ["Informacion limitada: no se identifico el principio activo en el nombre ni en el listado. " + DISCLAIMER],
+                      medicine={"active_ingredients": [], "rx": None, "notes": "Principio activo no identificado; consulte el empaque o el INVIMA."}, registration=_registration(p, full_text))
+    d0 = hits[0][1]
+    actives = []
+    for rxx, d in hits[:3]:
+        actives.append({"name": d["name"], "max_adult_mg_day_otc_reference": d["max"], "pregnancy": d["preg"], "children": d["kids"], "contraindications": d["contra"],
+                        "note": d["note"], "rx_typical": d["rx"]})
+    strengths = []
+    for m in MED_STRENGTH.finditer(name + " " + norm(ing_raw)[:300]):
+        try:
+            v = _num(m.group(1))
+        except ValueError:
+            continue
+        strengths.append((v, m.group(2).lower()))
+    str_ = strengths[0] if strengths else None
+    ref = None
+    if str_ and str_[1] in ("mg", "g") and d0["max"]:
+        mg = str_[0] * (1000 if str_[1] == "g" else 1)
+        if mg > 0:
+            ref = round(d0["max"] / mg, 1)
+    is_rx = any(a["rx_typical"] for a in actives) or bool(RX_HINT.search(full_text))
+    alerts = []
+    preg_levels = [a["pregnancy"] for a in actives]
+    flags = {"pregnancy": ["avoid" if "evitar" in preg_levels else ("caution" if "consultar" in preg_levels else "ok"),
+                           [a["name"] + ": " + a["pregnancy"] for a in actives]],
+             "children": ["caution", [a["children"] for a in actives]],
+             "rx": ["info" if is_rx else "ok", ["Suele requerir formula medica" if is_rx else "Venta libre habitual"]]}
+    if len(hits) > 1:
+        flags["combination"] = ["info", ["producto combinado: " + ", ".join(a["name"] for a in actives)]]
+    reg = _registration(p, full_text)
+    reasons = ["Informacion del medicamento (no es puntaje): " + "; ".join(a["name"] for a in actives) + ".", DISCLAIMER]
+    return dict(score=None, band="Informacion", kind="medicamento", facts=[], dose_checks=[], alerts=alerts, third_party_seals=[], registration=reg,
+                personal_flags=flags, reasons=reasons, confidence=0.5 if str_ else 0.35, version=VERSION, disclaimer=DISCLAIMER,
+                medicine={"active_ingredients": actives, "strength_per_unit": {"value": str_[0], "unit": str_[1]} if str_ else None,
+                          "max_units_per_day_reference": ref, "rx": is_rx,
+                          "sources": ["MedlinePlus (NLM, dominio publico) https://medlineplus.gov/druginformation.html", "Prospecto autorizado por INVIMA"],
+                          "never_advice": True})
+
+
+# --------------------------------------------------------------------------------------------------------------------------
+def _score_supplement(p, profile, name, cat, ing_raw, full_text):
+    reasons, alerts, caps = [], [], []
+    ing_text = str(ing_raw or "")
+    rows, other_txt = parse_facts(ing_text, p.get("name") or "")
+    has_amounts = any(r["amount"] is not None for r in rows)
+    name_rows = []
+    if not has_amounts:
+        name_rows = _name_rows(p.get("name") or "")
+    use_rows = rows if has_amounts else (rows + name_rows)
+    spd = float(p.get("servings_per_day") or 1)
+    ing_norm = norm(ing_text)
+    has_ing = len(ing_norm) >= 8 and not re.search(r"especificar si hay|de lo contrario omitir", ing_norm)
+    has_list = bool(use_rows)
+    amounts_known = any(r["amount"] is not None and r["cls"] != "macro" and not re.match(r"(sodium|sodio|calor|total|protein|proteina|cholesterol)", norm(r["name"])) for r in use_rows)
+    from_name_only = (not has_amounts) and bool(name_rows)
+
+    # ---------- registration
+    reg = _registration(p, full_text)
+    # ---------- facts / daily dose
+    dose = {}
+    for r in use_rows:
+        if r["key"] and r["amount"] is not None and r["np"] is False:
+            if r["parent"] and r["cls"] == "probiotic":
+                continue
+            dose[r["key"]] = dose.get(r["key"], 0.0) + r["amount"] * spd
+    # caffeine in botanical rows without explicit amount
+    cafe_mg = dose.get("caffeine", 0.0)
+
+    botan_keys = [k for k, r in BOT_KEYS if r.search(full_text)]
+    age = _age_key(profile)
+    dose_checks, worst = _dose_checks(dose, age)
+
+    # ---------- signals from text
+    text_all = full_text
+    claim_hit = CLAIM_RX.search(text_all) or CLAIM_RX2.search(text_all)
+    claims = []
+    if claim_hit:
+        claims.append(claim_hit.group(0)[:60])
+    toxic = [(sci, src) for r, sci, src in TOXIC_RX if r.search(text_all)]
+    # "arnica"/"kola" etc: only oral supplements; topical arnica creams are not in this domain
+    hidden = sorted({m.group(1) for m in HIDDEN_DRUGS.finditer(norm(" ".join([p.get("name") or ""] + [r["name"] for r in use_rows])))})
+    block = []
+    for r, typ, msg, _ in ALERT_BLOCKLIST:
+        if r.search(name) or (len(name) < 3 and r.search(text_all)):
+            block.append((typ, msg))
+    seals = []
+    for sid, r, grp, lab in SEALS:
+        if r.search(text_all):
+            seals.append({"id": sid, "group": grp, "label": lab})
+    wl, sx, ms = bool(WEIGHT_RX.search(name + " " + cat) or WEIGHT_RX.search(text_all)), bool(SEXUAL_RX.search(name + " " + cat)), bool(MUSCLE_RX.search(name + " " + cat))
+    sx = sx or bool(re.search(r"sildenafil|tadalafil", text_all))
+    melatonin = ("melatonin" in dose) or bool(re.search(r"melatonin", name))
+    gummy = bool(MELATONIN_GUMMY_RX.search(name + " " + cat + " " + norm(str(p.get("form") or ""))))
+    stim = bool(STIM_RX.search(name + " " + cat)) or cafe_mg > 0 or bool(re.search(r"cafeina|caffeine|guarana|yohimbe|efedra|ephedra|sinefrina", ing_norm))
+    sport = bool(SPORT_RX.search(name + " " + cat)) or ms
+    plant_protein = bool(PLANT_PROTEIN_RX.search(name + " " + ing_norm[:200])) and bool(PROTEIN_POWDER_RX.search(name + " " + cat))
+    blends = [r for r in use_rows if r["blend"]]
+    blend_np = [r for r in use_rows if r["parent"] and any(b["name"][:60] == r["parent"] for b in blends) and r["amount"] is None]
+
+    # ---------- no data at all
+    no_data = (not has_list) and (not has_ing)
+    hard_flag = bool(claims or toxic or hidden or block)
+
+    score = 100.0
+    reasons.append("Puntaje de seguridad y transparencia de la etiqueta; NO mide eficacia.")
+
+    # ---------- hard fails
+    if block:
+        for typ, msg in block:
+            if typ == "adulterated" or reg["status"] == "no_visible":
+                alerts.append(dict(code="invima_alert", level="rojo", text=msg, source="S6"))
+                caps.append("alerta_INVIMA<=24")
+                score = min(score, 24)
+            else:
+                alerts.append(dict(code="invima_alert_info", level="amarillo", text=msg + " (el producto muestra registro; verifique en INVIMA)", source="S6"))
+    if hidden:
+        alerts.append(dict(code="hidden_drug", level="rojo", text="Menciona un principio activo farmaceutico o sustancia prohibida en un suplemento: " + ", ".join(hidden) +
+                           ". Los suplementos no pueden contener farmacos (Decreto 3249/2006).", source="S4,S6"))
+        caps.append("farmaco<=24")
+        score = min(score, 24)
+    if toxic:
+        alerts.append(dict(code="toxic_plant", level="rojo", text="Contiene una planta del listado INVIMA de toxicidad comprobada o potencial: " + ", ".join(s for s, _ in toxic) +
+                           (" (verificado en INVIMA mar-2025)" if any(src == "S5" for _, src in toxic) else " (lista complementaria; confirmar con INVIMA)"), source="S5"))
+        caps.append("planta_toxica<=24")
+        score = min(score, 24)
+    if claims:
+        alerts.append(dict(code="disease_claim", level="rojo", text="Afirmacion de enfermedad no permitida para suplementos (trata, cura, previene o controla): \"" + claims[0] +
+                           "\". Decreto 3249/2006 y Res. 3096/2007.", source="S4"))
+        caps.append("afirmacion_enfermedad<=49")
+        score = min(score - 25, 49)
+
+    # ---------- doses (graded: 100-150% of UL, 150-300%, >300%; total UL deduction capped at 45)
+    ul_pen, ul_cap = 0.0, 100
+    for dc in dose_checks:
+        if dc["status"] == "supera_UL":
+            over = dc["pct_ul"]
+            tier = 8 if over <= 150 else (15 if over <= 300 else 25)
+            ul_pen += tier
+            ul_cap = min(ul_cap, 49 if over <= 150 else (36 if over <= 300 else 24))
+            alerts.append(dict(code="ul_exceeded", level="rojo" if over > 300 else "naranja",
+                               text=f"{dc['name']}: {dc['daily']:g} {dc['unit']}/dia = {over:.0f}% del limite superior (UL {dc['ul']:g}). El Decreto 3249/2006 art. 3 fija el UL como maximo permitido.", source="S2,S4"))
+            caps.append(f"UL_{dc['key']}<={ul_cap}")
+        elif dc["status"] == "supera_UL_EFSA":
+            alerts.append(dict(code="ul_efsa", level="amarillo", text=f"{dc['name']}: {dc['daily']:g} {dc['unit']}/dia supera el UL de EFSA ({dc['ul_efsa']:g}) pero no el de IOM ({dc['ul']:g}).", source="S3"))
+            score -= 6
+    score -= min(45.0, ul_pen)
+    score = min(score, ul_cap)
+    # ---------- transparency
+    if blends:
+        stim_in_blend = any(re.search(r"cafe|caffeine|guarana|yohimbe|efedra|ephedra|taurina|sinefrina", norm(" ".join([b["name"]] + [r["name"] for r in blend_np]))) for b in blends)
+        alerts.append(dict(code="proprietary_blend", level="naranja", text="Mezcla propietaria: la etiqueta no declara la cantidad de cada ingrediente" + (" y contiene estimulantes" if stim_in_blend else "") + ".", source="S8"))
+        score -= 15 + (5 if stim_in_blend else 0)
+        caps.append("mezcla<=74")
+        score = min(score, 74)
+    # dose unknown but nutrients listed
+    if has_list and not amounts_known:
+        reasons.append("Cantidades no declaradas en el listado: no se pueden comparar con el UL (menor confianza, sin Excelente).")
+        caps.append("sin_dosis<=74")
+        score = min(score, 74)
+    if from_name_only:
+        reasons.append("Dosis tomada del nombre del producto (no de la tabla de suplementos): confianza baja.")
+    # registration
+    if reg["status"] == "no_visible":
+        score -= 10
+        caps.append("sin_registro<=74")
+        score = min(score, 74)
+        reasons.append("Sin registro sanitario INVIMA visible en los datos (Decreto 3249/2006 art. 9): verifique en el sitio de INVIMA.")
+    elif reg["status"] == "mencionado":
+        score -= 4
+    # alert categories
+    for flag, code, msg in ((wl, "cat_weight_loss", "Categoria de adelgazamiento: la FDA encontro 40.9% de los productos adulterados (2007-16) en esta categoria"),
+                            (sx, "cat_sexual", "Categoria de potenciacion sexual: 45.5% de los productos adulterados por la FDA (2007-16); INVIMA retiro productos con sildenafil / tadalafilo"),
+                            (ms, "cat_muscle", "Categoria de aumento muscular / testosterona: 11.9% de los productos adulterados por la FDA (2007-16)")):
+        if flag:
+            lvl = "naranja"
+            alerts.append(dict(code=code, level=lvl, text=msg + (". Sin registro visible: riesgo mayor." if reg["status"] == "no_visible" else "."), source="S8"))
+            score -= 5 if reg["status"] != "no_visible" else 15
+            if reg["status"] == "no_visible":
+                caps.append("categoria_sin_registro<=49"); score = min(score, 49)
+    if melatonin and gummy:
+        alerts.append(dict(code="melatonin_gummies", level="naranja", text="Melatonina en gomitas: en un estudio JAMA 2023, 22 de 25 productos tenian una cantidad fuera de +/-10% de la etiqueta (hasta 347% de la declarada).", source="S8"))
+        score -= 10
+    elif melatonin:
+        alerts.append(dict(code="melatonin", level="info", text="Melatonina: la cantidad real puede diferir de la etiqueta; no apta para ninos sin indicacion medica.", source="S8"))
+    # stimulants
+    if cafe_mg > 400:
+        alerts.append(dict(code="caffeine_high", level="rojo", text=f"Cafeina {cafe_mg:.0f} mg/dia > 400 mg (limite de referencia en adultos).", source="S10"))
+        score = min(score - 30, 49); caps.append("cafeina>400<=49")
+    elif cafe_mg >= 200:
+        alerts.append(dict(code="caffeine", level="amarillo", text=f"Cafeina {cafe_mg:.0f} mg/dia: sumada a cafe y bebidas puede acercarse a 400 mg; >200 mg no recomendado en embarazo.", source="S10"))
+        score -= 5
+    elif cafe_mg == 0 and re.search(r"pre.?entreno|pre.?workout|preworkout|quemador|termogenic|thermogenic|fat burner|dmaa|dmha", name):
+        alerts.append(dict(code="stimulant_unquantified", level="naranja", text="Producto tipo pre-entreno / termogenico: suele contener estimulantes (cafeina u otros) y la cantidad no esta declarada en los datos.", source="S10"))
+        score -= 6
+    elif stim and cafe_mg == 0 and re.search(r"guarana|yohimbe|efedra|ephedra|sinefrina|synephrine|cafe verde|green coffee|yerba mate|kola|naranja amarga|bitter orange|dmaa|dmha", text_all):
+        alerts.append(dict(code="stimulant_unquantified", level="naranja", text="Contiene fuentes de estimulantes (guarana, yohimbe, naranja amarga, kola...) sin cantidad de cafeina declarada.", source="S10"))
+        score -= 8
+    # sports without seal
+    content_seals = [s for s in seals if s["group"] == "content"]
+    banned_seals = [s for s in seals if s["group"] == "banned"]
+    if sport and (ms or wl or stim) and not banned_seals:
+        alerts.append(dict(code="sport_no_seal", level="amarillo", text="Suplemento deportivo / estimulante sin sello de sustancias prohibidas (Informed Sport, NSF Certified for Sport, BSCG...): "
+                           "en un estudio, 12% de suplementos deportivos tenian una sustancia prohibida por la FDA y 40% no tenia el ingrediente anunciado.", source="S8"))
+        score -= 5
+    if plant_protein:
+        alerts.append(dict(code="heavy_metals_note", level="info", text="Las proteinas vegetales en polvo suelen tener mas plomo y metales pesados que las de leche (Consumer Reports 2025); sin penalizacion salvo resultado de analisis.", source="S9"))
+    # additives
+    add_hits = sorted({m.group(1) for m in COLOR_RX.finditer(norm(other_txt or ing_text))} | {m.group(1) for m in PRESERV_RX.finditer(norm(other_txt or ing_text))})
+    sweet_hits = sorted({m.group(1) for m in SWEET_RX.finditer(norm(other_txt or ing_text))})
+    if add_hits:
+        score -= min(9, 3 * len(add_hits))
+        alerts.append(dict(code="additives", level="info", text="Colorantes / conservantes: " + ", ".join(add_hits[:5]), source="S11"))
+    if sweet_hits and gummy:
+        alerts.append(dict(code="sugar_gummy", level="info", text="Gomita con azucar / edulcorante: " + ", ".join(sweet_hits[:3]), source="S11"))
+    # seals bonus
+    if content_seals:
+        score += 6
+        reasons.append("Sello que verifica contenido (" + ", ".join(s["id"] for s in content_seals) + "): reduce el riesgo, no garantiza que el lote sea seguro.")
+    if banned_seals:
+        score += 4
+        reasons.append("Sello de sustancias prohibidas (" + ", ".join(s["id"] for s in banned_seals) + "): reduce el riesgo de dopaje, no prueba seguridad ni eficacia.")
+    if no_data and not hard_flag:
+        return dict(score=None, band="Sin datos", kind="suplemento", facts=[], dose_checks=[], alerts=alerts, third_party_seals=seals, registration=reg, personal_flags={},
+                    reasons=["Sin datos: no hay lista de ingredientes ni dosis legibles; no se muestra puntaje de color (sin datos no significa malo)."]
+                    + (["Alertas por categoria / nombre disponibles aunque no haya puntaje."] if alerts else []), confidence=0.0, version=VERSION, disclaimer=DISCLAIMER)
+    score = max(0.0, min(100.0, score))
+    for cp in caps:
+        m = re.search(r"<=(\d+)$", cp)
+        if m:
+            score = min(score, float(m.group(1)))
+    score = int(round(score))
+
+    # confidence
+    conf = 0.9
+    if not has_ing:
+        conf -= 0.35
+    if has_list and not amounts_known:
+        conf -= 0.25
+    if from_name_only:
+        conf -= 0.2
+    if reg["status"] == "no_visible":
+        conf -= 0.1
+    if not has_list:
+        conf -= 0.2
+    conf = round(max(0.05, min(1.0, conf)), 2)
+
+    # personal flags (full-dose based)
+    personal = _personal({}, dose, botan_keys, cafe_mg, text_all)
+
+    if not rows and not use_rows and not (alerts or claims):
+        pass
+    band = _band(score)
+    facts = [{k: v for k, v in r.items() if k in ("name", "key", "cls", "amount", "unit", "amount_raw", "unit_raw", "np", "form", "parent", "blend", "basis")} for r in use_rows][:60]
+    if not reasons[1:] and score >= 75:
+        reasons.append("Sin alertas de dosis, registro o afirmaciones en los datos disponibles.")
+    return dict(score=score, band=band, kind="suplemento", facts=facts, dose_checks=dose_checks, alerts=alerts, third_party_seals=seals, registration=reg, personal_flags=personal,
+                reasons=reasons, confidence=conf, version=VERSION, caps=caps, claims=claims, botanicals=botan_keys, servings_per_day_assumed=spd,
+                age_group=age, disclaimer=DISCLAIMER, ref_versions={"vrn": "res810-2021/2492-2022", "ul": "IOM-DRI + EFSA-v11-2025"})
+
+
+def _dose_checks(dose, age):
+    out, worst = [], 0.0
+    for key, daily in sorted(dose.items()):
+        nut = NUT.get(key)
+        if not nut:
+            continue
+        iom = nut["iom"].get(age) if nut["iom"] else None
+        efsa = nut["efsa"].get(age) if nut["efsa"] else None
+        # niacin: IOM UL 35 mg applies to nicotinic acid and nicotinamide alike
+        vrn = nut["vrn"][0 if age in ("inf", "1-3") else 1]
+        pct_vrn = round(100.0 * daily / vrn, 1) if vrn else None
+        st = "ok"
+        pct_ul = None
+        if iom:
+            pct_ul = round(100.0 * daily / iom, 1)
+            if daily > iom:
+                st = "supera_UL"
+        if st == "ok" and efsa and daily > efsa:
+            st = "supera_UL_EFSA"
+        if not iom and not efsa:
+            st = "sin_UL"
+        out.append(dict(key=key, name=nut["es"], daily=round(daily, 3), unit=nut["unit"], ul=iom, ul_efsa=efsa, pct_ul=pct_ul, vrn=vrn, pct_vrn=pct_vrn, status=st,
+                        age_group=age, note=nut.get("ul_note", "")))
+        if pct_ul:
+            worst = max(worst, pct_ul)
+    return out, worst
+
+
+def ul_by_age(product):
+    """Which age groups does the daily dose exceed (IOM UL)?  Used by the app for child profiles."""
+    s = score_supp(product)
+    dose = {d["key"]: d["daily"] for d in s.get("dose_checks", [])}
+    res = {}
+    for age in AGES:
+        dc, _ = _dose_checks(dose, age)
+        res[age] = [d["key"] for d in dc if d["status"] == "supera_UL"]
+    return res
+
+
+if __name__ == "__main__":  # python score_supp.py product.json
+    import json
+    import sys
+    data = json.load(open(sys.argv[1])) if len(sys.argv) > 1 else json.load(sys.stdin)
+    print(json.dumps(score_supp(data), ensure_ascii=False, indent=2))
