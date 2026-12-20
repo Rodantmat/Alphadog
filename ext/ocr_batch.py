@@ -63,17 +63,25 @@ ORDER BY min(r.hostpri), min(r.pri), (coalesce(t.n_fail, 0) >= 3), n.food_pri, m
 """
 
 
+HOST_FAILS = {}   # per worker process: host -> consecutive download failures (dead/slow hosts must not stall a shard)
+
+
 def fetch(url):
-    for i in range(3):
+    host = url.split("/")[2] if "://" in url else ""
+    if HOST_FAILS.get(host, 0) >= 5:          # host gave 5 failures in a row: skip it for the rest of this batch
+        return None
+    for i in range(2):
         try:
-            r = S.get(url, timeout=30)
+            r = S.get(url, timeout=15)
             if r.status_code == 200 and len(r.content) > 2000:
+                HOST_FAILS[host] = 0
                 return r.content
             if r.status_code in (403, 404, 410):
                 return None
         except requests.RequestException:
             pass
-        time.sleep(2 * (i + 1))
+        time.sleep(2)
+    HOST_FAILS[host] = HOST_FAILS.get(host, 0) + 1
     return None
 
 
