@@ -714,11 +714,15 @@ def parse_image(img):
     global _RAPID
     cands = []
     lv = _live_read(img)
+    engines = list(_ENGINES)
     if lv is not None:
-        if _strict_ok(lv) and lv.get("nutrition_per_serving") and lv.get("ingredients"):
+        lv_ok = _strict_ok(lv)
+        if lv_ok and lv.get("ingredients"):
             return lv
         cands.append(lv)
-    for name, eng in _ENGINES:
+        if lv_ok:   # table already trusted: one extra reader (the multilingual one) only to look for the ingredient list
+            engines = [e for e in _ENGINES if e[0] == "v3"] or engines[:1]
+    for name, eng in engines:
         _RAPID = eng
         try:
             r = _parse_image_one(img)
