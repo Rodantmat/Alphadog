@@ -129,3 +129,13 @@
   empty OCR text on .png/.webp/no-extension URLs (55k PNG, 23k products) so they are re-read; new OCR batch dispatched on the fixed code.
   The 15:12 batch (old code) is still finishing -> rerun the same cleanup after it ends.
 - UI round 52 recipes pass 3 (USDA public domain originals only; MinCultura 1,989 recipes pending terms; ICBF link only).
+
+## 2026-12-20 15:53 UTC - check-in
+- Next trig_01XxBwJiVRFQEXRzfnDjB7ja (16:13). Autopilot dispatched. products 165,139; ingredients 17,550 (+28 in 20 min); nutrition 11,079;
+  listings 537,608. No low-price sources.
+- OCR: two batches running - 50644319231 (15:31, code 8183f8f9 = OLD reader) and 50644450968 (15:33, fixed reader 3e0a6253). Last 20 min
+  alpina.com 4,064 reads / 0 text, super99.com 3,362 / 0 text; can't tell which batch wrote them. Sample URLs show the SAME guessed barcode
+  (0000000200523) on alpina.com and super99.com -> these are ean_cdn template guesses, likely returning a placeholder image, not labels.
+  Probe job dispatched (cpdb-crawl id pngprobe-1552, run 50646629993: http status, size, md5, alpha, OCR text per URL); still queued for a runner.
+  Temporary helper ext/pngprobe.py - delete after the probe.
+- Scoring round 19 pushed (sweetener ADI updates: ace-K 15; WHO draft profiling model; UPF evidence both sides -> weighted UPF markers).
