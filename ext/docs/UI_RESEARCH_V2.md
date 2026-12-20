@@ -86,3 +86,19 @@
   or price push obeys those hours (Bogotá time, holiday calendar) and 1/day; safety/recall alerts are informational (send any time,
   but quiet hours 21:00-07:00 by default unless "urgente"). Store per-channel consent (push, email) with timestamp.
 => Changes: two-step prompt after install, alert budget per type, Ley 2300 scheduler (hours, holidays, 1/day, channel consent). Not clean.
+
+## Round 44 - competitor complaints, pass 3 (Nov-Dec 2026 reviews)
+- Yuka (Google Play, 120 of last 500 reviews, Nov 2026): top complaints = missing products (8%), paywall blocks basic use (7%),
+  forced email/login (5%), score feels wrong ("1.5 g saturated fat as a hazard", 5%), wants dark mode (6%); duplicates of the
+  same product with different scores (Play review 27 Nov 2026). Most praised: instant, simple score (30%).
+- ACSH article (3 Dec 2026): Yuka's additive pages cite mouse/in-vitro studies and Medical Hypotheses as "sources"; ignores dose;
+  scares on cheap staples. -> confirms our evidence badge + hazard-vs-dose design; NEVER cite a non-peer-reviewed or animal-only
+  study as main evidence; show "nivel de evidencia" per claim.
+- Bobby Approved (OnClarity, 17 Dec 2026): products losing ratings after updates, no audio/labelled images for blind users,
+  "commercialised" suspicion, scan errors, duplicate listings, contradictory approved/not-approved states.
+- IngrediCheck (Play, Sep-Oct 2026): 1-scan paywall -> deleted; allergen list only from presets (custom allergy behind paywall chatbot).
+- Calorie scanners (MyNetDiary scorecard Oct 2026): paying for barcode scanning is a top objection; cancellation trouble.
+=> New for us: (1) dedupe by EAN + same-name merge so one product never shows two scores; (2) free-text custom allergen/
+   ingredient to avoid (free tier); (3) score change log ("por qué cambió") so updates never silently drop scores; (4) screen-reader
+   labels on every image + scan success sound/vibration; (5) "sin publicidad pagada, sin marcas pagando" trust line; (6) never
+   gate guest scan behind login. Not clean.
