@@ -232,3 +232,19 @@
   help + manual barcode entry; (3) after start, check a frame arrives within 2 s (video.videoWidth > 0 and track not muted) else
   restart once, then fall back to "Tomar foto del código" (input capture) which decodes a still image.
 => Learned (332895 trigger, black-video check, photo fallback) -> not clean.
+
+## Round 54 - onboarding, pass 4 (status 20 Dec 2026)
+- Adapty State of Onboarding 2026 (Nov 2025-Oct 2026): median 5 screens; Health & Fitness 12 screens, lowest completion 65.1%;
+  10.2% of sessions end on SCREEN 1 (5x any later screen), <=1.5% per screen after screen 3; 1-5 screens 89.7% completion vs 21+ 62.8%.
+  Long flows earn more only when answers compute a real personal result. Stringers (166 apps, Dec 2026): scanners/"value after one try"
+  apps -> median 6 screens, usually 0 questions, show one real output first; Everlove A/B (24k users): 28 -> 19 steps raised completion
+  78% -> 87% but trial starts fell; net conversion tied. One "What is your height?" screen alone lost 11% in a fasting app.
+  Only 19% of apps save onboarding answers; only 9% of paywalls echo the user's goal.
+- Noom teardown: explain WHY before sensitive health questions, thank-you/reassurance after, "I haven't decided yet" option,
+  condition-specific follow-ups (diabetes type), results before email.
+- mHealth consent study (arXiv 2610.23851): 93% of medical apps show no consent form; 69% request unrelated permissions.
+=> Confirms guest-first scan (our "one real output" = first scanned product with score). New: (1) screen 1 must be the camera/scan or
+   a one-tap "Escanear ahora" - no splash/carousel; (2) every profile question must visibly change the result ("Con esto marcamos..."),
+   otherwise cut it; (3) conditions screen: reason line before, "Prefiero no decir" option, thank-you after, follow-ups only when relevant
+   (diabetes: tipo 1/2/gestacional; ERC: etapa); (4) store answers (we do) and echo them later on the paywall ("Para tu hipertensión...");
+   (5) explicit consent screen for health data (Ley 1581 sensitive data) - only with explicit authorisation, revocable. Not clean.
