@@ -541,3 +541,24 @@ good/bad with short assertive reasons, Yuka-level clean; auto-fit to any phone (
   the stores people really use, recent dated prices (distrust undated or weeks-old), sort by price never by payment, alert when
   it drops. Real example: same 1 kg rice $4,800 Olímpica vs $6,870 Éxito (30% spread, same day) -> our "ahorras $2.070" line.
 => Changes: store order by real usage, store-brand twin chip, barrio fallback text, PUM in COP/kg-L, dated prices, never paid ranking, savings line.
+
+## Round 32 - learn-more pages, pass 2
+- Hazard vs risk is the #1 credibility gap (ACS Green Chemistry, May 2026): Yuka/EWG/Think Dirty score hazard, not dose/route;
+  apps disagree wildly and never say so. -> every ingredient page states BOTH: "Qué es / para qué se usa" + "Riesgo real a la
+  dosis usual" (route: comer vs piel vs inhalar; leave-on vs rinse-off), and a line when evidence is about occupational/animal
+  high doses.
+- EWG two-part rating: hazard + DATA AVAILABILITY (none/limited/fair/good/robust; half from curated data, half from PubMed study
+  counts). -> our ingredient KB gets an "evidencia" field (Sólida / Moderada / Limitada / Sin datos) shown next to every concern,
+  computed from source tier (EFSA/JECFA/SCCS opinion > review > single study) + PubMed count; low data is never shown as "seguro".
+- Yuka evidence ladder: authority reports (EFSA, ANSES, IARC, JECFA, FDA, OEHHA) first, then meta-analyses > cohorts >
+  case-control > animal > expert opinion; Klimisch quality for lab studies; cumulative exposure note (small amounts in many
+  products). -> same ladder; cite the top source per claim with year + link; "exposición acumulada" note for additives in many
+  everyday foods (e.g. nitrites, phosphates).
+- Three-tier progressive disclosure (Food Additive Lens, RSC 2026): tier 1 one-sentence purpose in plain words; tier 2 expandable
+  technical effect, other names (E-number, INCI, Spanish/English synonyms), regulatory status (INVIMA/EU/US); tier 3 links to the
+  legal/scientific documents. -> our page structure exactly; also "En cuáles productos aparece" list from our DB.
+- Open Food Facts "product attributes": each requirement returns a % match + a human sentence ("Este producto tiene Nutri-Score E,
+  se recomienda reducir..."); traces count as 20% match for allergens. -> "Tu compatibilidad" page: one line per user filter
+  with match level + plain reason; traces of a severe allergen = incompatible (stricter than OFF).
+- Compare-to-category on nutrition page (OFF): "vs. similares" bar per nutrient + adjustable portion.
+=> Changes: hazard vs real-dose wording, evidence badge, citation per claim, cumulative-exposure note, 3-tier pages, per-filter match lines.
