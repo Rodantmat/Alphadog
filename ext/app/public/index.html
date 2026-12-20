@@ -1,0 +1,15 @@
+<!doctype html><html lang="es-CO"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#107A57"><title>AlphaDog - Salud</title>
+<style>:root{--e:#107A57}body{font:100%/1.5 system-ui,sans-serif;margin:0;-webkit-text-size-adjust:none;text-size-adjust:none}
+header{background:var(--e);color:#fff;padding:1rem}main{padding:1rem}input{font:inherit;width:100%;padding:.75rem;box-sizing:border-box}
+li{margin:.5rem 0}</style></head><body>
+<header><h1 style="margin:0;font-size:1.4rem">AlphaDog - Salud</h1><small>Lo que la etiqueta no te dice, te lo decimos nosotros.</small></header>
+<main><input id="q" placeholder="Busca un producto o escribe el código de barras" inputmode="search"><ul id="r"></ul></main>
+<script>
+const q=document.getElementById('q'),r=document.getElementById('r');let t;
+function show(items,empty){r.replaceChildren(...(items.length?items:[empty]).map(s=>{const li=document.createElement('li');li.textContent=s;return li}))}
+const label=x=>x.name+(x.brand?' · '+x.brand:'');
+q.oninput=()=>{clearTimeout(t);t=setTimeout(async()=>{const v=q.value.trim();if(v.length<2){r.replaceChildren();return}
+if(/^\d{8,14}$/.test(v)){const d=await (await fetch('/api/product/'+v)).json();show(d.found?[label(d.product)]:[],'No encontrado');return}
+const d=await (await fetch('/api/search?q='+encodeURIComponent(v))).json();show(d.results.map(label),'Sin resultados')},250)}
+</script></body></html>
