@@ -42,3 +42,7 @@
 ## 2026-12-20 09:59 UTC - check-in
 - Next trig_01XnJ4wYuKfdtkSnPyEBGKog (10:16). Autopilot dispatched. products 165,139; ingr 17,441; nutr 10,989; listings 517,852; OCR 15,915 reads/h, 64 ingredient hits; no foreign-currency sources.
 - UI round 37 onboarding pass 3 (median 3 screens vs Noom 93; payoff-before-signup; SIC: nothing conditioned on sensitive data; consent records).
+
+## 2026-12-20 10:20 UTC - check-in
+- Next trig_01FzFQ38neU7iVtBud3JdPKY (10:37). Autopilot dispatched (invima-auto hour). products 165,139; ingr 17,444; nutr 10,991; listings 517,852; OCR 14,290 reads/h, 21 ingredient hits (queue reaching low-yield items); no foreign-currency sources.
+- UI round 38 login pass 3 (FIDO Passkey Index Oct 2026: 36% of sign-ins, 93% vs 78% success; passkey upgrade after email code; FedCM Chromium-only; Google redirect mode on iOS).
