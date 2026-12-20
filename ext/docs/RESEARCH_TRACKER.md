@@ -18,7 +18,7 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Result-screen copy in es-CO (+en/pt/fr) | 3 | 0 | open (banned words, warning+action, voice sheet) |
 | Alternatives / suggestions ranking | 3 | 0 | open (price-matched first, own-label, below-median only) |
 | Store availability display | 3 | 0 | open (proof-on-tap, 14-day staleness, PUM exemptions) |
-| Learn-more pages (nutrition, ingredients, fit) | 2 | 0 | open (evidence badge, hazard vs dose) |
+| Learn-more pages (nutrition, ingredients, fit) | 3 | 0 | open (dose comparison first, common names, reading level) |
 | Notifications / alerts | 3 | 0 | open (Ley 2300 scheduler, alert budget) |
 | Recipes (future) | 2 | 0 | open (own recipes + USDA FDC) |
 | Scoring: food systems | 2 | 0 | open (WHO integrated model 2026) |
