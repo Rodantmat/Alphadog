@@ -488,3 +488,142 @@ New findings:
 - **Supplements:** no change was found beyond round 22. Decreto 3249/2006 and Res. 3096/2007 still stand, as recorded.
 
 TOPIC: Scoring: supplements / baby / pet — not clean
+# Round S5A — pass 5 (2026-12-20): food systems, calibration method, GABA / golden set
+
+## Scoring: food systems
+- Nutri-Score 2023 numeric scales (Santé publique France FAQ on the updated algorithm), general foods, per 100 g:
+  - Sugars, 0–15 points; one point at each threshold: 3.4, 6.8, 10, 14, 17, 20, 24, 27, 31, 34, 37, 41, 44, 48, 51 g.
+  - Salt, 0–20 points; one point each 0.2 g step from 0.2 to 4.0 g.
+  - Red meat: protein points capped at 2, so the positive component maxes at 12 instead of 17.
+  - Cheese no longer has the 11-point rule that blocked protein points.
+  - Polyols (sorbitol, mannitol, isomalt, maltitol, lactitol, xylitol, erythritol, polyglycitol) do NOT count as sweeteners in the drinks penalty; new EU-authorised non-nutritive sweeteners do.
+  - -> We can now hard-code the sugar and salt scales and the red-meat cap. Still missing: grade boundaries A–E for general/drinks/fats (they sit in image tables), next pass.
+  https://www.santepubliquefrance.fr/content/download/150262/file/FAQ-updatedAlgo-FRVF.pdf
+- Health Star Rating: Australian and New Zealand food ministers (13 Feb 2026) asked FSANZ to draft a proposal making HSR mandatory, because voluntary uptake stalled at 39% (Australia) and 36% (New Zealand) against a 70% target. Two consultation rounds come before a final decision. No algorithm change was announced.
+  https://www.foodregulation.gov.au/food-ministers-meeting-communique-13-february-2026
+- Mexico: PROY-NOM-051-SE/SSA1-2025 (notice of 27 Oct 2025, 60-day consultation) changes numeral 4.5.3, the criteria for evaluating and calculating added critical nutrients. The notice doesn't mention changes to seal designs or legends.
+  https://dof.gob.mx/nota_detalle_popup.php?codigo=5775291
+- Peru (study reported 29 Jan 2026; 1,137 labels, 2018–2021): in the first octagon phase sugar fell 36.7%, sodium 14% and saturated fat about 10%. From the stricter 2021 phase, calories and some critical nutrients rose again in several categories.
+  -> Reformulation can reverse, so a stored score needs a date and re-checking when the label changes. This supports the "just under the threshold" finding of S4A.
+  https://www.infobae.com/peru/2026/01/29/octogonos-si-funcionaron-pero-solo-al-inicio-estudio-revela-retrocesos-en-alimentos-procesados/
+- Brazil (Embrapa bulletin, Oct 2025; two surveys of 1,762 adults in the Southeast):
+  - People who had seen the magnifying-glass label on a product they meant to buy: 36% to 71%.
+  - But changing the choice fell from 52% to 45%, and buying a label-free alternative from 27% to 19%. That points to habituation.
+  - Only 12.9% of eligible products carried the label in the first 12 months.
+  - -> Warnings alone wear off. Our result screen should pair the warning with a concrete better alternative, not only a mark (consistent with the W4/U4 alternatives findings).
+  https://www.infoteca.cnptia.embrapa.br/infoteca/bitstream/doc/1183271/1/BPD-43-v27-CS5-e-ISSN-05mar2026.pdf
+- Uruguay (Brunet, Curutchet, Ares, J Nutr Educ Behav; reported 15 Jun 2026; ENDIS survey 2018 vs 2023, 4,377 children):
+  - 6–23 months: soda and artificial-juice intake fell 14 points and cookies 15 points.
+  - 2–4 years: sugary drinks fell 13 points and dairy desserts 9 points.
+  - No income gradient. The design is repeated cross-sections, so the results are associations, not causation.
+  https://www.elobservador.com.uy/ciencia-y-tecnologia/despues-del-etiquetado-alimentos-los-ninos-uruguayos-consumen-menos-productos-exceso-n6047246
+- TOPIC: not clean
+
+## Scoring: calibration method
+- ATNi (Access to Nutrition initiative, 2025 two-pager): a Delphi process with 86 experts in 14 countries chose HSR, Nutri-Score and UK NPM as the reference models for judging company portfolios.
+  - Recommended reporting: a binary share of "healthier" products (for example HSR ≥ 3.5), or a continuous sales-weighted mean score, with method transparency and a third-party audit.
+  - -> For our golden set: report results in both forms, % "healthy" by our cut-off and mean score, against at least HSR and Nutri-Score. The Delphi gives an external precedent for picking reference models.
+  https://accesstonutrition.org/app/uploads/2025/07/20250703_NPM_2pager_v3.pdf
+- Still open: the Nutri-Score 2023 grade cut-offs (image tables in the FAQ PDF), so the calibration comparison cannot yet reproduce official grades exactly.
+- TOPIC: not clean
+
+## Scoring: Colombian GABA guide / golden set
+- New regional evidence anchors for the golden set:
+  - The Uruguay children's study gives category-level expected effects (sugary drinks, cookies, dairy desserts).
+  - The Peru reversal suggests re-sampling golden products each year, because formulations drift.
+  - -> Add a "label date" field to each golden item, and re-verify golden items older than 12 months.
+- No new ICBF GABA document found beyond what S4A recorded.
+- TOPIC: not clean (new anchors added, even though GABA itself is unchanged)
+## Pass 5 (2026-12-20) — personal care / cleaning, additive risk classes, ingredient KB sources
+
+### Scoring: personal care / cleaning
+- Talc: ECHA's risk committee (RAC) recommends classifying talc as a Category 1B carcinogen, which would trigger a CMR ban in EU cosmetics; trade press expects it in 2027 but it is not final. The UK HSE (Jan 2026) found too little evidence and will not classify it.
+  -> Talc (INCI "talc", E553b) in cosmetics: "Precaución — clasificación como cancerígeno en evaluación en la UE", not "Evitar" until the EU act is adopted; loose powders that can be inhaled (baby powder) weigh more than pressed.
+  https://www.cosmeticsdesign-europe.com/Article/2026/01/29/uk-and-eu-regulations-diverge-on-talc-in-cosmetics
+  https://insights.citeline.com/RS155096/EUs-Risk-Assessment-Committee-Adopts-Opinion-Classifying-Talc-As-1B-Carcinogen/link-BW64BBNKTBCYTGLCDNWPTZCMSA
+- Formaldehyde in hair straighteners: the US FDA's proposed ban (formaldehyde and releasers in straighteners) is still stalled in 2026 after repeated missed deadlines; some US states (Maryland, California, Washington) ban formaldehyde in hair products.
+  -> Keverine/"alisado" products: flag formaldehyde, methylene glycol, glyoxylic acid as "Evitar" (inhaled when heated) regardless of US federal status.
+  https://www.powershealth.org/about-us/newsroom/health-library/2026/01/08/fda-misses-deadline-to-ban-formaldehyde-in-hair-straighteners
+  https://www.drugs.com/news/fda-formaldehyde-ban-hair-products-hold-once-again-123441.html
+- Triclosan: UK SAG-CS final opinion (Dec 2025) keeps 0.3% as safe for toothpaste, soaps, non-spray deodorants, face powder, concealer, nail cleaners and 0.2% for mouthwash; body lotion not assessed (SCCS had said 0.03%); asks for a child/adolescent risk assessment.
+  -> Keep triclosan as "Precaución" (limits per product type); add "no evaluado para niños" note.
+  https://assets.publishing.service.gov.uk/media/6a88244bc607a3e82a75c015/sag-cs-opinion-22-triclosan-in-cosmetic-products.pdf
+- EU Reg. 2026/909 (in force 18 May 2026) amends the Cosmetics Regulation for benzyl salicylate, triphenyl phosphate, silver-zinc aluminium silicate, aluminium, water-soluble zinc salts, acetylated vetiver oil, citral, three hair-dye colourants (HC Blue 18, HC Red 18, HC Yellow 16), hydroxypropyl-p-phenylenediamine and DHHB. Exact limits not yet extracted (EUR-Lex page gave only the title).
+  -> Next pass: extract the annex lines; update concentration limits for these 12 entries.
+  https://eur-lex.europa.eu/eli/reg/2026/909/oj
+- Cleaning products in Colombia: the national GHS decree (Decreto 1496/2018, workplace deadlines 2023/2024 under Res. 773/2021) EXCLUDES household hygiene products; those fall under Andean Decision 706/2008 (as amended by 784). So GHS pictograms are not mandatory on Colombian household cleaners.
+  -> Our cleaner score cannot rely on GHS pictograms being on the label; read hazard words (corrosivo, irritante, "manténgase fuera del alcance de los niños", "no mezclar") and the ingredient list instead.
+  https://quimicos.minambiente.gov.co/wp-content/uploads/2026/01/PPT_3.5_Avances-implementacion-SGA_Ingrid-Casas.pdf
+- Andean Resolución SG 2349/2023: nonylphenol and nonylphenol ethoxylates (endocrine disruptors) limited to under 0.1% in household hygiene products; 24-month transition (ended Aug 2025), non-compliant products must be withdrawn.
+  -> New cleaning flag: nonylphenol / nonylphenol ethoxylate / "NPE" / "nonoxynol" -> "Evitar" (prohibited above 0.1% in the Andean Community since 2025).
+  https://normograma.invima.gov.co/compilacion/docs/resolucion_sgcandina_rsg2349.htm
+- TOPIC: not clean
+
+### Scoring: additive risk classes (EFSA/IARC)
+- EFSA FAF Panel work plan 2026-2027 (July 2026): follow-up opinions expected end-2026 to mid-2027 for phosphates (E338-341, E343, E450-452), tartaric acid and salts (E334-337, E353-354), tocopherols (E306-309), ribonucleotides (E626-635), gluconates (E574-579), nitrous oxide (E942), cyclamates (E952). Carrageenan (E407/E407a), glutamates (E620-625), iron oxides (E172), silicates, EDTA (E385) and others have preparatory work only, with no dates.
+  -> Additive notes: "reevaluación EFSA en curso (2026-27)" for the first group; carrageenan stays on the 2018 EFSA temporary status (no infant-formula use under 16 weeks) plus the NutriNet association already recorded.
+  https://www.efsa.europa.eu/sites/default/files/2026-07/Annex%20IV_12.2%20FAF%20Panel%20workplan%202026-2027_0.pdf
+- TOPIC: not clean
+
+### Scoring: ingredient knowledge base sources
+- CosIng 2.0 exposes a public CSV export per annex at api.tech.ec.europa.eu (e.g. /cosing20/1.0/api/annexes/III/export-csv and /annexes/V/export-csv), so annex restrictions can be refreshed by a scheduled job without scraping.
+  -> Add a monthly GitHub Action that downloads annexes II, III, IV, V, VI CSVs and diffs them against our flag lists.
+  https://api.tech.ec.europa.eu/cosing20/1.0/api/annexes/III/export-csv
+- Open Food Facts additives taxonomy: OFF maintains it in its server repo and wiki (Global additives taxonomy); the wiki licence page was blocked by bot protection, so the taxonomy's own licence could not be confirmed this pass (database is ODbL; content/images CC BY-SA per earlier rounds).
+  -> Treat the taxonomy as ODbL (share-alike) until confirmed; keep it in the public data layer only.
+  https://wiki.openfoodfacts.org/Global_additives_taxonomy
+- TOPIC: not clean
+# Round S5C (pass 5) — Scoring: conditions; Scoring: supplements / baby / pet (2026-12-20)
+
+## Scoring: conditions
+- Asthma / sulphites: Colombian label law (Res. 5109/2005, art. 5 parágrafo, item 8) makes sulphite a mandatory allergen
+  declaration only at 10 mg/kg or more. So a declared "sulfitos" means at least 10 mg/kg. Rule: in the asthma profile,
+  declared sulphites (main list) -> Precaución; sulphites only in the traces/"puede contener" statement -> info note, not
+  Precaución. The same article (5.2.3 h) confirms the aspartame legend "FENILCETONURICOS: CONTIENE FENILALANINA"
+  (already used as the PKU trigger).
+  https://normograma.invima.gov.co/compilacion/docs/resolucion_minproteccion_5109_2005.htm
+- Osteoporosis / caffeine: 2025 meta-analysis (Frontiers in Nutrition; 14 observational studies, ~563k people) found coffee
+  linked to LOWER osteoporosis risk (OR 0.79) and tea too (OR 0.75). So caffeine/coffee should not trigger Precaución in the
+  osteoporosis profile; keep only phosphoric-acid colas (older cola-BMD evidence in women) and high sodium.
+  https://www.frontiersin.org/articles/10.3389/fnut.2025.1559835/full
+- MASLD (fatty liver): the EASL-EASD-EASO 2024 guideline names sugar-sweetened beverages and red meat as dose-dependent
+  risks, links Mediterranean-type diets to lower risk, calls high-sugar ultra-processed food a key driver, and says people
+  with steatotic liver disease should drink no alcohol (none at all with advanced fibrosis). Rule update: fatty_liver Evitar
+  also for sugary drinks (beverage with added sugars), Precaución for processed red meat and ultra-processed products;
+  alcohol stays Evitar. (Fructose wording not found in the visible part; keep the existing fructose-syrup rule.)
+  https://karger.com/ofa/article/17/4/374/906475/EASL-EASD-EASO-Clinical-Practice-Guidelines-on-the
+- Histamine intolerance: a 2025 review finds no validated test or biomarker, too few controlled trials, and food histamine
+  levels that vary too much for reliable lists. The review was funded by a maker of DAO supplements. Rule: keep histamine as an
+  "intolerance" info flag (aged cheese, cured meats, fermented foods, wine) at Precaución at most, never Evitar, and add a
+  "evidencia limitada" note to its learn-more page.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC12470264
+- ADHD / synthetic colours: no new 2025-2026 trial found. The newest items are an opinion letter (Brain & Spine) citing the
+  California OEHHA 2021 review. Current rule (Southampton colours -> Evitar for ADHD profile) rests on the same older
+  evidence; consider Precaución + learn-more instead of Evitar (evidence is suggestive, effect small). Learned, so not clean.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC11736054
+- Caffeine / young people: BfR opinion 037/2026 (7 Jul 2026) keeps the EFSA 3 mg per kg body weight threshold for children
+  and teens. It sees no harm at that level but flags high acute intake (some teens drink up to 4 L a day). Pregnancy stays
+  at the EFSA limit of 200 mg/day. Rule: energy drinks -> Evitar for young_children/infant and Precaución for teens; show
+  "mg cafeína por lata" when it is printed on the label.
+  https://www.bfr.bund.de/assets/01_Ver%C3%B6ffentlichungen/Stellungnahmen_deutsch/energydrinks-bfr-aktualisiert-bewertung-der-gesundheitlichen-risiken-fuer-kinder-und-jugendliche-bei-akutem-und-chronischem-verzehr.pdf
+  https://efsa.europa.eu/en/efsajournal/pub/4102
+- Scoring: conditions: **not clean**
+
+## Scoring: supplements / baby / pet
+- Protein powders and lead: Consumer Reports (Oct 2025) tested 23 powders and shakes. More than two-thirds had more lead per
+  serving than CR's 0.5 µg/day level of concern. Plant-based powders averaged about 9 times dairy powders and about twice
+  beef powders. Whey/dairy was lowest. FDA's interim reference levels (2.2 µg/day children, 8.8 µg/day women of childbearing
+  age) are not limits. A 2026 CR follow-up says levels got worse. Rule: supplement profile shows an info note "las proteínas
+  vegetales en polvo suelen tener más metales pesados" for plant-protein powders, with no score penalty unless a test result
+  exists. Prefer whey/dairy in alternatives.
+  https://www.opb.org/article/2025/10/16/consumer-reports-finds-lead-in-popular-protein-powders/
+  https://www.consumerreports.org/media-room/crinthenews/people-new-study-doubles-down-on-troubling-presence-of-lead-in-popular-protein-powders-its-gotten-even-worse
+- INVIMA supplement adulteration: INVIMA withdrew 4 "supplements" (Vifer Max, VitAfer-L, VitAfer-L Gold with tadalafil;
+  X-BULL with undeclared sildenafil) on 29 Sep 2025, and keeps issuing alerts on "fraudulent products promoted as
+  supplements" sold online. Rule: keep a blocklist of named products from INVIMA alerts (name + registro), shown as
+  "Alerta INVIMA" and scored at 0. Sexual-performance and weight-loss "natural" products without a valid registro ->
+  Precaución "categoría con adulteraciones frecuentes".
+  https://www.invima.gov.co/blog/sala-de-prensa-13/alerta-sanitaria-especial-invima-retira-del-mercado-cuatro-suplementos-dietarios-por-contener-sustancias-no-autorizadas-134
+  https://www.invima.gov.co/blog/sala-de-prensa-13/el-invima-alerta-por-42-alimentos-promocionados-irregularmente-como-suplementos-deportivos-nutricionales-y-o-energeticos-607
+- Pet (AAFCO/FEDIAF): no new 2025-2026 nutrient-minimum change found beyond what is recorded (FEDIAF Sep 2025, AAFCO PFLM).
+- Scoring: supplements / baby / pet: **not clean** (lead note, INVIMA blocklist rule)
