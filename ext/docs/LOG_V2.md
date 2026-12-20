@@ -24,3 +24,8 @@
 - Next trig_01VDAmJ8pXecwRDSELMmJKrS (08:52). Autopilot dispatched. products 165,139; ingr 17,171; nutr 10,978; listings 516,405; no foreign-currency sources.
 - OCR after fix: 332 reads since 07:58, 229 "no_label_text", 0 ingredients/nutrition -> the existing photo pool is exhausted of back labels; gains now depend on NEW back-of-pack images (img_api found 596 at 06 UTC; img_search last 06:31). Next: research how to source back-label photos at scale with own tools.
 - Scoring round 17 Colombian context pass 2 (ENSIN UPF 19% energy, health taxes IBUA/ICUI 2025 tiers + repeal bills, reformulation 8.9->4.8 g/100 ml, golden-set Colombian anchors).
+
+## 2026-12-20 08:56 UTC - check-in
+- Next trig_01BRMYhpdNGyaQnY7xhAdyzz (09:13). Autopilot dispatched. products 165,139; ingr 17,201 (+30); nutr 10,980; listings 516,405; food products still missing ingredients ~26,283; no foreign-currency sources.
+- OCR yield by source (all time): best D1 11.7%, colsubsidio_mercado 10.6%, puppis 7.9%, colsubsidio 7.4%; carulla 2.8% (78k reads); shopify dl_ shops <1%. Nutrition from OCR is rare (olimpica/metro/d1 only).
+- Data sources pass 5 (back-label sourcing): manufacturer VTEX shops publish specs/ingredients and back photos (e.g. tiendaramo.com.co linked from OFF). Our sitemap probe had marked tiendaramo "dead" (no GTIN in sitemap) but VTEX's public catalog search by EAN works without sitemap GTIN. Dispatched cpdb-crawl id=vtex-co-makers: vtex_ean_lookup over 770/771 barcodes missing ingredients against 10 Colombian maker/VTEX candidates (robots + API check per store, 1 req/s).
