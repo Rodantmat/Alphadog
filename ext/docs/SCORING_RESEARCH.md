@@ -426,3 +426,20 @@ Next pass: Red 3/US dyes, BHA/BHT/TBHQ, potassium bromate, phosphates (renal), M
 - Marketing-to-children study (Eur J Nutr Jul 2026): NS C-E vs WHO-EURO 84% agreement, but NS let ice creams with sweeteners through;
   extra criteria for sweeteners/added sugar in beverages fixed it -> our child/teen view adds those criteria.
 => Learned (targets with numbers, offsetting golden cases) -> not clean.
+
+## Round 22 - baby food, pet food, supplements, pass 3 (status 20 Dec 2026)
+- Baby food: WHO-Europe NPPM (6-36 months) still the 2022 model; UK test of 91 infant/toddler snacks (Food Active, Jul 2026): 81% fail
+  added/free sugar (fruit-juice concentrates hidden as "naturally occurring sugars"), 37% total sugar, 86% naming, 97% on-pack claims;
+  fat 96% and sodium 95% pass. -> our baby rules: juice concentrates/purees counted as free sugar (already in design), claims like
+  "sin azúcar añadida" checked against ingredients, naming/claim checks shown as info (not score).
+- Pet food: FEDIAF Sep 2025 edition is current (2025 changes editorial only; no nutrient-level changes). New: AAFCO Aug 2026 adopted cat
+  phosphorus max 5 g/1,000 kcal ME, of which <=1 g from highly soluble phosphates, Ca:P >= 1:1 (enforcement deferred during label
+  modernisation). Complete food without life stage = must meet growth/reproduction levels; dog chews need no validation.
+  -> pet rules: "completo" vs "complementario" first; missing life stage -> judged as all-life-stages; cat food with sodium tripolyphosphate
+  / monosodium phosphate high in the list -> info note (soluble phosphate); never score treats as complete food.
+- Supplements: INVIMA keeps issuing fraud alerts (e.g. Alerta 357-2026 DIALUX, 21 Oct 2026: sold as supplement with drug claim to control
+  blood sugar, no sanitary registration; Alerta 302-2026, 18 Sep 2026: fraudulent supplements in e-commerce, multi-part). Rule (Decreto
+  3249/2006 arts 2, 20, 21): supplements cannot claim to treat/prevent disease. -> supplement page: (1) registration check first (no
+  registro = red banner), (2) disease-claim detector on name/label text ("controla el azúcar", "cura", "baja la presión") -> "afirmación
+  no permitida", (3) link INVIMA consulta registro. Our invima_alerts table already ingests these alerts daily.
+=> Learned (AAFCO cat P limit, claim detector rule) -> not clean.
