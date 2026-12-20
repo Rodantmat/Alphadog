@@ -12,7 +12,7 @@ APP=(os.environ.get("APPS") or "underdog").split(",")[0]; DER=os.environ.get("DE
 SORT=os.environ.get("SORT") or "hit_rate_est"
 THRS=[float(x) for x in (os.environ.get("THR") or "0.52,0.55,0.58").split(",")]
 NS=[int(x) for x in (os.environ.get("NS") or "6,10,15,20,30").split(",")]
-MIXES=(os.environ.get("MIX") or "4;3;2;4+3;4+4+3+3+2").split(";")
+MIXES=(os.environ.get("MIX") or "4:3:2:4+3:4+4+3+3+2").split(":")
 PCAP=int(os.environ.get("PCAP") or 3); TCAP=int(os.environ.get("TCAP") or 6)
 PROPS=["points","rebounds","assists","threes_made","pra","pts_reb","pts_ast","reb_ast","stocks","steals","blocks","turnovers"]
 def D(s): return dt.date.fromisoformat(s)
