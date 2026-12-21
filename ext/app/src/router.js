@@ -92,7 +92,7 @@ export function createHandler(deps) {
       if (!(e instanceof HttpError)) console.error("server_error", e?.name, e?.code);
       const status = e instanceof HttpError ? e.status : 500;
       const extra = { ...cors, ...(e?.retryAfter ? { "retry-after": String(e.retryAfter) } : {}) };
-      return withHeaders(json({ error: e instanceof HttpError ? e.code : "server", ...(e?.detail ? { detail: e.detail } : {}) }, status), extra);
+      return withHeaders(json({ error: e instanceof HttpError ? e.code : "server", ...(e?.detail ? { detail: e.detail } : {}), ...(!(e instanceof HttpError) && env.DEBUG_ERRORS === "1" ? { debug: String(e?.stack || e).slice(0, 600) } : {}) }, status), extra);
     } finally {
       if (sql && execCtx?.waitUntil) execCtx.waitUntil(Promise.resolve(sql.end?.({ timeout: 2 })).catch(() => {}));
     }

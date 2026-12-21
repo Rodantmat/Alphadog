@@ -19,6 +19,7 @@ bucket_name = "cpdb-thumbs"
 [vars]
 APP_ORIGIN = "https://alphadog-salud.rodolfoaamattos.workers.dev"   # exact public origin; no trailing slash
 MAIL_PROVIDER = "resend"                                        # resend | gmail | log (log = dev only)
+DEBUG_ERRORS = "1"   # TEMP: internal test build only; remove before public launch
 # RP_ID = "example.com"            # optional: WebAuthn RP ID if different from APP_ORIGIN's hostname
 # ALLOWED_ORIGINS = "https://a.example,https://b.example"       # optional: extra allowed origins (CORS / CSRF / WebAuthn)
 
