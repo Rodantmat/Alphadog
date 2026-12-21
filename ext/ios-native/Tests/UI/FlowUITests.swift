@@ -46,7 +46,8 @@ final class FlowUITests: XCTestCase {
 
         tab(3); sleep(1); shot("09-history")
         tab(4); sleep(1); shot("10-settings")
-        app.buttons["settings.edit_profile"].tap()
+        let ep = app.descendants(matching: .any).matching(identifier: "settings.edit_profile").firstMatch
+        XCTAssertTrue(ep.waitForExistence(timeout: 10)); ep.tap()
         sleep(1); shot("11-onboarding")
         let chip = app.buttons["chip.allergies.milk"]
         XCTAssertTrue(chip.waitForExistence(timeout: 10))

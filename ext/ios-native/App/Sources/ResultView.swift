@@ -197,7 +197,7 @@ struct ResultView: View {
                 }
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8) {
                 Button { store.toggleFav(p) } label: {
                     Label(store.isFav(p.ean) ? tr("act.saved") : tr("act.save"), systemImage: store.isFav(p.ean) ? "heart.fill" : "heart")
                 }.buttonStyle(QuietButtonStyle()).accessibilityIdentifier("act.save")
@@ -207,7 +207,6 @@ struct ResultView: View {
                 Button { showReport = true } label: { Label(tr("act.report"), systemImage: "flag") }
                     .buttonStyle(QuietButtonStyle()).accessibilityIdentifier("act.report")
             }
-            .minimumScaleFactor(0.8)
         }
     }
 

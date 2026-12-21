@@ -57,11 +57,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p shots_small
-          for f in screenshots/*.png screenshots/*.jpeg screenshots/*.jpg; do
-            [ -f "$f" ] || continue
-            sips -Z 700 -s format jpeg -s formatOptions 60 "$f" --out "shots_small/$(basename "${f%.*}").jpg" >/dev/null 2>&1 || true
-          done
-          [ -f screenshots/manifest.json ] && cp screenshots/manifest.json shots_small/ || true
+          python3 - <<'PY'
+          import json, os, subprocess
+          m = json.load(open("screenshots/manifest.json"))
+          for t in m:
+              for a in t.get("attachments", []):
+                  n = a.get("suggestedHumanReadableName", "")
+                  f = a.get("exportedFileName", "")
+                  if not f.endswith(".png"): continue
+                  base = n.split("_0_")[0].replace(" ", "_")
+                  subprocess.run(["sips", "-Z", "700", "-s", "format", "jpeg", "-s", "formatOptions", "60", "screenshots/" + f, "--out", "shots_small/" + base + ".jpg"], capture_output=True)
+          PY
           ls shots_small | head -60
           cd shots_small
           git init -q && git checkout -q -b ios-native-shots
