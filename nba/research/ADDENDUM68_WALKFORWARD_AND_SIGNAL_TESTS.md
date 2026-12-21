@@ -41,4 +41,24 @@ Best honest candidate: UD 4-pick Flex only, marginal (positive overall, negative
 
 - Betr main lines (player_points/rebounds/assists/threes/PRA, 2025-11-23..2026-04-12) graded vs PP-graded legs: Over hit .484 vs est .487 (n 18,081); Under .516 vs .512 (n 17,935); no leg with rating >= .58. Efficient, no edge. PERFECT payouts below PP Power.
 - Betr alternate (Over-only) markets graded vs player_game_log (~150k legs): hit falls monotonically with line (points 75% -> 12%, PRA 75% -> 8%). All rows carry a constant -137 price, so no real per-line multiplier: cannot be priced. Not a candidate until Betr per-line multipliers are mapped.
+
+## Update 2026-12-21 08:15 Bogota (UD structures, tiers, robustness; NOTHING certified)
+
+Payout mapping (from 269 real ud_payout_quotes): 6-pick Flex 25.0 / 2.6 / 0.25 (fit sd .003); 5-pick Flex ~10 / ~2.5 (approximate). Simulator UFX updated. PP published Flex 5/6 tiers added to FLX.
+
+UD regular, WF, caps 4/8, all 3 seasons:
+- 4-pick Flex thr .58: N=6 +18.9% (DD 107u); N=8 +20.6% (DD 113u); N=12 +19.0% (DD 198u). Since Nov 7 -10.7% to -18.2%.
+- Mixed 4+4+3 / 4+4+4+3: +14.7% to +16.3%, worse than 4-pick only.
+- 5-pick Flex: N=6 +6.6%, N=8 +9.4%, DD 268-302u. Dropped.
+- 6-pick Flex (25/2.6/0.25): N=4..12 +29.8% to +38.9%, ~70% losing days, runs 14-20d; exposure caps 4/8 best (2/4 +28.4%, 6/12 +20.6%). Payout stress (2-loss tier 0.0-0.3): +19.6% to +27.8%.
+- PP regular Flex 5/6 (published tiers): -7.8% to -10.6%. Dropped. Sleeper/Fliff derived/native: no real positive (tiers unmapped).
+
+SKIPOLD=1 (drop 2024-25; train older+last) - robustness:
+- 6-pick Flex thr .58 N=8: ELIG only Under.turnovers, ROI -16.4% (-115u, DD 235u, run 17d, since Nov 7 -67.5%). FAILS: the +33.6% rested on the 2024-25 season (~+90%). Dropped.
+- 4-pick Flex thr .58 (Under.turnovers only): N=6 +12.7% (DD 35u, run 5d); N=8 +13.7% (DD 56u, run 5d, 58% losing days); N=12 +17.5% (+205u, DD 83u, run 11d). Since Nov 7 -5.0%/-5.5%/-11.8%; pre-Nov7 +31.6% to +37.7%; last season +16.6% to +27.4%.
+- 4-pick Flex thr .54 (8 buckets eligible): N=10 +14.9% (DD 72u, run 9d, 52% losing); N=14 +13.7% (DD 100u, run 11d, since Nov 7 -17.6%). Beyond ~10-12/day drawdown grows with no ROI gain.
+- 4+4+3 thr .54 N=14: +6.2% (DD 96u, run 13d). 3-pick Flex thr .58 N=10: -4.9%. Both dropped.
+- Note: MIX=4:4:4 returned identical output to plain 4 (':' mix syntax not a 3-slip-type mix).
+
+Standing: UD 4-pick Flex is the only positive candidate on recent seasons (~+13-17%, below the 25-30% target, negative since Nov 7, small samples: 29 post-Nov-7 days). PP regular, Betr, Sleeper, Fliff: nothing positive/usable. Open: shadow grade of 12-20 slips (cron 15:00Z), post-Nov-7 weakness, 5-pick tier exactness, Sleeper/Fliff/PP goblin-demon Flex tiers, Betr per-line multipliers.
 - UD regular 4-pick Flex WF (caps 4/8, thr .56/.58/.60 identical): N=6 +18.9% DD 107u; N=8 +20.6% DD 113u run 7d; N=12 +19.0% DD 198u. Since Nov 7 -10.7% to -18.2%; last season -2.6% to -7.9%; old season +60-64%. Marginal; nothing certified.
