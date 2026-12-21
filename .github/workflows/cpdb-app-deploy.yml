@@ -29,4 +29,5 @@ jobs:
           fi
       - name: List worker secret NAMES (values never shown)
         working-directory: ext/app
-        run: npx wrangler secret list 2>/dev/null | grep -o '"name": *"[A-Z_]*"' || true
+        run: |
+          npx wrangler secret list 2>/dev/null | grep -o '"name": *"[A-Z_]*"' || true
