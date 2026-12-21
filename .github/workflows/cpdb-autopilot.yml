@@ -79,6 +79,10 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=invima-auto -f cmd="python ../ext/invima_alerts.py 30"
             echo "invima alerts started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Web discovery (owner's Google-style searches, automated) - every 20 minutes
+        run: |
+          gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=webdisc-auto -f cmd="python ../ext/web_discovery.py 150"
+          echo "web discovery started (150 queries)" >> $GITHUB_STEP_SUMMARY
       - name: Name matcher every 6 hours (barcode-less pages -> products)
         run: |
           h=$(date -u +%H); m=$(date -u +%M)
