@@ -18,10 +18,24 @@ jobs:
         run: |
           gh run download "${{ inputs.run_id }}" -R "$GITHUB_REPOSITORY" -n AlphaDog-native-unsigned-ipa -D out
           ls -la out
+      - name: Build SideStore/AltStore source
+        run: |
+          V=$(date -u +%Y.%m.%d).${{ inputs.run_id }}
+          SZ=$(stat -c %s out/*.ipa)
+          D=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          U="https://github.com/${GITHUB_REPOSITORY}/releases/download/ios-latest/AlphaDog-native-unsigned.ipa"
+          python3 - "$V" "$SZ" "$D" "$U" <<'PY' > out/source.json
+          import json,sys
+          v,sz,d,u=sys.argv[1],int(sys.argv[2]),sys.argv[3],sys.argv[4]
+          app={"name":"AlphaDog Salud","bundleIdentifier":"co.alphadog.salud","developerName":"AlphaDog","subtitle":"Lo que la etiqueta no te dice","localizedDescription":"Escanea productos colombianos y entiende lo que compras.","iconURL":"https://raw.githubusercontent.com/Rodantmat/Alphadog/main/ext/app/public/icons/icon-192.png","tintColor":"107A57","version":v,"versionDate":d,"downloadURL":u,"size":sz,
+            "versions":[{"version":v,"date":d,"downloadURL":u,"size":sz}]}
+          print(json.dumps({"name":"AlphaDog","identifier":"co.alphadog.source","apps":[app]},indent=1))
+          PY
+          cat out/source.json
       - name: Publish release asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release view ios-latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create ios-latest -R "$GITHUB_REPOSITORY" -t "AlphaDog Salud iPhone (unsigned)" -n "Unsigned .ipa. Sign and install with Sideloadly."
-          gh release upload ios-latest out/*.ipa -R "$GITHUB_REPOSITORY" --clobber
+          gh release upload ios-latest out/*.ipa out/source.json -R "$GITHUB_REPOSITORY" --clobber
           gh release view ios-latest -R "$GITHUB_REPOSITORY" --json url,assets --jq '.url, (.assets[]|.name,.size)'
