@@ -168,23 +168,31 @@ export function readText(text, serving) {
   const t = strip(text).replace(/\s+/g, " ");
   const m = t.search(/informacion nutricional|nutrition facts|datos de nutricion|tabla nutricional|nutricional/);
   const seg = m >= 0 ? t.slice(m, m + 1800) : t.slice(0, 1800);
-  const base = HEAD100.test(seg.slice(0, 260)) && !/porci/.test(seg.slice(0, 120)) ? "p100" : "ps";
-  const out = {};
-  const eKcal = seg.match(/(\d{1,4})\s*kcal/) || seg.match(/(?:calorias|energia)[^0-9]{0,25}(\d{1,4})\b/);
-  if (eKcal) out.energy_kcal = parseFloat(eKcal[1]);
+  const i100 = seg.search(HEAD100), ips = seg.search(/por\s*porci|per\s*serving|por\s*medida|por\s*unidad|por\s*racion/);
+  const two = i100 >= 0 && ips >= 0;                        // header names both columns -> two values per nutrient
+  const order = two ? (i100 < ips ? ["p100", "ps"] : ["ps", "p100"]) : null;
+  const base = !two && i100 >= 0 && (ips < 0) ? "p100" : "ps";
+  const A = {}, B = {};                                        // first / second value per nutrient
+  const take = (k, mm0, unitIdx) => {
+    const vals = [];
+    for (const n of numsOf(mm0)) { if (n.unit === "kj") continue; vals.push(normUnit(k, n.v, n.unit || (k.endsWith("_mg") ? "mg" : k === "energy_kcal" ? "kcal" : "g"))); }
+    return vals;
+  };
   for (const [k, rx] of NUTR) {
-    if (k === "energy_kcal") continue;
-    const src = rx.source.replace(/\^|\\b\(\?[^)]*\)/g, "");
-    let found = null;
-    for (const mm of seg.matchAll(new RegExp("(?:" + src + ")[^0-9<%]{0,22}(<\\s*)?(\\d{1,4}(?:[.,]\\d{1,3})?)\\s*(mg|ug|mcg|g)?(?![a-z])", "g"))) {
+    const src = rx.source.replace(/\^/g, "").replace(/\(\?!?[^)]*\)/g, "");
+    const re = new RegExp("(?:" + src + ")([a-z ]{0,18}?[^a-z]{0,12}?(?:<\\s*)?\\d{1,4}(?:[.,]\\d{1,3})?\\s*(?:mg|ug|mcg|kcal|g)?(?![a-z])(?:\\s*(?:\\(?[^a-z]{0,6}?)\\d{1,4}(?:[.,]\\d{1,3})?\\s*(?:mg|ug|mcg|kcal|g)?(?![a-z]))?)", "g");
+    for (const mm of seg.matchAll(re)) {
       if (k === "fat_g" && /satur|trans/.test(mm[0])) continue;
       if (k === "sugars_g" && /anadid/.test(mm[0])) continue;
-      found = normUnit(k, toNum(mm[2]), mm[3] || (k.endsWith("_mg") ? "mg" : "g"));
+      if (k === "trans_fat_g" && !/trans/.test(mm[0])) continue;
+      const vals = take(k, mm[1]);
+      if (!vals.length) continue;
+      A[k] = vals[0]; if (two && vals.length > 1) B[k] = vals[1];
       break;
     }
-    if (found != null) out[k] = found;
   }
-  return { p100: base === "p100" ? out : {}, ps: base === "ps" ? out : {} };
+  if (two) return order[0] === "p100" ? { p100: A, ps: B } : { p100: B, ps: A };
+  return { p100: base === "p100" ? A : {}, ps: base === "ps" ? A : {} };
 }
 
 /** Sanity: fixes only safe things, returns {ok, issues}. Mirrors the Python plausible()/strict_reason() used by the crawler OCR. */
