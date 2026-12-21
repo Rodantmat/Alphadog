@@ -39,7 +39,7 @@ export async function verifyGoogleIdToken(idToken, { clientId, nonce, fetchFn = 
 
 async function putChallenge(sql, kind, value, ttlMin, extra = null) {
   const id = randomToken(24);
-  await sql`insert into cpdb.auth_challenges (id, kind, value, extra, expires_at) values (${id}, ${kind}, ${value}, ${extra ? JSON.stringify(extra) : null}::jsonb, now() + ${ttlMin} * interval '1 minute')`;
+  await sql`insert into cpdb.auth_challenges (id, kind, value, extra, expires_at) values (${id}, ${kind}, ${value}, ${extra ? JSON.stringify(extra) : null}::text::jsonb, now() + ${ttlMin} * interval '1 minute')`;
   return id;
 }
 async function takeChallenge(sql, kind, id) {
@@ -82,7 +82,7 @@ export async function googleStart(ctx, url) {
   if (!GOOGLE_CLIENT_ID) throw new HttpError(503, "google_not_configured");
   const over18 = url.searchParams.get("over18") === "1";
   const state = randomToken(24), nonce = randomToken(24);
-  await ctx.sql`insert into cpdb.auth_challenges (id, kind, value, extra, expires_at) values (${state}, 'google_state', ${nonce}, ${JSON.stringify({ over18 })}::jsonb, now() + interval '10 minutes')`;
+  await ctx.sql`insert into cpdb.auth_challenges (id, kind, value, extra, expires_at) values (${state}, 'google_state', ${nonce}, ${JSON.stringify({ over18 })}::text::jsonb, now() + interval '10 minutes')`;
   const q = new URLSearchParams({ client_id: GOOGLE_CLIENT_ID, redirect_uri: `${APP_ORIGIN}/api/auth/google/callback`, response_type: "code", scope: "openid email profile", state, nonce, prompt: "select_account" });
   return new Response(null, { status: 302, headers: { location: `https://accounts.google.com/o/oauth2/v2/auth?${q}`, "set-cookie": setCookie("__Host-gstate", state, { maxAge: 600 }), "cache-control": "no-store" } });
 }

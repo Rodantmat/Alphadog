@@ -10,7 +10,7 @@ export async function searchHandler(ctx, url) {
   let rows;
   if (/^\d{6,14}$/.test(q)) {
     if (!gtinValid(q) && q.length >= 8) throw bad("invalid_ean");
-    rows = await ctx.sql`select ean, name, brand, quantity, category, img1, img2, img3, img_r2 from cpdb.products where ean in (select jsonb_array_elements_text(${JSON.stringify(eanCandidates(q))}::jsonb)) limit 5`;
+    rows = await ctx.sql`select ean, name, brand, quantity, category, img1, img2, img3, img_r2 from cpdb.products where ean in (select unnest(string_to_array(${eanCandidates(q).join(",")}, ","))) limit 5`;
   } else {
     const like = "%" + escLike(q) + "%";
     rows = await ctx.sql`select ean, name, brand, quantity, category, img1, img2, img3, img_r2 from cpdb.products

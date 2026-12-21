@@ -43,7 +43,7 @@ export function splitIngredients(text) {
 export async function loadProduct(sql, eanRaw) {
   const cands = eanCandidates(eanRaw);
   const [p] = await sql`select ean, name, brand, quantity, category, ingredients, nutrition, to_jsonb(seals) as seals, to_jsonb(allergens) as allergens,
-      img1, img2, img3, img_r2, n_sources, updated_at from cpdb.products where ean in (select jsonb_array_elements_text(${JSON.stringify(cands)}::jsonb)) limit 1`;
+      img1, img2, img3, img_r2, n_sources, updated_at from cpdb.products where ean in (select unnest(string_to_array(${cands.join(",")}, ","))) limit 1`;
   return p || null;
 }
 

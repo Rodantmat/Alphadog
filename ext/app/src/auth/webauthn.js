@@ -30,7 +30,7 @@ export function parseAuthData(ad) {
 async function putChallenge(sql, kind, userId, extra = null) {
   const id = randomToken(24), challenge = randomToken(32);
   await sql`insert into cpdb.auth_challenges (id, kind, value, user_id, extra, expires_at)
-    values (${id}, ${kind}, ${challenge}, ${userId}, ${extra ? JSON.stringify(extra) : null}::jsonb, now() + interval '5 minutes')`;
+    values (${id}, ${kind}, ${challenge}, ${userId}, ${extra ? JSON.stringify(extra) : null}::text::jsonb, now() + interval '5 minutes')`;
   return { id, challenge };
 }
 async function takeChallenge(sql, kind, id) {
@@ -83,7 +83,7 @@ export async function registerVerify(ctx, user, body) {
   const label = String(body.label || "").slice(0, 60) || null;
   try {
     await ctx.sql`insert into cpdb.passkeys (user_id, credential_id, public_key, alg, sign_count, transports, label)
-      values (${user.userId}, ${credIdB64}, ${b64u(pub)}, ${alg}, ${ad.signCount}, ${JSON.stringify(cred.response?.transports || null)}::jsonb, ${label})`;
+      values (${user.userId}, ${credIdB64}, ${b64u(pub)}, ${alg}, ${ad.signCount}, ${JSON.stringify(cred.response?.transports || null)}::text::jsonb, ${label})`;
   } catch (e) { if (String(e?.code) === "23505") throw new HttpError(409, "passkey_exists"); throw e; }
   return json({ ok: true, credential_id: credIdB64 });
 }

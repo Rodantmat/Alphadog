@@ -86,8 +86,8 @@ describe("handlers", () => {
     const res = await fitHandler({ sql: sqlFor() }, "7702011074294", { profile: { allergies: [{ key: "al_milk", severity: "grave" }] } });
     const j = await res.json(); expect(j.verdict.word).toBe("No apto para ti"); expect(res.headers.get("cache-control")).toBe("no-store");
   });
-  it("loadProduct passes ean candidates as JSON (no array params)", async () => {
+  it("loadProduct passes ean candidates as one comma-separated text param (no jsonb/array params)", async () => {
     const sql = sqlFor(); await loadProduct(sql, "073390008383");
-    expect(JSON.parse(sql.calls[0].values[0])).toContain("0073390008383");
+    expect(sql.calls[0].values[0].split(",")).toContain("0073390008383");
   });
 });

@@ -76,8 +76,8 @@ export async function putProfile(ctx, user, body, req) {
     }
   }
   await ctx.sql`insert into cpdb.app_profiles (user_id, diets, allergies, intolerances, conditions, custom_avoid, traces_matter, updated_at)
-    values (${user.userId}, ${JSON.stringify(p.diets)}::jsonb, ${JSON.stringify(p.allergies)}::jsonb, ${JSON.stringify(p.intolerances)}::jsonb,
-            ${JSON.stringify(p.conditions)}::jsonb, ${JSON.stringify(p.custom_avoid)}::jsonb, ${p.traces_matter}, now())
+    values (${user.userId}, ${JSON.stringify(p.diets)}::text::jsonb, ${JSON.stringify(p.allergies)}::text::jsonb, ${JSON.stringify(p.intolerances)}::text::jsonb,
+            ${JSON.stringify(p.conditions)}::text::jsonb, ${JSON.stringify(p.custom_avoid)}::text::jsonb, ${p.traces_matter}, now())
     on conflict (user_id) do update set diets = excluded.diets, allergies = excluded.allergies, intolerances = excluded.intolerances,
       conditions = excluded.conditions, custom_avoid = excluded.custom_avoid, traces_matter = excluded.traces_matter, updated_at = now()`;
   return json({ ok: true, profile: p });
@@ -122,7 +122,7 @@ export async function createFamily(ctx, user, body) {
   if (n >= 8) throw new HttpError(409, "family_limit");
   const p = sanitizeProfile(body.profile || {});
   if (p.conditions.length && !(await hasHealthConsent(ctx.sql, user.userId))) throw new HttpError(409, "health_consent_required");
-  const [r] = await ctx.sql`insert into cpdb.family_profiles (user_id, label, profile) values (${user.userId}, ${label}, ${JSON.stringify(p)}::jsonb) returning id`;
+  const [r] = await ctx.sql`insert into cpdb.family_profiles (user_id, label, profile) values (${user.userId}, ${label}, ${JSON.stringify(p)}::text::jsonb) returning id`;
   return json({ ok: true, id: r.id }, 201);
 }
 export async function updateFamily(ctx, user, id, body) {
@@ -130,7 +130,7 @@ export async function updateFamily(ctx, user, id, body) {
   const p = sanitizeProfile(body.profile || {});
   if (p.conditions.length && !(await hasHealthConsent(ctx.sql, user.userId))) throw new HttpError(409, "health_consent_required");
   const label = body.label === undefined ? null : String(body.label).trim().slice(0, 40);
-  const r = await ctx.sql`update cpdb.family_profiles set profile = ${JSON.stringify(p)}::jsonb, label = coalesce(${label}, label) where id = ${id} and user_id = ${user.userId} returning id`;
+  const r = await ctx.sql`update cpdb.family_profiles set profile = ${JSON.stringify(p)}::text::jsonb, label = coalesce(${label}, label) where id = ${id} and user_id = ${user.userId} returning id`;
   if (!r.length) throw notFound();
   return json({ ok: true });
 }
