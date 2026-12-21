@@ -1,0 +1,7156 @@
+{
+ "version": "care_kb-v1-2026-12-20",
+ "built": "2026-12-20",
+ "n_entries": 204,
+ "sources": {
+  "reg1223": "https://eur-lex.europa.eu/eli/reg/2009/1223/2026-05-18/eng",
+  "reg2023_1545": "https://eur-lex.europa.eu/eli/reg/2023/1545",
+  "fragrance_list": "https://eucosmeticsregulation.com/ingredients/fragrance-allergens",
+  "annexV_cosing": "https://ec.europa.eu/growth/tools-databases/cosing/reference/annexes/list/V",
+  "annexVI_cosing": "https://ec.europa.eu/growth/tools-databases/cosing/reference/annexes/list/VI",
+  "annexIII_cosing": "https://ec.europa.eu/growth/tools-databases/cosing/reference/annexes/list/III",
+  "reg2024_996": "https://eur-lex.europa.eu/eli/reg/2024/996/oj",
+  "reg2016_1198": "https://eur-lex.europa.eu/eli/reg/2016/1198",
+  "echa_preserv": "https://www.echa.europa.eu/en/web/guest/cosmetics-preservatives",
+  "reg1004_2014": "https://eur-lex.europa.eu/eli/reg/2014/1004/oj/eng",
+  "reg2022_1176": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML?uri=CELEX%3A32022R1176",
+  "reg2021_1902": "https://eur-lex.europa.eu/eli/reg/2021/1902/oj/eng",
+  "annexII_list": "https://eucosmeticsregulation.com/ingredients/prohibited",
+  "norr_2021_2026": "https://www.norrchemica.com/blogs/analysis-notes/cosmetics-rules-gb-eu-2021-2026",
+  "reg2024_1328": "https://eur-lex.europa.eu/eli/reg/2024/1328/oj/eng",
+  "echa_cyclosiloxanes": "https://echa.europa.eu/hot-topics/cyclosiloxanes",
+  "sccs_bha": "https://health.ec.europa.eu/document/download/502956f3-471d-4e2d-899f-08aa4511bb90_en?filename=sccs_o_306.pdf&prefLang=ro",
+  "sccs_methylparaben": "https://health.ec.europa.eu/system/files/2023-12/sccs_o_276_final.pdf",
+  "sccs_resorcinol": "https://health.ec.europa.eu/publications/resorcinol_en",
+  "sccs_kojic": "https://health.ec.europa.eu/publications/kojic-acid_en",
+  "sccs_salicylic": "https://health.ec.europa.eu/document/download/fe777089-8fc8-4c02-a339-08690c3c64ff_en?filename=sccs_o_268.pdf",
+  "cir_ppd": "https://www.cir-safety.org/sites/default/files/TAR_Phenylenediamine_122023.pdf",
+  "ec_edc": "https://single-market-economy.ec.europa.eu/sectors/cosmetics/cosmetic-products-specific-topics/endocrine-disruptors_en",
+  "edc_inventory_2025": "https://www.tandfonline.com/doi/full/10.1080/10408444.2025.2539186",
+  "nacdg_2021_22": "https://pubmed.ncbi.nlm.nih.gov/40274377",
+  "nacdg_2023_24": "https://journals.sagepub.com/doi/10.1177/17103568261486176",
+  "benchmark_md": "work/benchmark_systems.md section 3 (cod.70172 meta-analysis; numbers not re-opened)",
+  "jaad_comedo": "https://www.jaadreviews.org/article/S2950-1989(25)00088-1/fulltext",
+  "invima_nso": "https://www.invima.gov.co/biblioteca/preview/145041",
+  "docs_v2": "docs/SCORING_RESEARCH_V2.md (rounds 24-25, pass 5; IARC/RAC/UK-HSE items from there, not re-opened)",
+  "kemiluppen": "docs/SCORING_RESEARCH.md rounds 2 and 10 (Danish THINK Chemicals method)",
+  "iarc": "https://monographs.iarc.who.int/agents-classified-by-the-iarc/",
+  "reg2023_2055": "https://single-market-economy.ec.europa.eu/sectors/chemicals/reach/restrictions/commission-regulation-eu-20232055-restriction-microplastics-intentionally-added-products_en",
+  "andean_2349": "https://normograma.invima.gov.co/compilacion/docs/resolucion_sgcandina_rsg2349.htm"
+ },
+ "entries": [
+  {
+   "id": "frag_limonene",
+   "inci": "Limonene",
+   "syn": [
+    "citrus limonene",
+    "d-limonene",
+    "d-limoneno",
+    "dl-limonene",
+    "limonene",
+    "limoneno"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "88",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 88). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 1.6,
+    "what": "limonene hydroperoxides 1.0%",
+    "src": "nacdg_2021_22+benchmark_md"
+   },
+   "tier": "strong"
+  },
+  {
+   "id": "frag_linalool",
+   "inci": "Linalool",
+   "syn": [
+    "linalol",
+    "linalool"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "84",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 84). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 10.1,
+    "what": "linalool hydroperoxides 1.0% (NACDG 2021-22; 8.7% in 2023-24)",
+    "src": "nacdg_2021_22+nacdg_2023_24"
+   },
+   "tier": "strong"
+  },
+  {
+   "id": "frag_benzyl_alcohol",
+   "inci": "Benzyl Alcohol",
+   "syn": [
+    "alcohol benzilico",
+    "alcool benzilico",
+    "benzyl alcohol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "45",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 45). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_citronellol",
+   "inci": "Citronellol",
+   "syn": [
+    "citronellol",
+    "citronelol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "86",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 86). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_hexyl_cinnamal",
+   "inci": "Hexyl Cinnamal",
+   "syn": [
+    "alpha-hexylcinnamaldehyde",
+    "hexil cinamal",
+    "hexyl cinnamal",
+    "hexylcinnamal"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "87",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 87). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_geraniol",
+   "inci": "Geraniol",
+   "syn": [
+    "geraniol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "78",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 78). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_benzyl_salicylate",
+   "inci": "Benzyl Salicylate",
+   "syn": [
+    "benzyl salicylate",
+    "salicilato bencilo",
+    "salicilato de bencilo"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "75",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 75). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_coumarin",
+   "inci": "Coumarin",
+   "syn": [
+    "coumarin",
+    "cumarina"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "77",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 77). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_citral",
+   "inci": "Citral",
+   "syn": [
+    "citral",
+    "geranial",
+    "neral"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "70",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 70). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_alpha_isomethyl_ionone",
+   "inci": "Alpha-Isomethyl Ionone",
+   "syn": [
+    "alfa isometil ionona",
+    "alfa-isometil ionona",
+    "alpha isomethyl ionone",
+    "alpha-isomethyl ionone",
+    "isomethyl ionone",
+    "metil ionona"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "90",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 90). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_benzyl_benzoate",
+   "inci": "Benzyl Benzoate",
+   "syn": [
+    "benzoato de bencilo",
+    "benzyl benzoate"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "85",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 85). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_eugenol",
+   "inci": "Eugenol",
+   "syn": [
+    "eugenol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "71",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 71). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_hydroxycitronellal",
+   "inci": "Hydroxycitronellal",
+   "syn": [
+    "hidroxicitronelal",
+    "hydroxy citronellal",
+    "hydroxycitronellal"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "72",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 72). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_isoeugenol",
+   "inci": "Isoeugenol",
+   "syn": [
+    "isoeugenol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "73",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 73). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_cinnamal",
+   "inci": "Cinnamal",
+   "syn": [
+    "cinamal",
+    "cinnamal",
+    "cinnamaldehyde",
+    "cinnamic aldehyde"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "76",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 76). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_cinnamyl_alcohol",
+   "inci": "Cinnamyl Alcohol",
+   "syn": [
+    "alcohol cinamilico",
+    "cinnamyl alcohol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "69",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 69). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_amyl_cinnamal",
+   "inci": "Amyl Cinnamal",
+   "syn": [
+    "amil cinamal",
+    "amyl cinnamal",
+    "amylcinnamal"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "67",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 67). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_amylcinnamyl_alcohol",
+   "inci": "Amylcinnamyl Alcohol",
+   "syn": [
+    "alcohol amilcinamilico",
+    "amyl cinnamyl alcohol",
+    "amylcinnamyl alcohol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "74",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 74). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_anise_alcohol",
+   "inci": "Anise Alcohol",
+   "syn": [
+    "alcohol anisico",
+    "anise alcohol",
+    "anisyl alcohol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "80",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 80). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_benzyl_cinnamate",
+   "inci": "Benzyl Cinnamate",
+   "syn": [
+    "benzyl cinnamate",
+    "cinamato de bencilo"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "81",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 81). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_farnesol",
+   "inci": "Farnesol",
+   "syn": [
+    "farnesol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "82",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 82). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_methyl_2_octynoate",
+   "inci": "Methyl 2-Octynoate",
+   "syn": [
+    "methyl 2-octynoate",
+    "methyl heptine carbonate",
+    "metil 2-octinoato"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "89",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 89). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_evernia_prunastri",
+   "inci": "Evernia Prunastri Extract",
+   "syn": [
+    "evernia prunastri",
+    "evernia prunastri extract",
+    "musgo de roble",
+    "oakmoss"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "91",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 91). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_evernia_furfuracea",
+   "inci": "Evernia Furfuracea Extract",
+   "syn": [
+    "evernia furfuracea",
+    "evernia furfuracea extract",
+    "treemoss"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "92",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 92). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_methylcoumarin_6",
+   "inci": "6-Methyl Coumarin",
+   "syn": [
+    "6 methyl coumarin",
+    "6-methyl coumarin",
+    "6-metilcumarina"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "46",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 46). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_pinus_mugo",
+   "inci": "Pinus Mugo Leaf Oil",
+   "syn": [
+    "pinus mugo leaf oil",
+    "pinus mugo twig leaf extract",
+    "pinus mugo twig oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "109",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 109). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_pinus_pumila",
+   "inci": "Pinus Pumila Needle Extract",
+   "syn": [
+    "pinus pumila needle extract",
+    "pinus pumila twig leaf extract",
+    "pinus pumila twig leaf oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "114",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 114). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_cedrus_atlantica",
+   "inci": "Cedrus Atlantica Bark Extract",
+   "syn": [
+    "cedrus atlantica bark extract",
+    "cedrus atlantica bark oil",
+    "cedrus atlantica bark water",
+    "cedrus atlantica leaf extract",
+    "cedrus atlantica oil",
+    "cedrus atlantica wood extract",
+    "cedrus atlantica wood oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "122",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 122). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_turpentine",
+   "inci": "Turpentine",
+   "syn": [
+    "trementina",
+    "turpentine",
+    "turpentine oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "124",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 124). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_alpha_terpinene",
+   "inci": "Alpha-Terpinene",
+   "syn": [
+    "alfa-terpineno",
+    "alpha terpinene",
+    "alpha-terpinene"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "131",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 131). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_terpinolene",
+   "inci": "Terpinolene",
+   "syn": [
+    "terpinolene",
+    "terpinoleno"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "133",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 133). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_myroxylon",
+   "inci": "Myroxylon Pereirae Resin",
+   "syn": [
+    "balsam of peru",
+    "balsamo de peru",
+    "balsamo del peru",
+    "myroxylon balsamum pereirae balsam extract",
+    "myroxylon balsamum pereirae balsam oil",
+    "myroxylon pereirae oil",
+    "myroxylon pereirae resin",
+    "myroxylon pereirae resin extract"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "154",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 154). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 7.6,
+    "what": "Myroxylon pereirae resin (balsam of Peru)",
+    "src": "nacdg_2023_24"
+   },
+   "tier": "strong"
+  },
+  {
+   "id": "frag_rose_ketones",
+   "inci": "Alpha-Damascone",
+   "syn": [
+    "alpha-damascone",
+    "beta-damascone",
+    "damascenone",
+    "damascone",
+    "delta-damascone",
+    "rose ketone"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "157",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 157). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_propylidenephthalide",
+   "inci": "3-Propylidenephthalide",
+   "syn": [
+    "3-propylidenephthalide",
+    "propylidene phthalide"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "175",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 175). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_lippia_citriodora",
+   "inci": "Lippia Citriodora Absolute",
+   "syn": [
+    "lippia citriodora",
+    "lippia citriodora absolute",
+    "verbena absolute"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "196",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 196). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_methyl_salicylate",
+   "inci": "Methyl Salicylate",
+   "syn": [
+    "methyl salicylate",
+    "salicilato de metilo"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "324",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 324). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_acetyl_cedrene",
+   "inci": "Acetyl Cedrene",
+   "syn": [
+    "acetyl cedrene"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "327",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 327). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_amyl_salicylate",
+   "inci": "Amyl Salicylate",
+   "syn": [
+    "amyl salicylate",
+    "salicilato de amilo"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "328",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 328). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_anethole",
+   "inci": "Anethole",
+   "syn": [
+    "anethole",
+    "anetol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "329",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 329). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_benzaldehyde",
+   "inci": "Benzaldehyde",
+   "syn": [
+    "benzaldehido",
+    "benzaldehyde"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "330",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 330). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_camphor",
+   "inci": "Camphor",
+   "syn": [
+    "alcanfor",
+    "camphor",
+    "d-camphor"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "331",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 331). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_beta_caryophyllene",
+   "inci": "Beta-Caryophyllene",
+   "syn": [
+    "beta-cariofileno",
+    "beta-caryophyllene",
+    "caryophyllene"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "332",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 332). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_carvone",
+   "inci": "Carvone",
+   "syn": [
+    "carvona",
+    "carvone",
+    "d-carvone",
+    "l-carvone"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "333",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 333). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_dimethyl_phenethyl_acetate",
+   "inci": "Dimethyl Phenethyl Acetate",
+   "syn": [
+    "dimethyl phenethyl acetate",
+    "dimethylphenethyl acetate"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "334",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 334). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_hexadecanolactone",
+   "inci": "Hexadecanolactone",
+   "syn": [
+    "hexadecanolactone"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "335",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 335). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_hexamethylindanopyran",
+   "inci": "Hexamethylindanopyran",
+   "syn": [
+    "galaxolida",
+    "galaxolide",
+    "hexamethylindanopyran"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "336",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 336). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_linalyl_acetate",
+   "inci": "Linalyl Acetate",
+   "syn": [
+    "acetato de linalilo",
+    "linalyl acetate"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "337",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 337). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_menthol",
+   "inci": "Menthol",
+   "syn": [
+    "l-menthol",
+    "levomenthol",
+    "menthol",
+    "mentol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "338",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 338). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_tmcp_methylisopentenol",
+   "inci": "Trimethylcyclopentenyl Methylisopentenol",
+   "syn": [
+    "trimethylcyclopentenyl methylisopentenol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "339",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 339). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_salicylaldehyde",
+   "inci": "Salicylaldehyde",
+   "syn": [
+    "salicylaldehyde"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "340",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 340). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_santalol",
+   "inci": "Santalol",
+   "syn": [
+    "alpha-santalol",
+    "beta-santalol",
+    "santalol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "341",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 341). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_sclareol",
+   "inci": "Sclareol",
+   "syn": [
+    "sclareol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "342",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 342). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_terpineol",
+   "inci": "Terpineol",
+   "syn": [
+    "alpha-terpineol",
+    "terpineol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "343",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 343). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_tetramethyl_acetyloctahydronaphthalenes",
+   "inci": "Tetramethyl Acetyloctahydronaphthalenes",
+   "syn": [
+    "acetyl octahydro tetramethyl naphthalene",
+    "oto",
+    "tetramethyl acetyloctahydronaphthalenes"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "344",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 344). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_trimethylbenzenepropanol",
+   "inci": "Trimethylbenzenepropanol",
+   "syn": [
+    "trimethylbenzenepropanol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "345",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 345). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_vanillin",
+   "inci": "Vanillin",
+   "syn": [
+    "vainillina",
+    "vanillin"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "346",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 346). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_cananga",
+   "inci": "Cananga Odorata Flower Oil",
+   "syn": [
+    "cananga odorata",
+    "cananga odorata flower extract",
+    "cananga odorata flower oil",
+    "cananga odorata oil",
+    "ylang ylang"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "347",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 347). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_cinnamomum_cassia",
+   "inci": "Cinnamomum Cassia Leaf Oil",
+   "syn": [
+    "cinnamomum cassia",
+    "cinnamomum cassia leaf oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "348",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 348). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_cinnamomum_zeylanicum",
+   "inci": "Cinnamomum Zeylanicum Bark Oil",
+   "syn": [
+    "cinnamomum zeylanicum",
+    "cinnamomum zeylanicum bark oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "349",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 349). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_citrus_aurantium_flower",
+   "inci": "Citrus Aurantium Amara Flower Oil",
+   "syn": [
+    "citrus aurantium amara flower oil",
+    "citrus aurantium flower oil",
+    "neroli"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "350",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 350). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_citrus_aurantium_peel",
+   "inci": "Citrus Aurantium Amara Peel Oil",
+   "syn": [
+    "aceite de naranja",
+    "citrus aurantium amara peel oil",
+    "citrus aurantium dulcis peel oil",
+    "citrus aurantium peel oil",
+    "citrus sinensis peel oil",
+    "orange peel oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "351",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 351). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_bergamot",
+   "inci": "Citrus Aurantium Bergamia Peel Oil",
+   "syn": [
+    "bergamot oil",
+    "citrus aurantium bergamia peel oil",
+    "citrus bergamia peel oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "352",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 352). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_citrus_limon_peel",
+   "inci": "Citrus Limon Peel Oil",
+   "syn": [
+    "aceite de limon",
+    "citrus limon oil",
+    "citrus limon peel oil",
+    "lemon peel oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "353",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 353). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_lemongrass",
+   "inci": "Cymbopogon Schoenanthus Oil",
+   "syn": [
+    "cymbopogon citratus",
+    "cymbopogon citratus oil",
+    "cymbopogon flexuosus oil",
+    "cymbopogon schoenanthus",
+    "cymbopogon schoenanthus oil",
+    "lemongrass oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "354",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 354). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_eucalyptus_oil",
+   "inci": "Eucalyptus Globulus Oil",
+   "syn": [
+    "aceite de eucalipto",
+    "eucalyptus globulus leaf oil",
+    "eucalyptus globulus oil",
+    "eucalyptus oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "355",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 355). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_clove_oil",
+   "inci": "Eugenia Caryophyllus Oil",
+   "syn": [
+    "aceite de clavo",
+    "clove oil",
+    "eugenia caryophyllus bud oil",
+    "eugenia caryophyllus flower oil",
+    "eugenia caryophyllus oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 3.0,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "356",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 356). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "strong"
+  },
+  {
+   "id": "frag_jasmine",
+   "inci": "Jasminum Officinale Oil",
+   "syn": [
+    "jasmine oil",
+    "jasminum",
+    "jasminum grandiflorum oil",
+    "jasminum officinale flower extract",
+    "jasminum officinale oil",
+    "jasminum sambac"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "357",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 357). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_juniperus_virginiana",
+   "inci": "Juniperus Virginiana Oil",
+   "syn": [
+    "juniperus virginiana",
+    "juniperus virginiana oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "358",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 358). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_laurus_nobilis",
+   "inci": "Laurus Nobilis Leaf Oil",
+   "syn": [
+    "laurus nobilis leaf extract",
+    "laurus nobilis leaf oil",
+    "laurus nobilis oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "359",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 359). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_lavandula",
+   "inci": "Lavandula Angustifolia Oil",
+   "syn": [
+    "aceite de lavanda",
+    "lavandula angustifolia",
+    "lavandula angustifolia flower extract",
+    "lavandula angustifolia flower oil",
+    "lavandula angustifolia oil",
+    "lavandula hybrida flower extract",
+    "lavandula hybrida oil",
+    "lavandula intermedia oil",
+    "lavender oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "360",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 360). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_mentha_piperita",
+   "inci": "Mentha Piperita Oil",
+   "syn": [
+    "aceite de menta",
+    "mentha piperita",
+    "mentha piperita leaf oil",
+    "mentha piperita oil",
+    "peppermint oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "361",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 361). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_mentha_viridis",
+   "inci": "Mentha Viridis Leaf Oil",
+   "syn": [
+    "mentha spicata oil",
+    "mentha viridis",
+    "mentha viridis leaf oil",
+    "spearmint oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "362",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 362). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_narcissus",
+   "inci": "Narcissus Poeticus Extract",
+   "syn": [
+    "narcissus",
+    "narcissus poeticus extract",
+    "narcissus pseudonarcissus flower extract"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "363",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 363). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_pelargonium",
+   "inci": "Pelargonium Graveolens Oil",
+   "syn": [
+    "geranium oil",
+    "pelargonium graveolens",
+    "pelargonium graveolens flower oil",
+    "pelargonium graveolens leaf oil",
+    "pelargonium graveolens oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "364",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 364). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_patchouli",
+   "inci": "Pogostemon Cablin Oil",
+   "syn": [
+    "patchouli oil",
+    "pogostemon cablin",
+    "pogostemon cablin leaf oil",
+    "pogostemon cablin oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "365",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 365). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_rose_oil",
+   "inci": "Rosa Damascena Flower Oil",
+   "syn": [
+    "rosa canina flower oil",
+    "rosa centifolia flower oil",
+    "rosa damascena flower extract",
+    "rosa damascena flower oil",
+    "rosa gallica flower oil",
+    "rose oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "366",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 366). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_sandalwood",
+   "inci": "Santalum Album Oil",
+   "syn": [
+    "sandalwood oil",
+    "santalum album",
+    "santalum album oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "367",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 367). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "frag_eugenyl_acetate",
+   "inci": "Eugenyl Acetate",
+   "syn": [
+    "acetyl eugenol",
+    "eugenyl acetate"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "368",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 368). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_geranyl_acetate",
+   "inci": "Geranyl Acetate",
+   "syn": [
+    "geranyl acetate"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "369",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 369). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_isoeugenyl_acetate",
+   "inci": "Isoeugenyl Acetate",
+   "syn": [
+    "isoeugenyl acetate"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 1.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "370",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 370). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "medium"
+  },
+  {
+   "id": "frag_pinene",
+   "inci": "Alpha-Pinene",
+   "syn": [
+    "alfa-pineno",
+    "alpha-pinene",
+    "beta-pinene",
+    "pinene"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 0.5,
+   "status": "labelling_list",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "371",
+    "label_threshold": "0.001% leave-on / 0.01% rinse-off",
+    "applies": "new products 31 Jul 2026; on sale 31 Jul 2028 (entries 327-371 and rewritten entries)"
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0,
+    "mouthwash": 0.3,
+    "baby": 2.0,
+    "cleaning": 0.8
+   },
+   "why_es": "Alérgeno de fragancia de declaración obligatoria en la UE (Anexo III, entrada 371). Solo se marca como aviso para pieles sensibles/alérgicas; peso bajo en la puntuación general.",
+   "src": [
+    "reg2023_1545",
+    "fragrance_list"
+   ],
+   "verified": "2026-12-20 online",
+   "tier": "weak"
+  },
+  {
+   "id": "fragrance_generic",
+   "inci": "Parfum",
+   "syn": [
+    "aroma / flavor",
+    "aroma/perfume",
+    "fragance",
+    "fragancia",
+    "fragancia/parfum",
+    "fragrance",
+    "fragrance (aroma)",
+    "fragrance (parfum)",
+    "fragrance/parfum",
+    "parfum",
+    "parfum (fragrance)",
+    "parfum/fragancia",
+    "parfum/fragrance",
+    "perfum",
+    "perfume"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0.0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.0
+   },
+   "why_es": "Fragancia sin detalle: puede contener alérgenos no declarados bajo el umbral. Aviso solo para perfil sensible o 'sin fragancia'.",
+   "src": [
+    "nacdg_2023_24"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 8.7,
+    "what": "fragrance mix I (NACDG 2023-24)",
+    "src": "nacdg_2023_24"
+   }
+  },
+  {
+   "id": "lilial",
+   "inci": "Butylphenyl Methylpropional",
+   "syn": [
+    "2-(4-tert-butylbenzyl)propionaldehyde",
+    "bmhca",
+    "butilfenil metilpropional",
+    "butylphenyl methylpropional",
+    "lilial"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1666",
+    "since": "2022-03-01",
+    "sell_off": "none"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Prohibido en cosméticos de la UE desde el 1 mar 2022 (CMR; Anexo II, entrada 1666).",
+   "src": [
+    "reg2021_1902",
+    "annexII_list"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "zinc_pyrithione",
+   "inci": "Zinc Pyrithione",
+   "syn": [
+    "piritionato de zinc",
+    "pyrithione zinc",
+    "zinc piritiona",
+    "zinc pyrithione"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1670",
+    "since": "2022-03-01"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Prohibido en cosméticos de la UE desde el 1 mar 2022 (Anexo II, entrada 1670; clasificación CMR). El SCCS lo había considerado seguro como anticaspa en productos con enjuague: es una prohibición legal, no un hallazgo de daño específico en el uso enjuagable.",
+   "src": [
+    "reg2021_1902",
+    "annexII_list"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "tpo",
+   "inci": "Trimethylbenzoyl Diphenylphosphine Oxide",
+   "syn": [
+    "diphenyl(2,4,6-trimethylbenzoyl)phosphine oxide",
+    "tpo",
+    "trimethylbenzoyl diphenylphosphine oxide"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1731",
+    "since": "2025-09-01",
+    "sell_off": "none"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Prohibido en cosméticos de la UE desde el 1 sep 2025 (CMR 1B), sin período de agotamiento; típico de esmaltes en gel.",
+   "src": [
+    "annexII_list",
+    "norr_2021_2026"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "hicc",
+   "inci": "Hydroxyisohexyl 3-Cyclohexene Carboxaldehyde",
+   "syn": [
+    "hicc",
+    "hydroxyisohexyl 3-cyclohexene carboxaldehyde",
+    "lyral"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1380",
+    "since": "2019-08-23 (placing) / 2021-08-23 (sale)"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Alérgeno de fragancia prohibido en la UE (Lyral/HICC; retirada del mercado 23 ago 2019, venta hasta 23 ago 2021).",
+   "src": [
+    "annexII_list"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "atranol",
+   "inci": "Atranol",
+   "syn": [
+    "atranol",
+    "chloroatranol"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1381-1382"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Componentes del musgo de roble prohibidos en la UE (Anexo II).",
+   "src": [
+    "annexII_list"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "parabens_banned",
+   "inci": "Isopropylparaben",
+   "syn": [
+    "bencilparabeno",
+    "benzylparaben",
+    "fenilparabeno",
+    "isobutilparabeno",
+    "isobutylparaben",
+    "isopropilparabeno",
+    "isopropylparaben",
+    "pentylparaben",
+    "phenylparaben"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1374-1378",
+    "since": "2014-10-30 placing / 2015-07-30 sale"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Parabenos prohibidos en la UE (isopropil, isobutil, fenil, bencil, pentil) desde 2014-2015.",
+   "src": [
+    "annexII_list"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "mbc4",
+   "inci": "4-Methylbenzylidene Camphor",
+   "syn": [
+    "4 methylbenzylidene camphor",
+    "4-mbc",
+    "4-methylbenzylidene camphor",
+    "4-metilbencilideno alcanfor",
+    "enzacamene"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu",
+    "endocrine"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1730",
+    "since": "2025-05-01 placing / 2026-05-01 sale"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Filtro UV prohibido en la UE (placing 1 may 2025, venta hasta 1 may 2026).",
+   "src": [
+    "annexII_list",
+    "reg2024_996"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "d4",
+   "inci": "Cyclotetrasiloxane",
+   "syn": [
+    "ciclotetrasiloxano",
+    "cyclotetrasiloxane",
+    "d4",
+    "octamethylcyclotetrasiloxane"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1388",
+    "since": "2019-06-12"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "D4 prohibido en cosméticos de la UE desde 2019 (reprotóxico).",
+   "src": [
+    "annexII_list",
+    "echa_cyclosiloxanes"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "formaldehyde",
+   "inci": "Formaldehyde",
+   "syn": [
+    "formaldehido",
+    "formaldehyde",
+    "formalin",
+    "formol",
+    "glicol de metileno",
+    "methanediol",
+    "methylene glycol",
+    "metilenglicol",
+    "paraformaldehido",
+    "paraformaldehyde"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu",
+    "cmr",
+    "allergen_preservative"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1577-1579",
+    "since": "2019-06-12"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Formaldehído, paraformaldehído y metilenglicol: prohibidos como ingrediente en la UE (Anexo II desde 2019). Los liberadores se tratan aparte (aviso 'libera formaldehído').",
+   "src": [
+    "annexII_list"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 2.88,
+    "what": "formaldehyde (158-study meta-analysis 2026)",
+    "src": "benchmark_md"
+   }
+  },
+  {
+   "id": "benzophenone",
+   "inci": "Benzophenone",
+   "syn": [
+    "benzofenona",
+    "benzophenone"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1703",
+    "since": "2023-12-01"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Benzofenona (sin número): prohibida en la UE desde 1 dic 2023 (CMR).",
+   "src": [
+    "annexII_list"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "tpp",
+   "inci": "Triphenyl Phosphate",
+   "syn": [
+    "tpp",
+    "trifenil fosfato",
+    "triphenyl phosphate"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use",
+    "cmr"
+   ],
+   "sev": 12,
+   "status": "prohibited_eu_dated",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1767",
+    "since": "placing 2027-01-01 / sale 2028-07-01"
+   },
+   "rules": [
+    {
+     "effect": "dated_ban",
+     "cap": false
+    }
+   ],
+   "ctx": {},
+   "why_es": "Prohibido en la UE: no puede comercializarse desde 1 ene 2027 ni venderse desde 1 jul 2028 (Reg. 2026/909). Aún con fecha futura: aviso, sin tope.",
+   "src": [
+    "annexII_list"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "phthalates_banned",
+   "inci": "Dibutyl Phthalate",
+   "syn": [
+    "bbp",
+    "benzyl butyl phthalate",
+    "bis(2-ethylhexyl) phthalate",
+    "dbp",
+    "dehp",
+    "dibutil ftalato",
+    "dibutyl phthalate",
+    "diethylhexyl phthalate",
+    "dihexyl phthalate",
+    "diisobutyl phthalate",
+    "dimethoxyethyl phthalate",
+    "dipentyl phthalate",
+    "dnhexp",
+    "ftalato de dibutilo"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "note": "DBP, DEHP, BBP, DnHexP (entry 1559) prohibidos (CMR 1B)"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Ftalatos reprotóxicos (DBP, DEHP, BBP, DnHexP): prohibidos en cosméticos de la UE.",
+   "src": [
+    "annexII_list",
+    "docs_v2"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "mercury",
+   "inci": "Mercury",
+   "syn": [
+    "ammoniated mercury",
+    "calomel",
+    "cloruro de mercurio",
+    "mercuric chloride",
+    "mercurio",
+    "mercurous chloride",
+    "mercury",
+    "mercury chloride"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "note": "mercurio y compuestos (salvo tiomersal/fenilmercurio permitidos como conservante en maquillaje de ojos, Anexo V)"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Mercurio: prohibido en cosméticos (típico de cremas aclarantes fraudulentas; ver alertas INVIMA 2026).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "hydroquinone",
+   "inci": "Hydroquinone",
+   "syn": [
+    "1,4-dihydroxybenzene",
+    "hidroquinona",
+    "hydroquinone"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II (consumer skin) / III entry 14 (professional artificial-nail systems 0.02%)"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Hidroquinona: prohibida en cosméticos de la UE para la piel (solo uso profesional en uñas artificiales 0,02%). Aclarantes con hidroquinona sin notificación son un patrón de fraude conocido.",
+   "src": [
+    "reg1223",
+    "docs_v2"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "mdbgn",
+   "inci": "Methyldibromo Glutaronitrile",
+   "syn": [
+    "dibromo dicyanobutane",
+    "methyldibromo glutaronitrile",
+    "metildibromo glutaronitrilo",
+    "phenoxyethanol (and) methyldibromo glutaronitrile"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II (prohibited 2008; 2016 final)"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Conservante prohibido en la UE por alergia de contacto (MDBGN).",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "memory-unverified",
+   "patch": {
+    "pct": null,
+    "what": "prohibited; was a leading preservative allergen"
+   }
+  },
+  {
+   "id": "lead_acetate",
+   "inci": "Lead Acetate",
+   "syn": [
+    "acetato de plomo",
+    "lead",
+    "lead acetate"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Plomo y compuestos: prohibidos (ver también tintes progresivos).",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "paba",
+   "inci": "PABA",
+   "syn": [
+    "4-aminobenzoic acid",
+    "acido p-aminobenzoico",
+    "paba",
+    "para-aminobenzoic acid"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "PABA: prohibido como filtro UV en cosméticos de la UE.",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "perborates",
+   "inci": "Sodium Perborate",
+   "syn": [
+    "perborate",
+    "perborato de sodio",
+    "perboric acid",
+    "sodium perborate",
+    "sodium perborate monohydrate"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1397",
+    "since": "2026-05-01"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Perboratos prohibidos como grupo en la UE desde 1 may 2026 (Reg. 2026/78).",
+   "src": [
+    "annexII_list",
+    "docs_v2"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "nano_banned",
+   "inci": "Silver (nano)",
+   "syn": [
+    "colloidal silver (nano)",
+    "copper (nano)",
+    "gold (nano)",
+    "nano silver",
+    "plata nano",
+    "platinum (nano)",
+    "silver (nano)",
+    "silver nano"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "1725-1729",
+    "since": "placing 2025-02-01 / sale 2025-11-01"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Nano plata, oro, platino y cobre: prohibidos en la UE (Reg. 2024/858/2026-78).",
+   "src": [
+    "annexII_list"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "coal_tar",
+   "inci": "Coal Tar",
+   "syn": [
+    "alquitran de hulla",
+    "coal tar",
+    "coal tar solution",
+    "pix carbonis",
+    "tars, coal"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu",
+    "iarc"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II (crude coal tar)"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Alquitrán de hulla: IARC Grupo 1; prohibido como ingrediente cosmético en la UE (los colorantes 'CI' derivados no se incluyen).",
+   "src": [
+    "iarc",
+    "reg1223"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "o_phenylenediamine",
+   "inci": "o-Phenylenediamine",
+   "syn": [
+    "4-methyl-m-phenylenediamine",
+    "o-fenilendiamina",
+    "o-phenylenediamine",
+    "toluene 2,4-diamine",
+    "toluene-2,4-diamine"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "363-364"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Colorantes capilares prohibidos en la UE (Anexo II, 363-364).",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "chloroform",
+   "inci": "Chloroform",
+   "syn": [
+    "chloroform",
+    "cloroformo"
+   ],
+   "rx": [],
+   "cls": [
+    "prohibited_eu"
+   ],
+   "sev": 30,
+   "status": "prohibited_eu",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "II",
+    "entry": "366"
+   },
+   "rules": [
+    {
+     "effect": "prohibited",
+     "cap": true
+    }
+   ],
+   "ctx": {},
+   "why_es": "Cloroformo: prohibido (Anexo II, 366).",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "mi",
+   "inci": "Methylisothiazolinone",
+   "syn": [
+    "2-methyl-4-isothiazolin-3-one",
+    "methylisothiazolinone",
+    "metilisotiazolinona",
+    "mit"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative",
+    "restricted_use"
+   ],
+   "sev": 10,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "entry": "57",
+    "limit": "0.0015% rinse-off only; leave-on not allowed (Reg. 2017/1224)"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "leave_on"
+     ],
+     "cap": true,
+     "why": "MI está prohibida en productos sin enjuague en la UE (límite 0,0015 % solo en productos con enjuague)."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Conservante sensibilizante. UE: solo enjuagables, máx. 0,0015 %; prohibido en productos sin enjuague.",
+   "src": [
+    "echa_preserv",
+    "reg2016_1198",
+    "nacdg_2021_22"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 11.5,
+    "what": "MI (NACDG 2021-22; 9.2% in 2023-24)",
+    "src": "nacdg_2021_22+nacdg_2023_24"
+   }
+  },
+  {
+   "id": "mci_mi",
+   "inci": "Methylchloroisothiazolinone",
+   "syn": [
+    "kathon cg",
+    "magnesium chloride (and) magnesium nitrate (and) methylchloroisothiazolinone (and) methylisothiazolinone",
+    "mci",
+    "mci/mi",
+    "methylchloroisothiazolinone",
+    "methylchloroisothiazolinone (and) methylisothiazolinone",
+    "methylchloroisothiazolinone/methylisothiazolinone",
+    "metilcloroisotiazolinona"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative",
+    "restricted_use"
+   ],
+   "sev": 9,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "entry": "39",
+    "limit": "0.0015% of 3:1 MCI/MI mixture, rinse-off only"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "leave_on"
+     ],
+     "cap": true,
+     "why": "MCI/MI está prohibida en productos sin enjuague en la UE."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Conservante sensibilizante de alta frecuencia. UE: solo enjuagables, máx. 0,0015 %.",
+   "src": [
+    "echa_preserv",
+    "nacdg_2021_22"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 9.0,
+    "what": "MCI/MI (NACDG 2021-22; 7.0% in 2023-24)",
+    "src": "nacdg_2021_22+nacdg_2023_24"
+   }
+  },
+  {
+   "id": "bit",
+   "inci": "Benzisothiazolinone",
+   "syn": [
+    "1,2-benzisothiazolin-3-one",
+    "benzisothiazolinone",
+    "benzisotiazolinona",
+    "bit"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 4,
+   "status": "not_in_annex_v",
+   "evidence": "regulator",
+   "eu": {
+    "note": "not listed in Annex V (not an authorised cosmetic preservative in the EU); used in household cleaners"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "personal_care"
+     ],
+     "cap": false,
+     "why": "BIT no figura como conservante autorizado en el Anexo V de la UE (verificar)."
+    }
+   ],
+   "ctx": {
+    "cleaning": 0.5
+   },
+   "why_es": "Isotiazolinona sensibilizante; en cosméticos no figura entre los conservantes autorizados de la UE (sin verificar en línea).",
+   "src": [
+    "annexV_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "phenoxyethanol",
+   "inci": "Phenoxyethanol",
+   "syn": [
+    "2-phenoxyethanol",
+    "fenoxietanol",
+    "phenoxyethanol"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "entry": "29",
+    "limit": "1.0%"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Conservante permitido hasta 1,0 % (SCCS lo considera seguro a ese nivel; otras apps lo marcan como preocupante).",
+   "src": [
+    "annexV_cosing",
+    "echa_preserv"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "methylparaben",
+   "inci": "Methylparaben",
+   "syn": [
+    "4-hydroxybenzoic acid",
+    "ethyl paraben",
+    "ethylparaben",
+    "etil paraben",
+    "etilparabeno",
+    "methyl paraben",
+    "methylparaben",
+    "metil paraben",
+    "metilparabeno",
+    "potassium ethylparaben",
+    "potassium methylparaben",
+    "sodium ethylparaben",
+    "sodium methylparaben"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 2.5,
+   "status": "allowed",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "V",
+    "entry": "12",
+    "limit": "0.4% single ester (as acid); 0.8% mixtures of esters"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Parabeno de cadena corta. SCCS (2023): seguro hasta 0,4 %/0,8 % pese a la preocupación endocrina; evidencia endocrina limitada.",
+   "src": [
+    "sccs_methylparaben",
+    "annexV_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "propylparaben",
+   "inci": "Propylparaben",
+   "syn": [
+    "butil paraben",
+    "butilparabeno",
+    "butyl paraben",
+    "butylparaben",
+    "potassium butylparaben",
+    "potassium propylparaben",
+    "propil paraben",
+    "propilparabeno",
+    "propyl paraben",
+    "propylparaben",
+    "sodium butylparaben",
+    "sodium propylparaben"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "restricted_use"
+   ],
+   "sev": 4,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "V",
+    "entry": "12a",
+    "limit": "0.14% (as acid) sum of propyl+butyl; 0.8% for mixtures with entry 12; not in leave-on nappy-area products <3 y"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "nappy"
+     ],
+     "cap": true,
+     "why": "Propil/butilparabeno no se permiten en productos sin enjuague para la zona del pañal de menores de 3 años."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Parabeno de cadena larga: máx. 0,14 % (UE); no en cremas de pañal <3 años. SCCS lo evaluó como seguro a ese nivel pese a la preocupación endocrina.",
+   "src": [
+    "reg1004_2014",
+    "annexV_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "dmdm_hydantoin",
+   "inci": "DMDM Hydantoin",
+   "syn": [
+    "dmdm hidantoina",
+    "dmdm hydantoin"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 4.5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.6%",
+    "label": "'releases formaldehyde' if >0.001% formaldehyde released (Reg. 2022/1181)"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Liberador de formaldehído: sensibilizante de contacto; la UE exige el aviso 'libera formaldehído' sobre 0,001 %.",
+   "src": [
+    "annexV_cosing",
+    "norr_2021_2026",
+    "benchmark_md"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 1.37,
+    "what": "DMDM Hydantoin (158-study meta-analysis 2026)",
+    "src": "benchmark_md"
+   }
+  },
+  {
+   "id": "imidazolidinyl_urea",
+   "inci": "Imidazolidinyl Urea",
+   "syn": [
+    "imidazolidinil urea",
+    "imidazolidinyl urea",
+    "urea imidazolidinil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 4.5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.6%",
+    "label": "'releases formaldehyde' if >0.001% formaldehyde released (Reg. 2022/1181)"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Liberador de formaldehído: sensibilizante de contacto; la UE exige el aviso 'libera formaldehído' sobre 0,001 %.",
+   "src": [
+    "annexV_cosing",
+    "norr_2021_2026",
+    "benchmark_md"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 1.2,
+    "what": "Imidazolidinyl Urea (158-study meta-analysis 2026)",
+    "src": "benchmark_md"
+   }
+  },
+  {
+   "id": "diazolidinyl_urea",
+   "inci": "Diazolidinyl Urea",
+   "syn": [
+    "diazolidinil urea",
+    "diazolidinyl urea",
+    "urea diazolidinil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 4.5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.5%",
+    "label": "'releases formaldehyde' if >0.001% formaldehyde released (Reg. 2022/1181)"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Liberador de formaldehído: sensibilizante de contacto; la UE exige el aviso 'libera formaldehído' sobre 0,001 %.",
+   "src": [
+    "annexV_cosing",
+    "norr_2021_2026",
+    "benchmark_md"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 1.42,
+    "what": "Diazolidinyl Urea (158-study meta-analysis 2026)",
+    "src": "benchmark_md"
+   }
+  },
+  {
+   "id": "quaternium15",
+   "inci": "Quaternium-15",
+   "syn": [
+    "cuaternio-15",
+    "quaternium 15",
+    "quaternium-15"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 4.5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.2%",
+    "label": "'releases formaldehyde' if >0.001% formaldehyde released (Reg. 2022/1181)"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Liberador de formaldehído: sensibilizante de contacto; la UE exige el aviso 'libera formaldehído' sobre 0,001 %.",
+   "src": [
+    "annexV_cosing",
+    "norr_2021_2026",
+    "benchmark_md"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 1.89,
+    "what": "Quaternium-15 (158-study meta-analysis 2026)",
+    "src": "benchmark_md"
+   }
+  },
+  {
+   "id": "bronopol",
+   "inci": "2-Bromo-2-Nitropropane-1,3-Diol",
+   "syn": [
+    "2-bromo-2-nitropropane-1,3-diol",
+    "bronopol"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 4.5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.1%",
+    "label": "'releases formaldehyde' if >0.001% formaldehyde released (Reg. 2022/1181)"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Liberador de formaldehído: sensibilizante de contacto; la UE exige el aviso 'libera formaldehído' sobre 0,001 %.",
+   "src": [
+    "annexV_cosing",
+    "norr_2021_2026",
+    "benchmark_md"
+   ],
+   "verified": "2026-12-20 online",
+   "patch": {
+    "pct": 2.76,
+    "what": "2-Bromo-2-Nitropropane-1,3-Diol (158-study meta-analysis 2026)",
+    "src": "benchmark_md"
+   }
+  },
+  {
+   "id": "sodium_hydroxymethylglycinate",
+   "inci": "Sodium Hydroxymethylglycinate",
+   "syn": [
+    "hidroximetilglicinato de sodio",
+    "sodium hydroxymethylglycinate"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 4.5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.5%",
+    "label": "'releases formaldehyde' if >0.001% formaldehyde released (Reg. 2022/1181)"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Liberador de formaldehído: sensibilizante de contacto; la UE exige el aviso 'libera formaldehído' sobre 0,001 %.",
+   "src": [
+    "annexV_cosing",
+    "norr_2021_2026",
+    "benchmark_md"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "triclosan",
+   "inci": "Triclosan",
+   "syn": [
+    "5-chloro-2-(2,4-dichlorophenoxy)phenol",
+    "irgasan",
+    "triclosan"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "restricted_use",
+    "environmental"
+   ],
+   "sev": 6,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "V",
+    "entry": "25",
+    "limit": "0.3% only in toothpaste, hand soap, body soap/shower gel, non-spray deodorant, face powder/concealer, nail-cleaning products; not toothpaste <3 y; not mouthwash (Reg. 2024/996)"
+   },
+   "rules": [
+    {
+     "effect": "restricted_unless",
+     "allowed": [
+      "toothpaste",
+      "soap",
+      "deodorant",
+      "face_powder"
+     ],
+     "cap": true,
+     "why": "Triclosán solo se permite en dentífrico, jabón de manos/cuerpo, desodorante sin aerosol y polvos/correctores (UE 2024/996)."
+    },
+    {
+     "effect": "restricted_if",
+     "if": [
+      "mouthwash",
+      "baby"
+     ],
+     "cap": true,
+     "why": "Triclosán no se permite en enjuagues ni en dentífricos para menores de 3 años (UE 2024/996)."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Antimicrobiano con preocupación endocrina y ambiental; restringido en la UE a usos concretos.",
+   "src": [
+    "reg2024_996",
+    "echa_preserv"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "triclocarban",
+   "inci": "Triclocarban",
+   "syn": [
+    "triclocarban",
+    "triclocarbano"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "restricted_use",
+    "environmental"
+   ],
+   "sev": 6,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "V",
+    "entry": "23",
+    "limit": "0.2%; not in mouthwash; not toothpaste <6 y"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "mouthwash"
+     ],
+     "cap": true,
+     "why": "Triclocarbán no se permite en enjuagues (UE)."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Antimicrobiano con preocupación endocrina; límite 0,2 %.",
+   "src": [
+    "reg2024_996",
+    "echa_preserv"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "iodopropynyl",
+   "inci": "Iodopropynyl Butylcarbamate",
+   "syn": [
+    "iodopropynyl butylcarbamate",
+    "ipbc",
+    "yodopropinil butilcarbamato"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 3,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.02% rinse-off, 0.01% leave-on; not in deodorants/body lotions; not <3 y"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Conservante con riesgo de sensibilización; límites estrictos en la UE.",
+   "src": [
+    "annexV_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "chloroacetamide",
+   "inci": "Chloroacetamide",
+   "syn": [
+    "chloroacetamide",
+    "cloroacetamida"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 4,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.3%; label 'contains chloroacetamide'"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Sensibilizante conocido; exige aviso en la etiqueta.",
+   "src": [
+    "annexV_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "opp",
+   "inci": "o-Phenylphenol",
+   "syn": [
+    "2-phenylphenol",
+    "o-fenilfenol",
+    "o-phenylphenol",
+    "sodium o-phenylphenate"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 2,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "entry": "7",
+    "limit": "0.2% rinse-off / 0.15% leave-on (as phenol)"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Conservante restringido (0,2 % con enjuague / 0,15 % sin enjuague).",
+   "src": [
+    "docs_v2",
+    "reg1223"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "benzalkonium",
+   "inci": "Benzalkonium Chloride",
+   "syn": [
+    "benzalconio",
+    "benzalkonium",
+    "benzalkonium chloride",
+    "cloruro de benzalconio"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant",
+    "environmental",
+    "respiratory"
+   ],
+   "sev": 2,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.1% (as benzalkonium chloride)"
+   },
+   "rules": [],
+   "ctx": {
+    "cleaning": 1.5
+   },
+   "why_es": "Amonio cuaternario: irritante y sensibilizante respiratorio en productos de limpieza; tóxico acuático.",
+   "src": [
+    "annexV_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "chlorhexidine",
+   "inci": "Chlorhexidine",
+   "syn": [
+    "chlorhexidine",
+    "chlorhexidine diacetate",
+    "chlorhexidine digluconate",
+    "chlorhexidine dihydrochloride",
+    "clorhexidina",
+    "digluconato de clorhexidina"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant",
+    "allergen_preservative"
+   ],
+   "sev": 1.5,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.3%"
+   },
+   "rules": [],
+   "ctx": {
+    "mouthwash": 1.0
+   },
+   "why_es": "Antiséptico: puede teñir dientes y, raramente, causar alergia; uso prolongado en enjuagues se desaconseja sin indicación.",
+   "src": [
+    "annexV_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "sodium_benzoate_info",
+   "inci": "Sodium Benzoate",
+   "syn": [
+    "1,2-hexanediol",
+    "acido benzoico",
+    "acido sorbico",
+    "benzoato de sodio",
+    "benzoic acid",
+    "caprylyl glycol",
+    "dehydroacetic acid",
+    "ethylhexylglycerin",
+    "etilhexilglicerina",
+    "glicerina etilhexil",
+    "glicol caprilico",
+    "hexanediol",
+    "pentylene glycol",
+    "potassium benzoate",
+    "potassium sorbate",
+    "propanediol",
+    "sodium benzoate",
+    "sodium dehydroacetate",
+    "sodium sorbate",
+    "sorbato de potasio",
+    "sorbic acid"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Conservante o multifuncional permitido dentro de los límites del Anexo V; sin penalización.",
+   "src": [
+    "annexV_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "chlorphenesin",
+   "inci": "Chlorphenesin",
+   "syn": [
+    "chlorphenesin",
+    "clorfenesina"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "limit": "0.3%"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Conservante permitido hasta 0,3 %.",
+   "src": [
+    "annexV_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "polyaminopropyl_biguanide",
+   "inci": "Polyaminopropyl Biguanide",
+   "syn": [
+    "pbhm",
+    "polihexanida",
+    "polyaminopropyl biguanide",
+    "polyhexanide"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0.5,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "entry": "28",
+    "limit": "0.1%; not in applications that may expose lungs"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Conservante: máx. 0,1 %; no en aerosoles inhalables.",
+   "src": [
+    "annexV_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "climbazole",
+   "inci": "Climbazole",
+   "syn": [
+    "climbazol",
+    "climbazole"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0.5,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "V",
+    "entry": "32",
+    "limit": "0.2% (hair lotion, face cream, foot care) / 0.5% rinse-off shampoo"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Antifúngico/conservante con límites por tipo de producto.",
+   "src": [
+    "annexV_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "bp3",
+   "inci": "Benzophenone-3",
+   "syn": [
+    "benzofenona-3",
+    "benzophenone 3",
+    "benzophenone-3",
+    "oxibenzona",
+    "oxybenzone"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "restricted_use",
+    "allergen_preservative"
+   ],
+   "sev": 7,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "VI",
+    "entry": "4",
+    "limit": "6% face/hand/lip (not sprays); 2.2% body incl. sprays; 0.5% other products as formula protection; label 'Contains Benzophenone-3'"
+   },
+   "rules": [],
+   "ctx": {
+    "sunscreen": 1.0,
+    "spf_claim": 1.0,
+    "_default": 0.6
+   },
+   "why_es": "Filtro UV con preocupación endocrina (SCCS 2021: no seguro al 6 % en cuerpo). UE desde 2022: 6 % cara/manos/labios, 2,2 % cuerpo, 0,5 % como protector de fórmula.",
+   "src": [
+    "reg2022_1176",
+    "annexVI_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "octocrylene",
+   "inci": "Octocrylene",
+   "syn": [
+    "octocrileno",
+    "octocrylene"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 3,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "VI",
+    "entry": "10",
+    "limit": "10%; 9% in propellant sprays"
+   },
+   "rules": [],
+   "ctx": {
+    "sunscreen": 1.0,
+    "spf_claim": 1.0,
+    "_default": 0.6
+   },
+   "why_es": "Filtro UV: máx. 10 % (9 % en aerosoles). SCCS lo considera seguro hasta 10 %; preocupación endocrina potencial.",
+   "src": [
+    "reg2022_1176",
+    "annexVI_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "homosalate",
+   "inci": "Homosalate",
+   "syn": [
+    "homosalate",
+    "homosalato"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "restricted_use"
+   ],
+   "sev": 4,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "VI",
+    "entry": "3",
+    "limit": "7.34% in face products except propellant sprays; not an authorised UV filter in other product types (since 2025/2026 dates)"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "body",
+      "spray"
+     ],
+     "cap": false,
+     "why": "Homosalato solo se permite como filtro UV en productos faciales (no aerosoles) hasta 7,34 % en la UE."
+    }
+   ],
+   "ctx": {
+    "sunscreen": 1.0,
+    "spf_claim": 1.0,
+    "_default": 0.6
+   },
+   "why_es": "Filtro UV con preocupación endocrina: UE solo cara, máx. 7,34 %.",
+   "src": [
+    "annexVI_cosing",
+    "norr_2021_2026"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "emhc",
+   "inci": "Ethylhexyl Methoxycinnamate",
+   "syn": [
+    "ethylhexyl methoxycinnamate",
+    "ethylhexyl methoxycinnamate (octinoxate)",
+    "etilhexil metoxicinamato",
+    "octil metoxicinamato",
+    "octinoxate",
+    "octinoxato",
+    "octyl methoxycinnamate",
+    "omc"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 3.5,
+   "status": "restricted",
+   "evidence": "design",
+   "eu": {
+    "annex": "VI",
+    "entry": "12",
+    "limit": "10%"
+   },
+   "rules": [],
+   "ctx": {
+    "sunscreen": 1.0,
+    "spf_claim": 1.0,
+    "_default": 0.6
+   },
+   "why_es": "Filtro UV en la lista prioritaria de posibles disruptores endocrinos de la Comisión (grupo B); SCCS no pudo fijar nivel seguro por falta de datos de mutagenicidad.",
+   "src": [
+    "ec_edc",
+    "edc_inventory_2025",
+    "annexVI_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "avobenzone",
+   "inci": "Butyl Methoxydibenzoylmethane",
+   "syn": [
+    "avobenzona",
+    "avobenzone",
+    "butil metoxidibenzoilmetano",
+    "butyl methoxydibenzoylmethane"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0.0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "VI",
+    "entry": "8",
+    "limit": "5%"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UVA permitido hasta 5 %.",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "2026-12-20 online",
+   "note": "uva_filter"
+  },
+  {
+   "id": "ethylhexyl_salicylate",
+   "inci": "Ethylhexyl Salicylate",
+   "syn": [
+    "2-ethylhexyl salicylate",
+    "ethylhexyl salicylate",
+    "etilhexil salicilato",
+    "octil salicilato",
+    "octisalate"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 2.5,
+   "status": "allowed",
+   "evidence": "design",
+   "eu": {
+    "annex": "VI",
+    "limit": "5%"
+   },
+   "rules": [],
+   "ctx": {
+    "sunscreen": 1.0,
+    "spf_claim": 1.0,
+    "_default": 0.6
+   },
+   "why_es": "Filtro UV listado como posible disruptor endocrino por la evaluación danesa (Kemiluppen); permitido hasta 5 % en la UE.",
+   "src": [
+    "kemiluppen",
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "benzophenone_other",
+   "inci": "Benzophenone-4",
+   "syn": [
+    "benzofenona-1",
+    "benzofenona-2",
+    "benzofenona-4",
+    "benzophenone 1",
+    "benzophenone 2",
+    "benzophenone 4",
+    "benzophenone-1",
+    "benzophenone-2",
+    "benzophenone-4",
+    "benzophenone-5",
+    "benzophenone-8",
+    "dioxybenzone",
+    "sulisobenzone"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 3.5,
+   "status": "allowed",
+   "evidence": "sccs",
+   "eu": {
+    "note": "BP-4 5% (as acid); BP-1/BP-2 proposed for Annex II prohibition (draft Sept 2026, not final); BP-5 SCCS requested 2025"
+   },
+   "rules": [],
+   "ctx": {
+    "sunscreen": 1.0,
+    "spf_claim": 1.0,
+    "_default": 0.6
+   },
+   "why_es": "Benzofenonas distintas de la BP-3: BP-1 y BP-2 con propuesta de prohibición (borrador sep 2026, no definitiva).",
+   "src": [
+    "docs_v2",
+    "edc_inventory_2025"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "dhhb",
+   "inci": "Diethylamino Hydroxybenzoyl Hexyl Benzoate",
+   "syn": [
+    "dhhb",
+    "diethylamino hydroxybenzoyl hexyl benzoate",
+    "uvinul a plus"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0.0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "VI",
+    "note": "amended by Reg. 2026/909 (limit not extracted); impurity DnHexP is banned"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UVA; la UE enmendó sus condiciones en 2026 (impureza ftalato).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_bemotrizinol",
+   "inci": "Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine",
+   "syn": [
+    "bemotrizinol",
+    "bis-ethylhexyloxyphenol methoxyphenyl triazine",
+    "tinosorb s"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_bisoctrizole",
+   "inci": "Methylene Bis-Benzotriazolyl Tetramethylbutylphenol",
+   "syn": [
+    "bisoctrizole",
+    "methylene bis-benzotriazolyl tetramethylbutylphenol",
+    "methylene bis-benzotriazolyl tetramethylbutylphenol (nano)",
+    "tinosorb m"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_ethylhexyl_triazone",
+   "inci": "Ethylhexyl Triazone",
+   "syn": [
+    "ethylhexyl triazone",
+    "etilhexil triazona",
+    "uvinul t 150"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_drometrizole_trisiloxane",
+   "inci": "Drometrizole Trisiloxane",
+   "syn": [
+    "drometrizole trisiloxane",
+    "mexoryl xl"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_ecamsule",
+   "inci": "Terephthalylidene Dicamphor Sulfonic Acid",
+   "syn": [
+    "ecamsule",
+    "mexoryl sx",
+    "terephthalylidene dicamphor sulfonic acid"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_tinosorb_aqua",
+   "inci": "Phenylene Bis-Diphenyltriazine",
+   "syn": [
+    "phenylene bis-diphenyltriazine",
+    "tinosorb a2b"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV autorizado (Anexo VI).",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified",
+   "note": "uva_filter"
+  },
+  {
+   "id": "uv_other",
+   "inci": "Isoamyl p-Methoxycinnamate",
+   "syn": [
+    "amiloxate",
+    "benzylidene camphor sulfonic acid",
+    "camphor benzalkonium methosulfate",
+    "diethylhexyl butamido triazone",
+    "ensulizole",
+    "ethylhexyl dimethyl paba",
+    "ethylhexyl dimethyl pabax",
+    "iscotrizinol",
+    "isoamyl p-methoxycinnamate",
+    "padimate o",
+    "phenylbenzimidazole sulfonic acid",
+    "polysilicone 15",
+    "polysilicone-15"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0.0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Filtro UV (UVB) autorizado con límite del Anexo VI.",
+   "src": [
+    "annexVI_cosing"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "tio2",
+   "inci": "Titanium Dioxide",
+   "syn": [
+    "ci 77891",
+    "dioxido de titanio",
+    "e171",
+    "tio2",
+    "titanium dioxide",
+    "titanium dioxide (and) alumina",
+    "titanium dioxide (nano)",
+    "titanium dioxide, silica"
+   ],
+   "rx": [],
+   "cls": [
+    "iarc",
+    "respiratory"
+   ],
+   "sev": 3,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "VI/IV",
+    "note": "powder with >=1% particles <=10 um: 25% in loose face powders, 1.4% in hair aerosol sprays; not for other inhalable uses (Reg. 2021/850). EFSA 2021: E171 no longer safe as a food additive."
+   },
+   "rules": [],
+   "ctx": {
+    "toothpaste": 1.0,
+    "lip": 1.0,
+    "powder": 1.0,
+    "spray": 1.0,
+    "_default": 0.0
+   },
+   "why_es": "TiO2: EFSA ya no lo considera seguro como aditivo alimentario, por eso solo se pesa en productos que se tragan (dentífrico, labios) o inhalables (polvos sueltos, aerosoles). IARC 2B por inhalación.",
+   "src": [
+    "norr_2021_2026",
+    "kemiluppen",
+    "iarc"
+   ],
+   "verified": "memory-unverified",
+   "note": "mineral_uv"
+  },
+  {
+   "id": "zno",
+   "inci": "Zinc Oxide",
+   "syn": [
+    "ci 77947",
+    "oxido de zinc",
+    "zinc oxide",
+    "zinc oxide (nano)"
+   ],
+   "rx": [],
+   "cls": [
+    "respiratory"
+   ],
+   "sev": 1,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "VI",
+    "entry": "30",
+    "limit": "25%; not for applications that may expose lungs by inhalation"
+   },
+   "rules": [],
+   "ctx": {
+    "spray": 1.0,
+    "powder": 1.0,
+    "_default": 0.0
+   },
+   "why_es": "Filtro mineral: máx. 25 %; no en aerosoles inhalables.",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "2026-12-20 online",
+   "note": "mineral_uv"
+  },
+  {
+   "id": "ppd",
+   "inci": "p-Phenylenediamine",
+   "syn": [
+    "p-fenilendiamina",
+    "p-phenylenediamine",
+    "p-phenylenediamine hcl",
+    "p-phenylenediamine sulfate",
+    "paraphenylenediamine",
+    "phenylenediamine",
+    "ppd"
+   ],
+   "rx": [],
+   "cls": [
+    "sensitizer",
+    "restricted_use"
+   ],
+   "sev": 9,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "8a",
+    "limit": "2% on head after mixing (oxidative hair dye); eyelash colouring professional only"
+   },
+   "rules": [
+    {
+     "effect": "restricted_unless",
+     "allowed": [
+      "hair_dye"
+     ],
+     "cap": true,
+     "why": "PPD solo se permite como tinte capilar oxidante (máx. 2 % en la cabeza)."
+    }
+   ],
+   "ctx": {
+    "hair_dye": 1.0
+   },
+   "why_es": "Sensibilizante de contacto potente de tintes capilares: máx. 2 % en la cabeza. Tatuajes de 'henna negra' lo contienen ilegalmente.",
+   "src": [
+    "cir_ppd",
+    "annexIII_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "resorcinol",
+   "inci": "Resorcinol",
+   "syn": [
+    "1,3-benzenediol",
+    "resorcina",
+    "resorcinol"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "sensitizer"
+   ],
+   "sev": 3,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "III",
+    "entry": "22",
+    "limit": "1.25% on head (oxidative dye); 0.5% hair lotions/shampoos; label 'Contains resorcinol'"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Acoplador de tintes: SCCS lo considera seguro hasta 1,25 % (tinte) y 0,5 % (champú/loción), aunque es sensibilizante moderado y en lista de posibles disruptores.",
+   "src": [
+    "sccs_resorcinol",
+    "annexIII_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "hair_dye_amines",
+   "inci": "Toluene-2,5-Diamine",
+   "syn": [
+    "1-naphthol",
+    "2-amino-3-hydroxypyridine",
+    "2-methyl-5-hydroxyethylaminophenol",
+    "2-methylresorcinol",
+    "4-amino-2-hydroxytoluene",
+    "4-chlororesorcinol",
+    "6-hydroxyindole",
+    "aminophenol",
+    "diaminophenoxyethanol",
+    "hydroxybenzomorpholine",
+    "hydroxyethyl-p-phenylenediamine sulfate",
+    "hydroxypropyl-p-phenylenediamine",
+    "m-aminophenol",
+    "n,n-bis(2-hydroxyethyl)-p-phenylenediamine sulfate",
+    "p-aminophenol",
+    "p-methylaminophenol sulfate",
+    "phenyl methyl pyrazolone",
+    "toluene-2,5-diamine",
+    "toluene-2,5-diamine sulfate"
+   ],
+   "rx": [],
+   "cls": [
+    "sensitizer"
+   ],
+   "sev": 5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "note": "colorantes de oxidación con límites individuales (Anexo III); hidroxipropil-p-fenilendiamina enmendada por Reg. 2026/909"
+   },
+   "rules": [],
+   "ctx": {
+    "hair_dye": 1.0
+   },
+   "why_es": "Colorante capilar de oxidación: riesgo de sensibilización cruzada con PPD; usar con prueba de parche previa.",
+   "src": [
+    "annexIII_cosing",
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "ammonia_hair",
+   "inci": "Ammonia",
+   "syn": [
+    "ammonia",
+    "ammonium hydroxide",
+    "amoniaco",
+    "etanolamina",
+    "ethanolamine",
+    "hidroxido de amonio",
+    "monoethanolamine"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant",
+    "respiratory"
+   ],
+   "sev": 1.5,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "4",
+    "limit": "6% (as NH3)"
+   },
+   "rules": [],
+   "ctx": {
+    "hair_dye": 1.0,
+    "cleaning": 2.0
+   },
+   "why_es": "Alcalinizante irritante de vías respiratorias; límite 6 % en cosméticos.",
+   "src": [
+    "annexIII_cosing"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "peroxide",
+   "inci": "Hydrogen Peroxide",
+   "syn": [
+    "agua oxigenada",
+    "hydrogen peroxide",
+    "peroxido de hidrogeno"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 1.5,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "note": "up to 12% (as H2O2) in hair products; 4% skin; 0.1% oral"
+   },
+   "rules": [],
+   "ctx": {
+    "cleaning": 0.5
+   },
+   "why_es": "Oxidante: irritante a concentraciones altas; límites por tipo de producto.",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "retinol",
+   "inci": "Retinol",
+   "syn": [
+    "acetato de retinilo",
+    "palmitato de retinilo",
+    "retinal",
+    "retinaldehyde",
+    "retinol",
+    "retinyl acetate",
+    "retinyl linoleate",
+    "retinyl palmitate",
+    "retinyl retinoate",
+    "vitamin a",
+    "vitamina a"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use",
+    "info"
+   ],
+   "sev": 1.5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "376",
+    "limit": "0.05% RE body lotion; 0.3% RE other products; label 'Contains Vitamin A. Consider your daily intake before use'",
+    "since": "placing 2025-11-01 / sale 2027-05-01"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Vitamina A tópica: límites UE desde nov 2025 y aviso de ingesta diaria. Perfil embarazo: consultar al médico.",
+   "src": [
+    "reg2024_996",
+    "norr_2021_2026"
+   ],
+   "verified": "2026-12-20 online",
+   "personal": {
+    "pregnancy": "caution"
+   }
+  },
+  {
+   "id": "kojic",
+   "inci": "Kojic Acid",
+   "syn": [
+    "acido kojico",
+    "kojic acid"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use",
+    "endocrine"
+   ],
+   "sev": 3,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "III",
+    "entry": "375",
+    "limit": "1% face and hand products only"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "body"
+     ],
+     "cap": false,
+     "why": "Ácido kójico solo se permite en productos de cara y manos (1 %)."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Aclarante: SCCS lo considera seguro hasta 1 % en cara y manos; no en productos corporales.",
+   "src": [
+    "sccs_kojic",
+    "reg2024_996"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "arbutin",
+   "inci": "Arbutin",
+   "syn": [
+    "alfa-arbutina",
+    "alpha-arbutin",
+    "arbutin",
+    "arbutina",
+    "beta-arbutin"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use"
+   ],
+   "sev": 1,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "limit": "alpha-arbutin 2% face / 0.5% body; arbutin 7% face"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Aclarante con límites UE (alfa-arbutina 2 % cara / 0,5 % cuerpo).",
+   "src": [
+    "norr_2021_2026",
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "salicylic",
+   "inci": "Salicylic Acid",
+   "syn": [
+    "acido salicilico",
+    "betaine salicylate",
+    "salicylic acid"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use",
+    "endocrine"
+   ],
+   "sev": 1.5,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "III",
+    "entry": "98",
+    "limit": "3% rinse-off hair; 2% other; 0.5% body lotion, eye, lip, roll-on; 0.5% as preservative (Annex V 3); not <3 y, not oral, not inhalable"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "baby",
+      "spray",
+      "oral"
+     ],
+     "cap": true,
+     "why": "Ácido salicílico no se permite en productos para menores de 3 años, aerosoles ni productos orales (UE)."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Exfoliante/conservante con límites UE; SCCS 2025 (niños 3-10 años): exposición agregada no segura a los máximos.",
+   "src": [
+    "sccs_salicylic",
+    "reg1223"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "bht",
+   "inci": "BHT",
+   "syn": [
+    "bht",
+    "butylated hydroxytoluene",
+    "hidroxitolueno butilado"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 2,
+   "status": "restricted",
+   "evidence": "sccs",
+   "eu": {
+    "annex": "III",
+    "limit": "0.8% most products; 0.1% toothpaste; 0.001% mouthwash (Reg. 2022/2195)"
+   },
+   "rules": [],
+   "ctx": {
+    "mouthwash": 1.5
+   },
+   "why_es": "Antioxidante: SCCS lo considera seguro con esos límites; en lista de posibles disruptores endocrinos.",
+   "src": [
+    "norr_2021_2026",
+    "ec_edc"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "bha",
+   "inci": "BHA",
+   "syn": [
+    "bha",
+    "butylated hydroxyanisole",
+    "hidroxianisol butilado"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "iarc"
+   ],
+   "sev": 3,
+   "status": "under_review",
+   "evidence": "sccs",
+   "eu": {
+    "note": "SCCS Mar 2026: safe up to 0.07% dermal only; not oral or inhalable"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "IARC 2B; SCCS (mar 2026): seguro hasta 0,07 % solo por vía cutánea (no oral ni inhalada).",
+   "src": [
+    "sccs_bha",
+    "iarc"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "boric",
+   "inci": "Boric Acid",
+   "syn": [
+    "acido borico",
+    "borax",
+    "boric acid",
+    "disodium tetraborate",
+    "sodium borate",
+    "sodium tetraborate",
+    "tetraborato de sodio"
+   ],
+   "rx": [],
+   "cls": [
+    "cmr",
+    "restricted_use"
+   ],
+   "sev": 5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "note": "reprotóxico 1B; 5% talc, 3% oral, 0.1% other; not in products for children <3 y"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "baby"
+     ],
+     "cap": true,
+     "why": "Ácido bórico/bórax no se permiten en productos para menores de 3 años."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Reprotóxico (CLP 1B) permitido solo con límites estrictos y no para menores de 3 años.",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "toluene",
+   "inci": "Toluene",
+   "syn": [
+    "toluene",
+    "tolueno"
+   ],
+   "rx": [],
+   "cls": [
+    "cmr"
+   ],
+   "sev": 5,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "limit": "25% nail products"
+   },
+   "rules": [],
+   "ctx": {
+    "nail": 1.0
+   },
+   "why_es": "Disolvente reprotóxico (cat. 2); permitido solo en esmaltes (25 %).",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "tosylamide_resin",
+   "inci": "Tosylamide/Formaldehyde Resin",
+   "syn": [
+    "resina de tosilamida/formaldehido",
+    "toluenesulfonamide/formaldehyde resin",
+    "tosylamide formaldehyde resin",
+    "tosylamide/formaldehyde resin"
+   ],
+   "rx": [],
+   "cls": [
+    "sensitizer"
+   ],
+   "sev": 4,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Resina de esmaltes: alérgeno de contacto frecuente en uñas y párpados.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "patch": {
+    "pct": null,
+    "what": "nail polish allergen"
+   }
+  },
+  {
+   "id": "dea_tea",
+   "inci": "Cocamide DEA",
+   "syn": [
+    "cocamida dea",
+    "cocamide dea",
+    "dea-cetyl phosphate",
+    "dietanolamina",
+    "diethanolamine",
+    "lauramide dea",
+    "linoleamide dea",
+    "oleamide dea"
+   ],
+   "rx": [],
+   "cls": [
+    "iarc",
+    "irritant"
+   ],
+   "sev": 3,
+   "status": "allowed",
+   "evidence": "iarc",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Cocamida DEA: IARC 2B (2013); puede formar nitrosaminas con agentes nitrosantes.",
+   "src": [
+    "iarc"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "talc",
+   "inci": "Talc",
+   "syn": [
+    "cosmetic talc",
+    "talc",
+    "talco",
+    "talcum"
+   ],
+   "rx": [],
+   "cls": [
+    "iarc",
+    "respiratory"
+   ],
+   "sev": 2.5,
+   "status": "under_review",
+   "evidence": "iarc",
+   "eu": {
+    "note": "IARC 2A (2024); ECHA RAC recommends Carc. 1B (not adopted); UK HSE Jan 2026 will not classify"
+   },
+   "rules": [],
+   "ctx": {
+    "powder": 2.0,
+    "baby": 1.5
+   },
+   "why_es": "Talco: IARC 2A (2024); el comité de ECHA recomienda clasificarlo carcinógeno 1B (no adoptado). 'Precaución — clasificación en evaluación en la UE'; los polvos sueltos pesan más.",
+   "src": [
+    "docs_v2",
+    "iarc"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "carbon_black",
+   "inci": "Carbon Black",
+   "syn": [
+    "carbon black",
+    "ci 77266",
+    "negro de carbon"
+   ],
+   "rx": [],
+   "cls": [
+    "iarc"
+   ],
+   "sev": 1.5,
+   "status": "allowed",
+   "evidence": "iarc",
+   "eu": {
+    "annex": "IV",
+    "note": "IARC 2B (inhalation)"
+   },
+   "rules": [],
+   "ctx": {
+    "powder": 2.0,
+    "lip": 1.5
+   },
+   "why_es": "Negro de humo: IARC 2B por inhalación; colorante autorizado con criterios de pureza.",
+   "src": [
+    "iarc"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "aluminium_salts",
+   "inci": "Aluminum Chlorohydrate",
+   "syn": [
+    "aluminium chlorohydrate",
+    "aluminum chloride",
+    "aluminum chlorohydrate",
+    "aluminum dichlorohydrate",
+    "aluminum sesquichlorohydrate",
+    "aluminum zirconium octachlorohydrate",
+    "aluminum zirconium pentachlorohydrate",
+    "aluminum zirconium tetrachlorohydrex",
+    "aluminum zirconium tetrachlorohydrex gly",
+    "aluminum zirconium trichlorohydrex gly",
+    "clorhidrato de aluminio"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "notice",
+   "evidence": "regulator",
+   "eu": {
+    "note": "SCCS: safe within set limits; weak evidence of harm"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Antitranspirante con sales de aluminio: aviso (la evidencia de daño es débil; SCCS lo considera seguro en los límites).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "d5_d6",
+   "inci": "Cyclopentasiloxane",
+   "syn": [
+    "ciclohexasiloxano",
+    "ciclometicona",
+    "ciclopentasiloxano",
+    "cyclohexasiloxane",
+    "cyclomethicone",
+    "cyclomethicone (cyclopentasiloxane)",
+    "cyclopentasiloxane",
+    "cyclopentasiloxane (and) cyclohexasiloxane",
+    "d5",
+    "d6",
+    "decamethylcyclopentasiloxane"
+   ],
+   "rx": [],
+   "cls": [
+    "environmental",
+    "endocrine"
+   ],
+   "sev": 3,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "reach": "Annex XVII entry 70: D4/D5/D6 >=0.1% banned in wash-off cosmetics since 31 Jan 2020 (D4/D5); other cosmetics after 6 Jun 2027"
+   },
+   "rules": [
+    {
+     "effect": "dated_ban_if",
+     "if": [
+      "leave_on"
+     ],
+     "date": "2027-06-06",
+     "cap": false,
+     "why": "D5/D6 ≥ 0,1 % no podrán comercializarse en cosméticos sin enjuague en la UE después del 6 jun 2027."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Siloxano cíclico persistente y bioacumulable (vPvB). Restricción REACH ≥ 0,1 %: con enjuague desde 2020, sin enjuague desde 6 jun 2027; sin concentración declarada no se asume exceso.",
+   "src": [
+    "reg2024_1328",
+    "echa_cyclosiloxanes"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "pfas",
+   "inci": "Polytetrafluoroethylene",
+   "syn": [
+    "politetrafluoroetileno",
+    "polytetrafluoroethylene",
+    "ptfe"
+   ],
+   "rx": [
+    "perfluoro",
+    "polyfluoro",
+    "fluoroalcohol",
+    "\\bptfe\\b",
+    "fluorotelomer",
+    "perfluorononyl",
+    "perfluorooctyl",
+    "tetrafluoroeth"
+   ],
+   "cls": [
+    "pfas",
+    "environmental"
+   ],
+   "sev": 4,
+   "status": "under_review",
+   "evidence": "regulator",
+   "eu": {
+    "note": "France bans PFAS in cosmetics since Jan 2026 where an alternative exists; EU-wide restriction not adopted; PFHxA REACH entry 79 from 10 Oct 2026 (25 ppb)"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Posible PFAS ('químico eterno'): Francia lo prohíbe en cosméticos desde ene 2026; la restricción de la UE aún no está adoptada. Precaución.",
+   "src": [
+    "docs_v2",
+    "annexII_list"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "microplastic",
+   "inci": "Polyethylene",
+   "syn": [
+    "acrylates crosspolymer",
+    "glitter",
+    "nylon",
+    "nylon 12",
+    "nylon 6",
+    "nylon-12",
+    "nylon-6",
+    "nylon-66",
+    "pet",
+    "pmma",
+    "poliestireno",
+    "polietileno",
+    "polimetilmetacrilato",
+    "polipropileno",
+    "poly(methyl methacrylate)",
+    "polyacrylate",
+    "polyethylene",
+    "polyethylene terephthalate",
+    "polyethylene terephthalate (glitter)",
+    "polylactic acid",
+    "polymethyl methacrylate",
+    "polymethylsilsesquioxane",
+    "polypropylene",
+    "polystyrene",
+    "polyurethane",
+    "polyurethane-2",
+    "purpurina",
+    "styrene/acrylates copolymer"
+   ],
+   "rx": [],
+   "cls": [
+    "microplastic",
+    "environmental"
+   ],
+   "sev": 1.5,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {
+    "reach": "Reg. 2023/2055: rinse-off until 16 Oct 2027; leave-on 16 Oct 2029; make-up/lip/nail 16 Oct 2035"
+   },
+   "rules": [],
+   "ctx": {
+    "leave_on": 0.4,
+    "makeup": 0.3,
+    "rinse_off": 1.0
+   },
+   "why_es": "Posible microplástico (no se puede confirmar por INCI). UE (Reg. 2023/2055): con enjuague hasta 16 oct 2027, sin enjuague 2029, maquillaje 2035. Nota informativa con fecha.",
+   "src": [
+    "reg2023_2055",
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "sls",
+   "inci": "Sodium Lauryl Sulfate",
+   "syn": [
+    "alquil sulfato de sodio",
+    "ammonium lauryl sulfate",
+    "lauril sulfato de sodio",
+    "lauril sulfato sodico",
+    "laurilsulfato de sodio",
+    "sls",
+    "sodio lauril sulfato",
+    "sodium dodecyl sulfate",
+    "sodium lauryl sulfate",
+    "sodium lauryl sulphate"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 2.5,
+   "status": "allowed",
+   "evidence": "observational",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.6,
+    "leave_on": 1.5
+   },
+   "why_es": "Tensioactivo irritante para piel y mucosa sensible; peso moderado, mayor en productos sin enjuague. En dentífricos se vincula a aftas en personas sensibles (aviso personal).",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "propylene_glycol",
+   "inci": "Propylene Glycol",
+   "syn": [
+    "pg",
+    "propilen glicol",
+    "propilenglicol",
+    "propylene glycol"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 0.8,
+   "status": "allowed",
+   "evidence": "observational",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "toothpaste": 0.5
+   },
+   "why_es": "Humectante: irritante o sensibilizante en pieles sensibles; sin límite UE.",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "alcohol_denat",
+   "inci": "Alcohol Denat.",
+   "syn": [
+    "alcohol",
+    "alcohol denat",
+    "alcohol denat.",
+    "alcohol desnaturalizado",
+    "alcohol isopropilico",
+    "etanol",
+    "ethanol",
+    "isopropyl alcohol",
+    "sd alcohol",
+    "sd alcohol 40",
+    "sd alcohol 40-b"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 0.8,
+   "status": "allowed",
+   "evidence": "observational",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "perfume": 0.0,
+    "mouthwash": 1.5,
+    "baby": 2.0,
+    "leave_on": 1.0
+   },
+   "why_es": "Alcohol: puede resecar o irritar; en enjuagues, no apto para niños.",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "mineral_oil",
+   "inci": "Paraffinum Liquidum",
+   "syn": [
+    "aceite mineral",
+    "cera microcristalina",
+    "ceresin",
+    "isoparaffin",
+    "microcrystalline wax",
+    "mineral oil",
+    "ozokerite",
+    "paraffin",
+    "paraffinum liquidum",
+    "parafina",
+    "petrolatum",
+    "vaselina"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Derivado del petróleo de grado cosmético: sin penalización (la evidencia de riesgo aplica solo a fracciones no refinadas).",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "peg_info",
+   "inci": "PEG-100 Stearate",
+   "syn": [
+    "peg-100 stearate"
+   ],
+   "rx": [
+    "^peg-?\\d+",
+    "^ppg-?\\d+",
+    "-\\d+ (?:stearate|laurate|oleate)$"
+   ],
+   "cls": [
+    "info"
+   ],
+   "sev": 0.0,
+   "status": "allowed",
+   "evidence": "design",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "PEG: posible contaminación con óxido de etileno/1,4-dioxano en lotes mal purificados (sin evidencia en el producto); sin peso relevante.",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "essential_oils_child",
+   "inci": "Melaleuca Alternifolia Leaf Oil",
+   "syn": [
+    "aceite de arbol de te",
+    "melaleuca alternifolia (tea tree) leaf oil",
+    "melaleuca alternifolia leaf oil",
+    "melaleuca alternifolia oil",
+    "tea tree oil"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_fragrance"
+   ],
+   "sev": 2,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "baby": 2.0
+   },
+   "why_es": "Aceite esencial con potencial alergénico (oxidado); más relevante en productos para niños.",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "lanolin",
+   "inci": "Lanolin",
+   "syn": [
+    "acetylated lanolin",
+    "alcohol de lanolina",
+    "hydrogenated lanolin",
+    "lanolin",
+    "lanolin alcohol",
+    "lanolina",
+    "wool wax",
+    "wool wax alcohol"
+   ],
+   "rx": [],
+   "cls": [
+    "sensitizer"
+   ],
+   "sev": 1,
+   "status": "allowed",
+   "evidence": "observational",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Lanolina: alérgeno de contacto en pieles sensibles o dermatitis; peso bajo en la puntuación general.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "patch": {
+    "pct": null,
+    "what": "lanolin (patch-test series)"
+   }
+  },
+  {
+   "id": "propolis",
+   "inci": "Propolis",
+   "syn": [
+    "propoleo",
+    "propolis",
+    "propolis cera",
+    "propolis extract",
+    "propolis wax"
+   ],
+   "rx": [],
+   "cls": [
+    "sensitizer"
+   ],
+   "sev": 1,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Propóleo: alérgeno de contacto frecuente en personas con alergia a bálsamos/abejas.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "cocamidopropyl_betaine",
+   "inci": "Cocamidopropyl Betaine",
+   "syn": [
+    "cocamidopropil betaina",
+    "cocamidopropyl betaine",
+    "cocamidopropyl hydroxysultaine",
+    "coco-betaine",
+    "cocobetaine"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 0.5,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Tensioactivo suave; rara sensibilización por impurezas.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "dioxane_surf",
+   "inci": "Sodium Laureth Sulfate",
+   "syn": [
+    "alquil etoxisulfato de sodio",
+    "ammonium laureth sulfate",
+    "laureth sulfato de sodio",
+    "laureth-sulfate",
+    "lauril eter sulfato de sodio",
+    "sles",
+    "sodium laureth sulfate",
+    "sodium myreth sulfate"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant"
+   ],
+   "sev": 1,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "leave_on": 1.5
+   },
+   "why_es": "Tensioactivo de limpieza, menos irritante que el SLS.",
+   "src": [
+    "kemiluppen"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "musk_synth",
+   "inci": "Musk Ketone",
+   "syn": [
+    "ahtn",
+    "almizcle cetona",
+    "almizcle xileno",
+    "musk ambrette",
+    "musk ketone",
+    "musk xylene",
+    "tonalide"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine",
+    "environmental",
+    "restricted_use"
+   ],
+   "sev": 3,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "96-97",
+    "limit": "musk xylene 1.0% fine fragrance/0.4% EdT/0.03% other; musk ketone 1.4%/0.56%/0.042%"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Almizcles nitrados/policíclicos: bioacumulables; con límites UE.",
+   "src": [
+    "reg1223"
+   ],
+   "verified": "2026-12-20 online"
+  },
+  {
+   "id": "dep",
+   "inci": "Diethyl Phthalate",
+   "syn": [
+    "dep",
+    "diethyl phthalate",
+    "dietil ftalato"
+   ],
+   "rx": [],
+   "cls": [
+    "endocrine"
+   ],
+   "sev": 2,
+   "status": "allowed",
+   "evidence": "design",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ftalato permitido (solvente de fragancias) con preocupación endocrina limitada; no es de los prohibidos.",
+   "src": [
+    "kemiluppen",
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "silver_micro",
+   "inci": "Silver",
+   "syn": [
+    "ci 77820",
+    "plata",
+    "silver",
+    "silver citrate",
+    "silver powder"
+   ],
+   "rx": [],
+   "cls": [
+    "restricted_use"
+   ],
+   "sev": 1,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "limit": "silver powder 0.05% only in toothpaste and mouthwash (Reg. 2026/78, from 1 May 2026); nano and massive silver prohibited as CMR"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Plata: solo polvo micrométrico al 0,05 % en dentífricos/enjuagues (UE 2026/78).",
+   "src": [
+    "docs_v2",
+    "annexII_list"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "alkali",
+   "inci": "Sodium Hydroxide",
+   "syn": [
+    "hidroxido de potasio",
+    "hidroxido de sodio",
+    "potassium hydroxide",
+    "soda caustica",
+    "sodium hydroxide"
+   ],
+   "rx": [],
+   "cls": [
+    "corrosive",
+    "irritant"
+   ],
+   "sev": 1.0,
+   "status": "allowed",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "cleaning": 6.0,
+    "personal_care": 0.0
+   },
+   "why_es": "Álcali fuerte: corrosivo en productos de limpieza; en cosméticos solo ajusta pH.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "fluoride",
+   "inci": "Sodium Fluoride",
+   "syn": [
+    "amine fluoride",
+    "difluoruro de estano",
+    "fluor",
+    "fluoride",
+    "fluoruro de sodio",
+    "fluoruro estannoso",
+    "mfp",
+    "monofluorofosfato",
+    "monofluorofosfato de sodio",
+    "olaflur",
+    "sodium fluoride",
+    "sodium monofluorophosphate",
+    "sodium monofluorophosphate (mfp)",
+    "stannous fluoride"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "benefit",
+   "evidence": "regulator",
+   "eu": {
+    "annex": "III",
+    "entry": "29-33",
+    "limit": "0.15% as F (1500 ppm); label advice for 1000-1500 ppm"
+   },
+   "rules": [],
+   "ctx": {},
+   "why_es": "Fluoruro: beneficio anticaries (≥ 1000 ppm; 1350-1500 ppm en ≥ 7 años). Máx. UE 0,15 % (1500 ppm).",
+   "src": [
+    "reg1223",
+    "annexIII_cosing"
+   ],
+   "verified": "2026-12-20 online",
+   "note": "fluoride"
+  },
+  {
+   "id": "potassium_nitrate",
+   "inci": "Potassium Nitrate",
+   "syn": [
+    "nitrato de potasio",
+    "potassium nitrate"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "benefit",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Agente desensibilizante para dientes sensibles (información).",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "desensitizing"
+  },
+  {
+   "id": "xylitol",
+   "inci": "Xylitol",
+   "syn": [
+    "xilitol",
+    "xylitol"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Edulcorante no cariogénico; tóxico para perros (aviso para hogares con mascotas).",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "food_peanut",
+   "inci": "Arachis Hypogaea Oil",
+   "syn": [
+    "aceite de mani",
+    "arachis hypogaea",
+    "arachis hypogaea (peanut) oil",
+    "arachis hypogaea oil",
+    "peanut",
+    "peanut oil"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (mani): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:peanut",
+   "personal": {
+    "food_allergen": "peanut"
+   }
+  },
+  {
+   "id": "food_tree_nut",
+   "inci": "Prunus Amygdalus Dulcis Oil",
+   "syn": [
+    "aceite de almendra",
+    "aceite de almendras",
+    "almendra",
+    "almond oil",
+    "bertholletia excelsa",
+    "corylus avellana",
+    "juglans regia",
+    "macadamia",
+    "macadamia ternifolia",
+    "prunus amygdalus dulcis",
+    "prunus amygdalus dulcis (sweet almond) oil",
+    "prunus amygdalus dulcis oil",
+    "sweet almond"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (frutos secos): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:tree_nut",
+   "personal": {
+    "food_allergen": "tree_nut"
+   }
+  },
+  {
+   "id": "food_wheat",
+   "inci": "Triticum Vulgare Germ Oil",
+   "syn": [
+    "avena sativa",
+    "hordeum vulgare",
+    "hydrolyzed oat protein",
+    "hydrolyzed wheat protein",
+    "oat",
+    "proteina de trigo",
+    "secale cereale",
+    "trigo",
+    "triticum vulgare",
+    "triticum vulgare germ oil",
+    "wheat",
+    "wheat germ oil"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (gluten/trigo): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:wheat",
+   "personal": {
+    "food_allergen": "wheat"
+   }
+  },
+  {
+   "id": "food_soy",
+   "inci": "Glycine Soja Oil",
+   "syn": [
+    "aceite de soya",
+    "glycine soja",
+    "glycine soja oil",
+    "hydrogenated soybean oil",
+    "hydrolyzed soy protein",
+    "soja",
+    "soy protein",
+    "soybean oil"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (soya): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:soy",
+   "personal": {
+    "food_allergen": "soy"
+   }
+  },
+  {
+   "id": "food_milk",
+   "inci": "Hydrolyzed Milk Protein",
+   "syn": [
+    "casein",
+    "caseina",
+    "hydrolyzed casein",
+    "hydrolyzed milk protein",
+    "lac",
+    "lac (milk)",
+    "lactis proteinum",
+    "lactoferrin",
+    "leche",
+    "milk",
+    "milk protein",
+    "proteina de leche"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (leche): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:milk",
+   "personal": {
+    "food_allergen": "milk"
+   }
+  },
+  {
+   "id": "food_egg",
+   "inci": "Egg Yolk",
+   "syn": [
+    "albumen",
+    "egg",
+    "egg yolk",
+    "huevo",
+    "hydrolyzed egg",
+    "ovum",
+    "yema de huevo"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (huevo): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:egg",
+   "personal": {
+    "food_allergen": "egg"
+   }
+  },
+  {
+   "id": "food_sesame",
+   "inci": "Sesamum Indicum Seed Oil",
+   "syn": [
+    "aceite de ajonjoli",
+    "aceite de sesamo",
+    "sesame",
+    "sesame oil",
+    "sesamum indicum",
+    "sesamum indicum seed oil"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (sésamo): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:sesame",
+   "personal": {
+    "food_allergen": "sesame"
+   }
+  },
+  {
+   "id": "food_shellfish",
+   "inci": "Chitosan",
+   "syn": [
+    "chitosan",
+    "glucosamina",
+    "glucosamine",
+    "krill oil",
+    "quitosano"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (mariscos/crustáceos): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:shellfish",
+   "personal": {
+    "food_allergen": "shellfish"
+   }
+  },
+  {
+   "id": "food_fish",
+   "inci": "Hydrolyzed Collagen (marine)",
+   "syn": [
+    "aceite de pescado",
+    "colageno marino",
+    "fish collagen",
+    "fish oil",
+    "hydrolyzed collagen (marine)",
+    "hydrolyzed fish collagen",
+    "marine collagen"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente de origen alimentario (pescado): informativo para perfiles con alergia alimentaria; la sensibilización cutánea no equivale a alergia por ingestión.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified",
+   "note": "food_allergen:fish",
+   "personal": {
+    "food_allergen": "fish"
+   }
+  },
+  {
+   "id": "hypochlorite",
+   "inci": "Sodium Hypochlorite",
+   "syn": [
+    "blanqueador",
+    "bleach",
+    "cloro",
+    "hipoclorito",
+    "hipoclorito de sodio",
+    "lejia",
+    "sodium hypochlorite"
+   ],
+   "rx": [],
+   "cls": [
+    "corrosive",
+    "respiratory"
+   ],
+   "sev": 4,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Blanqueador: corrosivo; nunca mezclar con amoníaco ni ácidos (libera gases tóxicos).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified",
+   "note": "mix_warning:bleach"
+  },
+  {
+   "id": "quats_cleaning",
+   "inci": "Didecyldimethylammonium Chloride",
+   "syn": [
+    "alkyl dimethyl benzyl ammonium chloride",
+    "amonio cuaternario",
+    "cloruro de didecil dimetil amonio",
+    "compuestos de amonio cuaternario",
+    "cuaternarios de amonio",
+    "ddac",
+    "didecyldimethylammonium chloride",
+    "quaternary ammonium compounds"
+   ],
+   "rx": [],
+   "cls": [
+    "respiratory",
+    "irritant",
+    "environmental"
+   ],
+   "sev": 3,
+   "status": "hazard",
+   "evidence": "observational",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Amonios cuaternarios: se asocian con asma ocupacional; tóxicos acuáticos.",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "phosphates",
+   "inci": "Sodium Tripolyphosphate",
+   "syn": [
+    "fosfato trisodico",
+    "fosfatos",
+    "fosfonatos",
+    "pentasodium triphosphate",
+    "phosphates",
+    "phosphonates",
+    "polyphosphate",
+    "sodium tripolyphosphate",
+    "stpp",
+    "tripolifosfato de sodio",
+    "trisodium phosphate"
+   ],
+   "rx": [],
+   "cls": [
+    "environmental"
+   ],
+   "sev": 3,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Fosfatos: eutrofización de aguas; la UE limita el fósforo en detergentes (revisión en curso).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "npe",
+   "inci": "Nonylphenol Ethoxylate",
+   "syn": [
+    "nonilfenol",
+    "nonilfenol etoxilado",
+    "nonilfenoles etoxilados",
+    "nonoxinol",
+    "nonoxynol",
+    "nonoxynol-10",
+    "nonoxynol-9",
+    "nonylphenol",
+    "nonylphenol ethoxylate",
+    "nonylphenol ethoxylates",
+    "npe",
+    "npe-9"
+   ],
+   "rx": [
+    "^nonoxynol",
+    "nonylphenol"
+   ],
+   "cls": [
+    "endocrine",
+    "environmental",
+    "prohibited_eu"
+   ],
+   "sev": 8,
+   "status": "restricted",
+   "evidence": "regulator",
+   "eu": {
+    "note": "Andean Res. SG 2349/2023: < 0.1% in household hygiene products; transition ended Aug 2025"
+   },
+   "rules": [
+    {
+     "effect": "restricted_if",
+     "if": [
+      "cleaning"
+     ],
+     "cap": true,
+     "why": "Nonilfenol/etoxilados > 0,1 % están prohibidos en productos de higiene doméstica de la Comunidad Andina (Res. 2349/2023)."
+    }
+   ],
+   "ctx": {},
+   "why_es": "Disruptor endocrino: límite 0,1 % en productos de higiene doméstica andinos desde 2025.",
+   "src": [
+    "andean_2349",
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "enzymes",
+   "inci": "Subtilisin",
+   "syn": [
+    "amilasa",
+    "amylase",
+    "cellulase",
+    "celulasa",
+    "enzimas",
+    "enzymes",
+    "lipasa",
+    "lipase",
+    "mannanase",
+    "proteasa",
+    "protease",
+    "subtilisin",
+    "subtilisina"
+   ],
+   "rx": [],
+   "cls": [
+    "respiratory",
+    "sensitizer"
+   ],
+   "sev": 2,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Enzimas: sensibilizantes respiratorios (polvo de detergente).",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "live_bacteria",
+   "inci": "Bacillus Subtilis",
+   "syn": [
+    "bacillus",
+    "bacillus amyloliquefaciens",
+    "bacillus licheniformis",
+    "bacillus megaterium",
+    "bacillus subtilis",
+    "bacterias",
+    "cultivo bacteriano",
+    "lactobacillus",
+    "microorganismos",
+    "probiotic cleaner"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Contiene microorganismos vivos (limpiador probiótico): evaluar si hay personas inmunodeprimidas.",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified",
+   "note": "live_bacteria"
+  },
+  {
+   "id": "glycol_ethers",
+   "inci": "Butoxyethanol",
+   "syn": [
+    "2-butoxyethanol",
+    "butil cellosolve",
+    "butoxietanol",
+    "butoxyethanol",
+    "butyl glycol",
+    "ethylene glycol monobutyl ether",
+    "glicol eter"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant",
+    "respiratory"
+   ],
+   "sev": 2,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Éter de glicol: irrita ojos y vías respiratorias.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "isothiazolinone_cleaner",
+   "inci": "Methylisothiazolinone (cleaning)",
+   "syn": [
+    "methylisothiazolinone (cleaning)"
+   ],
+   "rx": [],
+   "cls": [
+    "allergen_preservative"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "(reservado)",
+   "src": [],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "acid_cleaner",
+   "inci": "Hydrochloric Acid",
+   "syn": [
+    "acido clorhidrico",
+    "acido fluorhidrico",
+    "acido muriatico",
+    "acido oxalico",
+    "acido sulfamico",
+    "acido sulfurico",
+    "hydrochloric acid",
+    "hydrofluoric acid",
+    "oxalic acid",
+    "sulfamic acid",
+    "sulfuric acid"
+   ],
+   "rx": [],
+   "cls": [
+    "corrosive"
+   ],
+   "sev": 3,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "personal_care": 0.0
+   },
+   "why_es": "Ácido fuerte: corrosivo; no mezclar con cloro.",
+   "src": [
+    "docs_v2"
+   ],
+   "verified": "memory-unverified",
+   "note": "mix_warning:acid"
+  },
+  {
+   "id": "solvents_cleaner",
+   "inci": "Naphtha",
+   "syn": [
+    "aguarras",
+    "destilados de petroleo",
+    "distillates (petroleum)",
+    "hidrocarburos alifaticos",
+    "kerosene",
+    "nafta",
+    "naphtha",
+    "petroleum distillates",
+    "queroseno",
+    "solvent naphtha",
+    "white spirit",
+    "xileno",
+    "xylene"
+   ],
+   "rx": [],
+   "cls": [
+    "irritant",
+    "respiratory",
+    "environmental"
+   ],
+   "sev": 3,
+   "status": "hazard",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Disolventes de petróleo: irritantes y volátiles; ventilar.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "optical_brightener",
+   "inci": "Optical Brightener",
+   "syn": [
+    "abrillantadores opticos",
+    "blanqueador optico",
+    "ci fluorescent brightener 28",
+    "fluorescent brightener",
+    "fluorescent brightener 28",
+    "optical brightener",
+    "optical brighteners",
+    "stilbene brightener",
+    "tinopal"
+   ],
+   "rx": [],
+   "cls": [
+    "environmental"
+   ],
+   "sev": 1,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Abrillantador óptico: persistente en aguas; sin riesgo agudo.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "edta",
+   "inci": "Tetrasodium EDTA",
+   "syn": [
+    "disodium edta",
+    "edta",
+    "tetrasodium edta",
+    "tetrasodium glutamate diacetate",
+    "trisodium edta"
+   ],
+   "rx": [],
+   "cls": [
+    "environmental"
+   ],
+   "sev": 0.5,
+   "status": "info",
+   "evidence": "regulator",
+   "eu": {},
+   "rules": [],
+   "ctx": {
+    "personal_care": 0.0
+   },
+   "why_es": "Quelante persistente (poco biodegradable); sin riesgo de salud a nivel de uso.",
+   "src": [
+    "benchmark_md"
+   ],
+   "verified": "memory-unverified"
+  },
+  {
+   "id": "comedogenic_info",
+   "inci": "Isopropyl Myristate",
+   "syn": [
+    "acetylated lanolin",
+    "butyl stearate",
+    "cocos nucifera oil",
+    "decyl oleate",
+    "isopropyl isostearate",
+    "isopropyl myristate",
+    "isopropyl palmitate",
+    "isostearyl neopentanoate",
+    "miristato de isopropilo",
+    "myristyl myristate",
+    "octyl palmitate",
+    "palmitato de isopropilo",
+    "theobroma cacao seed butter"
+   ],
+   "rx": [],
+   "cls": [
+    "info"
+   ],
+   "sev": 0,
+   "status": "info",
+   "evidence": "design",
+   "eu": {},
+   "rules": [],
+   "ctx": {},
+   "why_es": "Ingrediente con calificación comedogénica alta en el modelo de conejo; solo informativo: la evidencia en piel humana es inconsistente y depende de la fórmula completa.",
+   "src": [
+    "jaad_comedo"
+   ],
+   "verified": "2026-12-20 online",
+   "note": "comedogenic"
+  }
+ ]
+}

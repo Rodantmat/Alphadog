@@ -1,0 +1,2519 @@
+{
+ "version": "clean_kb-v1-2026-12-20",
+ "note": "Design choices are labelled; per-ingredient GHS classes written from Annex VI CLP knowledge and NOT re-verified entry by entry (see work/clean_data_sources.md).",
+ "sources": {
+  "CLP": {
+   "t": "ECHA C&L Inventory (harmonised Annex VI CLP + notified classifications)",
+   "u": "https://echa.europa.eu/en/information-on-chemicals/cl-inventory-database",
+   "lic": "ECHA legal notice: reuse with source acknowledgement; no systematic bulk extraction of the database; check per entry"
+  },
+  "NaOH_SDS": {
+   "t": "Drain cleaner SDS: H290/H314/H302; CLP limits NaOH Skin Corr 1A >=5%, 1B 2-<5%, irritant 0.5-<2%",
+   "u": "https://echa.europa.eu/en/information-on-chemicals/cl-inventory-database/-/discli/notification-details/134413/865861",
+   "lic": "ECHA"
+  },
+  "WA_DOH": {
+   "t": "Washington State DOH: dangers of mixing bleach with cleaners",
+   "u": "https://doh.wa.gov/community-and-environment/contaminants/bleach-mixing-dangers",
+   "lic": "public agency page, cite only"
+  },
+  "UKHSA_NaOCl": {
+   "t": "UKHSA sodium hypochlorite toxicological overview",
+   "u": "https://www.gov.uk/government/publications/sodium-hypochlorite-properties-incident-management-and-toxicology/sodium-hypochlorite-toxicological-overview",
+   "lic": "OGL v3"
+  },
+  "QAC_BMJO": {
+   "t": "Asthma related to cleaning agents: a clinical insight (BMJ Open 2013;3:e003568), 10/17 specific-challenge-positive workers reacted to QAC products",
+   "u": "https://bmjopen.bmj.com/content/3/9/e003568",
+   "lic": "CC BY-NC, cite"
+  },
+  "SPRAY_AJRCCM": {
+   "t": "Use of household cleaning sprays and adult asthma, 3,503 people, 10 countries: weekly spray use RR 1.49 (1.12-1.99) (AJRCCM 2007;176:735)",
+   "u": "https://academic.oup.com/ajrccm/article-abstract/176/8/735/8518504",
+   "lic": "cite only"
+  },
+  "QAC_HOME": {
+   "t": "Respiratory QAC exposures of home care aides cleaning bathrooms (Ann Work Expo Health 2025;69:173), BAC GM 10.86 ug/m3",
+   "u": "https://academic.oup.com/annweh/article/69/2/173/7919657",
+   "lic": "cite only"
+  },
+  "MI_META": {
+   "t": "Contact allergy to isothiazolinones in dermatitis patients 2000-2025, meta-analysis (Contact Dermatitis 2026): MI 5.48%, MCI/MI 4.58%, BIT 2.09%",
+   "u": "https://onlinelibrary.wiley.com/doi/10.1111/cod.70124",
+   "lic": "cite only"
+  },
+  "MST_PRES": {
+   "t": "Danish EPA 2026: mapping and risk assessment of preservatives in cleaning and washing products (de-facto limits MI/MCI-MI 15 ppm, BIT 360 ppm)",
+   "u": "https://www2.mst.dk/Udgiv/publications/2026/08/978-87-7564-141-3.pdf",
+   "lic": "Danish EPA publication, cite"
+  },
+  "FORM_META": {
+   "t": "Prevalence of contact allergy to formaldehyde and releasers, meta-analysis (Contact Dermatitis 2026): formaldehyde 2.88%, bronopol 2.76%, imidazolidinyl urea 1.20%",
+   "u": "https://onlinelibrary.wiley.com/doi/10.1111/cod.70172",
+   "lic": "cite only"
+  },
+  "FORM_REV": {
+   "t": "Goossens 2022 clinical review: formaldehyde/releasers in household detergents (Contact Dermatitis 87:?)",
+   "u": "https://onlinelibrary.wiley.com/doi/10.1111/cod.14089",
+   "lic": "cite only"
+  },
+  "EU2023_1545": {
+   "t": "Commission Regulation (EU) 2023/1545: fragrance allergens 24 -> 81 entries (Annex III Reg 1223/2009); detergents cross-reference: new products from 31 Jul 2026, stock until 31 Jul 2028",
+   "u": "https://eur-lex.europa.eu/eli/reg/2023/1545/oj/eng",
+   "lic": "EU legal text, reusable with attribution (Decision 2011/833/EU)"
+  },
+  "EU648": {
+   "t": "Regulation (EC) 648/2004 detergents: ingredient bands <5/5-15/15-30/>=30 % for constituents >0.2%; enzymes, disinfectants, brighteners, perfumes always; allergen fragrances >0.01%; repealed from 23 Sep 2029 by Reg (EU) 2026/405",
+   "u": "https://eur-lex.europa.eu/eli/reg/2004/648/2015-06-01/eng",
+   "lic": "EU legal text"
+  },
+  "EU2026_405": {
+   "t": "Regulation (EU) 2026/405 (new detergents regulation, applies generally from 23 Sep 2029): digital product passport, full ingredient list",
+   "u": "https://eur-lex.europa.eu/eli/reg/2026/405/oj/eng",
+   "lic": "EU legal text"
+  },
+  "REACH46": {
+   "t": "REACH Annex XVII entry 46: nonylphenol ethoxylates >=0.1% prohibited in domestic cleaning products",
+   "u": "https://echa.europa.eu/documents/10162/13641/46_19001_en.pdf/e5842a1e-e9f9-6096-2829-72f71c00eaab",
+   "lic": "ECHA/EU"
+  },
+  "EU259": {
+   "t": "Regulation (EU) 259/2012: phosphorus <0.5 g per standard laundry dose (2013), <0.3 g per dishwasher dose (2017)",
+   "u": "https://eur-lex.europa.eu/eli/reg/2012/259/oj/eng",
+   "lic": "EU legal text"
+  },
+  "CO689": {
+   "t": "Resolucion 689/2016 MinSalud/MinAmbiente (Colombia): reglamento tecnico detergentes y jabones; fosforo maximo 0.65% (1.5% P2O5) desde 1 ene 2018",
+   "u": "https://normas.cra.gov.co/Gestor/docs/resolucion_minsaludps_0689_2016.htm",
+   "lic": "Colombian public act"
+  },
+  "DEC706": {
+   "t": "Decision CAN 706/2008: higiene domestica; art. 19 label incl. NSO code and basic qualitative composition, Spanish",
+   "u": "https://normograma.invima.gov.co/normograma/compilacion/docs/decision_comisioncandina_dec706.htm",
+   "lic": "public act"
+  },
+  "RES1370": {
+   "t": "Resolucion 1370/2010 SG-CAN (NSO forms, code structure), amended by Res. 2335/2023",
+   "u": "https://normograma.invima.gov.co/normograma/compilacion/docs/resolucion_sgcandina_rsg1370.htm",
+   "lic": "public act"
+  },
+  "DEC1496": {
+   "t": "Decreto 1496/2018 Colombia: adopts GHS; household hygiene products go to Decision 706 regime, domestic pesticides to Decreto 1843/1991",
+   "u": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=87910",
+   "lic": "public act"
+  },
+  "CISPRO25": {
+   "t": "CISPROQUIM 2025 report: cleaning and disinfection products 8.4% of 11,285 product entries in toxicological emergencies; 2019: household disinfectants 23.6% of events in preschoolers",
+   "u": "https://ccs.org.co/informe-cisproquim-2025",
+   "lic": "cite only"
+  },
+  "EPA_IMIP": {
+   "t": "US EPA imiprothrin interim registration review decision (no residential risk of concern at registered uses)",
+   "u": "https://www.epa.gov/sites/default/files/2020-10/documents/imiprothrin-reg-review-id.pdf",
+   "lic": "US gov public domain"
+  },
+  "EPA_PRAL": {
+   "t": "US EPA prallethrin interim registration review decision",
+   "u": "https://www.epa.gov/sites/default/files/2020-10/documents/prallethrin-reg-review-id.pdf",
+   "lic": "US gov public domain"
+  },
+  "EPA_CYPER": {
+   "t": "US EPA cypermethrin human health risk assessment 2025",
+   "u": "https://downloads.regulations.gov/EPA-HQ-OPP-2024-0548-0005/content.pdf",
+   "lic": "US gov public domain"
+  },
+  "ATSDR_PYR": {
+   "t": "ATSDR ToxFAQs pyrethrins and pyrethroids",
+   "u": "https://wwwn.cdc.gov/tsp/ToxFAQs/ToxFAQsDetails.aspx?faqid=786&toxid=153",
+   "lic": "US gov public domain"
+  },
+  "SCIL": {
+   "t": "EPA Safer Chemical Ingredients List (functional-class hazard calls; excludes fragrances)",
+   "u": "https://www.epa.gov/saferchoice/safer-chemical-ingredients-list",
+   "lic": "US gov, generally public domain"
+  },
+  "CPRK": {
+   "t": "California SB 258 (HSC 108954/108954.5) cleaning product right to know: online ingredient disclosure, allergens >=0.01%",
+   "u": "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=108954.5",
+   "lic": "legal text; disclosure mandate, not a data licence"
+  },
+  "EWG_CLEAN": {
+   "t": "EWG Guide to Healthy Cleaning (method reference only; terms bar machine-readable reuse)",
+   "u": "https://www.ewg.org/cleaners/content/disclaimer/",
+   "lic": "NOT reusable without permission"
+  },
+  "SAMPLE_LABELS": {
+   "t": "Colombian product labels in cpdb.products (Glade, Raid, Clorox, Fab, Axion, Suavitel, Drano...)",
+   "u": "cpdb.products",
+   "lic": "facts on labels"
+  },
+  "REACH70": {
+   "t": "REACH Annex XVII entry 70 amended (D4/D5/D6 siloxanes >=0.1%) by Reg (EU) 2024/1328 -- date applicability UNVERIFIED here",
+   "u": "https://eur-lex.europa.eu/eli/reg/2024/1328/oj",
+   "lic": "EU legal text"
+  }
+ },
+ "classes": {
+  "corrosive_strong": {
+   "label": "Corrosivo fuerte",
+   "pts": 25,
+   "part": "salud",
+   "tags": [
+    "acute",
+    "derm",
+    "kid"
+   ],
+   "why": "Corrosivo para piel y ojos (GHS H314); riesgo de quemaduras e ingestion accidental.",
+   "src": [
+    "NaOH_SDS",
+    "CLP",
+    "CISPRO25"
+   ],
+   "ev": "regulator"
+  },
+  "corrosive_moderate": {
+   "label": "Acido/alcali irritante",
+   "pts": 5,
+   "part": "salud",
+   "tags": [
+    "acute",
+    "derm"
+   ],
+   "why": "Irritante o corrosivo segun concentracion (GHS H314/H318/H319).",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "hypochlorite": {
+   "label": "Hipoclorito (cloro)",
+   "pts": 12,
+   "part": "salud",
+   "tags": [
+    "resp",
+    "acute",
+    "derm",
+    "kid"
+   ],
+   "why": "Irritante/corrosivo; libera cloro o cloraminas si se mezcla con acidos o amoniaco.",
+   "src": [
+    "WA_DOH",
+    "UKHSA_NaOCl",
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "ammonia": {
+   "label": "Amoniaco / hidroxido de amonio",
+   "pts": 10,
+   "part": "salud",
+   "tags": [
+    "resp",
+    "acute",
+    "derm"
+   ],
+   "why": "Irritante respiratorio y ocular (H314/H335); nunca mezclar con cloro.",
+   "src": [
+    "WA_DOH",
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "quat_disinfectant": {
+   "label": "Amonio cuaternario desinfectante (BAC/DDAC)",
+   "pts": 10,
+   "part": "salud",
+   "tags": [
+    "resp",
+    "derm",
+    "env",
+    "pet"
+   ],
+   "why": "Asociado a asma ocupacional y dermatitis; toxico acuatico (H400).",
+   "src": [
+    "QAC_BMJO",
+    "QAC_HOME",
+    "CLP"
+   ],
+   "ev": "observational"
+  },
+  "esterquat": {
+   "label": "Esterquat (suavizante)",
+   "pts": 1,
+   "part": "ambiente",
+   "tags": [
+    "derm"
+   ],
+   "why": "Cuaternario de ester biodegradable: perfil de riesgo bajo; irritacion leve.",
+   "src": [
+    "CLP",
+    "SCIL"
+   ],
+   "ev": "regulator"
+  },
+  "isothiazolinone": {
+   "label": "Isotiazolinona (MI/MCI/BIT)",
+   "pts": 14,
+   "part": "salud",
+   "tags": [
+    "derm"
+   ],
+   "why": "Sensibilizante cutaneo bien documentado (alergia de contacto MI 5.5%, MCI/MI 4.6%, BIT 2.1% en pacientes con dermatitis).",
+   "src": [
+    "MI_META",
+    "MST_PRES",
+    "CLP"
+   ],
+   "ev": "strong"
+  },
+  "formaldehyde_releaser": {
+   "label": "Liberador de formaldehido",
+   "pts": 12,
+   "part": "salud",
+   "tags": [
+    "derm"
+   ],
+   "why": "Libera formaldehido, alergeno de contacto (2.9% en pacientes; bronopol 2.8%).",
+   "src": [
+    "FORM_META",
+    "FORM_REV"
+   ],
+   "ev": "strong"
+  },
+  "formaldehyde": {
+   "label": "Formaldehido",
+   "pts": 16,
+   "part": "salud",
+   "tags": [
+    "resp",
+    "derm"
+   ],
+   "why": "Carcinogeno (CLP Carc 1B) y sensibilizante.",
+   "src": [
+    "CLP",
+    "FORM_META"
+   ],
+   "ev": "regulator"
+  },
+  "fragrance_generic": {
+   "label": "Fragancia sin detalle",
+   "pts": 6,
+   "part": "salud",
+   "tags": [
+    "derm",
+    "resp"
+   ],
+   "why": "Mezcla no desglosada: puede contener alergenos de la lista UE (81); la etiqueta colombiana no exige listarlos.",
+   "src": [
+    "EU2023_1545",
+    "DEC706",
+    "CPRK"
+   ],
+   "ev": "strong"
+  },
+  "fragrance_allergen": {
+   "label": "Alergeno de fragancia UE",
+   "pts": 2,
+   "part": "salud",
+   "tags": [
+    "derm"
+   ],
+   "why": "Alergeno de fragancia de la lista UE (Reg. 2023/1545; en detergentes se declara sobre 0.01%).",
+   "src": [
+    "EU2023_1545",
+    "EU648"
+   ],
+   "ev": "strong"
+  },
+  "fragrance_banned": {
+   "label": "Fragancia restringida UE (lilial)",
+   "pts": 10,
+   "part": "salud",
+   "tags": [
+    "derm"
+   ],
+   "why": "Butylphenyl methylpropional: CLP Repr 1B y prohibido en cosmeticos UE.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "essential_oil": {
+   "label": "Aceite esencial",
+   "pts": 2,
+   "part": "salud",
+   "tags": [
+    "derm",
+    "pet"
+   ],
+   "why": "Rico en alergenos de la lista UE (limoneno, linalool); algunos toxicos para gatos/perros.",
+   "src": [
+    "EU2023_1545"
+   ],
+   "ev": "moderate"
+  },
+  "surfactant_anionic": {
+   "label": "Tensoactivo anionico (LAS/SLES/SLS)",
+   "pts": 3,
+   "part": "salud",
+   "tags": [
+    "derm",
+    "env"
+   ],
+   "why": "Irritante cutaneo/ocular en uso prolongado; toxico acuatico (H412).",
+   "src": [
+    "CLP",
+    "SCIL"
+   ],
+   "ev": "regulator"
+  },
+  "surfactant_other": {
+   "label": "Tensoactivo no ionico/anfotero",
+   "pts": 1,
+   "part": "salud",
+   "tags": [
+    "derm"
+   ],
+   "why": "Irritacion leve; en general perfil favorable (muchos en lista Safer Choice).",
+   "src": [
+    "SCIL"
+   ],
+   "ev": "regulator"
+  },
+  "enzyme": {
+   "label": "Enzimas (proteasa/amilasa)",
+   "pts": 3,
+   "part": "salud",
+   "tags": [
+    "resp"
+   ],
+   "why": "Sensibilizantes respiratorios (H334), sobre todo en polvo.",
+   "src": [
+    "CLP",
+    "EU648"
+   ],
+   "ev": "regulator"
+  },
+  "solvent_flammable": {
+   "label": "Solvente inflamable (acetona/alcohol)",
+   "pts": 3,
+   "part": "salud",
+   "tags": [
+    "flam",
+    "resp"
+   ],
+   "why": "Inflamable (H225/H226); vapores irritantes.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "propellant": {
+   "label": "Propelente hidrocarburo (propano/butano)",
+   "pts": 4,
+   "part": "salud",
+   "tags": [
+    "flam",
+    "resp"
+   ],
+   "why": "Aerosol extremadamente inflamable (H222/H229); inhalacion.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "glycol_ether": {
+   "label": "Eter de glicol",
+   "pts": 4,
+   "part": "salud",
+   "tags": [
+    "resp",
+    "derm"
+   ],
+   "why": "Irritante; algunos toxicos (2-butoxietanol H302/H312/H332).",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "hydrocarbon_solvent": {
+   "label": "Destilado de petroleo / nafta",
+   "pts": 14,
+   "part": "salud",
+   "tags": [
+    "acute",
+    "flam",
+    "kid",
+    "resp"
+   ],
+   "why": "Peligro por aspiracion (H304), inflamable, narcotico.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "solvent_cmr": {
+   "label": "Solvente CMR (tolueno/xileno/percloroetileno...)",
+   "pts": 25,
+   "part": "salud",
+   "tags": [
+    "resp",
+    "acute",
+    "preg"
+   ],
+   "why": "Carcinogeno/toxico para la reproduccion segun CLP.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "phosphate": {
+   "label": "Fosfato (polifosfato)",
+   "pts": 8,
+   "part": "ambiente",
+   "tags": [
+    "env"
+   ],
+   "why": "Eutrofizacion; limite UE 0.5 g P/dosis y Colombia 0.65% P (Res. 689/2016).",
+   "src": [
+    "EU259",
+    "CO689"
+   ],
+   "ev": "regulator"
+  },
+  "phosphonate": {
+   "label": "Fosfonato",
+   "pts": 1,
+   "part": "ambiente",
+   "tags": [
+    "env"
+   ],
+   "why": "Fosforo y persistencia moderada.",
+   "src": [
+    "EU259"
+   ],
+   "ev": "moderate"
+  },
+  "nonylphenol": {
+   "label": "Nonilfenol etoxilado",
+   "pts": 15,
+   "part": "ambiente",
+   "tags": [
+    "env",
+    "derm"
+   ],
+   "why": "Disruptor endocrino acuatico; prohibido >=0.1% en limpiadores domesticos UE (REACH 46).",
+   "src": [
+    "REACH46"
+   ],
+   "ev": "regulator"
+  },
+  "pyrethroid": {
+   "label": "Piretroide insecticida",
+   "pts": 22,
+   "part": "salud",
+   "tags": [
+    "acute",
+    "pet",
+    "kid",
+    "preg",
+    "env",
+    "resp"
+   ],
+   "why": "Neurotoxico; muy toxico acuatico y para abejas/gatos; efectos agudos con alta exposicion (mareo, nauseas, convulsiones).",
+   "src": [
+    "ATSDR_PYR",
+    "EPA_IMIP",
+    "EPA_PRAL",
+    "EPA_CYPER",
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "organophosphate_carbamate": {
+   "label": "Organofosforado/carbamato insecticida",
+   "pts": 30,
+   "part": "salud",
+   "tags": [
+    "acute",
+    "pet",
+    "kid",
+    "preg",
+    "env"
+   ],
+   "why": "Inhibidores de colinesterasa; toxicidad aguda alta (H300/H330).",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "phenolic_biocide": {
+   "label": "Biocida fenolico (cloroxilenol/triclosan)",
+   "pts": 10,
+   "part": "salud",
+   "tags": [
+    "derm",
+    "env",
+    "pet"
+   ],
+   "why": "Sensibilizante/toxico acuatico; triclosan en revision UE.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "moderate"
+  },
+  "pine_oil_phenol": {
+   "label": "Aceite de pino / fenoles",
+   "pts": 4,
+   "part": "salud",
+   "tags": [
+    "pet",
+    "derm"
+   ],
+   "why": "Fenoles y terpenos irritantes; reportados como toxicos para gatos.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "weak"
+  },
+  "glutaraldehyde": {
+   "label": "Glutaraldehido",
+   "pts": 14,
+   "part": "salud",
+   "tags": [
+    "resp",
+    "derm"
+   ],
+   "why": "Sensibilizante respiratorio y cutaneo (H334/H317).",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "optical_brightener": {
+   "label": "Abrillantador optico",
+   "pts": 2,
+   "part": "ambiente",
+   "tags": [
+    "env",
+    "derm"
+   ],
+   "why": "Persistente; alergeno de contacto raro.",
+   "src": [
+    "EU648"
+   ],
+   "ev": "weak"
+  },
+  "oxidizer": {
+   "label": "Oxidante (percarbonato/peroxido)",
+   "pts": 8,
+   "part": "salud",
+   "tags": [
+    "derm",
+    "acute"
+   ],
+   "why": "Lesion ocular grave (H318) en polvo; oxidante.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "acrylamide": {
+   "label": "Acrilamida",
+   "pts": 12,
+   "part": "salud",
+   "tags": [
+    "derm"
+   ],
+   "why": "CLP Carc 1B / Muta 1B.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "siloxane_d4": {
+   "label": "Siloxano D4/D5",
+   "pts": 8,
+   "part": "ambiente",
+   "tags": [
+    "env"
+   ],
+   "why": "D4: SVHC (PBT/vPvB); restriccion REACH 70 (verificar fecha).",
+   "src": [
+    "REACH70"
+   ],
+   "ev": "regulator"
+  },
+  "naphthalene_pdcb": {
+   "label": "Naftaleno / paradiclorobenceno",
+   "pts": 22,
+   "part": "salud",
+   "tags": [
+    "resp",
+    "acute",
+    "preg"
+   ],
+   "why": "Naftaleno Carc 2, hemolisis en ninos; p-diclorobenceno irritante.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "regulator"
+  },
+  "monoethanolamine": {
+   "label": "Etanolamina (MEA)",
+   "pts": 3,
+   "part": "salud",
+   "tags": [
+    "resp",
+    "derm"
+   ],
+   "why": "Irritante respiratorio; asociada a asma por limpiadores.",
+   "src": [
+    "CLP",
+    "QAC_BMJO"
+   ],
+   "ev": "moderate"
+  },
+  "paraben_preservative": {
+   "label": "Parabeno conservante",
+   "pts": 2,
+   "part": "salud",
+   "tags": [
+    "derm"
+   ],
+   "why": "Conservante con sensibilizacion rara; sin efecto relevante a esta dosis.",
+   "src": [
+    "CLP"
+   ],
+   "ev": "weak"
+  },
+  "preservative_unspecified": {
+   "label": "Conservante sin nombre",
+   "pts": 3,
+   "part": "transparencia",
+   "tags": [],
+   "why": "La etiqueta no dice cual: no se puede descartar isotiazolinona (la UE exige nombrarlo).",
+   "src": [
+    "EU648",
+    "DEC706"
+   ],
+   "ev": "design"
+  },
+  "antibacterial_unspecified": {
+   "label": "Agente antibacterial sin nombre",
+   "pts": 2,
+   "part": "transparencia",
+   "tags": [],
+   "why": "Biocida no identificado.",
+   "src": [
+    "DEC706"
+   ],
+   "ev": "design"
+  },
+  "microorganism": {
+   "label": "Microorganismos vivos",
+   "pts": 0,
+   "part": "salud",
+   "tags": [
+    "resp"
+   ],
+   "why": "Limpiador probiotico: riesgo de sensibilizacion y uso sobre superficies de contacto con alimentos aun sin metodo oficial (UE 2026/405 lo regulara).",
+   "src": [
+    "EU2026_405"
+   ],
+   "ev": "design"
+  }
+ },
+ "ingredients": [
+  {
+   "class_": "corrosive_strong",
+   "terms": [
+    "hidroxido de sodio",
+    "soda caustica",
+    "sodium hydroxide",
+    "hidroxido de potasio",
+    "potassium hydroxide",
+    "potasa caustica",
+    "acido clorhidrico",
+    "acido muriatico",
+    "hydrochloric acid",
+    "acido sulfurico",
+    "sulfuric acid",
+    "acido fluorhidrico",
+    "hydrofluoric acid",
+    "acido oxalico",
+    "oxalic acid",
+    "bifluoruro de amonio",
+    "hidroxido de sodio al"
+   ],
+   "note": "",
+   "src": [
+    "NaOH_SDS",
+    "CLP"
+   ],
+   "cas": "1310-73-2; 1310-58-3; 7647-01-0; 7664-93-9",
+   "pct_rule": "naoh"
+  },
+  {
+   "class_": "corrosive_moderate",
+   "terms": [
+    "acido fosforico",
+    "phosphoric acid",
+    "acido sulfamico",
+    "sulfamic acid",
+    "acido glicolico",
+    "glycolic acid",
+    "acido acetico",
+    "acetic acid",
+    "silicato de sodio",
+    "sodium silicate",
+    "metasilicato de sodio",
+    "carbonato de sodio",
+    "sodium carbonate",
+    "acido formico",
+    "dietanolamina",
+    "diisopropanolamina",
+    "diisopropalonamina",
+    "diisopropanol amina",
+    "acido peracetico"
+   ],
+   "note": "Concentracion decide la clase GHS",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "hypochlorite",
+   "terms": [
+    "hipoclorito de sodio",
+    "hipoclorito",
+    "sodium hypochlorite",
+    "blanqueador clorado",
+    "lejia",
+    "hipoclorito de calcio"
+   ],
+   "note": "",
+   "src": [
+    "WA_DOH",
+    "UKHSA_NaOCl"
+   ],
+   "cas": "7681-52-9",
+   "pct_rule": "naocl"
+  },
+  {
+   "class_": "ammonia",
+   "terms": [
+    "amoniaco",
+    "ammonia",
+    "hidroxido de amonio",
+    "hidroxido amonico",
+    "ammonium hydroxide"
+   ],
+   "note": "",
+   "src": [
+    "WA_DOH",
+    "CLP"
+   ],
+   "cas": "1336-21-6",
+   "pct_rule": null
+  },
+  {
+   "class_": "quat_disinfectant",
+   "terms": [
+    "cloruro de benzalconio",
+    "benzalkonium chloride",
+    "alquildimetilbencil amonio",
+    "alquil dimetil bencil amonio",
+    "cloruro de n-alquil dimetil bencil amonio",
+    "dimetil bencil amonio",
+    "cloruro de didecildimetilamonio",
+    "didecyldimethylammonium",
+    "ddac",
+    "amonio cuaternario",
+    "quaternary ammonium",
+    "quats",
+    "cloruro de n-alquil",
+    "cloruro de alquil dimetil bencil amonio",
+    "cloruro de dialquildimetilamonio"
+   ],
+   "note": "",
+   "src": [
+    "QAC_BMJO",
+    "QAC_HOME"
+   ],
+   "cas": "8001-54-5; 7173-51-5",
+   "pct_rule": null
+  },
+  {
+   "class_": "esterquat",
+   "terms": [
+    "trietanolamina cuaternizada",
+    "esterquat",
+    "diethylester dimethyl ammonium chloride",
+    "dialquil ester dimetil amonio",
+    "sal de amonio cuaternaria de dimetildietanol",
+    "dihydrogenated tallowoyl ethyl hydroxyethylmonium",
+    "tea-esterquat",
+    "quaternary ammonium compounds, di-c16-18 alkyl",
+    "amonio cuaternario de ester"
+   ],
+   "note": "",
+   "src": [
+    "CLP",
+    "SCIL"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "isothiazolinone",
+   "terms": [
+    "isotiazolinona",
+    "isotiazolinonas",
+    "isothiazolinone",
+    "methylisothiazolinone",
+    "methylchloroisothiazolinone",
+    "metilisotiazolinona",
+    "metilcloroisotiazolinona",
+    "5-cloro-2-metil-4-isotiazolin-3-ona",
+    "2-metil-4-isotiazolin-3-ona",
+    "benzisotiazolinona",
+    "benzisothiazolinone",
+    "1,2-benzisotiazolin-3-ona",
+    "octilisotiazolinona",
+    "isotiazolin"
+   ],
+   "note": "",
+   "src": [
+    "MI_META",
+    "MST_PRES"
+   ],
+   "cas": "2682-20-4; 26172-55-4; 2634-33-5",
+   "pct_rule": null
+  },
+  {
+   "class_": "formaldehyde_releaser",
+   "terms": [
+    "bronopol",
+    "2-bromo-2-nitropropane-1,3-diol",
+    "dmdm hidantoina",
+    "dmdm hydantoin",
+    "quaternium-15",
+    "diazolidinyl urea",
+    "imidazolidinyl urea",
+    "urea imidazolidinilo",
+    "glioxal",
+    "bronidox",
+    "tris(hidroximetil)nitrometano",
+    "hexamethylenetetramine",
+    "metenamina"
+   ],
+   "note": "",
+   "src": [
+    "FORM_META",
+    "FORM_REV"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "formaldehyde",
+   "terms": [
+    "formaldehido",
+    "formaldehyde",
+    "formol",
+    "formalina"
+   ],
+   "note": "",
+   "src": [
+    "CLP",
+    "FORM_META"
+   ],
+   "cas": "50-00-0",
+   "pct_rule": null
+  },
+  {
+   "class_": "fragrance_banned",
+   "terms": [
+    "butylphenyl methylpropional",
+    "lilial",
+    "hidroxiisohexil 3-ciclohexeno carboxaldehido",
+    "hydroxyisohexyl 3-cyclohexene carboxaldehyde",
+    "lyral"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "fragrance_generic",
+   "terms": [
+    "fragancia",
+    "fragancias",
+    "perfume",
+    "perfumes",
+    "parfum",
+    "fragrance",
+    "fragrances"
+   ],
+   "note": "la fragancia suele ser mezcla no declarada",
+   "src": [
+    "EU2023_1545",
+    "DEC706"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "essential_oil",
+   "terms": [
+    "aceite esencial",
+    "aceites esenciales",
+    "essential oil",
+    "aceite de lavanda",
+    "aceite de limon",
+    "aceite de naranja",
+    "aceite de eucalipto",
+    "aceite de arbol de te",
+    "tea tree oil",
+    "melaleuca alternifolia",
+    "aceite de menta",
+    "aceite de citronela"
+   ],
+   "note": "",
+   "src": [
+    "EU2023_1545"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "pine_oil_phenol",
+   "terms": [
+    "aceite de pino",
+    "pine oil",
+    "pinol",
+    "pinolina",
+    "fenoles",
+    "fenolico",
+    "cresol",
+    "o-fenilfenol",
+    "ortofenilfenol",
+    "alfa terpineol"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "surfactant_anionic",
+   "terms": [
+    "alquilbenceno sulfonato",
+    "alquilbencenosulfonato",
+    "aquilbenceno sulfonato",
+    "dodecilbenceno sulfonato",
+    "dodecil benceno sulfonato",
+    "alquil benceno sulfonato",
+    "alquil sulfato",
+    "laurilsulfato",
+    "lauril sulfato",
+    "lauret sulfato",
+    "laureth sulfato",
+    "alquil etoxisulfato",
+    "sodium laureth sulfate",
+    "sodium lauryl sulfate",
+    "alkylbenzenesulfonate",
+    "alkylbenzene sulfonate",
+    "sulfonato de sodio",
+    "c10-16 alkylbenzenesulfonate",
+    "tensoactivo anionico",
+    "tensoactivos anionicos",
+    "tensoactivos anonicos",
+    "anionic surfactant"
+   ],
+   "note": "",
+   "src": [
+    "CLP",
+    "SCIL"
+   ],
+   "cas": "25155-30-0; 68585-34-2",
+   "pct_rule": null
+  },
+  {
+   "class_": "surfactant_other",
+   "terms": [
+    "alcohol etoxilado",
+    "alcoholes etoxilados",
+    "c9-11 alcohol eo",
+    "c14-15 alcohol etoxilado",
+    "oxido de amina",
+    "oxidos de amina",
+    "amine oxide",
+    "alkyldimethylamine oxide",
+    "lauril dimetil amina oxido",
+    "pareth",
+    "laureth-",
+    "cocamidopropyl betaine",
+    "cocamidopropil betaina",
+    "coco-glucoside",
+    "alquil poliglucosido",
+    "tensoactivo no ionico",
+    "tensoactivos no ionicos",
+    "tensoactivo anfotero",
+    "non-ionic surfactant",
+    "tensoactivo cationico",
+    "tensoactivo cationico",
+    "tensoactivos",
+    "tensoactivo",
+    "surfactante",
+    "surfactant",
+    "alcohol graso",
+    "jabon sodico",
+    "jabon de sodio"
+   ],
+   "note": "",
+   "src": [
+    "SCIL"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "enzyme",
+   "terms": [
+    "enzima",
+    "enzimas",
+    "enzyme",
+    "enzymes",
+    "proteasa",
+    "amilasa",
+    "lipasa",
+    "subtilisin",
+    "celulasa",
+    "mananasa"
+   ],
+   "note": "",
+   "src": [
+    "CLP",
+    "EU648"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "solvent_flammable",
+   "terms": [
+    "acetona",
+    "acetone",
+    "alcohol etilico",
+    "alcohol etifico",
+    "etanol",
+    "alcohol denat",
+    "alcohol desnaturalizado",
+    "isopropanol",
+    "alcohol isopropilico",
+    "alcohol"
+   ],
+   "note": "'alcohol' sin calificar tambien cuenta",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "propellant",
+   "terms": [
+    "propano",
+    "butano",
+    "isobutano",
+    "propelente",
+    "gas licuado",
+    "glp",
+    "propane",
+    "butane",
+    "isobutane",
+    "propellant",
+    "hidrocarburo propelente"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": "74-98-6; 106-97-8; 75-28-5",
+   "pct_rule": null
+  },
+  {
+   "class_": "glycol_ether",
+   "terms": [
+    "etilen glicol monohexil eter",
+    "butoxietanol",
+    "2-butoxietanol",
+    "butil cellosolve",
+    "butil glicol",
+    "acetato de dipropilenglicol metil eter",
+    "dipropilenglicol metil eter",
+    "eter de glicol",
+    "glycol ether",
+    "propilenglicol n-butil eter"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "hydrocarbon_solvent",
+   "terms": [
+    "nafta",
+    "naphtha",
+    "destilados de petroleo",
+    "fraccion ligera",
+    "solvente alifatico",
+    "queroseno",
+    "kerosene",
+    "varsol",
+    "petroleum distillates",
+    "white spirit",
+    "aguarras",
+    "trementina",
+    "isoparafina",
+    "isoparafinas"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": "64742-48-9",
+   "pct_rule": null
+  },
+  {
+   "class_": "solvent_cmr",
+   "terms": [
+    "tolueno",
+    "toluene",
+    "xileno",
+    "xylene",
+    "benceno",
+    "benzene",
+    "percloroetileno",
+    "tetracloroetileno",
+    "tricloroetileno",
+    "diclorometano",
+    "cloruro de metileno",
+    "metanol",
+    "methanol",
+    "thinner",
+    "n-hexano",
+    "hexane"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "phosphate",
+   "terms": [
+    "fosfato",
+    "fosfatos",
+    "tripolifosfato",
+    "trifosfato de sodio",
+    "polifosfato",
+    "hexametafosfato",
+    "pirofosfato",
+    "sodium tripolyphosphate",
+    "stpp",
+    "phosphate"
+   ],
+   "note": "",
+   "src": [
+    "EU259",
+    "CO689"
+   ],
+   "cas": "7758-29-4",
+   "pct_rule": null
+  },
+  {
+   "class_": "phosphonate",
+   "terms": [
+    "fosfonato",
+    "fosfonatos",
+    "phosphonate",
+    "hedp",
+    "dtpmp",
+    "atmp"
+   ],
+   "note": "",
+   "src": [
+    "EU259"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "nonylphenol",
+   "terms": [
+    "nonilfenol",
+    "nonylphenol",
+    "nonil fenol etoxilado",
+    "nonoxinol",
+    "nonoxynol"
+   ],
+   "note": "",
+   "src": [
+    "REACH46"
+   ],
+   "cas": "9016-45-9",
+   "pct_rule": null
+  },
+  {
+   "class_": "pyrethroid",
+   "terms": [
+    "aletrina",
+    "d-aletrina",
+    "bioaletrina",
+    "praletrina",
+    "imiprotrina",
+    "cipermetrina",
+    "cifenotrina",
+    "ciflutrina",
+    "beta-ciflutrina",
+    "esbiotrina",
+    "transflutrina",
+    "metoflutrina",
+    "fenotrina",
+    "d-fenotrina",
+    "permetrina",
+    "deltametrina",
+    "lambda cihalotrina",
+    "tetrametrina",
+    "piretrina",
+    "piretrinas",
+    "allethrin",
+    "prallethrin",
+    "imiprothrin",
+    "cypermethrin",
+    "cyfluthrin",
+    "phenothrin",
+    "permethrin",
+    "deltamethrin",
+    "transfluthrin",
+    "metofluthrin",
+    "empenthrin",
+    "empentrina",
+    "etofenprox"
+   ],
+   "note": "",
+   "src": [
+    "ATSDR_PYR",
+    "EPA_IMIP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "organophosphate_carbamate",
+   "terms": [
+    "clorpirifos",
+    "diclorvos",
+    "dichlorvos",
+    "propoxur",
+    "bendiocarb",
+    "malation",
+    "diazinon",
+    "fenitrotion",
+    "carbaril",
+    "chlorpyrifos",
+    "malathion",
+    "fipronil"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "phenolic_biocide",
+   "terms": [
+    "cloroxilenol",
+    "chloroxylenol",
+    "triclosan",
+    "triclocarban",
+    "hexaclorofeno"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "glutaraldehyde",
+   "terms": [
+    "glutaraldehido",
+    "glutaraldehyde"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "optical_brightener",
+   "terms": [
+    "abrillantador optico",
+    "abrillantadores opticos",
+    "blanqueador optico",
+    "optical brightener",
+    "brightener"
+   ],
+   "note": "",
+   "src": [
+    "EU648"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "oxidizer",
+   "terms": [
+    "percarbonato",
+    "percarbonato de sodio",
+    "sodium percarbonate",
+    "peroxido de hidrogeno",
+    "agua oxigenada",
+    "hydrogen peroxide",
+    "perborato",
+    "perborate",
+    "tetraacetiletilendiamina",
+    "taed"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "acrylamide",
+   "terms": [
+    "acrilamida",
+    "acrylamide"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "siloxane_d4",
+   "terms": [
+    "octametilciclotetrasiloxano",
+    "ciclotetrasiloxano",
+    "cyclotetrasiloxane",
+    "decametilciclopentasiloxano",
+    "cyclopentasiloxane",
+    "ciclometicona",
+    "cyclomethicone"
+   ],
+   "note": "",
+   "src": [
+    "REACH70"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "naphthalene_pdcb",
+   "terms": [
+    "naftaleno",
+    "naftalina",
+    "naphthalene",
+    "paradiclorobenceno",
+    "p-diclorobenceno",
+    "1,4-diclorobenceno",
+    "dichlorobenzene",
+    "paradichlorobenzene"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": "91-20-3; 106-46-7",
+   "pct_rule": null
+  },
+  {
+   "class_": "monoethanolamine",
+   "terms": [
+    "monoetanolamina",
+    "etanolamina",
+    "monoethanolamine",
+    "ethanolamine",
+    "trietanolamina",
+    "triethanolamine"
+   ],
+   "note": "TEA/MEA",
+   "src": [
+    "CLP",
+    "QAC_BMJO"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "paraben_preservative",
+   "terms": [
+    "metilparabeno",
+    "propilparabeno",
+    "methylparaben",
+    "propylparaben",
+    "parabenos",
+    "parabens"
+   ],
+   "note": "",
+   "src": [
+    "CLP"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "preservative_unspecified",
+   "terms": [
+    "conservante",
+    "conservantes",
+    "conservador",
+    "conservadores",
+    "preservante",
+    "preservantes",
+    "preservative"
+   ],
+   "note": "",
+   "src": [
+    "EU648",
+    "DEC706"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "antibacterial_unspecified",
+   "terms": [
+    "agente antibacterial",
+    "antibacterial agent",
+    "agente antimicrobiano",
+    "desinfectante",
+    "bactericida"
+   ],
+   "note": "",
+   "src": [
+    "DEC706"
+   ],
+   "cas": null,
+   "pct_rule": null
+  },
+  {
+   "class_": "microorganism",
+   "terms": [
+    "bacillus",
+    "microorganismos",
+    "probiotico",
+    "probioticos",
+    "bacterias beneficas",
+    "lactobacillus",
+    "cepas bacterianas",
+    "bacillus subtilis",
+    "bacillus amyloliquefaciens"
+   ],
+   "note": "",
+   "src": [
+    "EU2026_405"
+   ],
+   "cas": null,
+   "pct_rule": null
+  }
+ ],
+ "benign": [
+  "agua",
+  "water",
+  "aqua",
+  "bicarbonato",
+  "bicarbonato de sodio",
+  "sal",
+  "cloruro de sodio",
+  "sodium chloride",
+  "acido citrico",
+  "citric acid",
+  "acido 3-carboxi-3-hidroxipentanedioico",
+  "glicerina",
+  "glycerin",
+  "glicerol",
+  "propilenglicol",
+  "propilen glicol",
+  "propylene glycol",
+  "propano 1,2,3 - triol",
+  "propano 1,2,3-triol",
+  "colorante",
+  "colorantes",
+  "pigmento",
+  "regulador de ph",
+  "reguladores de ph",
+  "regulador de viscosidad",
+  "agente de viscosidad",
+  "agentes de viscosidad",
+  "agentes de viscosidad y ph",
+  "agente de ph",
+  "agentes de control de ph",
+  "agente de control de ph",
+  "acondicionador de ph",
+  "secuestrante",
+  "edta",
+  "edta tetrasodico",
+  "ayudas de proceso",
+  "ayuda de proceso",
+  "ayudantes",
+  "antiespumante",
+  "espesante",
+  "gelificante",
+  "gelificantes",
+  "emulsificante",
+  "emulsificantes",
+  "emulsionante",
+  "emulsionantes",
+  "estabilizante",
+  "estabilizador",
+  "estabilizadores",
+  "inhibidor de corrosion",
+  "inhibidor uv",
+  "humectante",
+  "abrasivos",
+  "abrasivo",
+  "carbonato de calcio",
+  "arcilla",
+  "polimero anti redeposicion",
+  "agente anti-redepositante",
+  "agente anti redepositante",
+  "polimero",
+  "cera",
+  "ceras",
+  "parafina",
+  "cera de abejas",
+  "carnauba",
+  "polidimetil siloxano",
+  "dimethicone",
+  "silicona",
+  "tensoactivo",
+  "tensoactivos",
+  "agente limpiador",
+  "agentes de limpieza",
+  "intensificadores de limpieza",
+  "solvente",
+  "solventes",
+  "fragancia",
+  "perfume",
+  "conservante",
+  "opacificante",
+  "sacarinato",
+  "bicarbonato",
+  "hidroxipropil ciclodextrina",
+  "hydroxypropyl cyclodextrin",
+  "sodium citrate",
+  "citrato de sodio",
+  "peg-60 hydrogenated castor oil",
+  "aceite de ricino hidrogenado",
+  "tecnologias de cuidado de color",
+  "agente protector",
+  "antiestatico",
+  "brillo",
+  "agentes de brillo",
+  "preservantes",
+  "cloruro de sodio",
+  "coadyuvantes",
+  "acido oleico",
+  "acido laurico",
+  "acidos grasos",
+  "jabon",
+  "sorbitol",
+  "sulfato de sodio",
+  "sodium sulfate",
+  "zeolita",
+  "zeolite",
+  "silicato",
+  "perlita"
+ ],
+ "generic": [
+  "tensoactivo",
+  "tensoactivos",
+  "fragancia",
+  "perfume",
+  "conservante",
+  "conservador",
+  "preservante",
+  "colorante",
+  "regulador",
+  "agente",
+  "ayudas de proceso",
+  "ayuda de proceso",
+  "ayudantes",
+  "secuestrante",
+  "estabilizante",
+  "estabilizador",
+  "solvente",
+  "polimero",
+  "enzimas",
+  "abrillantador optico",
+  "coadyuvantes",
+  "emulsificante",
+  "espesante",
+  "antiespumante",
+  "humectante",
+  "agua"
+ ],
+ "subcats": {
+  "insecticide": {
+   "label": "Insecticida / repelente",
+   "rx": "insecticid|raid\\b|baygon|repelente (pastilla|ambiental|electric)|matacucaracha|mata ?(moscas|hormigas|zancudos|cucarachas)|cucarach|zancudo|rayol|extermin|aerosol (voladores|rastreros)|voladores|rastreros",
+   "cap": 64,
+   "why_cap": "Biocida neurotoxico por diseno: no puede ser 'Excelente' (techo 64)."
+  },
+  "drain": {
+   "label": "Destapacanerias",
+   "rx": "destapa|drano|desatascador|destapacano",
+   "cap": 49,
+   "why_cap": "Corrosivo por diseno (techo 49)."
+  },
+  "softener": {
+   "label": "Suavizante de ropa",
+   "rx": "suaviz|downy|suavitel|softener|enjuague de telas"
+  },
+  "dish": {
+   "label": "Lavaloza",
+   "rx": "lava ?(loza|losa|platos|trastes|vajilla|vajillas)|lavavajilla|dawn\\b|brilla ?ollas|jabon liquido para trastes|lavatrastes|salvo\\b|axion|tras en barra|lavaplatos"
+  },
+  "bleach": {
+   "label": "Blanqueador (cloro)",
+   "rx": "(?<![a-z])(blanqueador|clorox|lejia|limpido|cloro)(?![a-z])|hipoclorito",
+   "cap": 69,
+   "why_cap": "Oxidante corrosivo por diseno; riesgo de mezcla (techo 69)."
+  },
+  "laundry": {
+   "label": "Detergente de ropa",
+   "rx": "detergente|jabon (liquido|en barra|de barra|en polvo)|(de|para) (la )?ropa|lavadora|quitamanchas|quita ?manchas|desmanchador|vanish|persil|ariel\\b|tide\\b|gain\\b|fab\\b|coco varela|top terra|mas liquido|\\bmas\\b.*ropa|bicarbonato.*ropa"
+  },
+  "glass": {
+   "label": "Limpiavidrios",
+   "rx": "vidrio|ventana|limpiavidrios|cristal"
+  },
+  "bathroom": {
+   "label": "Limpiador de bano",
+   "rx": "\\bbano\\b|sanitari|inodoro|sarro|discos activos|limpia ?bano|quitasarro|desincrust|pato\\b"
+  },
+  "floor": {
+   "label": "Limpiador de pisos",
+   "rx": "\\bpiso|\\bsuelo|trapero|cera para pisos|pinol|fabuloso|limpia ?pisos|mopa"
+  },
+  "air_freshener": {
+   "cap": 74,
+   "why_cap": "El producto ES la exposicion aerea (fragancia + VOC/propelente): nunca Excelente (techo 74).",
+   "label": "Ambientador",
+   "rx": "ambientador|ambtador|aromatizante|febreze|glade|\\bvela\\b|velas|varitas|eliminador de olor|odor|bonaire|difusor|autofresco"
+  },
+  "disinfectant": {
+   "label": "Desinfectante",
+   "rx": "desinfect|antibacteri|germen|toallitas desinf|sanitizante"
+  },
+  "polish": {
+   "label": "Lustrador / limpia metales / betun",
+   "rx": "lustrador|pledge|silvo|limpia metal|betun|cera\\b|brillamuebles|limpia muebles|muebles|cuero"
+  },
+  "all_purpose": {
+   "label": "Limpiador multiusos",
+   "rx": "multiuso|limpiador|desengras|quitagrasa|mr\\.? musculo|\\bcif\\b|brilla ?king|limpia|removedor|fabuloso|pinol"
+  }
+ },
+ "subcat_order": [
+  "insecticide",
+  "drain",
+  "softener",
+  "dish",
+  "bleach",
+  "laundry",
+  "glass",
+  "bathroom",
+  "floor",
+  "air_freshener",
+  "disinfectant",
+  "polish",
+  "all_purpose"
+ ],
+ "not_cleaning_rx": "gaseosa|bebida|^agua\\b|\\bagua (de|con|sin|tonica|mineral|potable)|gel limpiador|limpiador (facial|liquid)|espuma de limpieza|facial|moussant|vaselina|talco|panuelo|afeit|supra care|toallitas humedas|huggies|escoba|bolsa|guante|servilleta|pelicula|vaso |plato |cepillo|balde|basurero|contenedor|collar|arnes|correa|banera|coche|silla|termometro|humificador|humidificador|aspiradora|babero|potty|barrera|trapero|trapeador|\\\\bmopa|recogedor|losartan|nectar|kombucha|pechera|\\\\bmalla|piscina|hamaca|para bebe|kit baby|p/hig|papel|tina|toalla|pano|pa#o|absorb|absorv|locion|lanolina|cetaphil|tampon|natures heart|gardenia|\\bte\\b|jugo|refresco|malta|energizante|hidratante|pañal|panal|fralda|tampon|toalla(s)? (higien|humed|femen|tena|de cocina)|protector(es)? (diario|tena)|ropa interior absorb|crema|shampoo|champu|colonia|gel de bano|body wash|balsamo|aceite (johnson|de masaje|gourmet)|margarina|\\bsalsa\\b|papel (higienico|aluminio)|esponja|\\bpano(s)?\\b|set |copitos|polvo almidon|arena |clorofila|desodorante|jabon liquido (humect|para manos)|jabon (avena|de manos|antibacterial)|limpiador (facial|liquid facial)|gel limpiador|micelar|desmaquill|after sun|prestobarba|colgate|crema dental|medicamento|micardis|aloe vera|soya|almendra|leche|delisoy|bebida vegetal|atun|aceite de (girasol|oliva)|ginger|cola\\b|pony malta|postobon|\\bsoda\\b",
+ "not_cleaning_ing_rx": "agua carbonatada|azucar|soymilk|carbonated water|acidulante|aqua,.*(glycerin|cocamidopropyl)|panalito|polipropileno|superabsorbente|cellulose pulp|pulpa de celulosa|fibras? de celulosa",
+ "claims": {
+  "fosfatos_0": [
+   "0% fosfatos",
+   "sin fosfatos",
+   "libre de fosfatos",
+   "phosphate free",
+   "0 % fosfatos"
+  ],
+  "sin_fragancia": [
+   "sin fragancia",
+   "sin perfume",
+   "libre de fragancia",
+   "fragrance free"
+  ],
+  "sin_cloro": [
+   "sin cloro",
+   "libre de cloro",
+   "chlorine free"
+  ],
+  "biodegradable": [
+   "biodegradable",
+   "biodegradables"
+  ]
+ },
+ "warnings": {
+  "mix_bleach": {
+   "es": "No mezclar con amoniaco, acidos (vinagre, limpiadores de bano, acido muriatico) ni otros limpiadores: libera cloro o cloraminas toxicos.",
+   "src": [
+    "WA_DOH",
+    "UKHSA_NaOCl"
+   ]
+  },
+  "mix_acid_ammonia": {
+   "es": "Este producto contiene amoniaco o acidos: nunca lo mezcles con cloro/blanqueador.",
+   "src": [
+    "WA_DOH"
+   ]
+  },
+  "corrosive": {
+   "es": "Corrosivo: usa guantes y proteccion ocular; mantener fuera del alcance de ninos.",
+   "src": [
+    "NaOH_SDS",
+    "CISPRO25"
+   ]
+  },
+  "resp_quat": {
+   "es": "Contiene amonio cuaternario (asociado a asma): evita el aerosol y ventila.",
+   "src": [
+    "QAC_BMJO",
+    "SPRAY_AJRCCM"
+   ]
+  },
+  "spray": {
+   "es": "Aerosol/atomizador: el uso semanal de sprays se asocio a mas asma (RR 1.49); ventila y no lo apliques cerca de personas.",
+   "src": [
+    "SPRAY_AJRCCM"
+   ]
+  },
+  "isothiazolinone": {
+   "es": "Contiene isotiazolinona (alergeno de contacto frecuente).",
+   "src": [
+    "MI_META"
+   ]
+  },
+  "formaldehyde_releaser": {
+   "es": "Contiene liberador de formaldehido (alergeno de contacto).",
+   "src": [
+    "FORM_META"
+   ]
+  },
+  "phosphates": {
+   "es": "Contiene fosfatos: impacto ambiental (eutrofizacion). Colombia limita el fosforo a 0.65%.",
+   "src": [
+    "CO689",
+    "EU259"
+   ]
+  },
+  "nonylphenol": {
+   "es": "Nonilfenol etoxilado: prohibido >=0.1% en limpiadores domesticos de la UE.",
+   "src": [
+    "REACH46"
+   ]
+  },
+  "fragrance_allergens": {
+   "es": "Contiene alergenos de fragancia de la lista UE (81): puede causar dermatitis en personas sensibles.",
+   "src": [
+    "EU2023_1545"
+   ]
+  },
+  "fragrance_undisclosed": {
+   "es": "Fragancia sin desglose: la etiqueta colombiana no exige listar los alergenos (la UE si, sobre 0.01%).",
+   "src": [
+    "EU648",
+    "DEC706"
+   ]
+  },
+  "microorganism": {
+   "es": "Contiene microorganismos vivos: si tienes asma o inmunosupresion, consulta; no usar donde se preparan alimentos sin enjuagar.",
+   "src": [
+    "EU2026_405"
+   ]
+  },
+  "flammable": {
+   "es": "Aerosol/solvente inflamable: lejos de llamas, velas y calor.",
+   "src": [
+    "CLP"
+   ]
+  },
+  "insecticide": {
+   "es": "Insecticida: sacar alimentos, mascotas (en especial gatos y peces) y ninos del cuarto, ventilar al terminar, no usar sobre superficies de alimentos.",
+   "src": [
+    "ATSDR_PYR",
+    "CISPRO25"
+   ]
+  },
+  "keep_out": {
+   "es": "Mantener fuera del alcance de los ninos: los desinfectantes del hogar son la primera causa de intoxicacion en preescolares en Colombia (CISPROQUIM 2019).",
+   "src": [
+    "CISPRO25"
+   ]
+  },
+  "solvent_cmr": {
+   "es": "Contiene solvente CMR: evita su uso en embarazo y en espacios cerrados.",
+   "src": [
+    "CLP"
+   ]
+  },
+  "pine_pets": {
+   "es": "Limpiadores de pino/fenol y aceites esenciales pueden ser toxicos para gatos y perros.",
+   "src": [
+    "CLP"
+   ]
+  },
+  "no_notification": {
+   "es": "No se ve codigo NSO/INVIMA en los datos (Decision 706 lo exige en la etiqueta).",
+   "src": [
+    "DEC706",
+    "RES1370"
+   ]
+  }
+ },
+ "eu_fragrance_allergens": [
+  {
+   "name": "Benzyl Alcohol",
+   "terms": [
+    "alcohol bencilico",
+    "benzyl alcohol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Citral",
+   "terms": [
+    "citral",
+    "geranial",
+    "neral"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Isoeugenol",
+   "terms": [
+    "isoeugenol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Citronellol",
+   "terms": [
+    "citronellol",
+    "citronelol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Limonene",
+   "terms": [
+    "d-limonene",
+    "dl-limonene",
+    "limonene",
+    "limoneno"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Amyl Cinnamal",
+   "terms": [
+    "amil cinamal",
+    "amyl cinnamal"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Amylcinnamyl Alcohol",
+   "terms": [
+    "amylcinnamyl alcohol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Anise Alcohol",
+   "terms": [
+    "anise alcohol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Benzyl Benzoate",
+   "terms": [
+    "benzoato de bencilo",
+    "benzyl benzoate"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Benzyl Cinnamate",
+   "terms": [
+    "benzyl cinnamate"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Benzyl Salicylate",
+   "terms": [
+    "benzyl salicylate",
+    "salicilato de bencilo"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Cinnamal",
+   "terms": [
+    "cinamal",
+    "cinnamal",
+    "cinnamaldehyde"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Cinnamyl Alcohol",
+   "terms": [
+    "cinnamyl alcohol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Coumarin",
+   "terms": [
+    "coumarin",
+    "cumarina"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Eugenol",
+   "terms": [
+    "eugenol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Farnesol",
+   "terms": [
+    "farnesol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Geraniol",
+   "terms": [
+    "geraniol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Hexyl Cinnamal",
+   "terms": [
+    "hexil cinamal",
+    "hexilcinamaldehido",
+    "hexyl cinnamal"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Hydroxycitronellal",
+   "terms": [
+    "hidroxicitronelal",
+    "hydroxycitronellal"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Linalool",
+   "terms": [
+    "linalol",
+    "linalool"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Methyl 2-Octynoate",
+   "terms": [
+    "methyl 2-octynoate"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Alpha-Isomethyl Ionone",
+   "terms": [
+    "alfa isometil ionona",
+    "alpha-isomethyl ionone",
+    "isometil ionona"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Evernia Prunastri Extract",
+   "terms": [
+    "evernia prunastri",
+    "evernia prunastri extract",
+    "musgo de roble"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Evernia Furfuracea Extract",
+   "terms": [
+    "evernia furfuracea extract"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "6-Methyl Coumarin",
+   "terms": [
+    "6-methyl coumarin"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Pinus Mugo",
+   "terms": [
+    "pinus mugo"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Pinus Pumila",
+   "terms": [
+    "pinus pumila"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Cedrus Atlantica Oil/Extract",
+   "terms": [
+    "cedrus atlantica"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Turpentine",
+   "terms": [
+    "turpentine"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Alpha-Terpinene",
+   "terms": [
+    "alpha-terpinene"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Terpinolene",
+   "terms": [
+    "terpinolene"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Myroxylon Pereirae Oil/Extract",
+   "terms": [
+    "myroxylon pereirae"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Rose Ketones",
+   "terms": [
+    "rose ketones"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "3-Propylidenephthalide",
+   "terms": [
+    "3-propylidenephthalide"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Lippia Citriodora Absolute",
+   "terms": [
+    "lippia citriodora absolute"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Methyl Salicylate",
+   "terms": [
+    "methyl salicylate",
+    "salicilato de metilo"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Acetyl Cedrene",
+   "terms": [
+    "acetyl cedrene"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Amyl Salicylate",
+   "terms": [
+    "amyl salicylate"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Anethole",
+   "terms": [
+    "anethole"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Benzaldehyde",
+   "terms": [
+    "benzaldehido",
+    "benzaldehyde"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Camphor",
+   "terms": [
+    "alcanfor",
+    "camphor"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Beta-Caryophyllene",
+   "terms": [
+    "beta-caryophyllene"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Carvone",
+   "terms": [
+    "carvone"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Dimethyl Phenethyl Acetate",
+   "terms": [
+    "dimethyl phenethyl acetate"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Hexadecanolactone",
+   "terms": [
+    "hexadecanolactone"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Hexamethylindanopyran",
+   "terms": [
+    "hexamethylindanopyran"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Linalyl Acetate",
+   "terms": [
+    "linalyl acetate"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Menthol",
+   "terms": [
+    "menthol",
+    "mentol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Trimethylcyclopentenyl Methylisopentenol",
+   "terms": [
+    "trimethylcyclopentenyl methylisopentenol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Salicylaldehyde",
+   "terms": [
+    "salicylaldehyde"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Santalol",
+   "terms": [
+    "santalol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Sclareol",
+   "terms": [
+    "sclareol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Terpineol",
+   "terms": [
+    "terpineol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Tetramethyl Acetyloctahydronaphthalenes",
+   "terms": [
+    "tetramethyl acetyloctahydronaphthalenes"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Trimethylbenzenepropanol",
+   "terms": [
+    "trimethylbenzenepropanol"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Vanillin",
+   "terms": [
+    "vainillina",
+    "vanillin"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Eugenyl Acetate",
+   "terms": [
+    "eugenyl acetate"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Geranyl Acetate",
+   "terms": [
+    "geranyl acetate"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Isoeugenyl Acetate",
+   "terms": [
+    "isoeugenyl acetate"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Pinene",
+   "terms": [
+    "alpha-pinene",
+    "beta-pinene",
+    "pinene",
+    "pineno"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Cananga Odorata Oil/Extract",
+   "terms": [
+    "cananga odorata"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Cinnamomum Cassia Leaf Oil",
+   "terms": [
+    "cinnamomum cassia leaf oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Cinnamomum Zeylanicum Bark Oil",
+   "terms": [
+    "cinnamomum zeylanicum bark oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Citrus Aurantium Flower Oil",
+   "terms": [
+    "citrus aurantium flower oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Citrus Aurantium Peel Oil",
+   "terms": [
+    "citrus aurantium",
+    "citrus aurantium peel oil",
+    "citrus sinensis"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Citrus Aurantium Bergamia Peel Oil",
+   "terms": [
+    "citrus aurantium bergamia peel oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Citrus Limon Peel Oil",
+   "terms": [
+    "aceite de limon",
+    "citrus limon",
+    "citrus limon peel oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Lemongrass Oil",
+   "terms": [
+    "lemongrass oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Eucalyptus Globulus Oil",
+   "terms": [
+    "eucalyptus globulus",
+    "eucalyptus globulus oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Eugenia Caryophyllus Oil",
+   "terms": [
+    "eugenia caryophyllus oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Jasmine Oil/Extract",
+   "terms": [
+    "jasmine"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Juniperus Virginiana Oil",
+   "terms": [
+    "juniperus virginiana oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Laurus Nobilis Leaf Oil",
+   "terms": [
+    "laurus nobilis leaf oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Lavandula Oil/Extract",
+   "terms": [
+    "lavanda",
+    "lavandula"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Mentha Piperita Oil",
+   "terms": [
+    "mentha piperita",
+    "mentha piperita oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Mentha Viridis Leaf Oil",
+   "terms": [
+    "mentha viridis leaf oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Narcissus Extract",
+   "terms": [
+    "narcissus extract"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Pelargonium Graveolens Oil",
+   "terms": [
+    "pelargonium graveolens oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Pogostemon Cablin Oil",
+   "terms": [
+    "pogostemon cablin oil"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Rose Flower Oil/Extract",
+   "terms": [
+    "rose flower"
+   ],
+   "group": "fragrance_allergen"
+  },
+  {
+   "name": "Santalum Album Oil",
+   "terms": [
+    "santalum album oil"
+   ],
+   "group": "fragrance_allergen"
+  }
+ ],
+ "eu_fragrance_allergens_note": "81 names (24 legacy + 36 new single + 21 oils/extracts) per Reg (EU) 2023/1545 + 2025 corrigendum, copied from an aggregator page; verify against EUR-Lex Annex III before publishing."
+}

@@ -1,0 +1,60 @@
+// Domain router for the general score.  food/drink (score_food_cal3), personal care, cleaning and supplements/medicines are implemented;
+// pets and tobacco are not scored.  The model is chosen by routeProduct() from what the product IS, with product_flags.domain only as a hint.
+import { scoreFood } from "./food.js";
+import { scoreCare } from "./care.js";
+import { scoreClean } from "./clean.js";
+import { scoreSupp } from "./supp.js";
+import { routeProduct } from "./route.js";
+
+export { routeProduct };
+const BUILTIN = new Map([["food", scoreFood], ["care", (p) => scoreCare(p)], ["clean", (p) => scoreClean(p)], ["supp", (p) => scoreSupp(p)]]);
+let scorers = new Map(BUILTIN);
+export function registerScorer(model, fn) { scorers.set(model, fn); }
+/** Restore the built-in scorer for a model (removes a test/plug-in override). */
+export function unregisterScorer(model) { if (BUILTIN.has(model)) scorers.set(model, BUILTIN.get(model)); else scorers.delete(model); }
+/** Remove a scorer entirely (the model then answers "Sin datos"). */
+export function clearScorer(model) { scorers.delete(model); }
+export const MODEL_FOR_DOMAIN = { food: "food", alcohol: "food", other: "food", supplement: "supp", personal_care: "care", cleaning: "clean", pet: "pet", medicine: "supp", tobacco: "none" };
+
+const NULL_PARTS = () => ({ nutrition: null, additives: null, processing: null });
+function pending(model, why) {
+  return { score: null, band: "Sin datos", nutri_class: null, parts: NULL_PARTS(), who_gate: false, seals: [], reasons: [why], confidence: 0, version: `${model}-pending`, category_model: null,
+    nutri_points: null, caps: [], additives: [], markers: [], model, available: false, ean: null, advisories: [], child_warning: false };
+}
+const CONF = { alta: 0.85, media: 0.6, baja: 0.35, ninguna: 0 };
+const capText = (c) => (typeof c === "string" ? c : c && c.code ? `${c.code}<=${c.cap}` : String(c));
+
+/** Bring care/clean/supp outputs to the shape the product endpoint reads (score, band, parts, caps, reasons, confidence, model, version); native output stays in `detail`. */
+function normalize(model, out, product) {
+  const known = out.score !== null && out.score !== undefined;
+  return {
+    score: known ? out.score : null, band: out.band, nutri_class: null, parts: NULL_PARTS(), who_gate: false, seals: [], reasons: out.reasons || [],
+    confidence: typeof out.confidence === "number" ? out.confidence : (CONF[out.confidence] ?? 0), version: out.version, category_model: out.subcategory ?? out.kind ?? null,
+    nutri_points: null, caps: (out.caps || []).map(capText), additives: [], markers: [], ean: product?.ean ?? null, advisories: [], child_warning: false,
+    detail: out, model, available: known,
+  };
+}
+
+export function scoreProduct(product, domain = "food") {
+  const route = routeProduct(product, domain);
+  const model = route.model;
+  const fn = scorers.get(model);
+  if (!fn) {
+    const why = model === "none" ? "Sin puntaje: este tipo de producto no se califica." : `Sin puntaje por ahora: el modelo de ${({ care: "cuidado personal", clean: "limpieza", supp: "suplementos", pet: "mascotas" })[model] || model} está en preparación.`;
+    return pending(model, why);
+  }
+  if (model === "food") { const out = fn(product); return { ...out, ean: out.ean ?? product?.ean ?? null, model, available: out.score !== null, route: route.why }; }
+  const input = model === "supp" ? { ...product, domain: route.domain === "medicine" ? "medicine" : "supplement" } : product;
+  const out = fn(input);
+  if (out && out.model === undefined && out.band !== undefined && out.reasons && typeof out.version === "string" && out.parts && "nutrition" in (out.parts || {})) return { ...out, model, available: out.score !== null, route: route.why };
+  return { ...normalize(model, out, product), route: route.why };
+}
+
+/** Verdict word shown on screen: personal hard fail wins over the general band. */
+export function verdictFor(score, fit) {
+  if (fit?.hard_fail) return { word: "No apto para ti", tone: "danger" };
+  if (score.band === "Informacion") return { word: "Información", tone: "info" };
+  if (score.band === "No aplica") return { word: "No aplica", tone: "unknown" };
+  if (score.score === null) return { word: "Sin datos", tone: "unknown" };
+  return { word: score.band, tone: { Excelente: "good", Bueno: "good", Regular: "warn", Malo: "bad" }[score.band] };
+}

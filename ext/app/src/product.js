@@ -1,0 +1,126 @@
+import { notFound, bad, json } from "./lib/http.js";
+import { scoreProduct, verdictFor } from "./scoring/index.js";
+import { applyProfile } from "./fit.js";
+import { buildPriceBlock } from "./price.js";
+import { buildSeals } from "./seals.js";
+import { parsePgArray } from "./lib/db.js";
+
+/** Valid GTIN (8/12/13/14) check digit. */
+export function gtinValid(d) {
+  if (!/^\d{8}$|^\d{12,14}$/.test(d)) return false;
+  const digits = d.split("").map(Number), check = digits.pop();
+  let sum = 0;
+  digits.reverse().forEach((n, i) => { sum += n * (i % 2 === 0 ? 3 : 1); });
+  return (10 - (sum % 10)) % 10 === check;
+}
+/** DB keys are 13-digit EANs (UPC-A padded with 0) or 8-digit EAN-8. */
+export function eanCandidates(raw) {
+  const d = String(raw).replace(/\D/g, "");
+  const out = new Set([d]);
+  if (d.length === 14 && d.startsWith("0")) out.add(d.slice(1));
+  if (d.length === 12) out.add("0" + d);
+  if (d.length < 13 && d.length !== 8) out.add(d.padStart(13, "0"));
+  return [...out];
+}
+
+export function imgChain(p) {
+  const urls = [p.img1, p.img2, p.img3].filter(Boolean);
+  return { fallbacks: urls, thumb: p.img_r2 ? `/thumb/${p.img_r2}` : null };
+}
+
+const ALERT_SEV = (kind) => {
+  const k = String(kind || "").toLowerCase();
+  if (k.includes("fraud")) return "fraud";
+  if (k.includes("retiro") || k.includes("alterad") || k.includes("recall")) return "recall";
+  return "noncompliance";
+};
+
+export function splitIngredients(text) {
+  if (!text) return [];
+  return String(text).replace(/\s+/g, " ").split(/[,;](?![^(]*\))/).map((s) => s.trim()).filter((s) => s.length > 1).slice(0, 80);
+}
+
+export async function loadProduct(sql, eanRaw) {
+  const cands = eanCandidates(eanRaw);
+  const [p] = await sql`select ean, name, brand, quantity, category, ingredients, nutrition, to_jsonb(seals) as seals, to_jsonb(allergens) as allergens,
+      img1, img2, img3, img_r2, n_sources, updated_at from cpdb.products where ean in (select jsonb_array_elements_text(${JSON.stringify(cands)}::jsonb)) limit 1`;
+  return p || null;
+}
+
+export async function fetchProductBundle(sql, p) {
+  const [fl, sf, listings, hist, alerts] = await Promise.all([
+    sql`select domain, has_ingredients, claims, flags, version from cpdb.product_flags where ean = ${p.ean}`,
+    sql`select to_jsonb(sellos) as sellos, kcal, is_liquid from cpdb.seals_final where ean = ${p.ean}`,
+    sql`select source, price_cop, link, seller, crawled_at from cpdb.listings where ean = ${p.ean} and price_cop > 0 order by crawled_at desc limit 200`,
+    sql`select (current_date - min(first_seen))::int as history_days from cpdb.price_obs where ean = ${p.ean}`,
+    sql`select a.title, a.alert_date, a.kind, a.pdf_url, a.url from cpdb.alert_matches m join cpdb.invima_alerts a on a.url = m.url where m.ean = ${p.ean} order by a.alert_date desc limit 5`,
+  ]);
+  return { flags: fl[0] || null, seals: sf[0] || null, listings, history: hist[0] || {}, alerts };
+}
+
+const asArr = (v) => (Array.isArray(v) ? v : parsePgArray(v));
+
+export function buildProductResponse(p, bundle, { profile = null, healthConsent = false, now = Date.now() } = {}) {
+  const domain = bundle.flags?.domain || "food";
+  const score = scoreProduct({ ...p, ingredients: p.ingredients }, domain);
+  const rawFlags = bundle.flags?.flags || {};
+  const fit = profile ? applyProfile(rawFlags, profile, { healthConsent, ingredients: p.ingredients }) : null;
+  const per100 = p.nutrition?.per_100 || {};
+  const hasNutrition = score.model === "food" && score.score !== null;
+  const price = buildPriceBlock(bundle.listings, p.quantity, bundle.history, now);
+  const sealsBlock = buildSeals({ printed: asArr(p.seals), computed: bundle.seals?.sellos ? asArr(bundle.seals.sellos) : score.seals, hasNutrition });
+  const verdict = verdictFor(score, fit);
+  const source = p.nutrition?.source || null;
+  const confidenceLabel = score.score === null ? (score.band === "Informacion" ? "Información de referencia" : "Sin datos") : score.confidence >= 0.8 ? "Basado en ingredientes y tabla nutricional del empaque"
+    : score.confidence >= 0.5 ? "Datos incompletos" : "Dato estimado";
+  const alerts = (bundle.alerts || []).map((a) => {
+    const ageDays = Math.floor((now - new Date(a.alert_date).getTime()) / 86400000);
+    return { title: a.title, date: a.alert_date, kind: a.kind, severity: ALERT_SEV(a.kind), pdf: a.pdf_url, url: a.url, learn_more_only: ageDays > 730 };
+  });
+  return {
+    found: true,
+    product: { ean: p.ean, name: p.name, brand: p.brand, quantity: p.quantity, category: p.category, domain, image: imgChain(p), data_source: source, updated_at: p.updated_at },
+    score: { value: score.score, band: score.band, nutri_class: score.nutri_class, parts: score.parts, caps: score.caps, who_gate: score.who_gate, confidence: score.confidence,
+      confidence_label: confidenceLabel, model: score.model, version: score.version, reasons: score.reasons.slice(0, 12), detail: score.detail ?? null },
+    verdict,
+    personal: fit,
+    flags: { version: bundle.flags?.version || null, has_ingredients: bundle.flags?.has_ingredients ?? null, claims: bundle.flags?.claims || [], raw: rawFlags },
+    seals: sealsBlock,
+    price,
+    stores: price.stores.filter((s) => s.days <= 60).map((s) => s.store),   // availability = seen in the last 60 days
+    nutrition: { per_100: per100, per_serving: p.nutrition?.per_serving || null, serving_g: p.nutrition?.serving_g ?? null, basis: p.nutrition?.basis ?? null, label_issues: p.nutrition?.label_issues || [] },
+    ingredients: { text: p.ingredients || null, list: splitIngredients(p.ingredients), additives: score.additives, markers: score.markers, allergens_declared: asArr(p.allergens) },
+    alerts,
+    learn_more: {
+      nutrition: `/p/${p.ean}/nutricion`, ingredients: `/p/${p.ean}/ingredientes`, why_you: `/p/${p.ean}/para-ti`, method: "/metodo",
+      alternatives: `/api/alternatives/${p.ean}`, report: `/api/scan-miss`,
+    },
+    disclaimer: "Información del empaque y fuentes públicas; no reemplaza el consejo médico. Si tienes alergia severa, confirma siempre en la etiqueta.",
+    attribution: p.nutrition?.source && /off|openfoodfacts/i.test(p.nutrition.source) ? "Contiene datos de Open Food Facts (ODbL)" : null,
+    neutrality: "Sin publicidad pagada. Ninguna marca paga por aparecer.",
+  };
+}
+
+export async function productHandler(ctx, eanRaw) {
+  const digits = String(eanRaw).replace(/\D/g, "");
+  if (!gtinValid(digits) && !/^\d{6,14}$/.test(digits)) throw bad("invalid_ean");
+  const p = await loadProduct(ctx.sql, digits);
+  if (!p) return json({ found: false, ean: digits, gtin_valid: gtinValid(digits), hint: "scan_miss" }, 404, { "cache-control": "public, max-age=60" });
+  const bundle = await fetchProductBundle(ctx.sql, p);
+  let profile = null, consent = false;
+  if (ctx.user) { const pr = await ctx.loadProfile(); profile = pr.profile; consent = pr.healthConsent; }
+  const body = buildProductResponse(p, bundle, { profile, healthConsent: consent });
+  return json(body, 200, { "cache-control": ctx.user ? "private, no-store" : "public, max-age=300, s-maxage=300" });
+}
+
+/** Guests keep their profile on the device: POST it here to get the personal layer. Nothing is stored or logged. */
+export async function fitHandler(ctx, eanRaw, body) {
+  const digits = String(eanRaw).replace(/\D/g, "");
+  const p = await loadProduct(ctx.sql, digits);
+  if (!p) throw notFound("product_not_found");
+  const { sanitizeProfile } = await import("./profile.js");
+  const profile = sanitizeProfile(body.profile || {});
+  const bundle = await fetchProductBundle(ctx.sql, p);
+  const full = buildProductResponse(p, bundle, { profile, healthConsent: body.health_consent === true });
+  return json({ ean: p.ean, personal: full.personal, verdict: full.verdict }, 200, { "cache-control": "no-store" });
+}
