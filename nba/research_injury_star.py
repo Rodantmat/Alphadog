@@ -9,7 +9,7 @@ with lg as (
 ), av as (
   select pid, game_date, team_id, avg(mn) over (partition by pid order by game_date rows between 10 preceding and 1 preceding) a10 from lg
 ), snap as (
-  select distinct on (game_date, team, player_name) game_date, team, lower(player_name) pn, status
+  select distinct on (game_date, team, player_name) game_date, team, lower(case when position(',' in player_name)>0 then trim(split_part(player_name,',',2))||' '||trim(split_part(player_name,',',1)) else player_name end) pn, status
   from nba_daily.injury_report_snapshots where game_date>=DATE '2024-10-22'
   order by game_date, team, player_name, snapshot_ts desc
 ), outp as (
