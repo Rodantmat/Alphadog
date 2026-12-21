@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "2"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
 targets:
   AlphaDog:
@@ -35,7 +35,7 @@ targets:
         CFBundleName: AlphaDog
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        NSCameraUsageDescription: Para escanear códigos de barras
+        NSCameraUsageDescription: Para escanear códigos de barras y fotografiar la tabla nutricional y los ingredientes
         UILaunchScreen:
           UIColorName: LaunchBG
           UIImageName: Logo
