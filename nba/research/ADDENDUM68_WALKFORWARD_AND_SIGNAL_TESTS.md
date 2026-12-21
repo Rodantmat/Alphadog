@@ -27,5 +27,7 @@ PP goblin sims are untrusted (payout unmapped). Fliff and Sleeper regular: negat
 - Count of OUT teammates: no consistent effect.
 - Minutes-weighted star-out (research_injury_star.py, run 50745402372; OUT teammates' last-10 avg minutes summed, last injury snapshot before game; injury names are "Last, First" and must be converted; the earlier count-of-Out test and the first star run joined no names and are void): buckets 0 / <30 / 30-60 / 60-90 / 90+ minutes out. Last season Under <30 min out .534 vs est .513 (n 4,749), Over <30 .468 vs .485; no monotonic pattern (30-60 and 90+ flip sign); out of sample all cells within about 3 pts of the model with n 300-1,200. 20 cells, largest |z| 2.8: consistent with noise. No usable star-out signal.
 
+- Referee crew tendency (research_ref_crew.py, run 50750185544): past officials backfilled from official.nba.com get-game-officials into new research table nba_research.ref_history (2,630 regular-season games 2024-10-22..2026-04-17, 2,313 crews with history after >=25 prior games per ref); crew score = mean of each ref's prior-games tendency (game total points and total FTA vs season mean), tertiles. UD regular legs last season + out of sample: points-family Under hi/mid/lo crew .517/.515/.507 vs est .513/.514/.514; FTA-tendency tertiles all within 1.3 pts, |z| <= 1.7; the one |z|=2.9 cell (oos Over non-points, mid, n=289) is an isolated chance cell. No usable crew signal.
+
 ## Status
 Best honest candidate: UD 4-pick Flex only, marginal (positive overall, negative since Nov 7). No certified composition.
