@@ -5,7 +5,7 @@ Prints ST| lines: block, side, prop, bucket, n, actual hit, model est."""
 import os, psycopg
 SQL = """
 with lg as (
-  select replace(player_id,'nba_','') pid, game_date, team_id, (case when min similar to '[0-9]+([.][0-9]+)?' then min::numeric end) mn from nba_stats.player_game_log
+  select replace(player_id,'nba_','') pid, game_date, team_id, min::numeric mn from nba_stats.player_game_log
 ), av as (
   select pid, game_date, team_id, avg(mn) over (partition by pid order by game_date rows between 10 preceding and 1 preceding) a10 from lg
 ), snap as (
