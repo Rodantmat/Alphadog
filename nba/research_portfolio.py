@@ -36,6 +36,17 @@ def main():
         t=tmm.get((str(r[9]),r[0]))
         if t is None: continue
         L.append(dict(d=r[0],s=r[1],p=r[2],v=float(v),m=(1.0 if DER else float(r[7])/float(os.environ.get("MDIV") or 1.7857)),w=float(r[8]),pid=str(r[9]),ln=float(r[10]),t=t,b=blk(r[0])))
+    if os.environ.get("REALM")=="1":
+        rr=conn.execute("""with m as (select * from (values ('points','player_points'),('rebounds','player_rebounds'),('assists','player_assists'),('threes_made','player_threes'),('pra','player_points_rebounds_assists'),('pts_reb','player_points_rebounds'),('pts_ast','player_points_assists'),('reb_ast','player_rebounds_assists'),('stocks','player_blocks_steals'),('blocks','player_blocks'),('steals','player_steals'),('turnovers','player_turnovers')) v(prop,mk)),
+        b as (select distinct on (game_date, lower(player), market_key, line, lower(side)) game_date, lower(player) pl, market_key, line, lower(side) sd, multiplier from nba_market.board_snapshots where bookmaker=%s and multiplier is not null and game_date>=DATE '2024-10-22' order by game_date, lower(player), market_key, line, lower(side), snapshot_ts desc)
+        select g.game_date, replace(g.player_id,'nba_',''), g.prop, g.line, g.side, b.multiplier from nba_research.legs_graded g join nba_ref.players p on replace(p.player_id,'nba_','')=replace(g.player_id,'nba_','') join m on m.prop=g.prop join b on b.game_date=g.game_date and b.pl=lower(p.full_name) and b.market_key=m.mk and b.line=g.line and b.sd=lower(g.side) where g.app=%s""",(APP,APP)).fetchall()
+        rm={(r[0],str(r[1]),r[2],float(r[3]),r[4]):float(r[5]) for r in rr}
+        hit=0
+        for l in L:
+            v=rm.get((l["d"],l["pid"],l["p"],l["ln"],l["s"]))
+            if v is not None:
+                l["m"]=v if APP=="underdog" else v/1.7857; hit+=1
+        print(f"REALM|app={APP}|legs={len(L)}|matched={hit}",flush=True)
     if os.environ.get("CONS")=="1":
         CT=float(os.environ.get("CTHR") or 0.55); CB=int(os.environ.get("CBOOKS") or 2)
         cr=conn.execute("""with m as (select * from (values ('points','player_points'),('rebounds','player_rebounds'),('assists','player_assists'),('threes_made','player_threes'),('pra','player_points_rebounds_assists'),('pts_reb','player_points_rebounds'),('pts_ast','player_points_assists'),('reb_ast','player_rebounds_assists'),('stocks','player_blocks_steals')) v(prop,mk)),
