@@ -298,3 +298,14 @@
 - App skeleton pushed to ext/app (Worker over Hyperdrive alphadog-postgres + R2 cpdb-thumbs + placeholder search page). Deploy workflow cpdb-app-deploy.yml is manual-only; NOT deployed (owner: deploy only when complete).
 - flags-v21-2 dispatched (flags-v2.1 recompute); previous flags-v21-1 had not applied.
 - Next check-in scheduled 23:21 UTC.
+
+## 2026-12-21 00:05 UTC (19:05 Bogota) check + hourly realignment
+- Owner: internal test launch ASAP, full version, no freemium gate; research passes and data growth continue in the background, never blocking.
+- Realigned with docs/DIRECTIVES.md (1-30). Drift found and fixed: I told the frontend agent to make an original logo; directive 29/30 says the AlphaDog angel dog recoloured Esmeralda (brand/BRAND.md). Correction sent.
+- Counts: products 166,645; ingredients 17,779; trusted nutrition 6,683; label reads last 20 min 396, last 60 min 901 (low; OCR speed fix pending).
+- Deployed placeholder app (test pipeline OK): https://alphadog-salud.rodolfoaamattos.workers.dev (search endpoint live).
+- Pushed: food cal2 + cal3, cleaning, supplements/OTC (split in 2 parts), personal care (KB split in 3), data plan, research on seals/sweeteners/ties.
+- Decisions applied from research (docs/RESEARCH_SEAL_SWEET_TIES.md): seal 5/each cap 10 only Nutri-Score A-C; one 5-pt sweetener deduction; drink cap 69; tie-break by precap+raw points.
+- DB: created 12 new app tables in cpdb (users, sessions, passkeys, consents, profiles, etc.); big-table indexes skipped.
+- Google login: store client lives in project 196124576206; the Chrome account has no access, so owner must add origin/redirect or create a new client. Email codes need a sender key.
+- Running agents: OCR speed, app frontend (design), scorer port to JS, non-food parser fixes.
