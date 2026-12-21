@@ -26,7 +26,12 @@ final class FlowUITests: XCTestCase {
         for b in ["Not Now", "Don’t Allow", "Don't Allow"] where app.alerts.buttons[b].exists { app.alerts.buttons[b].tap(); break }
     }
 
-    private func tab(_ i: Int) { dismissSystemPrompts(); app.tabBars.buttons.element(boundBy: i).tap() }
+    private func hideKeyboard() {
+        guard app.keyboards.count > 0 else { return }
+        for b in ["Buscar","Search","search","Return","return","Done"] where app.keyboards.buttons[b].exists { app.keyboards.buttons[b].tap(); return }
+        app.typeText("\n")
+    }
+    private func tab(_ i: Int) { hideKeyboard(); dismissSystemPrompts(); app.tabBars.buttons.element(boundBy: i).tap() }
 
     private func waitResult() {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "verdict.word").firstMatch.waitForExistence(timeout: 60), "result did not load from the live API")
@@ -49,6 +54,7 @@ final class FlowUITests: XCTestCase {
         let f = app.textFields["search.field"]
         XCTAssertTrue(f.waitForExistence(timeout: 10))
         f.tap(); f.typeText("leche"); dismissSystemPrompts()
+        hideKeyboard()
         XCTAssertTrue(app.buttons["search.result"].firstMatch.waitForExistence(timeout: 30), "search returned nothing")
         shot("07-search")
         app.buttons["search.result"].firstMatch.tap()
