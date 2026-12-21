@@ -48,4 +48,5 @@ jobs:
       - name: OCR batch
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          OCR_LANES: ${{ github.event.inputs.lanes }}
         run: python ext/ocr_batch.py ${{ matrix.shard }} ${{ strategy.job-total }} ${{ github.event.inputs.max_products }}
