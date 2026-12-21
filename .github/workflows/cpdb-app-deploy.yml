@@ -4,7 +4,7 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -14,5 +14,19 @@ jobs:
         with: { node-version: "22" }
       - run: npm install
         working-directory: ext/app
+      - name: Tests must pass before deploy
+        run: npm test --if-present
+        working-directory: ext/app
       - run: npx wrangler deploy
         working-directory: ext/app
+      - name: Ensure SESSION_SECRET exists (generated here, never printed)
+        working-directory: ext/app
+        run: |
+          if ! npx wrangler secret list 2>/dev/null | grep -q SESSION_SECRET; then
+            openssl rand -base64 48 | npx wrangler secret put SESSION_SECRET >/dev/null 2>&1 && echo "SESSION_SECRET created"
+          else
+            echo "SESSION_SECRET already set"
+          fi
+      - name: List worker secret NAMES (values never shown)
+        working-directory: ext/app
+        run: npx wrangler secret list 2>/dev/null | grep -o '"name": *"[A-Z_]*"' || true
