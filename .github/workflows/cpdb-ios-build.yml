@@ -1,0 +1,46 @@
+name: cpdb-ios-build
+# Genera un .ipa SIN FIRMAR de AlphaDog - Salud (se firma luego con Sideloadly y un Apple ID gratis).
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ext/ios-wrapper
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar Capacitor
+        run: npm install --no-audit --no-fund
+      - name: Crear proyecto iOS
+        run: |
+          npx cap add ios
+          ./patch-ios.sh
+          npx cap sync ios
+      - name: Compilar sin firmar
+        run: |
+          xcodebuild -version
+          cd ios/App
+          if [ -d App.xcworkspace ]; then CONTAINER="-workspace App.xcworkspace"; else CONTAINER="-project App.xcodeproj"; fi
+          xcodebuild $CONTAINER -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" build | tail -60
+      - name: Empaquetar .ipa
+        run: |
+          APP=$(find ios/App/build/Build/Products -name "App.app" -maxdepth 3 | head -1)
+          echo "APP=$APP"
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/AlphaDog.app
+          zip -qry AlphaDog-unsigned.ipa Payload
+          ls -la AlphaDog-unsigned.ipa
+          unzip -l AlphaDog-unsigned.ipa | tail -3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AlphaDog-unsigned-ipa
+          path: ext/ios-wrapper/AlphaDog-unsigned.ipa
+          retention-days: 30

@@ -1,0 +1,17 @@
+{
+  "appId": "com.alphadog.salud",
+  "appName": "AlphaDog",
+  "webDir": "www",
+  "server": {
+    "url": "https://alphadog-salud.rodolfoaamattos.workers.dev",
+    "cleartext": false,
+    "errorPath": "offline.html",
+    "allowNavigation": ["alphadog-salud.rodolfoaamattos.workers.dev", "*.workers.dev"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F7F3E8",
+    "limitsNavigationsToAppBoundDomains": false,
+    "allowsLinkPreview": false
+  }
+}
