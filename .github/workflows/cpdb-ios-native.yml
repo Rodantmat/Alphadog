@@ -8,6 +8,8 @@ jobs:
   build:
     runs-on: macos-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     defaults:
       run:
         working-directory: ext/ios-native
@@ -33,7 +35,9 @@ jobs:
           xcodebuild test -project AlphaDog.xcodeproj -scheme AlphaDog \
             -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
             -resultBundlePath TestResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tail -150
+            CODE_SIGNING_ALLOWED=NO > test_full.log 2>&1 || RC=$?
+          grep -E "error:|Test Case .* (passed|failed)|Executed [0-9]+ tests|TEST (SUCCEEDED|FAILED)|BUILD FAILED|XCTAssert" test_full.log | cut -c1-400 | tail -80
+          exit ${RC:-0}
       - name: Exportar capturas
         if: always()
         continue-on-error: true
@@ -41,6 +45,29 @@ jobs:
           mkdir -p screenshots
           xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots || true
           ls screenshots | head -80
+      - name: Resumen de fallos
+        if: always()
+        continue-on-error: true
+        run: |
+          xcrun xcresulttool get test-results summary --path TestResults.xcresult --compact 2>&1 | head -c 6000 || true
+      - name: Publicar capturas reducidas en rama ios-native-shots
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p shots_small
+          for f in screenshots/*.png screenshots/*.jpeg screenshots/*.jpg; do
+            [ -f "$f" ] || continue
+            sips -Z 700 -s format jpeg -s formatOptions 60 "$f" --out "shots_small/$(basename "${f%.*}").jpg" >/dev/null 2>&1 || true
+          done
+          [ -f screenshots/manifest.json ] && cp screenshots/manifest.json shots_small/ || true
+          ls shots_small | head -60
+          cd shots_small
+          git init -q && git checkout -q -b ios-native-shots
+          git config user.email ci@example.com && git config user.name ci
+          git add -A && git commit -qm "shots ${{ github.run_id }}"
+          git push -f -q "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" ios-native-shots
       - name: Subir capturas y xcresult
         if: always()
         uses: actions/upload-artifact@v4
