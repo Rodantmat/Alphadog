@@ -16,7 +16,7 @@ struct AlphaDogApp: App {
             .task {
                 let t0 = Date()
                 await store.refreshConfig()
-                let left = 1.6 - Date().timeIntervalSince(t0)
+                let left = (AppConfig.hasLaunchFlag("-slowSplash") ? 8.0 : 1.6) - Date().timeIntervalSince(t0)
                 if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000)) }
                 withAnimation(.easeOut(duration: 0.35)) { splash = false }
             }
@@ -78,7 +78,6 @@ struct SplashView: View {
             }
         }
         .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true } }
-        .accessibilityIdentifier("splash")
     }
 }
 

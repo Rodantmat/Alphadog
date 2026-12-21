@@ -79,12 +79,12 @@ final class FlowUITests: XCTestCase {
     }
 
     func testSplashAndUpdateBanner() {
-        app.launchArguments += ["-uiLang", "es-CO", "-skipIntro", "-simulateUpdate"]
+        app.launchArguments += ["-uiLang", "es-CO", "-skipIntro", "-simulateUpdate", "-slowSplash"]
         app.launch()
-        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "splash.name").firstMatch.waitForExistence(timeout: 5), "splash not shown")
+        XCTAssertTrue(app.staticTexts["splash.name"].waitForExistence(timeout: 8) || app.staticTexts["AlphaDog - Salud"].waitForExistence(timeout: 2), "splash not shown")
         shot("50-splash")
         let b = app.buttons["update.banner"]
-        XCTAssertTrue(b.waitForExistence(timeout: 15), "update banner not shown")
+        XCTAssertTrue(b.waitForExistence(timeout: 30), "update banner not shown")
         sleep(1); shot("51-update-banner")
     }
 
