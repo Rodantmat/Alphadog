@@ -35,8 +35,10 @@ def ok_store(base):
 
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"]); cur = con.cursor()
-    cur.execute("""SELECT ean FROM cpdb.products WHERE ingredients IS NULL AND left(ean, 3) = ANY(%s)
-                   ORDER BY n_sources DESC LIMIT %s""", (PFX, MAX))
+    # 2026-12-21: skip barcodes already looked up in any intl_* VTEX store (so reruns move on to new barcodes)
+    cur.execute("""SELECT p.ean FROM cpdb.products p WHERE p.ingredients IS NULL AND left(p.ean, 3) = ANY(%s)
+                   AND NOT EXISTS (SELECT 1 FROM cpdb.listings l WHERE l.ean = p.ean AND l.source LIKE 'intl\\_%%')
+                   ORDER BY p.n_sources DESC LIMIT %s""", (PFX, MAX))
     eans = [r[0] for r in cur.fetchall()]
     con.close()
     stores = [("https://" + s.strip()).rstrip("/") for s in STORES if s.strip()]
