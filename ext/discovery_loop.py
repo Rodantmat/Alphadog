@@ -65,7 +65,9 @@ for d in new:
 print(json.dumps({"learned_new_domains": len(new)}), flush=True)
 
 # ---------- B. probe ----------
-todo = [d for (d,) in q("select domain from cpdb.domain_registry where status='new' order by first_seen limit %s", (MAX_PROBE,)).fetchall()]
+# atomic claim, so many parallel runs never probe the same domain
+todo = [d for (d,) in q("""update cpdb.domain_registry set status='probing', last_probed=now() where domain in
+    (select domain from cpdb.domain_registry where status='new' order by first_seen limit %s for update skip locked) returning domain""", (MAX_PROBE,)).fetchall()]
 if todo:
     lst = os.path.join(OUT, "_probe_list.txt"); open(lst, "w").write("\n".join(todo))
     res_file = os.path.join(OUT, "_probe_res.json")
