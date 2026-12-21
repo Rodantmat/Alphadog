@@ -16,7 +16,7 @@ for (;;) {
   if (!dry && out.length) {
     const j = JSON.stringify(out.map(({ r, t }) => [r.ean, t.key, t.family, t.source]));
     await sql`insert into cpdb.product_ptype (ean, ptype, family, source)
-      select e->>0, e->>1, e->>2, e->>3 from jsonb_array_elements(${j}::jsonb) e
+      select e->>0, e->>1, e->>2, e->>3 from jsonb_array_elements(${j}::text::jsonb) e
       on conflict (ean) do update set ptype = excluded.ptype, family = excluded.family, source = excluded.source, updated_at = now()`;
   }
   process.stderr.write(`\r${seen} products, ${typed} typed`);
