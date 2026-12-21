@@ -68,7 +68,7 @@ def main():
     CP=1.788; SLB={2:1.0,3:1.0797,4:1.102}
     PWR={2:3.5 if ud else 3.0,3:6.0,4:10.0};
     if DER in ("sleeper","fliff"): PWR={M:(CP**M)*(SLB[M] if DER=="sleeper" else 1.0) for M in (2,3,4)}
-    UFX={3:(3.25,1.09),4:(7.2,1.5),5:(10.0,2.5),6:(25.0,2.6,0.4)}; FLX={3:{3:float(os.environ.get('F3TOP') or 3.0),2:1.0},4:{4:float(os.environ.get('F4TOP') or 6.0),3:1.5}}
+    UFX={3:(3.25,1.09),4:(7.2,1.5),5:(10.0,2.5),6:(25.0,float(os.environ.get('F6B1') or 2.6),float(os.environ.get('F6B2') or 0.4))}; FLX={3:{3:float(os.environ.get('F3TOP') or 3.0),2:1.0},4:{4:float(os.environ.get('F4TOP') or 6.0),3:1.5}}
     def payout(legs,M,st):
         h=sum(l["w"] for l in legs); h=int(h)
         if os.environ.get("USEMULT")=="1" and not ud:
