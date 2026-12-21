@@ -56,9 +56,9 @@ export function similarity(curType, current, c) {
   if (!curType && current.category && c.category === current.category) return SAME;   // untyped product: same retailer leaf category
   return GENERAL;
 }
-const meaningful = (improvement, s, cs) => improvement <= 0 || improvement >= MIN_GAIN || (improvement >= MIN_GAIN_BAND && s.band !== cs.band);
+const meaningful = (improvement, s, cs) => improvement >= MIN_GAIN || (improvement >= MIN_GAIN_BAND && s.band !== cs.band);
 
-export function rankAlternatives({ current, currentScore, currentPrice, candidates, profile, healthConsent, mode = "easy", now = Date.now(), maxModest = 2, allowGeneral = true }) {
+export function rankAlternatives({ current, currentScore, currentPrice, candidates, profile, healthConsent, mode = "easy", now = Date.now(), maxModest = 2, allowGeneral = false }) {
   const prio = priorityNutrients(profile, healthConsent);
   const curPer = current.nutrition?.per_100 || {};
   const curType = ptypeOf(current);
@@ -87,12 +87,12 @@ export function rankAlternatives({ current, currentScore, currentPrice, candidat
   }
   const cmpEasy = (a, b) => (b.sim - a.sim) || (b.priceOk - a.priceOk) || (b.available - a.available) || (b.prioGain - a.prioGain) || (a.delta - b.delta) || (b.s.score - a.s.score) || cmpSortKey(a.s, b.s);
   const cmpScore = (a, b) => (b.sim - a.sim) || (b.s.score - a.s.score) || (b.priceOk - a.priceOk) || (b.available - a.available) || (a.delta - b.delta) || cmpSortKey(a.s, b.s);
-  const cmp = mode === "score" ? cmpScore : cmpEasy;
+  const cmp = cmpScore;   // owner rule: always the healthiest similar options first
   const take = (pool, tier) => {
     // modest picks by the requested order, then the best-scoring one last (the "Best score" slot)
     const best = [...pool].sort(cmpScore)[0];
     const rest = pool.filter((x) => x !== best).sort(cmp).slice(0, maxModest);
-    return best ? [...rest, best].map((x) => ({ ...x, tier })) : [];
+    return best ? [best, ...rest].map((x) => ({ ...x, tier })) : [];
   };
   // similar = same type first; the family (arequipe ~ crema untable) only fills what the exact type cannot
   const same = scored.filter((x) => x.sim === SAME), fam = scored.filter((x) => x.sim === FAMILY);
@@ -193,10 +193,7 @@ export async function alternativesHandler(ctx, eanRaw, url) {
   const currentPrice = sumRow ? priceInfo(sumRow, now) : null;
   const rk = (candidates, allowGeneral) => rankAlternatives({ current, currentScore: cur, currentPrice, candidates, profile, healthConsent: consent, mode, now, allowGeneral });
   let { picks, curPer, prio } = rk(similar, false);
-  if (!picks.length) {            // nothing similar and better: broader parent category, clearly labelled
-    near = near || await loadNear();
-    ({ picks, curPer, prio } = rk(near, true));
-  }
+  // owner rule: only very similar products (same type, family only to fill); never a different product type
   const alternatives = picks.map((x) => ({
     ean: x.c.ean, name: x.c.name, brand: x.c.brand, quantity: x.c.quantity, category: x.c.category, image: imgChain(x.c), tier: x.tier,
     score: x.s.score, band: x.s.band, improvement: x.improvement,

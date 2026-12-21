@@ -87,7 +87,7 @@ describe("alternatives: similar first, minimal-gain guard, general fallback", ()
   });
   it("no similar better -> general tier only when allowed, and clearly better (>=10)", () => {
     expect(run([mermelada("3")], { allowGeneral: false }).picks).toHaveLength(0);
-    const g = run([mermelada("3")]).picks; expect(g).toHaveLength(1); expect(g[0].tier).toBe("general"); expect(g[0].improvement).toBeGreaterThanOrEqual(10);
+    const g = run([mermelada("3")], { allowGeneral: true }).picks; expect(g).toHaveLength(1); expect(g[0].tier).toBe("general"); expect(g[0].improvement).toBeGreaterThanOrEqual(10);
   });
   it("+1..+4 points is not a recommendation; +5 is", () => {
     const at = (sugar) => ({ ...arq("9", 55), nutrition: { per_100: { ...c0.nutrition.per_100, sugars_g: sugar } } });
