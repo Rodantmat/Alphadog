@@ -1,0 +1,40 @@
+name: cpdb-off-colombia
+# Every Colombian product (countries_tags en:colombia or barcode 770...) in the Open Food/Beauty/Products/Pet Food Facts dumps:
+# count vs cpdb, load the missing (same schema/sources as crawl-off + cpdb-load), fill empty ingredients/nutrition. See ext/off_colombia_sync.py.
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "1 = load into Postgres, 0 = report only"
+        default: "0"
+permissions:
+  contents: read
+concurrency:
+  group: cpdb-load-v2
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ext
+      - uses: actions/checkout@v4
+        with:
+          repository: Rodantmat/colombia-product-db
+          path: cpdb
+      - run: pip install "psycopg[binary]"
+      - name: Stream the four dumps (Colombia only, no store-barcode filter)
+        run: |
+          mkdir -p out
+          python cpdb/crawler/off.py off  https://static.openfoodfacts.org/data/openfoodfacts-products.jsonl.gz out/off.jsonl.gz > out/off.log 2>&1 &
+          python cpdb/crawler/off.py obf  https://static.openbeautyfacts.org/data/openbeautyfacts-products.jsonl.gz out/obf.jsonl.gz > out/obf.log 2>&1 &
+          python cpdb/crawler/off.py opf  https://static.openproductsfacts.org/data/openproductsfacts-products.jsonl.gz out/opf.jsonl.gz > out/opf.log 2>&1 &
+          python cpdb/crawler/off.py opff https://static.openpetfoodfacts.org/data/openpetfoodfacts-products.jsonl.gz out/opff.jsonl.gz > out/opff.log 2>&1 &
+          wait
+          tail -n 2 out/*.log
+          ls -l out
+      - name: Compare, load, fill
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python ext/off_colombia_sync.py out "${{ inputs.apply }}" cpdb/loader/load.py
