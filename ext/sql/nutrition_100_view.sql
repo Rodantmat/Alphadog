@@ -1,7 +1,7 @@
 -- cpdb.nutrition_100 v2 (2026-12-21): data-fault guards at the view layer, same columns as before.
 -- Stateless safety net for future loads; the one-off row repairs are logged in cpdb.nutrition_fix_log.
 -- Rules: gram values >100 -> NULL; sodium given in mg inside sodium_100g (>40 g) -> mg; implausible sodium
--- (>5000 mg, or >1000 mg for milk/yogurt/juice/soda/water/oats/pasta, outside seasonings) -> NULL; kJ typed in kcal (>950)
+-- (>5000 mg, or >1000 mg for liquid milk/yogurt/juice/soda/water by NAME, outside seasonings) -> NULL; kJ typed in kcal (>950)
 -- -> kcal when the macros agree, else NULL; energy exactly 100 (OCR placeholder) -> Atwater from macros, 0 for explicit
 -- zero-macro water/tea/coffee, else NULL; drinks declaring 0 g sugar with >= 40 kcal -> sugar from carbs/added (else NULL).
 CREATE OR REPLACE VIEW cpdb.nutrition_100 AS
@@ -25,7 +25,8 @@ WITH r AS (
          WHEN p.name ~* '[0-9]\s*(g|gr|grs|gramos|kg|kilo|lb|oz)([^a-z]|$)' THEN false
          ELSE COALESCE(p.category,'') ~* 'bebida|jugo|gaseosa|refresco|energizante|leche l[ií]quida|aguas|agua (mineral|con gas|saborizada)' END AS is_liquid,
     (COALESCE(p.name,'') || ' ' || COALESCE(p.category,'')) ~* '(^|[^a-z])(sal|sales|sazon\w*|condimento\w*|adobo|caldo|salsa\w*|sopa\w*|crema de|cubos?|mccormick|badia|tajin|aceitunas?|pepinill\w*|encurtido\w*|soya|soja|salmuera|vinagre|curry|seasoning|sauce|pepper|garlic|salt|broth|bouillon|consome|sazonador\w*)([^a-z]|$)' AS seas,
-    (COALESCE(p.name,'') || ' ' || COALESCE(p.category,'')) ~* '(leche|yogur|yogurt|kumis|jugo|n[eé]ctar|gaseosa|refresco|agua|bebida|avena|cereal|pasta|spaghetti|arroz)' AS wet,
+    (COALESCE(p.name,'') ~* '(^|[^a-z])(leche|yogur|yogurt|kumis|jugo|n[eé]ctar|gaseosa|refresco|agua|bebida|avena)([^a-z]|$)'
+       AND COALESCE(p.name,'') !~* '(snack|queso|deshidrat|pasaboca|arroz|pasta|chicharr|cereal|galleta)') AS wet,
     COALESCE(p.name,'') ~* '(leche|yogur|yogurt|kumis|avena|soya|soja|almendra|caf[eé]|caldo|sopa|crema|kefir|malteada)' AS dairyish
   FROM cpdb.products p,
   LATERAL (SELECT CASE WHEN jsonb_typeof(p.nutrition -> 'per_100') = 'object' THEN p.nutrition -> 'per_100' ELSE NULL::jsonb END AS n) x

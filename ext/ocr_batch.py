@@ -4,12 +4,13 @@ No paid AI: Tesseract + RapidOCR via cpdb/labels/ocr_reader.py.
 
 Usage: python ocr_batch.py <shard> <nshards> <max_products>     Env: DATABASE_URL
 """
-import json, os, sys, time, concurrent.futures as cf
+import json, os, re, sys, time, concurrent.futures as cf
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")   # one core per worker process
 import requests, psycopg
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # ext/ocr_reader.py (improved copy)
 import ocr_reader  # noqa: E402
+from nutrition_sanity import sanitize_per100  # noqa: E402
 
 SHARD, NSH, MAXP = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
 MODEL = "ocr-v1"
@@ -240,6 +241,20 @@ def plausible(n, name=""):
     return len([v for k, v in n.items() if isinstance(v, (int, float)) and not k.startswith("_")]) >= 3
 
 
+def clean_per100(n, name, res):
+    """Last guard before a per-100 table is stored: placeholder 100 kcal, kJ in kcal, impossible values, per-serving numbers."""
+    sg = res.get("serving_g")
+    unit = "ml" if re.search(r"ml\)?\s*$", str(res.get("serving_size") or ""), re.I) else "g"
+    try:
+        sg = float(sg) if sg else None
+    except (TypeError, ValueError):
+        sg = None
+    out, rules = sanitize_per100(n, name, "", sg, unit, unit == "ml", bool(res.get("nutrition_per_serving")) or bool(res.get("per_100_derived_from_serving")))
+    if rules:
+        res["nutrition_sanity_rules"] = rules
+    return out
+
+
 def plausible_rec(res, name=""):
     """plausible() on a read's per-100 table, knowing when it was derived from a per-serving column,
     then STRICT checks (2026-12-20 owner test: column mix-ups and 'repaired' decimals were slipping through)."""
@@ -374,7 +389,7 @@ def recheck(cur):
         n = res.get("nutrition_per_100")
         nut = None
         if need_nut and n and plausible_rec(res, name):
-            nut = json.dumps({"per_100": n, "per_serving": res.get("nutrition_per_serving"), "serving_size": res.get("serving_size"),
+            nut = json.dumps({"per_100": clean_per100(n, name, res), "per_serving": res.get("nutrition_per_serving"), "serving_size": res.get("serving_size"),
                               "source": MODEL, "derived_from_serving": res.get("per_100_derived_from_serving", False)})
         ing = res.get("ingredients") if need_ing and good_ingredients(res.get("ingredients"), lane_for(dom, name)) else None
         if nut or ing:
@@ -423,7 +438,7 @@ def main():
                     cur.execute("UPDATE cpdb.label_reads SET result = result || '{\"ingredients_low_quality\": true}' WHERE ean=%s AND image_url=%s", (ean, url))
                 nut = None
                 if ok_nut:
-                    nut = json.dumps({"per_100": r["nutrition_per_100"], "per_serving": r.get("nutrition_per_serving"),
+                    nut = json.dumps({"per_100": clean_per100(r["nutrition_per_100"], names.get(ean, ""), r), "per_serving": r.get("nutrition_per_serving"),
                                       "serving_size": r.get("serving_size"), "source": MODEL,
                                       "derived_from_serving": r.get("per_100_derived_from_serving", False)})
                 if ing or nut:

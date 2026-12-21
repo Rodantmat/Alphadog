@@ -309,3 +309,26 @@
 - DB: created 12 new app tables in cpdb (users, sessions, passkeys, consents, profiles, etc.); big-table indexes skipped.
 - Google login: store client lives in project 196124576206; the Chrome account has no access, so owner must add origin/redirect or create a new client. Email codes need a sender key.
 - Running agents: OCR speed, app frontend (design), scorer port to JS, non-food parser fixes.
+
+## 2026-12-21 (UTC) - data faults fixed at the source (loader/view layer), not in the scorer
+- Read CALIBRATION_RUN4 section 2 (loader data faults). Repairs applied to cpdb.products.nutrition.per_100 (only rows visible
+  to cpdb.nutrition_100), every change logged with old and new per_100 in new table cpdb.nutrition_fix_log (run_id fix-2026-12-20,
+  reversible: ext/sql/nutrition_fix_revert.sql). Each repaired product also carries nutrition.data_fix = [rule, ...].
+- Rows repaired (log rows, 402 incl. follow-ups; 387 distinct EANs): kcal=100 placeholder recomputed from macros 222, label re-read 5,
+  zero-macro water/tea/coffee set to 0 kcal 28, zero-macro others nulled 22, no macros nulled 2; per-serving numbers under per_100
+  converted with serving_g (snacks 32, milk 6 + Alpina leche); sodium typed in mg in the OFF sodium_100g (g) field 8; implausible
+  sodium nulled 37 (5 legit and 4 label re-reads restored/replaced afterwards, +1 Alpina leche 54 mg from its own cached label read);
+  gram values >100 nulled 19; kJ typed in kcal converted 2 / nulled 5; drinks with 0 g sugar but 40+ kcal 5 (3 sugar from carbs, 2 nulled).
+- View cpdb.nutrition_100 redefined (ext/sql/nutrition_100_view.sql, same columns) with the same stateless guards, so a future load
+  with the same faults is cleaned at read time. Python twin: ext/nutrition_sanity.py (8 tests in ext/tests_new), hooked into
+  ext/ocr_batch.py (clean_per100) before nutrition is stored.
+- View counts before -> after (6,843 -> 6,855 rows): energy=100 504 -> 192 (the rest agree with their macros within 15 kcal);
+  kcal>950 7 -> 0; sodium>40,000 mg 8 -> 0; sodium>5,000 mg 90 -> 58 (all seasonings/salt blends); any gram value >100 14 -> 0;
+  liquid with 0 g sugar, 40+ kcal, low protein/fat 17 -> 10 (no carbs to take the sugar from).
+- Not detectable from the row: OFF rows with per-serving numbers and no serving size (Froot Loops 120 kcal, Doritos Megaqueso 200 g
+  with no serving), 192 consistent 100-kcal rows kept, dairy-like Colanta sugar null. Needs label re-reads (OCR lane already re-queues suspect rows).
+- Re-score, cal4 scorer (cal3 raw | cal4 raw | cal4 fixed): Alpina leche entera x6 12 Malo | Sin datos | 70 Bueno; Quaker avena 24 Malo | Sin datos | Sin datos
+  (sodium 13,000 mg unrecoverable); Coca-Cola 600 ml 49 Regular | 22 Malo | 22 Malo; Yogurt griego natural Alpina 74 | 74 | 74 (now 77 kcal);
+  Yox fresa 20 | 22 | 22 (81 kcal); Te TAEQ carambola 24 Malo | 49 | 49 (0 kcal); Doritos pizza 175 g unchanged; Colanta entera Sin datos (no sugars);
+  Arequipe Alpina 24 unchanged. cal4 already guarded most of these in the scorer; the repair makes the stored data itself right.
+- Pushed to Rodantmat/Alphadog. No secrets in logs.
