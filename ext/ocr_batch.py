@@ -411,7 +411,11 @@ def main():
     build_vocab(cur)
     if SHARD == 0:   # one shard re-checks and re-scores stored reads; the others go straight to new images
         recheck(cur)
-    cur.execute(PICK, (NSH, SHARD, MAXP))
+    pick_sql = PICK
+    if os.environ.get("OCR_LANES", "").strip() == "food":   # 2026-12-21: extra food-only runs (nutrition lives on food labels); default stays equal-share
+        pick_sql = PICK.replace("SELECT ean, urls, lane FROM lanes\n", "SELECT ean, urls, lane FROM lanes WHERE lane = 'food'\n")
+        print("food-only lane", flush=True)
+    cur.execute(pick_sql, (NSH, SHARD, MAXP))
     jobs = cur.fetchall()
     cur.execute("SELECT ean, name FROM cpdb.products WHERE ean = ANY(%s)", ([j[0] for j in jobs],))
     names = dict(cur.fetchall())
