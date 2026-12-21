@@ -451,6 +451,16 @@ def parse_text(txt):
         ing = ing.strip(" .,:;")
         if len(ing) >= 8:
             out["ingredients"] = ing
+    if "ingredients" not in out:
+        # 2026-12-20: Colombian cleaning/hygiene labels say 'COMPOSICION:' (never 'Ingredientes'); also INCI / formula cualitativa / components.
+        m2 = re.search(r"(?:^|[^a-z])(?:composici[oó]n|composition|formula cualitativa|componentes|inci)\s*[:;]\s*", t)
+        if m2:
+            rest = raw[m2.end():m2.end() + 1200]
+            e = re.search("(?:" + STOP + r"|precauci|instruccion|hech[oa] en|ubicad[oa]|made in|directions|warning|advertencia|modo de uso|uso:)", strip_acc(rest).lower())
+            ing = (rest[:e.start()] if e else rest[:500]).strip(" .,:;")
+            if len(ing) >= 12 and ing.count(",") >= 1:
+                out["ingredients"] = ing
+                out["ingredients_heading"] = "composicion"
     m = re.search(r"contiene\s*:?\s*([a-z ,y]{3,80}?)\.", t)
     if m:
         out["allergens_contains"] = [x.strip() for x in re.split(r",| y ", m.group(1)) if x.strip()]

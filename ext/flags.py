@@ -312,20 +312,57 @@ for k, v in CLAIMS.items():
     R["claim_" + k] = rx([norm(t) for t in v])
 
 DOMAIN_RX = [
-    ("medicine", re.compile(r"medicamento|farmaco|analgesic|antigripal|antibiotic|tableta|capsula|jarabe para la tos|suspension oral|droga")),
+    ("medicine", re.compile(r"\b(medicamento\w*|farmaco\w*|analgesic\w*|antigripal\w*|antibiotic\w*|tableta\w*|capsula\w*|jarabe para la tos|suspension oral|droga)\b")),
     ("personal_care", re.compile(r"cuidado personal|belleza|cosmetic|maquillaje|dermocosm|cuidado (facial|corporal|capilar|del cabello)|"
                                  r"shampoo|champu|acondicionador|crema (facial|corporal)|desodorante|protector solar|bloqueador|jabon|"
                                  r"higiene|bebes? y mamas|panal|toallas higienicas|cuidado oral|crema dental|enjuague bucal|perfum|"
-                                 r"afeitad|depilac|tinte|coloracion|unas")),
-    ("cleaning", re.compile(r"aseo|limpieza|detergente|lavaloza|desinfectante|blanqueador|suavizante|limpiador|ambientador|insecticida|"
-                            r"cuidado (del hogar|de la ropa)|lavanderia|cloro|quitamanchas")),
-    ("pet", re.compile(r"mascota|perro|gato|pet|concentrado para|alimento para (perro|gato)|arena para gato")),
+                                 r"afeitad|depilac|tinte|coloracion|unas|agua micelar|\bserum\b|crema hidratante|esmalte")),
+    # 2026-12-20 fix: 'aseo' used to match inside gaseosa/paseo/caseo, 'cloro' inside clorofila, 'limpieza' in car/baby aisles.
+    # Word-bounded; personal-hygiene and baby 'aseo' aisles are NOT cleaning (they fall through to other / personal_care rules).
+    ("cleaning", re.compile(r"\b(aseo (del |de )?hogar|aseo y limpieza|implementos? (de|para la) (aseo|limpieza)|productos? de (aseo|limpieza)|"
+                            r"aseo(?! (personal|del bebe|bebe|intimo|corporal|dental|oral|facial|capilar|de mascotas?|de manos))|"
+                            r"limpieza (del hogar|de superficies|de pisos|de cocina|de banos?)|utensilios (de|para) limpieza|"
+                            r"detergentes?|lavaloza\w*|lavaplatos|lavavajillas|desinfectantes?|blanqueadores?|suavizantes?|limpiadores? (multiusos|de pisos|de superficies|de vidrios)|"
+                            r"ambientadores?|insecticidas?|cuidado (del hogar|de la ropa)|lavanderia|cloro|quitamanchas|desengrasantes?|limpiavidrios)\b")),
+    ("pet", re.compile(r"\b(mascotas?|perros?|gatos?|concentrado para|alimento para (perro|gato)|arena para gato)\b")),
     ("tobacco", re.compile(r"cigarrill|\btabaco|\bheets\b|\biqos\b|\bvuse\b|vaper|\bvape\b|nicotina|cigarro|\bpuros?\b|terea")),
     ("alcohol", re.compile(r"\bvinos?\b|licor|cerveza|aguardiente|whisk(e)?y|\bron\b|vodka|tequila|ginebra|espumoso|champana")),
-    ("supplement", re.compile(r"suplemento|vitamina|proteina whey|nutricion deportiva|multivitamin|colageno")),
+    ("supplement", re.compile(r"\b(suplemento\w*|vitamina\w*|proteina whey|nutricion deportiva|multivitamin\w*|colageno|collagen|clorofila)\b")),
     ("food", re.compile(r"supermercado|despensa|alimento|lacteo|bebida|snack|pasabocas|dulce|galleta|panaderia|carne|fruta|verdura|"
-                        r"congelad|enlatad|cereal|pasta|arroz|aceite|salsa|condimento|cafe|te |jugo|gaseosa|agua|chocolate|en:")),
+                        r"congelad|enlatad|cereal|pasta|arroz|aceite|salsa|condimento|cafe|\bte\b|jugo|gaseosa|"
+                        r"\bagua\b(?! (micelar|oxigenada|termal|de rosas|de colonia|florida|destilada|de mar|nasal|bidestilada|blanqueadora|de lavanda|perfumada))|chocolate|en:")),
 ]
+# Supplement-like NAMES win over category-derived domains (they used to land in personal_care 1,311, medicine 513, food 551, other 377, pet 130).
+# STRONG tokens are unambiguous; WEAK tokens need the exclusions (topicals, foods, pets, cleaning).
+SUPP_STRONG = re.compile(r"\b(suplementos?|softgels?|multivit\w*|probiotic\w*|whey|creatina|creatine|bcaa|melatonina|ashwagandha|"
+                         r"coq ?10|coenzima q ?10|glucosamina|condroitina|aminoacidos?|l[- ]?(carnitina|glutamina|arginina)|colageno hidrolizado|"
+                         r"nutricion deportiva|pre[ -]?entreno|pre[ -]?workout)\b")
+SUPP_WEAK = re.compile(r"\b(vitaminas?|omega[ -]?3|colageno|collagen|magnesio|biotina|clorofila|quercetina|colostro|spirulina|espirulina|multimineral\w*)\b")
+SUPP_MINERAL_FORM = re.compile(r"\b(zinc|hierro|calcio|potasio|selenio)\b.*\b(tabletas?|capsulas?|caps|gomitas?|gomas|polvo|sobres|softgel\w*|\d+ ?(tab|caps|und|gomitas))\b")
+SUPP_TOPICAL_PET = re.compile(r"\b(crema|shampoo|champu|acondicionador|serum|locion|mascarilla|jabon|gel (facial|de ducha|limpiador)|tonico|desodorante|"
+                              r"protector solar|bloqueador|labial|esmalte|spray|ampolla|tratamiento capilar|aceite (corporal|capilar)|enjuague|crema dental|"
+                              r"pasta dental|toallitas|perros?|gatos?|mascotas?|caninos?|felinos?|cachorros?|detergente|ambientador|limpiador|exfoliante|maquillaje|maquina|"
+                              r"facial|corporal|capilar|cabello|rostro|piel|ojos|labios|mascara|corrector|sombra|rubor|base liquida|lavaloza\w*|lava loza|loza|lavaplatos|"
+                              r"ducha|filtro|cleansing|foam|skincare|espuma|tratamiento|canin[oe]s?|felin[oe]s?|kitten|puppy|dogs?|cats?)\b")
+SUPP_FOOD = re.compile(r"\b(huevos?|infusion|agua|hierbas?|condimentos?|vinagre|aceites?|huile|shot|especias?|sazonador|leche|yogur\w*|galletas?|cereal|jugo|gaseosa|bebida|nectar|gelatina|harina|arroz|snack|barra|chocolate|cafe|te|fruta|salsa|aceite de (oliva|girasol|coco)|mantequilla)\b")
+CLEAN_STRONG_NAME = re.compile(r"\b(detergente|lavaloza\w*|lavaplatos|lavavajillas|suavizante de ropa|blanqueador|limpiavidrios|desengrasante|quitamanchas|"
+                               r"ambientador|insecticida|limpiador (multiusos|de pisos|de superficies|de vidrios)|cloro)\b")
+
+
+SUPP_PET_CAT = re.compile(r"\b(mascotas?|perros?|gatos?|animales|veterinari\w*)\b")
+
+
+def supplement_by_name(name, category=""):
+    """True when a product NAME is a supplement (see SUPP_*). Used before the category-derived domain rules."""
+    if SUPP_TOPICAL_PET.search(name) or SUPP_PET_CAT.search(category):
+        return False
+    if SUPP_STRONG.search(name):
+        return True
+    if SUPP_WEAK.search(name) and not SUPP_FOOD.search(name):
+        return True
+    return bool(SUPP_MINERAL_FORM.search(name) and not SUPP_FOOD.search(name))
+
+
 INVIMA_DOMAIN = {"ALIMENTOS": "food", "BEBIDAS ALCOHOLICAS": "alcohol", "COSMETICOS": "personal_care", "ASEO Y LIMPIEZA": "cleaning",
                  "SUPLEMENTO DIETARIO": "supplement", "PLAGUICIDAS": "cleaning", "MEDICAMENTOS": "medicine"}
 
@@ -340,6 +377,10 @@ def domain_of(p):
     for d, r in DOMAIN_RX:
         if d in ("tobacco", "alcohol") and r.search(name):
             return d
+    if supplement_by_name(name, norm(p.get("category") or "")):
+        return "supplement"
+    if CLEAN_STRONG_NAME.search(name):
+        return "cleaning"
     text = norm((p.get("category") or "") + " " + (p.get("name") or ""))
     for d, r in DOMAIN_RX:
         if d == "tobacco" and not r.search(name):

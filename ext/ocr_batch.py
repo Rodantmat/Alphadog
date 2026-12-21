@@ -19,10 +19,17 @@ S.headers.update({"User-Agent": "colombia-product-db/1.0 (+https://github.com/Ro
 PICK = """
 WITH need AS (
   SELECT p.ean, p.n_sources,
+         -- lane = equal-share queue bucket (2026-12-20): pc / clean / supp / food get equal turns, everything else 0.25
+         CASE WHEN f.domain = 'personal_care' THEN 'pc'
+              WHEN f.domain = 'cleaning'      THEN 'clean'
+              WHEN f.domain = 'supplement'
+                   OR coalesce(p.name,'') ~* '(vitamin|omega|col[aá]geno|collagen|magnesio|probi[oó]tic|multivit|softgel|gomitas|suplemento|biotina|melatonina|ashwagandha|c[uú]rcuma|spirulina|creatina|whey)' THEN 'supp'
+              WHEN f.domain = 'food'          THEN 'food'
+              ELSE 'rest' END lane,
          CASE WHEN coalesce(p.category,'') ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|confit|cereal|panader|carne|embutido|enlatado|salsa|condimento|cafe|arroz|pasta|harina|leche|yogur|queso|jugo|gaseosa|chocolate|helado|congelado|suplement|vitamin|formula infantil|compota|papilla|mascota'
               OR coalesce(p.name,'') ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolate|cafe|atun|avena|harina|bebida|gaseosa|snack|papas|mani|arequipe|mermelada|vitamina|proteina'
               THEN 0 ELSE 1 END food_pri
-  FROM cpdb.products p
+  FROM cpdb.products p LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
   WHERE (p.ingredients IS NULL OR p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect')
     AND (hashtext(p.ean) & 2147483647) %% %s = %s
         AND coalesce(p.name,'') !~* '(cepillo|pa[nñ]alera|colch[oó]n|cojin|morral|juguete|tetero|biber[oó]n|chupo|mordedor|term[oó]metro|tensi[oó]metro|gluc[oó]metro|nebulizador|coche|cuna|silla|ba[nñ]era|bac[ií]n|extractor|plancha|secador|afeitadora|cuchilla|prestobarba|pa[nñ]al|tamp[oó]n|l[aá]mpara|lonchera|tapabocas|guantes|jeringa|aguja|gasa|curita|esparadrapo|venda|algod[oó]n|toallas? higi|protectores diarios|preservativ|condon)'
@@ -55,11 +62,20 @@ WITH need AS (
   WHERE r.result->>'gate' = 'no_label_text' OR r.result ? 'error' GROUP BY r.ean
 ), ranked AS (
   SELECT DISTINCT ON (ean, url) ean, url, pri, srcpri, hostpri, ord, source FROM fresh ORDER BY ean, url, srcpri, pri, ord
+), lanes AS (
+  SELECT r.ean, n.lane,
+         (array_agg(r.url ORDER BY r.hostpri, r.pri, r.srcpri, r.ord, r.source))[1:6] urls,
+         row_number() OVER (PARTITION BY n.lane
+             ORDER BY min(r.hostpri), min(r.pri), (coalesce(t.n_fail, 0) >= 3), n.food_pri, min(r.srcpri),
+                      coalesce(t.n_fail, 0), n.n_sources DESC, r.ean) rn
+  FROM ranked r JOIN need2 n USING (ean) LEFT JOIN tried t USING (ean)
+  GROUP BY r.ean, n.lane, n.food_pri, n.n_sources, t.n_fail
 )
-SELECT r.ean, (array_agg(r.url ORDER BY r.hostpri, r.pri, r.srcpri, r.ord, r.source))[1:6] urls
-FROM ranked r JOIN need2 n USING (ean) LEFT JOIN tried t USING (ean)
-GROUP BY r.ean, n.food_pri, n.n_sources, t.n_fail
-ORDER BY min(r.hostpri), min(r.pri), (coalesce(t.n_fail, 0) >= 3), n.food_pri, min(r.srcpri), coalesce(t.n_fail, 0), n.n_sources DESC, r.ean LIMIT %s
+-- equal share: rank inside each lane, then interleave by rank / weight (a lane that runs dry spills over automatically)
+SELECT ean, urls, lane FROM lanes
+ORDER BY rn / (CASE lane WHEN 'rest' THEN 0.25 ELSE 1.0 END),
+         CASE lane WHEN 'pc' THEN 0 WHEN 'clean' THEN 1 WHEN 'supp' THEN 2 WHEN 'food' THEN 3 ELSE 4 END
+LIMIT %s
 """
 
 
@@ -110,7 +126,30 @@ def norm_words(t):
     return WORD.findall(t)
 
 
-def good_ingredients(t):
+SUPP_NAME = None
+
+
+def lane_for(domain, name):
+    """Python twin of the SQL lane CASE in PICK (keep in sync)."""
+    import re
+    global SUPP_NAME
+    if SUPP_NAME is None:
+        SUPP_NAME = re.compile(r"(vitamin|omega|col[aá]geno|collagen|magnesio|probi[oó]tic|multivit|softgel|gomitas|suplemento|biotina|melatonina|ashwagandha|c[uú]rcuma|spirulina|creatina|whey)", re.I)
+    if domain == "personal_care":
+        return "pc"
+    if domain == "cleaning":
+        return "clean"
+    if domain == "supplement" or SUPP_NAME.search(name or ""):
+        return "supp"
+    return "food" if domain == "food" else "rest"
+
+
+def good_ingredients(t, lane=None):
+    """Per-lane gate (2026-12-20): personal care (INCI), cleaning (generic composition) and supplements use their own vocabularies
+    (ext_new/inci_parse.py); food and the rest keep the food-list vocabulary below. lane = 'pc' | 'clean' | 'supp' | other."""
+    if lane in ("pc", "clean", "supp"):
+        import inci_parse
+        return inci_parse.good_ingredients_lane(t, lane)[0]
     if not t or len(t) < 15:
         return False
     w = norm_words(t)
@@ -299,12 +338,12 @@ def read(job):
 
 def recheck(cur):
     """Undo earlier OCR fills that today's quality rules would reject (only products whose text came from ocr-v1)."""
-    cur.execute("""SELECT p.ean, p.name, p.ingredients, p.nutrition FROM cpdb.products p
+    cur.execute("""SELECT p.ean, p.name, p.ingredients, p.nutrition, f.domain FROM cpdb.products p LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
                    WHERE p.nutrition->>'source' = 'ocr-v1'
                       OR EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean=p.ean AND r.model='ocr-v1' AND r.result->>'ingredients' = p.ingredients)""")
     fixed = 0
-    for ean, name, ing, nut in cur.fetchall():
-        bad_ing = ing is not None and not good_ingredients(ing) and _ocr_text_is(cur, ean, ing)
+    for ean, name, ing, nut, dom in cur.fetchall():
+        bad_ing = ing is not None and not good_ingredients(ing, lane_for(dom, name)) and _ocr_text_is(cur, ean, ing)
         bad_nut = nut is not None and nut.get("source") == "ocr-v1" and not plausible(dict(nut.get("per_100") or {}), name)
         if bad_ing or bad_nut:
             cur.execute("""UPDATE cpdb.products SET ingredients = CASE WHEN %s THEN NULL ELSE ingredients END,
@@ -312,13 +351,13 @@ def recheck(cur):
                         (bad_ing, bad_nut, ean)); fixed += 1
     print("recheck: cleared", fixed, "earlier OCR fills", flush=True)
     # rescore stored reads with today's rules (no new OCR): fill products that still lack nutrition/ingredients
-    cur.execute("""SELECT r.ean, r.image_url, r.result, p.name, p.ingredients IS NULL, p.nutrition IS NULL
-                   FROM cpdb.label_reads r JOIN cpdb.products p USING (ean)
+    cur.execute("""SELECT r.ean, r.image_url, r.result, p.name, p.ingredients IS NULL, p.nutrition IS NULL, f.domain
+                   FROM cpdb.label_reads r JOIN cpdb.products p USING (ean) LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
                    WHERE r.model='ocr-v1' AND (p.nutrition IS NULL OR p.ingredients IS NULL)
                      AND (r.result ? 'nutrition_per_100' OR r.result ? 'ingredients'
-                          OR (r.result->>'gate' IS NULL AND r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts'))""")
+                          OR (r.result->>'gate' IS NULL AND r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|composici.n *:|ingredient'))""")
     filled = 0
-    for ean, url, res, name, need_ing, need_nut in cur.fetchall():
+    for ean, url, res, name, need_ing, need_nut, dom in cur.fetchall():
         if need_nut and not res.get("nutrition_per_100") and res.get("ocr_text"):
             # stored text re-parsed with today's parsers (single-column / old-format labels), no new OCR
             ps, sg, basis = ocr_reader.parse_serving_text(res["ocr_text"])
@@ -329,12 +368,15 @@ def recheck(cur):
                 res["nutrition_per_serving"] = ps
                 res["nutrition_per_100"] = {k: round(v * 100.0 / sg, 2) for k, v in ps.items()}
                 res["per_100_derived_from_serving"] = True
+        if need_ing and not res.get("ingredients") and res.get("ocr_text"):
+            # stored text re-parsed with today's heading rules (COMPOSICION:, INCI, formula cualitativa), no new OCR
+            res["ingredients"] = ocr_reader.parse_text(res["ocr_text"]).get("ingredients")
         n = res.get("nutrition_per_100")
         nut = None
         if need_nut and n and plausible_rec(res, name):
             nut = json.dumps({"per_100": n, "per_serving": res.get("nutrition_per_serving"), "serving_size": res.get("serving_size"),
                               "source": MODEL, "derived_from_serving": res.get("per_100_derived_from_serving", False)})
-        ing = res.get("ingredients") if need_ing and good_ingredients(res.get("ingredients")) else None
+        ing = res.get("ingredients") if need_ing and good_ingredients(res.get("ingredients"), lane_for(dom, name)) else None
         if nut or ing:
             cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s), nutrition=coalesce(nutrition, %s::jsonb),
                            updated_at=now() WHERE ean=%s""", (ing, nut, ean)); filled += 1
@@ -360,11 +402,14 @@ def main():
     names = dict(cur.fetchall())
     print(f"shard {SHARD}/{NSH}: {len(jobs)} products to read", flush=True)
     stats = {"images": 0, "ing": 0, "nut": 0, "nut_rejected": 0, "reg": 0}
+    lane_of = {j[0]: j[2] for j in jobs}                      # equal-share audit: images read per lane in the DONE line
+    lane_images = {}
     t0 = time.time()
     with cf.ProcessPoolExecutor(int(os.environ.get("WORKERS", "4"))) as ex:
         for i, res in enumerate(ex.map(read, jobs, chunksize=2)):
             for ean, url, r in res:
                 stats["images"] += 1
+                lane_images[lane_of.get(ean, "?")] = lane_images.get(lane_of.get(ean, "?"), 0) + 1
                 ok_nut = plausible_rec(r, names.get(ean, ""))
                 if r.get("nutrition_per_100") and not ok_nut:
                     stats["nut_rejected"] += 1
@@ -372,7 +417,7 @@ def main():
                 cur.execute("""INSERT INTO cpdb.label_reads (ean, image_url, model, result) VALUES (%s,%s,%s,%s)
                     ON CONFLICT (ean, image_url) DO UPDATE SET result=EXCLUDED.result, model=EXCLUDED.model, read_at=now()""",
                             (ean, url, MODEL, json.dumps(r, ensure_ascii=False).replace("\\u0000", "")))
-                ing = r.get("ingredients") if good_ingredients(r.get("ingredients")) else None
+                ing = r.get("ingredients") if good_ingredients(r.get("ingredients"), lane_of.get(ean)) else None
                 if r.get("ingredients") and not ing:
                     r["ingredients_low_quality"] = True
                     cur.execute("UPDATE cpdb.label_reads SET result = result || '{\"ingredients_low_quality\": true}' WHERE ean=%s AND image_url=%s", (ean, url))
@@ -390,6 +435,7 @@ def main():
                 stats["reg"] += bool(r.get("registro_sanitario"))
             if (i + 1) % 25 == 0:
                 print(f"{i+1}/{len(jobs)} products, {stats}, {time.time()-t0:.0f}s", flush=True)
+    stats["lane_images"] = lane_images
     print("DONE", json.dumps(stats), flush=True)
 
 
