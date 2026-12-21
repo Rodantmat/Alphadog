@@ -99,4 +99,11 @@ final class LogicTests: XCTestCase {
         logic.start(); logic.setTorch(true); logic.deactivate()
         XCTAssertFalse(cam.torchIsOn)
     }
+
+    func testUpdateVersionCompare() {
+        XCTAssertTrue(AppConfig.older("1.0.0", than: "1.0.1"))
+        XCTAssertTrue(AppConfig.older("1.9", than: "1.10.0"))
+        XCTAssertFalse(AppConfig.older("1.2.0", than: "1.2.0"))
+        XCTAssertFalse(AppConfig.older("2.0.0", than: "1.9.9"))
+    }
 }

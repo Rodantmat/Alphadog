@@ -3,13 +3,23 @@ import SwiftUI
 @main
 struct AlphaDogApp: App {
     @StateObject private var store = AppStore()
+    @State private var splash = true
     var body: some Scene {
         WindowGroup {
-            RootView()
-                .environmentObject(store)
-                .preferredColorScheme(store.colorScheme)
-                .tint(Theme.emerald)
-                .task { await store.refreshConfig() }
+            ZStack {
+                RootView()
+                    .environmentObject(store)
+                if splash { SplashView().transition(.opacity).zIndex(1) }
+            }
+            .preferredColorScheme(store.colorScheme)
+            .tint(Theme.emerald)
+            .task {
+                let t0 = Date()
+                await store.refreshConfig()
+                let left = 1.6 - Date().timeIntervalSince(t0)
+                if left > 0 { try? await Task.sleep(nanoseconds: UInt64(left * 1_000_000_000)) }
+                withAnimation(.easeOut(duration: 0.35)) { splash = false }
+            }
         }
     }
 }
@@ -45,6 +55,30 @@ struct RootView: View {
         }
         .fullScreenCover(isPresented: $store.showOnboarding) { ProfileEditor(onboarding: true).environmentObject(store) }
         .fullScreenCover(isPresented: $store.showIntro) { IntroView().environmentObject(store) }
+    }
+}
+
+// MARK: - Splash
+
+struct SplashView: View {
+    @State private var pulse = false
+    var body: some View {
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            VStack(spacing: 18) {
+                Spacer()
+                Image("Logo").resizable().scaledToFit().frame(width: 132, height: 132)
+                    .scaleEffect(pulse ? 1.04 : 0.97).accessibilityHidden(true)
+                Text(tr("app.name")).font(.largeTitle.weight(.heavy)).foregroundColor(Theme.emeraldDark)
+                    .multilineTextAlignment(.center).accessibilityIdentifier("splash.name")
+                Text(tr("app.line")).font(.title3).foregroundColor(Theme.ink).multilineTextAlignment(.center)
+                    .padding(.horizontal, 32)
+                Spacer()
+                ProgressView().tint(Theme.emerald).padding(.bottom, 48)
+            }
+        }
+        .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true } }
+        .accessibilityIdentifier("splash")
     }
 }
 
@@ -101,9 +135,11 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if let b = store.bannerText {
+                        Button { store.openUpdate() } label: {
                         Text(b).font(.subheadline.weight(.semibold)).padding(12).frame(maxWidth: .infinity, alignment: .leading)
                             .background(Theme.warnBg).foregroundColor(Theme.warn).clipShape(RoundedRectangle(cornerRadius: 12))
                             .accessibilityIdentifier("update.banner")
+                        }.buttonStyle(.plain)
                     }
                     HStack(spacing: 10) {
                         Image("Logo").resizable().scaledToFit().frame(width: 44, height: 44).accessibilityHidden(true)

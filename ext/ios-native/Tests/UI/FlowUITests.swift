@@ -78,6 +78,16 @@ final class FlowUITests: XCTestCase {
         waitResult(); sleep(3); shot("13-result-with-profile")
     }
 
+    func testSplashAndUpdateBanner() {
+        app.launchArguments += ["-uiLang", "es-CO", "-skipIntro", "-simulateUpdate"]
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "splash.name").firstMatch.waitForExistence(timeout: 5), "splash not shown")
+        shot("50-splash")
+        let b = app.buttons["update.banner"]
+        XCTAssertTrue(b.waitForExistence(timeout: 15), "update banner not shown")
+        sleep(1); shot("51-update-banner")
+    }
+
     func testScanSimulatedFlow() {
         app.launchArguments += ["-uiLang", "es-CO", "-skipIntro", "-startTab", "scan", "-simulateScan", "7702001082131"]
         app.launch()
@@ -88,7 +98,7 @@ final class FlowUITests: XCTestCase {
     }
 
     func testTextSizeXLAndDark() {
-        app.launchArguments += ["-uiLang", "es-CO", "-skipIntro", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL", "-AppleInterfaceStyle", "Dark"]
+        app.launchArguments += ["-uiLang", "es-CO", "-skipIntro", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL", "-AppleInterfaceStyle", "Dark", "-theme", "dark"]
         app.launch()
         shot("30-home-xl-dark")
         app.buttons["try.example.home"].tap()

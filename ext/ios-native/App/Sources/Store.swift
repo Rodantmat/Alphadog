@@ -86,9 +86,17 @@ final class AppStore: ObservableObject {
     /// Banner shown when the app is older than the server's minimum, or the server sets a message.
     var bannerText: String? {
         let l = L10n.shared.current
+        if AppConfig.hasLaunchFlag("-simulateUpdate") { return tr("app.update_banner") }
         if let b = config.banner[l] ?? config.banner["es-CO"], !b.isEmpty { return b }
-        if AppConfig.older(AppConfig.version, than: config.minVersion) { return tr("app.update_banner") }
+        if AppConfig.older(AppConfig.version, than: config.minVersion) || AppConfig.older(AppConfig.version, than: config.latestVersion) { return tr("app.update_banner") }
         return nil
+    }
+
+    /// Opens SideStore (or AltStore) straight on the new build: one tap, no computer.
+    func openUpdate() {
+        var urls = [config.updateURL]
+        if config.updateURL.hasPrefix("sidestore://") { urls.append(config.updateURL.replacingOccurrences(of: "sidestore://", with: "altstore://")) }
+        for s in urls { if let u = URL(string: s) { UIApplication.shared.open(u, options: [:]) { ok in if !ok { Task { @MainActor in self.toast = tr("app.update_need_store") } } }; return } }
     }
 
     func finishIntro() { UserDefaults.standard.set(true, forKey: "introSeen"); showIntro = false }

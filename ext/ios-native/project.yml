@@ -30,12 +30,15 @@ targets:
     info:
       path: App/Info.plist
       properties:
+        LSApplicationQueriesSchemes: [sidestore, altstore]
         CFBundleDisplayName: AlphaDog
         CFBundleName: AlphaDog
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSCameraUsageDescription: Para escanear códigos de barras
-        UILaunchScreen: {}
+        UILaunchScreen:
+          UIColorName: LaunchBG
+          UIImageName: Logo
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIRequiresFullScreen: true
         ITSAppUsesNonExemptEncryption: false

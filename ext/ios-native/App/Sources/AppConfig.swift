@@ -10,6 +10,8 @@ struct RemoteConfig {
     var authEnabled = false
     var minVersion = "0.0.0"
     var banner: [String: String] = [:]
+    var latestVersion = "0.0.0"
+    var updateURL = "sidestore://install?url=https://github.com/Rodantmat/Alphadog/releases/download/ios-latest/AlphaDog-native-unsigned.ipa"
     var demoEans: [String] = ["7702001082131"]
 
     static func parse(_ j: J) -> RemoteConfig {
@@ -24,6 +26,8 @@ struct RemoteConfig {
         c.showAlternatives = j["flags"]["showAlternatives"].bool ?? true
         c.authEnabled = j["flags"]["authEnabled"].bool ?? false
         c.minVersion = j["min_app_version"].string ?? "0.0.0"
+        c.latestVersion = j["latest_app_version"].string ?? "0.0.0"
+        if let u = j["update_url"].string, !u.isEmpty { c.updateURL = u }
         for (k, v) in j["banner"].dict { if let s = v.string { c.banner[k] = s } }
         let eans = j["demo_eans"].strings
         if !eans.isEmpty { c.demoEans = eans }
