@@ -88,3 +88,17 @@ jobs:
           fi
 
 
+      - name: Reparse listing text + stored OCR for ingredients IS NULL (high confidence only, never overwrites) every 6 hours
+        run: |
+          h=$(date -u +%H); m=$(date -u +%M)
+          if [ $((10#$h % 6)) = "5" ] && [ $((10#$m)) -lt 20 ]; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=reparse-auto -f cmd="python ../ext/reparse_apply_job.py"
+            echo "reparse-apply started (report line in that run's Crawl step log and cpdb.ingredient_reparse_log)" >> $GITHUB_STEP_SUMMARY
+          fi
+      - name: Recompute product flags (flags.py domain fix) daily, after the reparse
+        run: |
+          h=$(date -u +%H); m=$(date -u +%M)
+          if [ "$h" = "12" ] && [ $((10#$m)) -lt 20 ]; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=flags-auto -f cmd="python ../ext/flags_job.py"
+            echo "flags recompute started" >> $GITHUB_STEP_SUMMARY
+          fi
