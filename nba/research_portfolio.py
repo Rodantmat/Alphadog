@@ -35,7 +35,7 @@ def main():
         if os.environ.get('SKIPOLD')=='1' and r[0]<D('2025-07-01'): continue
         t=tmm.get((str(r[9]),r[0]))
         if t is None: continue
-        L.append(dict(d=r[0],s=r[1],p=r[2],v=float(v),m=(1.0 if DER else float(r[7])/1.7857),w=float(r[8]),pid=str(r[9]),ln=float(r[10]),t=t,b=blk(r[0])))
+        L.append(dict(d=r[0],s=r[1],p=r[2],v=float(v),m=(1.0 if DER else float(r[7])/float(os.environ.get("MDIV") or 1.7857)),w=float(r[8]),pid=str(r[9]),ln=float(r[10]),t=t,b=blk(r[0])))
     if os.environ.get("CONS")=="1":
         CT=float(os.environ.get("CTHR") or 0.55); CB=int(os.environ.get("CBOOKS") or 2)
         cr=conn.execute("""with m as (select * from (values ('points','player_points'),('rebounds','player_rebounds'),('assists','player_assists'),('threes_made','player_threes'),('pra','player_points_rebounds_assists'),('pts_reb','player_points_rebounds'),('pts_ast','player_points_assists'),('reb_ast','player_rebounds_assists'),('stocks','player_blocks_steals')) v(prop,mk)),
