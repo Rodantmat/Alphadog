@@ -9,6 +9,7 @@ import { productHandler, fitHandler } from "./product.js";
 import { searchHandler } from "./search.js";
 import { alternativesHandler } from "./alternatives.js";
 import { scanMissHandler } from "./scanmiss.js";
+import { contributeHandler } from "./contribute.js";
 import { reportHandler } from "./report.js";
 import * as prof from "./profile.js";
 import { appConfigHandler } from "./appconfig.js";
@@ -47,6 +48,7 @@ export function createHandler(deps) {
       else if (m === "GET" && path === "/api/search") { memoryLimit(`s:${ip.slice(0, 16)}`, 60, 60_000); r = await searchHandler(ctx, url); }
       else if (m === "GET" && (a = path.match(rx(`/api/(?:alternatives|alt)/${EAN}`)))) r = await alternativesHandler(ctx, a[1], url);
       else if (m === "POST" && path === "/api/scan-miss") r = await scanMissHandler(ctx, await body(), req);
+      else if (m === "POST" && path === "/api/contribute") r = await contributeHandler(ctx, await readJson(req, 400000), req);
       else if (m === "POST" && path === "/api/report") r = await reportHandler(ctx, await body(), req);
       else if (m === "GET" && path === "/api/profile-options") {
         r = json({ options: await sql`select layer, key, label_es, to_jsonb(applies_to) as applies_to from cpdb.profile_options order by layer, key` }, 200, { "cache-control": "public, max-age=3600" });
