@@ -1,0 +1,22 @@
+-- Run via run_sql_postgres with allow_write=true and params ["<label>"]. Adds one snapshot row to cpdb.growth_snapshots.
+insert into cpdb.growth_snapshots (label, metrics) select $1::text, jsonb_build_object(
+'products', (select count(*) from cpdb.products),
+'with_nutrition', (select count(*) from cpdb.products where nutrition is not null),
+'with_ingredients', (select count(*) from cpdb.products where ingredients is not null and ingredients<>''),
+'with_both', (select count(*) from cpdb.products where nutrition is not null and ingredients is not null and ingredients<>''),
+'with_photo', (select count(*) from cpdb.products where img1 is not null),
+'with_2plus_photos', (select count(*) from cpdb.products where img2 is not null),
+'with_thumb_r2', (select count(*) from cpdb.products where img_r2 is not null),
+'with_allergens', (select count(*) from cpdb.products where coalesce(array_length(allergens,1),0)>0),
+'with_seals', (select count(*) from cpdb.products where coalesce(array_length(seals,1),0)>0),
+'multi_source', (select count(*) from cpdb.products where n_sources>=2),
+'listings', (select count(*) from cpdb.listings),
+'listing_sources', (select count(distinct source) from cpdb.listings),
+'price_obs', (select count(*) from cpdb.price_obs),
+'label_reads', (select count(*) from cpdb.label_reads),
+'flags_computed', (select count(*) from cpdb.product_flags),
+'domains_total', (select count(*) from cpdb.domain_registry),
+'domains_crawl', (select count(*) from cpdb.domain_registry where status='crawl'),
+'domains_new', (select count(*) from cpdb.domain_registry where status='new'),
+'found_domains', (select count(*) from cpdb.found_domains),
+'cpdb_mb', (select round(sum(pg_total_relation_size(c.oid))/1048576.0) from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='cpdb' and c.relkind='r'));
