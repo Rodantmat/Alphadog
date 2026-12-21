@@ -30,4 +30,7 @@ PP goblin sims are untrusted (payout unmapped). Fliff and Sleeper regular: negat
 - Referee crew tendency (research_ref_crew.py, run 50750185544): past officials backfilled from official.nba.com get-game-officials into new research table nba_research.ref_history (2,630 regular-season games 2024-10-22..2026-04-17, 2,313 crews with history after >=25 prior games per ref); crew score = mean of each ref's prior-games tendency (game total points and total FTA vs season mean), tertiles. UD regular legs last season + out of sample: points-family Under hi/mid/lo crew .517/.515/.507 vs est .513/.514/.514; FTA-tendency tertiles all within 1.3 pts, |z| <= 1.7; the one |z|=2.9 cell (oos Over non-points, mid, n=289) is an isolated chance cell. No usable crew signal.
 
 ## Status
+Extra line types (WF, caps 4/8): UD higher_payout: no eligible buckets, -24% to -30%. UD lower_payout: 3 seasons about -2%, old season +52 to +64% but last season -33 to -39% and since Nov 7 -24 to -37%, max DD 428-928u, losing run up to 36d: dropped.
+PP goblin/demon: payouts not priceable from public data (PP US peer-to-peer Arena since Aug 2025, goblin/demon multipliers unpublished, no PP multiplier in board_snapshots after 2026-11-01, no goblin/demon rows in ui_saved_slips). Needs real app-built slips to map.
+Betr: no graded legs in legs_graded; board data exists (betr 2026-10-20+, betr_us_dfs 2025-11-23..2026-06-13) but no multipliers: untested, unmapped.
 Best honest candidate: UD 4-pick Flex only, marginal (positive overall, negative since Nov 7). No certified composition.
