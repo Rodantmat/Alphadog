@@ -150,6 +150,10 @@ def grade(conn):
             r = conn.execute("""select pts,reb,ast,fg3m,stl,blk,tov,min from nba_stats.player_game_log
                 where replace(player_id,'nba_','')=%s and game_date=%s""", (lg["pid"], d)).fetchone()
             if r is None:
+                tm = lg.get("team")
+                tr = conn.execute("select count(*) from nba_stats.player_game_log where team_id=%s and game_date=%s", (tm, d)).fetchone()[0] if tm else 0
+                if tr and tr >= 8:
+                    res.append("void"); voids += 1; continue  # team's game is loaded, player has no row: DNP, leg void
                 ok = False; break  # game log not loaded yet; retry later
             row = dict(zip(["pts", "reb", "ast", "fg3m", "stl", "blk", "tov", "min"], r))
             if not row["min"]: res.append("void"); voids += 1; continue
