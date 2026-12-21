@@ -1,0 +1,27 @@
+name: cpdb-ios-release
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "cpdb-ios-native run id"
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download ipa artifact
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh run download "${{ inputs.run_id }}" -R "$GITHUB_REPOSITORY" -n AlphaDog-native-unsigned-ipa -D out
+          ls -la out
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view ios-latest -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create ios-latest -R "$GITHUB_REPOSITORY" -t "AlphaDog Salud iPhone (unsigned)" -n "Unsigned .ipa. Sign and install with Sideloadly."
+          gh release upload ios-latest out/*.ipa -R "$GITHUB_REPOSITORY" --clobber
+          gh release view ios-latest -R "$GITHUB_REPOSITORY" --json url,assets --jq '.url, (.assets[]|.name,.size)'
