@@ -11,6 +11,7 @@ import { alternativesHandler } from "./alternatives.js";
 import { scanMissHandler } from "./scanmiss.js";
 import { reportHandler } from "./report.js";
 import * as prof from "./profile.js";
+import { appConfigHandler } from "./appconfig.js";
 
 const EAN = "(\\d{6,14})", UUID = "([0-9a-f-]{36})";
 const rx = (p) => new RegExp(`^${p}$`);
@@ -24,6 +25,7 @@ export function createHandler(deps) {
     let sql = null;
     try {
       const path = url.pathname, m = req.method;
+      if (m === "GET" && path === "/api/app-config") return withHeaders(appConfigHandler(), cors);
       if (path === "/api/health") return withHeaders(json({ ok: true, t: Date.now() }), cors);
       if (path.startsWith("/thumb/")) return withHeaders(await thumb(env, path), {});
       if (!path.startsWith("/api/")) return withHeaders(json({ error: "not_found" }, 404), cors);

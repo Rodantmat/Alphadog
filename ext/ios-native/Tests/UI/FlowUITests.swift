@@ -1,0 +1,90 @@
+import XCTest
+
+final class FlowUITests: XCTestCase {
+    var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    private func shot(_ name: String) {
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = name
+        a.lifetime = .keepAlways
+        add(a)
+    }
+
+    private func tab(_ i: Int) { app.tabBars.buttons.element(boundBy: i).tap() }
+
+    private func waitResult() {
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "verdict.word").firstMatch.waitForExistence(timeout: 60), "result did not load from the live API")
+    }
+
+    func testMainFlow() {
+        app.launchArguments += ["-uiLang", "es-CO"]
+        app.launch()
+        shot("01-intro")
+        let ex = app.buttons["try.example"]
+        XCTAssertTrue(ex.waitForExistence(timeout: 10))
+        ex.tap()
+        waitResult()
+        sleep(2)
+        shot("02-result-top")
+        for i in 3...6 { app.swipeUp(); sleep(1); shot("0\(i)-result-scroll") }
+        app.buttons["result.close"].tap()
+
+        tab(2)
+        let f = app.textFields["search.field"]
+        XCTAssertTrue(f.waitForExistence(timeout: 10))
+        f.tap(); f.typeText("leche")
+        XCTAssertTrue(app.buttons["search.result"].firstMatch.waitForExistence(timeout: 30), "search returned nothing")
+        shot("07-search")
+        app.buttons["search.result"].firstMatch.tap()
+        waitResult(); sleep(2); shot("08-search-result")
+        app.buttons["result.close"].tap()
+
+        tab(3); sleep(1); shot("09-history")
+        tab(4); sleep(1); shot("10-settings")
+        app.buttons["settings.edit_profile"].tap()
+        sleep(1); shot("11-onboarding")
+        let chip = app.buttons["chip.allergies.milk"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 10))
+        chip.tap()
+        if app.alerts.firstMatch.waitForExistence(timeout: 3) { app.alerts.buttons.firstMatch.tap() }
+        sleep(1); shot("12-onboarding-allergy")
+        app.buttons["ob.exit"].tap()
+        sleep(1)
+        tab(0); sleep(1)
+        app.buttons["try.example.home"].tap()
+        waitResult(); sleep(3); shot("13-result-with-profile")
+    }
+
+    func testScanSimulatedFlow() {
+        app.launchArguments += ["-uiLang", "es-CO", "-skipIntro", "-startTab", "scan", "-simulateScan", "7702001082131"]
+        app.launch()
+        shot("20-scan-tab")
+        waitResult()
+        sleep(2)
+        shot("21-scan-result")
+    }
+
+    func testTextSizeXLAndDark() {
+        app.launchArguments += ["-uiLang", "es-CO", "-skipIntro", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL", "-AppleInterfaceStyle", "Dark"]
+        app.launch()
+        shot("30-home-xl-dark")
+        app.buttons["try.example.home"].tap()
+        waitResult(); sleep(2)
+        shot("31-result-xl-dark")
+        app.swipeUp(); sleep(1); shot("32-result-xl-dark-2")
+    }
+
+    func testEnglish() {
+        app.launchArguments += ["-uiLang", "en", "-skipIntro"]
+        app.launch()
+        shot("40-home-en")
+        app.buttons["try.example.home"].tap()
+        waitResult(); sleep(2)
+        shot("41-result-en")
+    }
+}

@@ -1,0 +1,10 @@
+{"found":true,"product":{"ean":"7702001082131","name":"Arequipe ALPINA vaso (500 gr)","brand":"ALPINA","quantity":"500 gr","category":"/alimentos/dulces/","domain":"food","image":{"fallbacks":["http://example.invalid/a.jpg"],"thumb":"/thumb/x.jpg"},"data_source":"label","updated_at":"2026-12-01"},
+"score":{"value":24,"band":"Malo","nutri_class":"E","parts":{"nutrition":20,"additives":100,"processing":60},"caps":["who_gate<=74"],"confidence":0.9,"confidence_label":"Basado en ingredientes y tabla nutricional del empaque","reasons":["Moderación (OMS): azúcar libre alto."]},
+"verdict":{"word":"Malo","tone":"bad"},"personal":null,
+"flags":{"version":"2.1","raw":{"al_milk":["contains",["leche"]],"al_gluten":["not_detected",[]],"d_vegan":["no",["leche"]]}},
+"seals":{"computed":["azucares","grasas_saturadas"],"printed":[],"mismatch":true,"note":"etiqueta desactualizada o incorrecta","no_seals_note":null},
+"price":{"available":true,"outdated":false,"currency":"COP","cheapest":{"store":"dl_alpina_com","price":12353,"link":null,"seen_at":"2026-12-19","days":1,"status":"fresh","unit_price":{"value":24706,"unit":"COP/kg"}},"min":12353,"max":18200,"avg":15034,"n_stores":15,"claim_cheapest_allowed":true,"savings_vs_avg":2681,"stores":[{"store":"dl_alpina_com","price":12353,"days":1,"status":"fresh"},{"store":"carulla","price":14000,"days":2,"status":"fresh"}]},
+"stores":["dl_alpina_com","alpina","carulla","colsubsidio_mercado","tudrogueriavirtual","dl_mercasur_com_co"],
+"nutrition":{"per_100":{"energy_kcal":300,"sugars_g":52,"saturated_fat_g":5.6,"sodium_mg":90,"protein_g":6},"per_serving":{},"serving_g":null,"basis":"100 g","label_issues":[]},
+"ingredients":{"text":"Leche, azúcar, bicarbonato de sodio","list":["Leche","azúcar","bicarbonato de sodio"],"additives":[],"markers":[],"allergens_declared":["leche"]},
+"alerts":[],"attribution":null}

@@ -1,0 +1,71 @@
+name: cpdb-ios-native
+# App nativa SwiftUI "AlphaDog - Salud". Pasos: generar proyecto (XcodeGen) -> pruebas unitarias + UI en simulador
+# (capturas) -> SOLO si pasan, compilar sin firmar y empaquetar el .ipa (se instala con Sideloadly).
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ext/ios-native
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar XcodeGen y generar proyecto
+        run: |
+          brew install xcodegen
+          xcodegen generate
+          xcodebuild -version
+      - name: Elegir simulador
+        id: sim
+        run: |
+          xcrun simctl list devices available | grep -E "iPhone" | head -20
+          NAME=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9]( Pro)? \(" | grep -v "Plus\|Max" | head -1 | sed -E 's/^ *//; s/ \([0-9A-F-]{36}\).*//')
+          [ -z "$NAME" ] && NAME=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | sed -E 's/^ *//; s/ \([0-9A-F-]{36}\).*//')
+          echo "Simulador: $NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+      - name: Pruebas (unitarias + UI en simulador)
+        run: |
+          set -o pipefail
+          rm -rf TestResults.xcresult
+          xcodebuild test -project AlphaDog.xcodeproj -scheme AlphaDog \
+            -destination "platform=iOS Simulator,name=${{ steps.sim.outputs.name }}" \
+            -resultBundlePath TestResults.xcresult \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tail -150
+      - name: Exportar capturas
+        if: always()
+        continue-on-error: true
+        run: |
+          mkdir -p screenshots
+          xcrun xcresulttool export attachments --path TestResults.xcresult --output-path screenshots || true
+          ls screenshots | head -80
+      - name: Subir capturas y xcresult
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-native-screenshots
+          path: |
+            ext/ios-native/screenshots
+            ext/ios-native/TestResults.xcresult
+          retention-days: 30
+      - name: Compilar sin firmar (solo si pasaron las pruebas)
+        run: |
+          set -o pipefail
+          xcodebuild -project AlphaDog.xcodeproj -scheme AlphaDog -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" build | tail -40
+      - name: Empaquetar .ipa
+        run: |
+          APP=$(find build/Build/Products -name "AlphaDog.app" -maxdepth 3 | head -1)
+          echo "APP=$APP"
+          rm -rf Payload && mkdir Payload && cp -R "$APP" Payload/AlphaDog.app
+          zip -qry AlphaDog-native-unsigned.ipa Payload
+          ls -la AlphaDog-native-unsigned.ipa
+          unzip -l AlphaDog-native-unsigned.ipa | tail -3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AlphaDog-native-unsigned-ipa
+          path: ext/ios-native/AlphaDog-native-unsigned.ipa
+          retention-days: 30

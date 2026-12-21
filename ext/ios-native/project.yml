@@ -1,0 +1,84 @@
+name: AlphaDog
+options:
+  bundleIdPrefix: co.alphadog
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  AlphaDog:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    settings:
+      base:
+        PRODUCT_NAME: AlphaDog
+        PRODUCT_BUNDLE_IDENTIFIER: co.alphadog.salud
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: AlphaDog
+        CFBundleName: AlphaDog
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSCameraUsageDescription: Para escanear códigos de barras
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIRequiresFullScreen: true
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+  AlphaDogTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/Unit
+      - path: fixtures
+        buildPhase: resources
+    dependencies:
+      - target: AlphaDog
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: co.alphadog.salud.tests
+        CODE_SIGNING_ALLOWED: NO
+  AlphaDogUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/UI
+    dependencies:
+      - target: AlphaDog
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: co.alphadog.salud.uitests
+        CODE_SIGNING_ALLOWED: NO
+schemes:
+  AlphaDog:
+    build:
+      targets:
+        AlphaDog: all
+        AlphaDogTests: [test]
+        AlphaDogUITests: [test]
+    test:
+      targets:
+        - AlphaDogTests
+        - AlphaDogUITests
+    run:
+      config: Debug
+    archive:
+      config: Release
