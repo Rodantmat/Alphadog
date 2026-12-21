@@ -17,6 +17,7 @@ if p.returncode:
     print(p.stderr[:2000]); sys.exit(1)
 res = {x["id"]: x for x in json.loads(p.stdout)}
 cov = agree = total = 0
+prod_keys = prod_ok = tbl_all_ok = tbl_n = 0
 per_key = collections.defaultdict(lambda: [0, 0])
 bad = []
 ing_ok = ing_n = 0
@@ -24,7 +25,13 @@ for (rid, txt, truth, tps, ing) in rows:
     r = res[rid].get("result") or {}
     nut = (r.get("nutrition") or {})
     got = nut.get("per_100") or {}
-    if got: cov += 1
+    if got:
+        cov += 1
+        shared = [k for k in (truth or {}) if k in got and isinstance(truth[k], (int, float)) and not k.startswith('_')]
+        ok = [k for k in shared if abs(got[k] - truth[k]) <= max(0.02 * abs(truth[k]), 0.15)]
+        prod_keys += len(shared); prod_ok += len(ok)
+        if shared:
+            tbl_n += 1; tbl_all_ok += (len(ok) == len(shared))
     for k, v in (truth or {}).items():
         if not isinstance(v, (int, float)) or k.startswith("_") or k in ("energy_estimated", "decimal_repaired"): continue
         total += 1; per_key[k][1] += 1
@@ -37,5 +44,6 @@ for (rid, txt, truth, tps, ing) in rows:
         if r.get("ingredients") and r["ingredients"][:25].lower().replace(" ", "") == ing[:25].lower().replace(" ", ""): ing_ok += 1
 print(f"coverage {cov}/{len(rows)} = {cov/max(len(rows),1):.1%}; key agreement {agree}/{total} = {agree/max(total,1):.1%}; ingredients start-match {ing_ok}/{ing_n}")
 for k, (a, t) in sorted(per_key.items(), key=lambda x: -x[1][1])[:14]: print(f"  {k}: {a}/{t} = {a/t:.0%}")
+print(f"PRECISION when a table is produced: keys {prod_ok}/{prod_keys} = {prod_ok/max(prod_keys,1):.1%}; tables fully right {tbl_all_ok}/{tbl_n} = {tbl_all_ok/max(tbl_n,1):.1%}")
 print("sample disagreements (rid, key, truth, got):")
 for b in bad: print("  ", b)
