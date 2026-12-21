@@ -20,7 +20,9 @@ jobs:
           ls -la out
       - name: Build SideStore/AltStore source
         run: |
-          V=$(date -u +%Y.%m.%d).${{ inputs.run_id }}
+          unzip -p out/*.ipa 'Payload/*.app/Info.plist' > out/Info.plist
+          V=$(python3 -c "import plistlib;print(plistlib.load(open('out/Info.plist','rb'))['CFBundleShortVersionString'])")
+          echo "ipa version: $V"
           SZ=$(stat -c %s out/*.ipa)
           D=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           U="https://github.com/${GITHUB_REPOSITORY}/releases/download/ios-latest/AlphaDog-native-unsigned.ipa"
