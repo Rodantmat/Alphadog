@@ -110,6 +110,13 @@ for text in pool:
             print(json.dumps({"engine_stopped": eng, "status": st}), flush=True)
             alive[eng] = False
             continue
+        if not hs:   # empty page: not logged (so it is retried later); 5 in a row = soft block, stop
+            zeros += 1
+            if zeros >= 5:
+                print(json.dumps({"engine_stopped": eng, "reason": "5 empty results in a row"}), flush=True)
+                alive[eng] = False
+            continue
+        zeros = 0
         n_new = 0
         for d in hs:
             q("""insert into cpdb.found_domains (domain, hits) values (%s, 1)
