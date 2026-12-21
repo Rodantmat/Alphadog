@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import golden from "./golden_food.json";
 import { scoreFood, pyRound, VERSION } from "../src/scoring/food.js";
 
-describe("scoreFood parity with score_food_cal3.py", () => {
+describe("scoreFood parity with score_food_cal4.py", () => {
   it("matches Python on every golden product (score, score_precap, band, class, parts, seals, advisories, caps, reasons, confidence, additive_penalty)", () => {
     const bad = [];
     for (const { p, e } of golden) {
@@ -15,8 +15,8 @@ describe("scoreFood parity with score_food_cal3.py", () => {
     expect(bad.slice(0, 3)).toEqual([]);
     expect(bad.length).toBe(0);
   });
-  it("is version cal3 and covers all bands, the sweetener seal, sensory deductions and the 69 drink cap", () => {
-    expect(VERSION).toBe("score_food-v1-cal3-2026-12-20");
+  it("is version cal4 and covers all bands, the sweetener seal, sensory deductions and the 69 drink cap", () => {
+    expect(VERSION).toBe("score_food-v1-cal4-2026-12-21");
     const bands = new Set(golden.map((g) => g.e.band));
     for (const b of ["Excelente", "Bueno", "Regular", "Malo", "Sin datos"]) expect(bands.has(b)).toBe(true);
     expect(golden.some((g) => g.e.seals.includes("CONTIENE EDULCORANTES") && g.e.advisories.length === 1)).toBe(true);

@@ -1,4 +1,4 @@
-// Faithful JS port of scoring/score_food_cal3.py (score_food-v1-cal3-2026-12-20: seal rule, one sweetener deduction, drink cap 69,
+// Faithful JS port of scoring/score_food_cal4.py (score_food-v1-cal4-2026-12-21: cal3 rules + run-4 data-sanity guards; cal3 = seal rule, one sweetener deduction, drink cap 69,
 // score_precap, rank_key). Tables come from food_data.json, exported from the Python file by tools/export_food_data.py. Behaviour is checked against Python by test/golden.
 import D from "./food_data.json" with { type: "json" };
 
@@ -42,6 +42,7 @@ export function pyRound(x, nd = 0) {
 }
 const fmt0 = (x) => String(pyRound(x, 0));
 const fmt1 = (x) => pyRound(x, 1).toFixed(1);
+const fmtG = (x) => String(Number(Number(x).toPrecision(6))); // Python f"{x:g}" for |x| < 1e6
 
 export function norm(s) {
   const t = String(s ?? "").normalize("NFKD").replace(/[^\x00-\x7f]/g, "").toLowerCase();
@@ -91,6 +92,39 @@ function fixMissing(p) {
     v.energy_kcal = 9 * v.fat_g + 4 * v.carbohydrates_g + 4 * v.protein_g; inferred.push("energía calculada de macronutrientes");
   }
   return [v, inferred];
+}
+
+// ---- run 4: data-sanity guards (mirror of score_food_cal4._sanity) ----
+const SALTY_OK = ["sal", "salt", "sazon", "condimento", "adobo", "caldo", "cubo", "consome", "salsa", "sauce", "tajin", "aceituna", "encurtido", "pepinillo", "alcaparra", "pickle", "seasoning", "marinade", "marinada", "soya", "shoyu", "miso", "anchoa", "mezcla", "especias", "pimienta", "lemon pepper", "garlic", "ajo"];
+const SODIUM_MAX_MG = 40000.0, SODIUM_MAX_PLAIN_MG = 5000.0, SODIUM_MAX_DRINK_MG = 1000.0;
+const ENERGY_PLACEHOLDER = 100.0, ENERGY_PLACEHOLDER_TOL = 0.15, DRINK_SUGAR_RATIO = 0.5, DRINK_MIN_KCAL = 15.0;
+const DRINK_WORDS = ["gaseosa", "gaseosas", "refresco", "bebida", "jugo", "soda", "cola", "malta", "energizante", "hidratante", "nectar", "limonada", "te", "agua", "coca cola", "pepsi"];
+const NOT_DRINK_SUGAR = ["salsa", "aderezo", "sopa", "caldo", "vinagre", "mezcla", "sirope", "jarabe", "leche", "yogur", "yogurt", "kumis"];
+function sanity(v, hay) {
+  const notes = [];
+  for (const k of ["fat_g", "saturated_fat_g", "carbohydrates_g", "sugars_g", "fiber_g", "protein_g", "added_sugars_g", "trans_fat_g"]) {
+    const x = v[k];
+    if (x !== null && x !== undefined && (x < 0 || x > 100.0)) { v[k] = null; notes.push(`${k} imposible (${fmtG(x)}) descartado`); }
+  }
+  const f = v.fat_g, c = v.carbohydrates_g, pr = v.protein_g;
+  const e = v.energy_kcal;
+  if (e !== null && e !== undefined && (e < 0 || e > 950.0)) {
+    const atw = f !== null && c !== null && pr !== null ? 9.0 * f + 4.0 * c + 4.0 * pr : null;
+    if (e > 950.0 && atw && atw >= 20.0 && Math.abs(atw - e / 4.184) / atw <= 0.25) { v.energy_kcal = pyRound(e / 4.184, 1); notes.push("energía en kJ convertida a kcal"); }
+    else { v.energy_kcal = null; notes.push("energía imposible descartada"); }
+  }
+  if (v.energy_kcal === ENERGY_PLACEHOLDER && f !== null && c !== null && pr !== null) {
+    const atw = 9.0 * f + 4.0 * c + 4.0 * pr;
+    if (atw < 20.0 || Math.abs(atw - ENERGY_PLACEHOLDER) / atw > ENERGY_PLACEHOLDER_TOL) { v.energy_kcal = pyRound(atw, 1); notes.push("energía de 100 kcal no coincide con los macronutrientes: recalculada"); }
+  }
+  const na = v.sodium_mg;
+  if (na !== null && na !== undefined) {
+    if (na < 0 || na > SODIUM_MAX_MG) { v.sodium_mg = null; notes.push("sodio imposible descartado"); }
+    else if (na > SODIUM_MAX_PLAIN_MG && !has(hay, SALTY_OK)) { v.sodium_mg = null; notes.push("sodio descartado (error de unidad probable)"); }
+    else if (na > SODIUM_MAX_DRINK_MG && has(hay, ["leche", "yogur", "yogurt", "jugo", "gaseosa", "bebida", "refresco", "kumis", "avena liquida", "te frio", "agua"]) && !has(hay, ["caldo", "sopa", "consome", "salsa", "suero"])) { v.sodium_mg = null; notes.push("sodio descartado (error de unidad probable)"); }
+  }
+  if (v.saturated_fat_g !== null && v.fat_g !== null && v.saturated_fat_g > v.fat_g + 0.5) { v.fat_g = v.saturated_fat_g; notes.push("grasa total ajustada a la saturada"); }
+  return notes;
 }
 
 function ingredientList(text) {
@@ -175,7 +209,8 @@ export function scoreFood(product) {
   const hay = `${name} ${category}`;
   const reasons = [], seals = [], caps = [], advisories = [];
   const [p, nutr] = per100(product);
-  const [v, inferred] = fixMissing(p);
+  const [v, inferred0] = fixMissing(p);
+  const inferred = inferred0.concat(sanity(v, hay));
 
   const base = { score: null, band: "Sin datos", nutri_class: null, parts: { nutrition: null, additives: null, processing: null },
     who_gate: false, seals: [], reasons, confidence: 0.0, version: VERSION, ns_version: NS_VERSION, seal_version: SEAL_VERSION,
@@ -199,7 +234,7 @@ export function scoreFood(product) {
   }
 
   const kcal = v.energy_kcal, kj = kcal * 4.184;
-  const sugars = v.sugars_g, sat = v.saturated_fat_g, prot = v.protein_g, sodiumMg = v.sodium_mg;
+  let sugars = v.sugars_g; const sat = v.saturated_fat_g, prot = v.protein_g, sodiumMg = v.sodium_mg;
   const saltG = (sodiumMg * 2.5) / 1000.0;
   const fatTotal = v.fat_g;
   const trans = v.trans_fat_g || 0.0;
@@ -234,6 +269,14 @@ export function scoreFood(product) {
   if (isBev && has(hay, D.WATER_WORDS) && !has(hay, D.WATER_NOT)) {
     const sweetish = nns || flavour || sugars > 0 || kcal > 0 || anySweetener;
     isWater = !sweetish && (!hasIng || has(ing, ["agua", "sales minerales", "minerales", "dioxido de carbono", "co2", "carbonatada", "e290", "water", "carbon dioxide", "artesian", "mineral"]));
+  }
+  if (isBev && has(hay, DRINK_WORDS) && !has(hay, NOT_DRINK_SUGAR) && kcal >= DRINK_MIN_KCAL && prot <= 1.5 && (fatTotal || 0.0) <= 1.0 && !polyol) {
+    const estSugar = (kcal - 4.0 * prot - 9.0 * (fatTotal || 0.0)) / 4.0;
+    if (estSugar > 0 && sugars < DRINK_SUGAR_RATIO * estSugar) {
+      inferred.push(`azúcares estimados de la energía (${fmt1(estSugar)} g; el valor declarado ${fmtG(sugars)} g no cuadra con las calorías)`);
+      sugars = pyRound(estSugar, 1);
+      isWater = false;
+    }
   }
   const isCheese = !isBev && has(hay, D.CHEESE_CAT) && !has(hay, D.NOT_CHEESE);
   let isFats = false;

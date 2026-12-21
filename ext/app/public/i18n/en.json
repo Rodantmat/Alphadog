@@ -2,7 +2,7 @@
 "act.group": "Product actions",
 "act.list": "List",
 "act.removed_toast": "Removed from favourites",
-"act.report": "Something's wrong",
+"act.report": "Report error",
 "act.save": "Save",
 "act.saved": "Saved",
 "act.saved_toast": "Saved to favourites",
@@ -517,5 +517,6 @@
 "welcome.personalize": "Set up my profile first",
 "welcome.scan": "Scan now",
 "welcome.sub": "Scan and understand what you're buying.",
+"where.more": "+{n} more",
 "where.title": "Where to find it"
 }

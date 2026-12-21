@@ -1,7 +1,7 @@
-"""Dump the constant tables of scoring/score_food_cal3.py to app/src/scoring/food_data.json (single source of truth stays the Python file)."""
+"""Dump the constant tables of scoring/score_food_cal4.py to app/src/scoring/food_data.json (single source of truth stays the Python file)."""
 import json, sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "scoring"))
-import score_food_cal3 as m
+import score_food_cal4 as m
 LISTS = ["GEN_ENERGY_KJ","GEN_SUGARS","GEN_SATFAT","GEN_SALT","GEN_PROTEIN","GEN_FIBRE","GEN_FVL","FAT_ENERGY_SAT_KJ","FAT_SAT_RATIO",
  "BEV_ENERGY_KJ","BEV_SUGARS","BEV_PROTEIN","BEV_FVL","DISCRETIONARY_TERMS","NO_SUGAR_PHRASES","ADDED_SUGAR","SUGAR_VARIETIES","SALT_ADDED",
  "FAT_ADDED","HYDROGENATED","INTERESTERIFIED","NNS_TERMS","POLYOLS","GENERIC_SWEETENER","FLAVOUR","COLOUR","ENHANCER","THICK_EMULS","MOD_STARCH",

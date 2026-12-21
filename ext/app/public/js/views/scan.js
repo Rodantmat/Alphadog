@@ -24,10 +24,13 @@ export function renderScan(root, ctx) {
   const photoIn = h('input', { type: 'file', accept: 'image/*', capture: 'environment', class: 'vh', id: 'photo-in', 'aria-label': t('scan.photo') });
   photoIn.addEventListener('change', async () => {
     const f = photoIn.files[0]; photoIn.value = ''; if (!f) return;
+    if (sc) sc.stop(); // al tomar la foto la linterna no debe quedarse prendida
     toast(t('scan.reading'));
     const txt = await decodePhoto(f).catch(() => null);
-    if (txt) openCode(txt, ctx, { fromScan: true }); else toast(t('scan.photo_fail'));
+    if (txt) openCode(txt, ctx, { fromScan: true }); else { toast(t('scan.photo_fail')); if (started && !destroyed && !sheetsOpen()) start(); }
   });
+  photoIn.addEventListener('click', () => { if (sc) sc.stop(); }); // el selector de foto/cámara nativo toma la cámara: soltamos la nuestra y la linterna
+  photoIn.addEventListener('cancel', () => { if (started && !destroyed && !sheetsOpen()) start(); });
   const actions = h('div', { class: 'scan-actions' }, torchBtn,
     h('button', { class: 'btn quiet', type: 'button', onclick: () => manual(ctx) }, icon('i-kbd'), t('scan.manual')),
     h('label', { class: 'btn quiet', for: 'photo-in', role: 'button', tabindex: '0', onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); photoIn.click(); } } }, icon('i-img'), t('scan.photo')), photoIn);
@@ -53,7 +56,8 @@ export function renderScan(root, ctx) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return setState('unsupported');
     setState('loading');
     if (!sc) sc = new Scanner({ video, onCode, onEvent: (e) => {
-      if (e.type === 'ready') { setState('ok'); torchBtn.hidden = !e.torch; announce(t('scan.ready')); }
+      if (e.type === 'ready') { setState('ok'); torchBtn.hidden = !e.torch; torchBtn.setAttribute('aria-pressed', 'false'); announce(t('scan.ready')); }
+      if (e.type === 'torch') torchBtn.setAttribute('aria-pressed', String(!!e.on));
       if (e.type === 'error') setState(e.name === 'NotFoundError' || e.name === 'OverconstrainedError' ? 'nocam' : e.name === 'NotReadableError' ? 'busy' : 'denied', e);
       if (e.type === 'noframes') setState('noframes');
     } });
@@ -68,10 +72,13 @@ export function renderScan(root, ctx) {
     if (!c.ok) { if (c.reason === 'no_gtin') toast(t('scan.qr_nogtin')); return; }
     if (navigator.vibrate) navigator.vibrate(60);
     if (store.settings().beep) beep();
+    // Código leído: soltamos la cámara y apagamos la linterna (se reabre al cerrar el resultado, con la linterna apagada).
+    if (sc) sc.stop();
     openCode(text, ctx, { fromScan: true });
   }
   const onVis = () => { if (document.hidden) { if (sc) sc.stop(); } else if (started && !destroyed && errState === 'ok' && !sheetsOpen()) start(); };
-  document.addEventListener('visibilitychange', onVis); window.addEventListener('pagehide', () => sc && sc.stop());
+  document.addEventListener('visibilitychange', onVis); const onHide = () => { if (sc) sc.stop(); };
+  window.addEventListener('pagehide', onHide);
   // iOS pide permiso en cada apertura: mostramos siempre el aviso previo; en el resto se arranca solo si ya está concedido.
   (async () => {
     let granted = false;
@@ -79,7 +86,7 @@ export function renderScan(root, ctx) {
     if (destroyed) return;
     if (granted) start(); else setState('pre');
   })();
-  return { destroy() { destroyed = true; document.removeEventListener('visibilitychange', onVis); if (sc) sc.stop(); }, pause() { if (sc) sc.stop(); }, resume() { if (started && !destroyed) start(); } };
+  return { destroy() { destroyed = true; document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pagehide', onHide); if (sc) sc.stop(); }, pause() { if (sc) sc.stop(); }, resume() { if (started && !destroyed) start(); } };
 }
 
 export function manual(ctx) {

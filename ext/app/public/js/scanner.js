@@ -59,12 +59,19 @@ export class Scanner {
   }
   async setTorch(on) {
     const tr = this.stream && this.stream.getVideoTracks()[0]; if (!tr) return false;
-    try { await tr.applyConstraints({ advanced: [{ torch: !!on }] }); this.torchOn = !!on; return true; } catch { return false; }
+    try { await tr.applyConstraints({ advanced: [{ torch: !!on }] }); this.torchOn = !!on; this.onEvent({ type: 'torch', on: !!on }); return true; } catch { return false; }
   }
+  /** Libera la cámara por completo: apaga la linterna de forma explícita ANTES de parar cada pista (en Android/iOS parar la pista no siempre la apaga). */
   stop() {
     this.running = false; clearTimeout(this.timer); clearTimeout(this.watch);
-    if (this.stream) this.stream.getTracks().forEach((tr) => tr.stop());
-    this.stream = null; this.torchOn = false; if (this.video) this.video.srcObject = null;
+    const stream = this.stream; this.stream = null;
+    if (stream) stream.getTracks().forEach((tr) => {
+      try { if (tr.kind === 'video' && tr.readyState === 'live') tr.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {}); } catch { /* sin linterna */ }
+      try { tr.stop(); } catch { /* ya parada */ }
+    });
+    this.torchOn = false;
+    if (this.video) { try { this.video.pause(); } catch { /* nada */ } this.video.srcObject = null; this.video.removeAttribute('src'); }
+    this.onEvent({ type: 'torch', on: false });
   }
 }
 

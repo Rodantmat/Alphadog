@@ -2,7 +2,20 @@
   "name": "alphadog-salud",
   "private": true,
   "type": "module",
-  "scripts": { "test": "vitest run", "dev": "wrangler dev", "gen:food-data": "python3 tools/export_food_data.py", "gen:golden": "python3 tools/gen_golden.py && python3 tools/gen_golden_nonfood.py", "gen:scoring-data": "python3 tools/export_scoring_data.py" },
-  "dependencies": { "postgres": "3.4.5" },
-  "devDependencies": { "vitest": "^3.2.4", "wrangler": "^4" }
+  "scripts": {
+    "test": "vitest run",
+    "dev": "wrangler dev",
+    "gen:food-data": "python3 tools/export_food_data.py",
+    "gen:golden": "python3 tools/gen_golden.py && python3 tools/gen_golden_nonfood.py",
+    "gen:scoring-data": "python3 tools/export_scoring_data.py",
+    "dev:mock": "node dev/mock-api.js",
+    "test:pwa": "node --test public/tests/gtin.nt.mjs public/tests/i18n.nt.mjs"
+  },
+  "dependencies": {
+    "postgres": "3.4.5"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.4",
+    "wrangler": "^4"
+  }
 }

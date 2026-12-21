@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { rankAlternatives, priorityNutrients, parentCategory, alternativesHandler } from "../src/alternatives.js";
+import { rankAlternatives, priorityNutrients, parentCategory, alternativesHandler, __resetPtypeTable } from "../src/alternatives.js";
 import { scoreProduct } from "../src/scoring/index.js";
 import { isBetterAlternative, cmpSortKey, rankKey, scoreFood, suggestAlternatives } from "../src/scoring/food.js";
 import { mockSql } from "./helpers.js";
@@ -76,12 +76,35 @@ describe("alternatives: strictly higher or >=3 pre-cap points, rank_key tie-brea
   });
 });
 
+describe("alternatives: similar first, minimal-gain guard, general fallback", () => {
+  const arq = (ean, sugar, extra = {}) => mk(ean, sugar, 50, { name: "Arequipe X" + ean, category: "/Despensa/Para Untar/Manjares - Arequipes/", ...extra });
+  const mermelada = (ean) => mk(ean, 3, 20, { name: "Mermelada de mora " + ean, category: "/Despensa/Mermeladas/", nutrition: { per_100: { energy_kcal: 120, sugars_g: 3, saturated_fat_g: 0, sodium_mg: 20, protein_g: 1, fiber_g: 5, fat_g: 0 } } });
+  const c0 = arq("1", 55), s0 = scoreProduct(c0, "food");
+  const run = (cands, extra = {}) => rankAlternatives({ current: c0, currentScore: s0, currentPrice: null, candidates: cands, profile: null, healthConsent: false, now: NOW, ...extra });
+  it("a better arequipe beats a far-better mermelada; mermelada is not 'similar'", () => {
+    const { picks } = run([arq("2", 30), mermelada("3")], { allowGeneral: false });
+    expect(picks.map((p) => p.c.ean)).toEqual(["2"]); expect(picks[0].tier).toBe("similar");
+  });
+  it("no similar better -> general tier only when allowed, and clearly better (>=10)", () => {
+    expect(run([mermelada("3")], { allowGeneral: false }).picks).toHaveLength(0);
+    const g = run([mermelada("3")]).picks; expect(g).toHaveLength(1); expect(g[0].tier).toBe("general"); expect(g[0].improvement).toBeGreaterThanOrEqual(10);
+  });
+  it("+1..+4 points is not a recommendation; +5 is", () => {
+    const at = (sugar) => ({ ...arq("9", 55), nutrition: { per_100: { ...c0.nutrition.per_100, sugars_g: sugar } } });
+    const gain = (sugar) => scoreProduct(at(sugar), "food").score - s0.score;
+    let small = null, big = null;
+    for (let sg = 54; sg >= 10; sg -= 0.5) { const d = gain(sg); if (!small && d >= 1 && d <= 2 && scoreProduct(at(sg), "food").band === s0.band) small = sg; if (!big && d >= 5) big = sg; }
+    if (small !== null) expect(run([at(small)], { allowGeneral: false }).picks).toHaveLength(0);
+    expect(big).not.toBeNull(); expect(run([at(big)], { allowGeneral: false }).picks).toHaveLength(1);
+  });
+});
+
 describe("alternativesHandler", () => {
   const leaf = [mk("2", 10, 200), mk("3", 12, 250), mk("6", 40, 800)];
   const sqlFor = (c = cur) => mockSql([
     [/from cpdb\.products where ean in/, [{ ...c, flags: undefined, seals: [], allergens: [] }]],
     [/select domain, flags from cpdb\.product_flags/, [{ domain: "food", flags: {} }]],
-    [/where p\.category = /, leaf], [/where p\.category like/, []],
+    [/translate\(lower\(p\.name\)/, leaf], [/where p\.category like/, []],
     [/from cpdb\.price_summary where ean/, [{ min_cop: 5000, cheapest_store: "d1", last_seen: new Date(NOW - 86400000).toISOString().slice(0, 10), n_stores: 3 }]],
   ]);
   it("shows better products when below subcategory median", async () => {
@@ -89,7 +112,16 @@ describe("alternativesHandler", () => {
     const j = await res.json();
     expect(j.shown).toBe(true); expect(j.alternatives.length).toBeGreaterThan(0); expect(j.alternatives[0].reason).toBeTruthy(); expect(j.neutrality).toMatch(/Sin publicidad/);
   });
+  it("uses the precomputed product_ptype table when it exists (no name scan)", async () => {
+    __resetPtypeTable();
+    const sql = sqlFor(); sql.on(/from cpdb\.product_ptype t join/, leaf);
+    const j = await (await alternativesHandler({ sql, user: null }, "1", new URL("https://x/api/alternatives/1"))).json();
+    expect(j.shown).toBe(true); expect(j.alternatives.every((a) => a.tier === "similar")).toBe(true);
+    expect(sql.calls.some((c) => /translate\(lower\(p\.name\)/.test(c.text))).toBe(false);
+    __resetPtypeTable();
+  });
   it("does not show when the product is already at/above the median", async () => {
+    __resetPtypeTable();
     const good = mk("1", 3, 50);
     const res = await alternativesHandler({ sql: sqlFor(good), user: null }, "1", new URL("https://x/api/alternatives/1"));
     expect((await res.json()).shown).toBe(false);

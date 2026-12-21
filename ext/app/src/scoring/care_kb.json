@@ -127,6 +127,7 @@
    "id": "frag_benzyl_alcohol",
    "inci": "Benzyl Alcohol",
    "syn": [
+    "alcohol bencilico",
     "alcohol benzilico",
     "alcool benzilico",
     "benzyl alcohol"
@@ -3978,7 +3979,13 @@
     "methyl paraben",
     "methylparaben",
     "metil paraben",
+    "metilparaben",
     "metilparabeno",
+    "metilparabenos",
+    "paraben",
+    "parabeno",
+    "parabenos",
+    "parabens",
     "potassium ethylparaben",
     "potassium methylparaben",
     "sodium ethylparaben",
@@ -4057,6 +4064,7 @@
    "id": "dmdm_hydantoin",
    "inci": "DMDM Hydantoin",
    "syn": [
+    "dmdm",
     "dmdm hidantoina",
     "dmdm hydantoin"
    ],
@@ -4261,7 +4269,8 @@
    "syn": [
     "5-chloro-2-(2,4-dichlorophenoxy)phenol",
     "irgasan",
-    "triclosan"
+    "triclosan",
+    "triclosano"
    ],
    "rx": [],
    "cls": [
@@ -5503,6 +5512,7 @@
    "inci": "BHT",
    "syn": [
     "bht",
+    "butilhidroxitolueno",
     "butylated hydroxytoluene",
     "hidroxitolueno butilado"
    ],
@@ -5533,6 +5543,7 @@
    "inci": "BHA",
    "syn": [
     "bha",
+    "butilhidroxianisol",
     "butylated hydroxyanisole",
     "hidroxianisol butilado"
    ],
@@ -5665,7 +5676,10 @@
     "diethanolamine",
     "lauramide dea",
     "linoleamide dea",
-    "oleamide dea"
+    "oleamide dea",
+    "trietanolamina",
+    "triethanolamine",
+    "trolamine"
    ],
    "rx": [],
    "cls": [

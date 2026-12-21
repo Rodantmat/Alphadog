@@ -1,6 +1,8 @@
 import sys, json, asyncio
 from playwright.async_api import async_playwright
-BASE='http://127.0.0.1:8787'; OUT='/home/claude/colombia-product-db/work/ui_shots'
+BASE='http://127.0.0.1:8787'; import os
+OUT=os.environ.get('SHOTS_OUT','/home/claude/colombia-product-db/work/ui_shots')
+os.makedirs(OUT,exist_ok=True)
 SIZES={'360x640':(360,640),'390x844':(390,844),'412x915':(412,915),'768x1024':(768,1024)}
 ONLY=sys.argv[1:] 
 async def main():

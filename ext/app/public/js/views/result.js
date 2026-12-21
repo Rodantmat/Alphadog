@@ -5,6 +5,7 @@ import { store } from '../state.js';
 import * as api from '../api.js';
 import { bandOf, BAND_ICON, level, benefitLevel, matchProfile, fromServerPersonal, DAILY, sodiumLimit } from '../score.js';
 import { flagLabel, optEmoji, parseFlagKey } from '../options.js';
+import { storeName, uniqueStores } from '../stores.js';
 import { openSheet, scoreRing, bandWord, thumb, noteBox, disclaimer, emptyState } from './common.js';
 
 let additives = null;
@@ -44,7 +45,9 @@ const NUT_ROWS = [
 ];
 const n1 = (v) => fmtNum(v, lang(), v < 10 ? 1 : 0);
 const daysTxt = (d) => (d == null ? '' : d === 0 ? t('price.today') : t('price.ago', { n: d }));
-const storeName = (k) => ({ d1: 'D1', ara: 'Ara', olimpica: 'Olímpica', exito: 'Éxito', jumbo: 'Jumbo', carulla: 'Carulla', alkosto: 'Alkosto', makro: 'Makro', pricesmart: 'PriceSmart', farmatodo: 'Farmatodo', cruzverde: 'Cruz Verde', metro: 'Metro', la14: 'La 14' }[String(k).toLowerCase()] || String(k).replace(/^./, (c) => c.toUpperCase()));
+/** Quita la cantidad entre paréntesis al final del nombre ("Arequipe (500 gr)"): ya se muestra aparte. */
+export function cleanName(name) { return String(name || '').replace(/\s*\(\s*\d+(?:[.,]\d+)?\s*(?:g|gr|grs|gramos|kg|ml|l|lt|cc|un|und|unds|uds)\.?\s*\)\s*$/i, '').replace(/\s{2,}/g, ' ').trim() || String(name || ''); }
+function qtyFromName(name) { const m = String(name || '').match(/\(\s*(\d+(?:[.,]\d+)?)\s*(g|gr|grs|gramos|kg|ml|l|lt|cc|un|und|unds|uds)\.?\s*\)\s*$/i); return m ? `${m[1]} ${/^gr/i.test(m[2]) ? 'g' : m[2]}` : ''; }
 const PUM = (u) => (u ? { value: u.value, per: /L$/.test(u.unit) ? 'L' : 'kg' } : null);
 
 /* ---------- apertura ---------- */
@@ -105,23 +108,27 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   const hasData = !!(vm.score || vm.hasNutrition || vm.hasIngredients);
   const gBand = vm.score ? vm.score.band : 'nodata';
   const band = pm.hardFail ? 'noapto' : gBand;
-  sh.setTitle(vm.name);
+  sh.setTitle(t('result.title'));
   store.addHistory({ ean: vm.ean, name: vm.name, brand: vm.brand, band: gBand, score: vm.score ? vm.score.value : null, img: vm.images[0] || null });
   const nScan = fromScan ? store.bumpScans() : store.scans();
   if (fromScan && ctx.afterScan) ctx.afterScan(nScan);
 
   /* --- cabecera --- */
-  const favBtn = h('button', { class: 'btn quiet', type: 'button', 'aria-pressed': String(store.isFav(vm.ean)) }, icon('i-heart', store.isFav(vm.ean) ? 'fill' : ''), h('span', null, store.isFav(vm.ean) ? t('act.saved') : t('act.save')));
+  const abtn = (cls, ic, label, extra) => h('button', { class: 'abtn ' + cls, type: 'button', ...extra }, icon(ic), h('span', null, label));
+  const favBtn = abtn('', 'i-heart', store.isFav(vm.ean) ? t('act.saved') : t('act.save'), { 'aria-pressed': String(store.isFav(vm.ean)) });
+  if (store.isFav(vm.ean)) { favBtn.classList.add('on'); }
   favBtn.addEventListener('click', () => {
     const on = store.toggleFav({ ean: vm.ean, name: vm.name, brand: vm.brand, band: gBand, score: vm.score ? vm.score.value : null, img: vm.images[0] || null });
-    favBtn.setAttribute('aria-pressed', String(on)); mount(favBtn, icon('i-heart', on ? 'fill' : ''), h('span', null, on ? t('act.saved') : t('act.save'))); toast(on ? t('act.saved_toast') : t('act.removed_toast'));
+    favBtn.setAttribute('aria-pressed', String(on)); favBtn.classList.toggle('on', on); mount(favBtn, icon('i-heart', on ? 'fill' : ''), h('span', null, on ? t('act.saved') : t('act.save'))); toast(on ? t('act.saved_toast') : t('act.removed_toast'));
   });
-  const shareBtn = h('button', { class: 'btn quiet', type: 'button', onclick: () => share(vm) }, icon('i-share'), h('span', null, t('act.share')));
-  const listBtn = h('button', { class: 'btn quiet', type: 'button', onclick: () => listPicker(vm) }, icon('i-list'), h('span', null, t('act.list')));
-  const repBtn = h('button', { class: 'btn quiet', type: 'button', onclick: () => reportSheet(vm) }, icon('i-flag'), h('span', null, t('act.report')));
-  const head = h('header', { class: 'stack-s' },
-    h('div', { class: 'phead' }, thumb(vm.images, 'pic', vm.name), h('div', { class: 'grow stack-s' }, h('h1', null, vm.name), h('p', { class: 'meta' }, [vm.brand, vm.quantity].filter(Boolean).join(' · ')), h('span', { class: 'src-chip' }, t('src.' + (vm.estimated ? 'est' : vm.source === 'label' ? 'label' : vm.source === 'store' ? 'store' : 'none'))))),
-    h('div', { class: 'actions', role: 'group', 'aria-label': t('act.group') }, favBtn, listBtn, shareBtn, repBtn));
+  if (store.isFav(vm.ean)) mount(favBtn, icon('i-heart', 'fill'), h('span', null, t('act.saved')));
+  const shareBtn = abtn('', 'i-share', t('act.share'), { onclick: () => share(vm) });
+  const listBtn = abtn('', 'i-list', t('act.list'), { onclick: () => listPicker(vm) });
+  const repBtn = abtn('', 'i-flag', t('act.report'), { onclick: () => reportSheet(vm) });
+  const dName = cleanName(vm.name), qty = vm.quantity || qtyFromName(vm.name);
+  const head = h('header', { class: 'phead2' },
+    h('div', { class: 'phead' }, thumb(vm.images, 'pic', dName), h('div', { class: 'grow stack-s' }, h('h1', null, dName), h('p', { class: 'meta' }, [vm.brand, qty].filter(Boolean).join(' · ')), h('span', { class: 'src-chip' }, t('src.' + (vm.estimated ? 'est' : vm.source === 'label' ? 'label' : vm.source === 'store' ? 'store' : 'none'))))),
+    h('div', { class: 'actions4', role: 'group', 'aria-label': t('act.group') }, favBtn, listBtn, shareBtn, repBtn));
 
   const offline = vm.cachedOffline ? noteBox('info', t('result.offline')) : null;
 
@@ -134,8 +141,8 @@ export async function renderResult(sh, vm, ctx, fromScan) {
       h('div', { class: 'vword', id: 'v-w', 'data-band': band }, icon(BAND_ICON[band] || 'i-dot'), h('span', null, word)),
       pm.hardFail && vm.score ? h('p', { class: 'conf' }, t('verdict.general', { band: bandWord(gBand), n: vm.score.value })) : null,
       h('p', { class: 'conf' }, confidenceLine(vm)),
-      vm.score && vm.score.caps && vm.score.caps.length ? h('p', { class: 'conf' }, t('verdict.cap')) : null,
-      methodLink));
+      vm.score && vm.score.caps && vm.score.caps.length ? h('span', { class: 'cap-chip' }, icon('i-info'), t('verdict.cap')) : null),
+    h('div', { class: 'vlink' }, methodLink));
   if (!hasData) verdict.append(h('div', { class: 'note', style: 'flex-basis:100%' }, icon('i-cam'), h('div', null, t('nodata.ask'))));
 
   /* --- alertas personales --- */
@@ -159,22 +166,19 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   /* --- ver más --- */
   const nutSec = renderNutrition(vm, profile, consent);
   const ingSec = renderIngredients(vm, ingr);
-  const more = h('section', { class: 'card', 'aria-label': t('more.title') }, h('h2', null, t('more.title')),
-    h('div', { class: 'stack-s' },
-      vm.hasNutrition ? h('button', { class: 'link', type: 'button', onclick: () => openSec(nutSec) }, icon('i-chev'), t('more.nutrition')) : null,
-      vm.hasIngredients ? h('button', { class: 'link', type: 'button', onclick: () => openSec(ingSec) }, icon('i-chev'), t('more.ingredients', { n: ingr.items.length })) : null,
-      h('button', { class: 'link', type: 'button', onclick: () => compatDrawer(vm, pm, profile, consent) }, icon('i-chev'), pm.hardFail || pm.rows.length ? t('more.why_not') : t('more.why_yes')),
-      h('button', { class: 'link', type: 'button', onclick: () => methodDrawer(vm, pm, ingr) }, icon('i-chev'), t('more.method'))));
+  const more = h('section', { class: 'card tight', 'aria-label': t('more.title') },
+    h('button', { class: 'link', type: 'button', onclick: () => compatDrawer(vm, pm, profile, consent) }, icon('i-chev'), pm.hardFail || pm.rows.length ? t('more.why_not') : t('more.why_yes')),
+    h('button', { class: 'link', type: 'button', onclick: () => methodDrawer(vm, pm, ingr) }, icon('i-chev'), t('more.method')));
 
   const recall = (vm.alerts || []).filter((a) => a.type === 'retiro');
   const topInv = recall.length ? renderInvima({ alerts: recall }) : null;
   const rest = (vm.alerts || []).filter((a) => a.type !== 'retiro');
   const inv = rest.length ? renderInvima({ alerts: rest }) : null;
   const colA = h('div', null, verdict, alertCard, sealCard, gbCard);
-  const colB = h('div', null, priceCard, whereCard, altCard, more);
+  const colB = h('div', null, altCard, priceCard, whereCard);
   mount(sh.body, h('div', { class: 'stack' }, head, offline, topInv,
     h('div', { class: 'rcols' }, colA, colB),
-    h('div', { class: 'stack' }, nutSec, ingSec, inv),
+    h('div', { class: 'stack-s' }, nutSec, ingSec, inv, more),
     disclaimer(vm.attribution ? t('disc.off') : null)));
   announce(t('result.found', { name: vm.name, n: vm.score ? vm.score.value : '', band: vm.score ? bandWord(gBand) : t('band.nodata') }));
   sh.el.scrollTop = 0;
@@ -200,6 +204,7 @@ export function analyzeIngredients(vm, adds, profile) {
 function renderAlerts(vm, pm, profile, consent, ctx, sh) {
   const card = h('section', { class: 'card', 'aria-labelledby': 'al-h' }, h('h2', { id: 'al-h' }, icon('i-tri'), t('alerts.title')));
   if (!pm.selected) {
+    card.classList.add('promo');
     card.append(h('p', { class: 'muted' }, t('alerts.empty')), h('button', { class: 'btn primary', type: 'button', onclick: () => { sh.close(); ctx.go('#/perfil'); } }, icon('i-user'), t('alerts.cta')));
     return card;
   }
@@ -257,28 +262,36 @@ function renderGoodBad(vm, ingr, hasData) {
 }
 
 /* ---------- precio (bloque del servidor: PUM, frescura 7/14 días, cadenas cerradas ocultas) ---------- */
+function priceStores(vm) {
+  const seen = new Set(), out = [];
+  for (const x of (vm.price && vm.price.stores) || []) { const k = uniqueStores([x.store])[0]; if (!k || seen.has(k.key)) continue; seen.add(k.key); out.push(x); }
+  return out;
+}
 function renderPrice(vm) {
   const pr = vm.price;
-  const card = h('section', { class: 'card', 'aria-labelledby': 'pr-h' }, h('h2', { id: 'pr-h' }, icon('i-tag'), t('price.title')));
+  const card = h('section', { class: 'card pricecard', 'aria-labelledby': 'pr-h' }, h('h2', { id: 'pr-h' }, icon('i-tag'), t('price.title')));
   if (!pr) { card.append(h('p', { class: 'muted' }, t('price.none'))); return card; }
   if (pr.outdated) { card.append(h('p', { class: 'muted' }, t('price.stale_only')), storesBtn(vm)); return card; }
   const c = pr.cheapest, up = PUM(c.unit_price), name = storeName(c.store);
-  card.append(h('p', null, h('span', { class: 'price-main' }, fmtCOP(c.price)), ' ', pr.claim_cheapest_allowed ? t('price.from', { s: name }) : t('price.last', { s: name }), ' · ', h('span', { class: 'muted' }, t('price.seen', { d: daysTxt(c.days) }))));
-  if (up) card.append(h('p', { class: 'muted' }, t('price.pum', { p: fmtCOP(up.value), u: up.per })));
-  if (pr.n_stores > 1 && pr.max > pr.min) {
+  const nStores = Math.min(pr.n_stores, priceStores(vm).length || pr.n_stores);
+  card.append(h('div', { class: 'pricehead' }, h('span', { class: 'price-main' }, fmtCOP(c.price)), h('span', { class: 'muted small' }, (pr.claim_cheapest_allowed ? t('price.from', { s: name }) : t('price.last', { s: name })) + ' · ' + t('price.seen', { d: daysTxt(c.days) }))));
+  if (up) card.append(h('p', { class: 'muted small' }, t('price.pum', { p: fmtCOP(up.value), u: up.per })));
+  if (nStores > 1 && pr.max > pr.min) {
     const pos = (v) => ((v - pr.min) / (pr.max - pr.min)) * 100;
+    if (pr.claim_cheapest_allowed && pr.savings_vs_avg >= 100) card.append(h('p', { class: 'pill-good' }, icon('i-check'), t('price.save', { s: fmtCOP(pr.savings_vs_avg) })));
     card.append(h('div', { class: 'range', role: 'img', 'aria-label': t('price.range_aria', { a: fmtCOP(pr.min), b: fmtCOP(pr.max), c: fmtCOP(pr.avg) }) }, h('i', { style: 'inset-inline-start:0' }), h('i', { class: 'avg', style: `inset-inline-start:calc(${pos(pr.avg)}% - .1875rem)` }), h('i', { style: 'inset-inline-end:0' })));
-    card.append(h('div', { class: 'rangelbl' }, h('span', null, t('price.range', { a: fmtCOP(pr.min), b: fmtCOP(pr.max) })), h('span', null, t('price.avg', { c: fmtCOP(pr.avg), n: pr.n_stores }))));
-    if (pr.claim_cheapest_allowed && pr.savings_vs_avg >= 100) card.append(h('p', { class: 'small' }, h('b', null, t('price.save', { s: fmtCOP(pr.savings_vs_avg) }))));
-  } else card.append(h('p', { class: 'small muted' }, t('price.one_store', { n: pr.n_stores })));
+    card.append(h('div', { class: 'rangelbl' }, h('span', null, t('price.range', { a: fmtCOP(pr.min), b: fmtCOP(pr.max) })), h('span', null, t('price.avg', { c: fmtCOP(pr.avg), n: nStores }))));
+  } else card.append(h('p', { class: 'small muted' }, t('price.one_store', { n: nStores })));
   card.append(storesBtn(vm));
   return card;
 }
 function storesBtn(vm) { return h('button', { class: 'link', type: 'button', onclick: () => storesDrawer(vm) }, icon('i-store'), t('price.all')); }
 function renderWhere(vm) {
-  const names = (vm.stores && vm.stores.length ? vm.stores : (vm.price ? vm.price.stores.map((s) => s.store) : [])).map(storeName);
+  const names = uniqueStores(vm.stores && vm.stores.length ? vm.stores : (vm.price ? vm.price.stores.map((s) => s.store) : []));
   if (!names.length) return h('div', { hidden: true });
-  return h('section', { class: 'card', 'aria-labelledby': 'wh-h' }, h('h2', { id: 'wh-h' }, icon('i-store'), t('where.title')), h('div', { class: 'stores' }, [...new Set(names)].map((s) => h('span', { class: 'store' }, s))));
+  const LIM = 8, chips = h('div', { class: 'stores' }, names.slice(0, LIM).map((s) => h('span', { class: 'store' }, s.name)));
+  if (names.length > LIM) { const more = h('button', { class: 'store more', type: 'button', onclick: () => { more.remove(); names.slice(LIM).forEach((s) => chips.append(h('span', { class: 'store' }, s.name))); } }, t('where.more', { n: names.length - LIM })); chips.append(more); }
+  return h('section', { class: 'card', 'aria-labelledby': 'wh-h' }, h('h2', { id: 'wh-h' }, icon('i-store'), t('where.title')), chips);
 }
 function storesDrawer(vm) {
   openSheet({ title: t('stores.title'), drawer: true, body: (b) => {
@@ -287,7 +300,7 @@ function storesDrawer(vm) {
       const meta = stale ? t('stores.stale') : `${t('price.seen', { d: daysTxt(i.days) })}${i.seen_at ? ' · ' + fmtDate(i.seen_at, lang()) : ''}`;
       return h('li', null, h('div', { class: 'lrow', style: stale ? 'opacity:.6' : '' }, icon('i-store'), h('div', { class: 't' }, h('b', null, nm), h('span', { class: 'small muted' }, meta + (up ? ` · ${fmtCOP(up.value)}/${up.per}` : '')), i.link && !stale ? h('a', { class: 'small', href: i.link, rel: 'noopener noreferrer' }, t('stores.source', { s: nm })) : null), h('b', { class: 'v', style: 'color:var(--ink)' }, fmtCOP(i.price))));
     };
-    add(b, h('ul', { class: 'list' }, vm.price.stores.map(row)), h('p', { class: 'small muted' }, t('stores.rules')));
+    add(b, h('ul', { class: 'list' }, priceStores(vm).map(row)), h('p', { class: 'small muted' }, t('stores.rules')));
   } });
 }
 
@@ -317,11 +330,12 @@ async function loadAlternatives(vm, card, ctx, sh, pm, sel) {
 function altCard(a, ctx) {
   const band = bandOf(a.score);
   const img = a.image || {}; const imgs = [...(img.fallbacks || [])]; if (img.thumb) imgs.push(img.thumb);
-  return h('button', { class: 'alt', type: 'button', role: 'listitem', onclick: () => openProduct(a.ean, ctx) },
-    h('div', { class: 'top' }, thumb(imgs, 'thumb'), h('div', { class: 'grow' }, h('div', { class: 'nm' }, a.name), h('div', { class: 'small muted' }, a.brand || ''))),
-    h('div', { class: 'rowx' }, h('span', { class: 'badge', 'data-band': band }, icon(BAND_ICON[band]), `${a.score ?? ''} ${bandWord(band)}`), a.label ? h('span', { class: 'src-chip' }, a.label) : null),
-    a.reason ? h('p', { class: 'why' }, a.reason) : null,
-    a.price ? h('p', { class: 'small' }, fmtCOP(a.price.min), a.price.cheaper_by ? ' · ' + t('alt.cheaper', { s: fmtCOP(a.price.cheaper_by) }) : '') : null);
+  return h('button', { class: 'alt', type: 'button', role: 'listitem', 'data-band': band, onclick: () => openProduct(a.ean, ctx) },
+    h('div', { class: 'top' }, thumb(imgs, 'thumb'), h('span', { class: 'sc', 'aria-label': `${a.score ?? ''} ${bandWord(band)}` }, h('b', null, a.score ?? '–'), h('small', null, bandWord(band)))),
+    h('div', { class: 'nm' }, cleanName(a.name)), h('div', { class: 'small muted' }, a.brand || ''),
+    a.label ? h('span', { class: 'src-chip' }, a.label) : null,
+    a.reason ? h('p', { class: 'why small' }, a.reason) : null,
+    a.price ? h('p', { class: 'aprice' }, h('b', null, fmtCOP(a.price.min)), a.price.cheaper_by ? h('span', { class: 'small pill-good sm' }, t('alt.cheaper', { s: fmtCOP(a.price.cheaper_by) })) : null) : null);
 }
 
 /* ---------- nutrición ---------- */
