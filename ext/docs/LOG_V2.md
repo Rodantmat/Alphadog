@@ -332,3 +332,9 @@
   Yox fresa 20 | 22 | 22 (81 kcal); Te TAEQ carambola 24 Malo | 49 | 49 (0 kcal); Doritos pizza 175 g unchanged; Colanta entera Sin datos (no sugars);
   Arequipe Alpina 24 unchanged. cal4 already guarded most of these in the scorer; the repair makes the stored data itself right.
 - Pushed to Rodantmat/Alphadog. No secrets in logs.
+
+## 2026-12-21 02:30 UTC - Colombian OFF-family dump completeness (workflow cpdb-off-colombia, ext/off_colombia_sync.py)
+- Streamed the four live dumps (OFF 4,975,975 rows scanned, OBF 84,122, OPF 52,166, OPFF 16,446) keeping en:colombia OR barcode 770: OFF 15,654 (10,206 tagged + 5,448 by 770 prefix), OBF 829, OPF 162, OPFF 27 = 16,672 records; 16,128 unique valid GTINs (544 invalid/internal codes stay as listings only).
+- Before: 16,098 of 16,128 already in cpdb.products; 30 missing (all OFF; 8-digit codes) + 5 listings missing. Loaded via the existing loader (load.py upsert, no duplicates). After: 16,128/16,128 in products, 0 missing listings, 0 duplicate eans, 0 duplicate off-family listings.
+- Ingredients: no product had empty ingredients while the dump had them (0 filled). Nutrition: 57 products filled (extra pass also uses opf/opff and replaces empty per_100). Totals products 166,645 -> 166,675; ingredients 17,744 -> 17,760; nutrition 10,488 -> 10,545. cpdb schema 2,841 MB (< 5 GB).
+- Caveat: the 30 new rows are Jumbo/Metro-style 8-digit internal codes that pass the GTIN-8 checksum (KOLLER, TAEQ...), no ingredients/images in OFF. Workflow note: own concurrency group (a queued run in cpdb-load-v2 blocked the first dispatch for 40 min).
