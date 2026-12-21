@@ -16,6 +16,22 @@ export function unregisterScorer(model) { if (BUILTIN.has(model)) scorers.set(mo
 export function clearScorer(model) { scorers.delete(model); }
 export const MODEL_FOR_DOMAIN = { food: "food", alcohol: "food", other: "food", supplement: "supp", personal_care: "care", cleaning: "clean", pet: "pet", medicine: "supp", tobacco: "none" };
 
+
+/** Open Food Facts rows keep per-100 g values under *_100g keys (grams; sodium in g). Fill the standard keys the scorers read, never overwriting a standard value. */
+const OFF_MAP = { "energy-kcal_100g": ["energy_kcal", 1], fat_100g: ["fat_g", 1], "saturated-fat_100g": ["saturated_fat_g", 1], "trans-fat_100g": ["trans_fat_g", 1], carbohydrates_100g: ["carbohydrates_g", 1],
+  fiber_100g: ["fiber_g", 1], sugars_100g: ["sugars_g", 1], proteins_100g: ["protein_g", 1], sodium_100g: ["sodium_mg", 1000], salt_100g: ["salt_g", 1] };
+export function normalizeOffNutrition(product) {
+  const per = product?.nutrition?.per_100;
+  if (!per || typeof per !== "object") return product;
+  let out = null;
+  for (const [k, [dst, mul]] of Object.entries(OFF_MAP)) {
+    if (per[k] === undefined || per[k] === null || (per[dst] !== undefined && per[dst] !== null)) continue;
+    const n = Number(per[k]); if (!Number.isFinite(n)) continue;
+    out = out || { ...per }; out[dst] = Math.round(n * mul * 1000) / 1000;
+  }
+  return out ? { ...product, nutrition: { ...product.nutrition, per_100: out } } : product;
+}
+
 const NULL_PARTS = () => ({ nutrition: null, additives: null, processing: null });
 function pending(model, why) {
   return { score: null, band: "Sin datos", nutri_class: null, parts: NULL_PARTS(), who_gate: false, seals: [], reasons: [why], confidence: 0, version: `${model}-pending`, category_model: null,
@@ -36,6 +52,7 @@ function normalize(model, out, product) {
 }
 
 export function scoreProduct(product, domain = "food") {
+  product = normalizeOffNutrition(product);
   const route = routeProduct(product, domain);
   const model = route.model;
   const fn = scorers.get(model);

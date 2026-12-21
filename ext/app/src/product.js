@@ -1,4 +1,5 @@
 import { notFound, bad, json } from "./lib/http.js";
+import { normalizeOffNutrition } from "./scoring/index.js";
 import { scoreProduct, verdictFor } from "./scoring/index.js";
 import { applyProfile } from "./fit.js";
 import { buildPriceBlock } from "./price.js";
@@ -65,7 +66,7 @@ export function buildProductResponse(p, bundle, { profile = null, healthConsent 
   const score = scoreProduct({ ...p, ingredients: p.ingredients }, domain);
   const rawFlags = bundle.flags?.flags || {};
   const fit = profile ? applyProfile(rawFlags, profile, { healthConsent, ingredients: p.ingredients }) : null;
-  const per100 = p.nutrition?.per_100 || {};
+  const per100 = normalizeOffNutrition(p)?.nutrition?.per_100 || {};
   const hasNutrition = score.model === "food" && score.score !== null;
   const price = buildPriceBlock(bundle.listings, p.quantity, bundle.history, now);
   const sealsBlock = buildSeals({ printed: asArr(p.seals), computed: bundle.seals?.sellos ? asArr(bundle.seals.sellos) : score.seals, hasNutrition });
