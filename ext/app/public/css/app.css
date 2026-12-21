@@ -358,3 +358,10 @@ a{color:var(--accent-text)}
 .cta-card h2{font-size:1.25rem;margin-block-end:.25rem}
 .inv .ft{display:flex;flex-direction:column;gap:.25rem;min-width:0}.inv svg{flex:none;margin-block-start:.125rem}
 .cam{background:radial-gradient(90% 70% at 50% 40%,#12372C,#07130F)}
+.verdict{flex-wrap:wrap}.verdict .vtxt{flex:1 1 11rem;min-width:0}.verdict .note{flex:1 1 100%}
+[data-band=nodata] .ring .disc{background:#E4E4E0;color:#4A4F4B;border-color:#8A8F8B}
+[data-band=nodata] .ring .arc{stroke:transparent}
+:root[data-theme=dark] [data-band=nodata] .ring .disc{background:#3A3F3B;color:#D8DCD8}
+:root[data-big] .phead{flex-direction:column}
+:root[data-big] .sheet-head{flex-wrap:wrap}:root[data-big] .sheet-head h2{flex:1 1 100%}
+:root[data-big2] .sheet-body,:root[data-big2] .screen{overflow-wrap:anywhere}

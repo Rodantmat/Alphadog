@@ -1,3 +1,4 @@
+import { CONFIG } from '../config.js';
 import { h, icon, $, mount, fmtCOP, fmtNum, fmtDate, toast, announce, add } from '../util.js';
 import { t, lang } from '../i18n.js';
 import { store } from '../state.js';
@@ -300,7 +301,7 @@ async function loadAlternatives(vm, card, ctx, sh, pm, sel) {
   async function draw() {
     mount(body, h('div', { class: 'skel', style: 'height:7rem' }));
     // Sin cuenta el servidor no conoce tu perfil: no ofrecemos cambios que podrían chocar con tus filtros.
-    if (!signedIn && sel && (pm.hardFail || pm.rows.length)) { mount(body, h('p', { class: 'muted' }, t('alt.need_account'))); return; }
+    if (!signedIn && sel && (pm.hardFail || pm.rows.length)) { if (!CONFIG.authEnabled) { card.hidden = true; return; } mount(body, h('p', { class: 'muted' }, t('alt.need_account'))); return; }
     const r = await api.fetchAlternatives(vm.ean, mode); if (current !== sh) return;
     if (!r.ok) { mount(body, h('p', { class: 'muted' }, t('alt.' + (r.missing ? 'soon' : r.offline ? 'offline' : 'err')))); return; }
     const items = r.data.alternatives || [];

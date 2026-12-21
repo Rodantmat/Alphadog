@@ -1,4 +1,5 @@
 import { tryJSON } from './util.js';
+import { CONFIG } from './config.js';
 const mem = {};
 const ls = (() => { try { localStorage.setItem('ads.t', '1'); localStorage.removeItem('ads.t'); return localStorage; } catch { return null; } })();
 function get(k, d) { return ls ? tryJSON(ls.getItem(k), d) : (k in mem ? mem[k] : d); }
@@ -17,7 +18,7 @@ export const store = {
   consent: () => get('ads.consent', null),
   giveConsent() { const c = { scope: 'conditions', version: 'health-2026-12-v1', ts: new Date().toISOString() }; set('ads.consent', c); emit('consent'); return c; },
   revokeConsent() { set('ads.consent', null); this.saveProfile({ conditions: [], diabetesType: '', ckdStage: '', highPotassium: false }); emit('consent'); },
-  user: () => get('ads.user', null),
+  user: () => (CONFIG.authEnabled ? get('ads.user', null) : null),
   setUser(u) { set('ads.user', u); emit('user'); },
   history: () => get('ads.history', []),
   addHistory(item) { const h = this.history().filter((x) => x.ean !== item.ean); h.unshift({ ...item, ts: Date.now() }); set('ads.history', h.slice(0, 200)); emit('history'); },

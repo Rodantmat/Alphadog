@@ -1,3 +1,4 @@
+import { CONFIG } from '../config.js';
 import { h, icon, mount, toast, announce } from '../util.js';
 import { t } from '../i18n.js';
 import { store } from '../state.js';
@@ -52,7 +53,7 @@ export function renderWelcome(root, ctx) {
     h('div', { class: 'hero' }, h('div', { class: 'hero-art', 'aria-hidden': 'true' }, h('img', { src: '/icons/logo-cream.png', width: 120, height: 120, alt: '' })), h('h1', null, t('app.name')), h('p', { class: 'line' }, t('app.line')), h('p', { class: 'sub' }, t('welcome.sub'))),
     h('button', { class: 'btn primary block lg', type: 'button', onclick: () => { store.saveSettings({ welcomed: true }); ctx.go('#/escanear'); } }, icon('i-scan'), t('welcome.scan')),
     h('button', { class: 'btn quiet block', type: 'button', onclick: () => { store.saveSettings({ welcomed: true }); ctx.demo(); } }, icon('i-search'), t('welcome.demo')),
-    h('section', { class: 'card', 'aria-labelledby': 'lg-h' }, h('h2', { id: 'lg-h' }, icon('i-user'), t('login.title')), h('p', { class: 'muted' }, t('login.why')), ageRow,
+    !CONFIG.authEnabled ? null : h('section', { class: 'card', 'aria-labelledby': 'lg-h' }, h('h2', { id: 'lg-h' }, icon('i-user'), t('login.title')), h('p', { class: 'muted' }, t('login.why')), ageRow,
       h('button', { class: 'btn block', type: 'button', onclick: google }, icon('i-g'), t('login.google')),
       h('button', { class: 'btn block', type: 'button', onclick: emailForm }, icon('i-mail'), t('login.email_btn')),
       h('button', { class: 'btn block', type: 'button', onclick: () => passkey(false) }, icon('i-key'), t('login.passkey')), formBox, msg),

@@ -21,9 +21,9 @@ export function renderSettings(root, ctx) {
   /* cabecera de perfil */
   const head = h('section', { class: 'profile-card' }, h('img', { src: '/icons/icon-192.png', width: 64, height: 64, alt: '' }),
     h('div', { class: 'grow' }, h('h1', null, user ? user.email : t('set.guest')), h('p', { class: 'small' }, n ? t('home.filters', { n }) : t('home.noprofile'))),
-    user ? null : btn(t('login.title'), 'i-user', () => ctx.go('#/bienvenida'), 'cta'));
+    user || !CONFIG.authEnabled ? null : btn(t('login.title'), 'i-user', () => ctx.go('#/bienvenida'), 'cta'));
 
-  G('acct', t('set.account'), 'i-user',
+  if (CONFIG.authEnabled) G('acct', t('set.account'), 'i-user',
     user ? row(t('set.email'), h('span', { class: 'muted' }, user.email)) : row(t('set.guest'), btn(t('login.title'), 'i-user', () => ctx.go('#/bienvenida')), t('set.guest_help')),
     user && sess.passkeySupported() ? row(t('set.passkey'), btn(t('set.passkey_create'), 'i-key', async () => { const r = await sess.passkeyRegister(); toast(r.status === 'ok' ? t('set.passkey_ok') : r.status === 'stub' ? t('login.stub') : t('login.error')); }), t('set.passkey_help')) : null,
     user ? row(t('set.sessions'), btn(t('set.sessions_view'), 'i-list', () => sessionsSheet())) : null,

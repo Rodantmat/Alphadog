@@ -51,8 +51,8 @@ export function renderOnboarding(root, ctx, startAt = 0) {
     return h('div', { class: 'stack' }, h('p', { class: 'why' }, t('ob.who.why')),
       h('div', { class: 'chips', role: 'radiogroup', 'aria-label': t('ob.who.title') }, ['me', 'family'].map((v) => h('button', { class: 'chip', type: 'button', role: 'radio', 'aria-checked': String(draft.forWhom === v), 'aria-pressed': String(draft.forWhom === v), onclick: () => { draft.forWhom = v; draw(true); } }, t('ob.who.' + v)))),
       draft.forWhom === 'family' ? h('div', { class: 'note' }, icon('i-info'), h('div', null, t('ob.who.family_note'))) : null,
-      h('label', { class: 'check', for: 'adult' }, h('input', { type: 'checkbox', id: 'adult', checked: draft.adult === true, onchange: (e) => { draft.adult = e.target.checked; } }), h('span', null, t('ob.adult'))),
-      h('p', { class: 'small muted' }, t('ob.adult_help')));
+      !CONFIG.authEnabled ? null : h('label', { class: 'check', for: 'adult' }, h('input', { type: 'checkbox', id: 'adult', checked: draft.adult === true, onchange: (e) => { draft.adult = e.target.checked; } }), h('span', null, t('ob.adult'))),
+      !CONFIG.authEnabled ? null : h('p', { class: 'small muted' }, t('ob.adult_help')));
   }
   function condStep() {
     const L = LAYERS.conditions;

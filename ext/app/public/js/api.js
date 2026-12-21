@@ -1,8 +1,10 @@
+import { CONFIG } from './config.js';
 import { store } from './state.js';
 import { deriveGoodBad, parseQty } from './score.js';
 
 const TIMEOUT = 9000;
 async function req(method, path, body, { timeout = TIMEOUT } = {}) {
+  if (!CONFIG.authEnabled && /^\/api\/(me|auth)(\/|$)/.test(path)) return { ok: false, status: 0, data: null, error: 'auth_disabled' };
   const ctl = new AbortController(); const id = setTimeout(() => ctl.abort(), timeout);
   try {
     const r = await fetch(path, { method, signal: ctl.signal, credentials: 'same-origin', headers: body ? { 'content-type': 'application/json' } : undefined, body: body ? JSON.stringify(body) : undefined });

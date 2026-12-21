@@ -98,7 +98,7 @@ window.addEventListener('online', () => api.flushQueue());
   await setLang(detect(store.settings().lang));
   document.title = t('app.name'); applyTheme(); measureText();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
-  if (navigator.storage && navigator.storage.persist && store.user()) navigator.storage.persist();
+  if (navigator.storage && navigator.storage.persist ) navigator.storage.persist();
   render();
   api.flushQueue();
   const me = store.user() ? await api.auth.me().catch(() => null) : null; if (me && me.status === 401) store.setUser(null);
