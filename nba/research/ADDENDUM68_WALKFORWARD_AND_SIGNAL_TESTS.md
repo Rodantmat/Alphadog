@@ -25,7 +25,7 @@ PP goblin sims are untrusted (payout unmapped). Fliff and Sleeper regular: negat
 - Rest days: unstable, sign reversed out of sample.
 - Line vs last-10 average: weak, points only (~0.7 pt excess).
 - Count of OUT teammates: no consistent effect.
-- Minutes-weighted star-out: research_injury_star.py (result pending at time of writing).
+- Minutes-weighted star-out (research_injury_star.py, run 50745402372; OUT teammates' last-10 avg minutes summed, last injury snapshot before game; injury names are "Last, First" and must be converted; the earlier count-of-Out test and the first star run joined no names and are void): buckets 0 / <30 / 30-60 / 60-90 / 90+ minutes out. Last season Under <30 min out .534 vs est .513 (n 4,749), Over <30 .468 vs .485; no monotonic pattern (30-60 and 90+ flip sign); out of sample all cells within about 3 pts of the model with n 300-1,200. 20 cells, largest |z| 2.8: consistent with noise. No usable star-out signal.
 
 ## Status
 Best honest candidate: UD 4-pick Flex only, marginal (positive overall, negative since Nov 7). No certified composition.
