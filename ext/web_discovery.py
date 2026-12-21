@@ -87,8 +87,9 @@ for b in brands:
 random.Random(int(time.time()) // 86400).shuffle(pool)   # a different order each day, so reruns explore
 
 known = {d for (d,) in q("select domain from cpdb.domain_registry").fetchall()} | {d for (d,) in q("select domain from cpdb.found_domains").fetchall()}
-engines = ["brave", "bing"]
-alive = {"brave": True, "bing": True}
+engines = ["brave"]   # bing returned no parseable results from runners (tested 2026-12-21); DDG/Mojeek/Ecosia challenge or block = not used
+alive = {"brave": True}
+zeros = 0
 done = 0
 new_total = 0
 for text in pool:
