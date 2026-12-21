@@ -12,6 +12,9 @@ on:
       shards:
         description: "number of parallel shards (1-10)"
         default: "4"
+      lanes:
+        description: "empty = equal-share queue; food = food lane only"
+        default: ""
 permissions:
   contents: read
 jobs:
