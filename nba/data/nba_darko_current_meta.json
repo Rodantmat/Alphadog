@@ -1,10 +1,10 @@
 {
-  "fetched_at": "2026-12-14T19:09:24Z",
+  "fetched_at": "2026-12-21T19:07:37Z",
   "source_url": "https://www.darko.app/__data.json",
   "method_used": "sveltekit___data.json (devalue, columnar)",
   "player_count": 526,
   "error": null,
   "source_asOf": null,
-  "source_ratingsThrough": "2026-12-13",
+  "source_ratingsThrough": "2026-12-19",
   "source_selectedSeason": null
 }

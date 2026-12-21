@@ -1,8 +1,8 @@
 {
-  "fetched_at": "2026-12-14T19:05:19Z",
+  "fetched_at": "2026-12-21T19:03:45Z",
   "source_url": "https://stats.nba.com/stats/leaguedashplayerbiostats?LeagueID=00&Season=2026-27&SeasonType=Regular+Season&PerMode=Totals",
   "http_status": 200,
-  "player_count": 495,
+  "player_count": 500,
   "error": null,
-  "position_note": "positions_matched: 495/495 via playerindex"
+  "position_note": "positions_matched: 500/500 via playerindex"
 }
