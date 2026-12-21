@@ -19,7 +19,14 @@ final class FlowUITests: XCTestCase {
         add(a)
     }
 
-    private func tab(_ i: Int) { app.tabBars.buttons.element(boundBy: i).tap() }
+    /// The simulator asks "Enable Dictation?" the first time a keyboard shows; it blocks the tab bar until dismissed.
+    private func dismissSystemPrompts() {
+        let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for b in ["Not Now", "Don’t Allow", "Don't Allow"] where sb.buttons[b].waitForExistence(timeout: 2) { sb.buttons[b].tap(); break }
+        for b in ["Not Now", "Don’t Allow", "Don't Allow"] where app.alerts.buttons[b].exists { app.alerts.buttons[b].tap(); break }
+    }
+
+    private func tab(_ i: Int) { dismissSystemPrompts(); app.tabBars.buttons.element(boundBy: i).tap() }
 
     private func waitResult() {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "verdict.word").firstMatch.waitForExistence(timeout: 60), "result did not load from the live API")
@@ -41,7 +48,7 @@ final class FlowUITests: XCTestCase {
         tab(2)
         let f = app.textFields["search.field"]
         XCTAssertTrue(f.waitForExistence(timeout: 10))
-        f.tap(); f.typeText("leche")
+        f.tap(); f.typeText("leche"); dismissSystemPrompts()
         XCTAssertTrue(app.buttons["search.result"].firstMatch.waitForExistence(timeout: 30), "search returned nothing")
         shot("07-search")
         app.buttons["search.result"].firstMatch.tap()
