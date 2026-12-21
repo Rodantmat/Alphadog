@@ -6,6 +6,10 @@ final class FlowUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
+        addUIInterruptionMonitor(withDescription: "system alerts") { alert in
+            for b in ["Not Now", "Don’t Allow", "Don't Allow", "OK", "Allow"] where alert.buttons[b].exists { alert.buttons[b].tap(); return true }
+            return false
+        }
     }
 
     private func shot(_ name: String) {
@@ -46,7 +50,7 @@ final class FlowUITests: XCTestCase {
 
         tab(3); sleep(1); shot("09-history")
         tab(4); sleep(1); shot("10-settings")
-        let ep = app.descendants(matching: .any).matching(identifier: "settings.edit_profile").firstMatch
+        let ep = app.buttons["Editar mi perfil"].firstMatch
         XCTAssertTrue(ep.waitForExistence(timeout: 10)); ep.tap()
         sleep(1); shot("11-onboarding")
         let chip = app.buttons["chip.allergies.milk"]
