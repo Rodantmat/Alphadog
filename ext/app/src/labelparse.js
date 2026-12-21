@@ -196,7 +196,7 @@ export function readText(text, serving) {
 }
 
 /** Sanity: fixes only safe things, returns {ok, issues}. Mirrors the Python plausible()/strict_reason() used by the crawler OCR. */
-export function sanity(n, { ratio = null } = {}) {
+export function sanity(n, { strictText = false } = {}) {
   const issues = [];
   const num = (k) => (typeof n[k] === "number" ? n[k] : null);
   for (const k of Object.keys(n)) if (typeof n[k] !== "number" || n[k] < 0) delete n[k];
@@ -211,11 +211,12 @@ export function sanity(n, { ratio = null } = {}) {
   const kcal = num("energy_kcal");
   if (kcal != null && (kcal > 950 || kcal < 0)) return { ok: false, issues: ["kcal_range"] };
   if (num("sodium_mg") != null && n.sodium_mg > 10000) delete n.sodium_mg;
+  if (strictText && (Object.keys(n).length < 6 || kcal == null || fat == null || carb == null || prot == null)) return { ok: false, issues: ["text_read_incomplete"] };
   if (fat != null && carb != null && prot != null) {
     const pol = num("polyols_g") || 0, fib = num("fiber_g") || 0;
     const est = 9 * fat + 4 * (carb - pol - fib) + 2.4 * pol + 2 * fib + 4 * prot, estS = 9 * fat + 4 * carb + 4 * prot;
     if (kcal == null) { n.energy_kcal = Math.round(estS); issues.push("energy_estimated"); }
-    else if (kcal > 0 && Math.min(Math.abs(kcal - est), Math.abs(kcal - estS)) / kcal > 0.25 && estS > 20) return { ok: false, issues: ["energy_mismatch"] };
+    else if (kcal > 0 && Math.min(Math.abs(kcal - est), Math.abs(kcal - estS)) / kcal > (strictText ? 0.15 : 0.25) && estS > 20) return { ok: false, issues: ["energy_mismatch"] };
     else if (kcal < 5 && estS > 40) return { ok: false, issues: ["energy_zero_with_macros"] };
   }
   return { ok: true, issues };
@@ -308,13 +309,14 @@ export function parseLabel(photos, { productName = "" } = {}) {
     fullText.push(text);
     const { g: sg, size } = servingOf(text);
     let { p100, ps, order } = rows.length ? readRows(rows, sg) : { p100: {}, ps: {}, order: null };
+    let viaText = !rows.length;
     const nCols = (o) => Object.keys(o).length;
     if (nCols(p100) + nCols(ps) < 4) {                        // row reader found little: try plain text
       const t = readText(text, sg);
-      if (nCols(t.p100) + nCols(t.ps) > nCols(p100) + nCols(ps)) { p100 = t.p100; ps = t.ps; }
+      if (nCols(t.p100) + nCols(t.ps) > nCols(p100) + nCols(ps)) { p100 = t.p100; ps = t.ps; viaText = true; }
     }
     const score = nCols(p100) + nCols(ps);
-    per.push({ rows, text, sg, size, p100, ps, score });
+    per.push({ rows, text, sg, size, p100, ps, score, viaText });
     if (!best || score > best.score) best = per[per.length - 1];
     const i = ingredientsOf(rows, text);
     if (i && ingredientsLookReal(i) && (!ing || i.length > ing.length)) ing = i;
@@ -335,7 +337,7 @@ export function parseLabel(photos, { productName = "" } = {}) {
     }
     if (!hasP100 && hasPs && g) { p100 = scaleTo100(ps, g); derived = true; issues.push("per_100_derived_from_serving"); }
     if (!hasP100 && hasPs && !g) issues.push("no_serving_size");
-    const san = sanity(p100);
+    const san = sanity(p100, { strictText: !!best.viaText });
     if (san.ok && Object.keys(p100).length >= 3) {
       basis = /\bml\b/.test(strip(best.size || sv.size || "")) ? "ml" : "g";
       nutrition = { per_100: p100, per_serving: Object.keys(ps).length >= 3 ? ps : null, serving_g: g ?? null, serving_size: best.size || sv.size || null, basis, derived_from_serving: derived };
