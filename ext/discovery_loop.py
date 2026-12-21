@@ -92,8 +92,10 @@ if todo:
 print(json.dumps({"probed": len(todo)}), flush=True)
 
 # ---------- C. crawl ----------
-due = q("""select domain, coalesce(url_rx,'.') from cpdb.domain_registry where status='crawl'
-           and (last_crawled is null or last_crawled < now() - interval '14 days') order by score desc nulls last limit %s""", (MAX_CRAWL,)).fetchall()
+due = q("""update cpdb.domain_registry set last_crawled=now() where domain in
+           (select domain from cpdb.domain_registry where status='crawl'
+            and (last_crawled is null or last_crawled < now() - interval '14 days') order by score desc nulls last limit %s for update skip locked)
+           returning domain, coalesce(url_rx,'.')""", (MAX_CRAWL,)).fetchall()
 
 
 KNOWN = {e for (e,) in q("select ean from cpdb.products").fetchall()} if due else set()
