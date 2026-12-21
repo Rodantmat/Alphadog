@@ -35,3 +35,10 @@ PP goblin/demon (CORRECTED 02:35 Bogota): real per-leg quotes exist in nba_marke
 Betr: nba_market.betr_quote (n_picks, perfect_regular, boosted, dynamic_multipliers) and nba_score.betr_live_slips exist: not yet read.
 Betr: no graded legs in legs_graded; board data exists (betr 2026-10-20+, betr_us_dfs 2025-11-23..2026-06-13) but no multipliers: untested, unmapped.
 Best honest candidate: UD 4-pick Flex only, marginal (positive overall, negative since Nov 7). No certified composition.
+
+
+## Update 2026-12-21 (Betr, UD 4-pick Flex WF)
+
+- Betr main lines (player_points/rebounds/assists/threes/PRA, 2025-11-23..2026-04-12) graded vs PP-graded legs: Over hit .484 vs est .487 (n 18,081); Under .516 vs .512 (n 17,935); no leg with rating >= .58. Efficient, no edge. PERFECT payouts below PP Power.
+- Betr alternate (Over-only) markets graded vs player_game_log (~150k legs): hit falls monotonically with line (points 75% -> 12%, PRA 75% -> 8%). All rows carry a constant -137 price, so no real per-line multiplier: cannot be priced. Not a candidate until Betr per-line multipliers are mapped.
+- UD regular 4-pick Flex WF (caps 4/8, thr .56/.58/.60 identical): N=6 +18.9% DD 107u; N=8 +20.6% DD 113u run 7d; N=12 +19.0% DD 198u. Since Nov 7 -10.7% to -18.2%; last season -2.6% to -7.9%; old season +60-64%. Marginal; nothing certified.
