@@ -105,7 +105,7 @@ struct ResultView: View {
                 case .loaded(let p, let per, let cached):
                     content(p, per, cached)
                 case .unknown(let e, let offline):
-                    UnknownView(ean: e, offline: offline)
+                    UnknownView(ean: e, offline: offline, onReload: { Task { await load() } })
                 case .failed:
                     VStack(spacing: 12) {
                         Image(systemName: "exclamationmark.triangle").font(.largeTitle).foregroundColor(Theme.warn)
@@ -635,10 +635,21 @@ struct AlternativesCard: View {
 struct UnknownView: View {
     let ean: String
     let offline: Bool
+    var onReload: () -> Void = {}
     @EnvironmentObject var store: AppStore
     @State private var note = ""
     @State private var sent = false
+    @State private var webFailed = false
     var body: some View {
+        if !offline && !webFailed, let url = URL(string: API.base + "/contribute.html?ean=" + ean) {
+            // Server-delivered screen: photos of the label -> on-device text reading -> server parses, scores and stores. Updates without a reinstall.
+            WebScreen(url: url, onDone: { onReload() }, onClose: { store.sheet = nil }, onFail: { webFailed = true })
+                .frame(minHeight: 620)
+        } else {
+            legacy
+        }
+    }
+    private var legacy: some View {
         VStack(alignment: .leading, spacing: 12) {
             Image(systemName: "questionmark.circle.fill").font(.system(size: 44)).foregroundColor(Theme.muted)
             Text(tr("unknown.title")).font(.title3.bold())
