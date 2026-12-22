@@ -263,4 +263,74 @@ Status key as in section 2. "Same window" means the logs state the same start an
 
 Other disagreements already carried by sections 1-2 and not changed by these rounds: T threshold plateau (.54-.56; STR-R10 UDBR T.53 negative in 25/26), RK3 vs RK4 for the 4-pick leg (STR-R9..R11 and builder use RK3 for UDBR 4F), playoff rule (still not implemented in older logs; builder v3.7 skips playoff days).
 
-<!--S8-NEXT-->
+### 8.3 Builder v3.7 sets and stakes (read from nba/final_slips_build.py header and SPECS on 2026-12-22; "v3.7-composition")
+
+Evidence column = the log the code comment cites; research stake = what that log's own stake table says. All stakes are units per slip. Builder file header also records a history union (legs_graded + legs_graded_live) labelled v3.8 in a code comment; the 12-22 live rows still carry v3.6 (EXT-R8).
+
+| Set | Role | App / structure | T / RK | Fill key | Stake (builder) | Lines / veto | Evidence cited | Research stake and verdict |
+|---|---|---|---|---|---|---|---|---|
+| UDBR | PRIMARY | Underdog: 2-pick Standard x2 + 4-pick Flex x1 | T.55 RK5 / T.55 RK3 | sr (hre x MM) | 0.3 | regular + lower_payout; no season veto; caps (2,2,6) | STR-R9/R10/R11 | 0.3u (0.4u fits DD only); ADOPT (component) |
+| UDHR | PRIMARY | same sets, built after UDBR (<=1 shared player with UDBR slips) | T.55 RK5 / T.55 RK3 | rav_hand_shr | 0.3 | regular + lower_payout; no veto; caps (3,2,6) | STR-R9/R10/R11 | 0.3u (0.4u fits: hc DD 16.4u); ADOPT (component) |
+| UD4 | SHADOW | Underdog 4-pick Flex x3 | T.545 RK3 | sr | 0.2 | all line types; veto | COMP-E7 | COMP-E7 0.2u shadow-live; placeable ROI +0..+4 |
+| UD2 | SHADOW | Underdog 2-pick Standard x3 | T.54 RK5 | sr | 0.3 | all line types; veto; separate pool | kept from v3.5 | COMP-E7: UD2 x3 +0.9..+2.6 placeable; ROI-E8 UD2 n10 0.14u |
+| UD4X2 | SHADOW | Underdog 4-pick Flex x2, chained after UDBR | T.54 RK3 | sr | 0.2 | regular + lower; no veto; caps (2,2,6) | STR-R9/R10 | 0.2u; paired delta +0.1 [-1.6,+2.2]; SHADOW |
+| UD2X6 | SHADOW | Underdog 2-pick Standard x6 | T.545 RK5 | sr | 0.2 | regular + lower; veto | COMP-E7 | 0.2u shadow; +2.7..+6.9 |
+| UDTH | SHADOW | Underdog threes_made 2-pick x2 | T.55 RK5 | sr | 0.1 | regular + lower; no veto | STR-R9/R10 | 0.1u; zero slips in December |
+| SHXH | SHADOW | UDBR sets filled by hier:p | T.55 RK5 / RK3 | hier:p | 0.1 | regular + lower; no veto | ROI-E7/E8 | logged only; hier k150 SHADOW |
+| SHXN | SHADOW | UDBR sets, hier:p with Over legs dropped | T.55 RK5 / RK3 | hier:p | 0.1 | regular + lower; over_drop; no veto | ROI-E7/E8 | logged only; as-of rule in ROI-E8 is not the same code as the fixed Over drop here (builder flag over_drop) |
+| PP5 | SHADOW | PrizePicks 5-pick Flex x3 (regular, standard) | T.54 RK4 | sr | 0.4 | regular only; veto | COMP-E7 | COMP-E8: T.54 RK4 REJECT stand-alone, T.55 RK5 <= 0.3u; STR-R10 PP <= 0.1u (see conflict 25) |
+| PP4F57 | SHADOW | PrizePicks 4-pick Flex x3 | T.57 RK5 | sr | 0.1 | regular only; veto | STR-R10 | 0.1u; hc expectation about 0 |
+| PP5F57 | SHADOW | PrizePicks 5-pick Flex x3 | T.57 RK5 | sr | 0.1 | regular only; veto | STR-R10 | 0.1u; fails strict rule in D variant |
+| SL5 | SHADOW (tracked) | Sleeper 5-pick Flex x3, UD regular legs, PP-Flex proxy | T.55 RK5 | sr | 0 | regular only; veto | payouts unconfirmed | stake 0 (STR-R9/R10/R11, RANK-R7/R8) |
+| FL5 | SHADOW (tracked) | Fliff 5-pick Flex x3, UD regular legs, PP-Flex proxy | T.55 RK5 | sr | 0 | regular only; veto | payouts unconfirmed | stake 0 |
+| Betr | none | no composition is positive in both seasons | - | - | - | - | STR-R9, RANK-R8 | REJECT (no data) |
+
+Other v3.7 items stated in the file: availability layer (Out/Doubtful on the latest official report removed from every pool before ranking, ONL-E7); UD flag removal before ranking; playoff / play-in days skipped; PP payout proxy tables used for pricing shadows (PP Flex 5-pick 10/2/0.4); builder selfcheck reported OK with 0 violations on a dry run (EXT-R8); grade() guards for incomplete game logs and DNP voids.
+
+### 8.4 What the data supports vs the owner's 25-30% ROI / 6-30 slips-per-day target
+
+Owner target (as recorded in the logs): ROI above 25-30% at 6-30 slips per day, few losing days, short losing runs, small drawdown, per app.
+
+What each source says it supports (numbers as written):
+
+| Slips/day | Best evidence-grade figure (source) | ROI | 25/26 | 26/27 | Losing days | Longest run | Max DD at 1u | Verdict in the log |
+|---|---|---|---|---|---|---|---|---|
+| 3.5 | UDBR+UDHR P3L2G6 (STR-R11 / STR-R10) | +17.5 (defl +9.5) / +18.2 (defl +10.2) | +19.6 / +19.3 | +13.4 / +16.1 | 56% | 6 | 17.5u | ADOPT primary; boot90 [+4.8,+30.4]; HO 11 days +39.8 (32 slips, [-33,+64] in D variant) |
+| 4.8 | same two sources, P4L3G8 (STR-R11) | +18.1 (defl +10.1) | +19.1 | +16.0 | 56% | 7 | 19.7u | SHADOW; paired +0.5 [-5.6,+6.9]; stake 0.2u |
+| 6.6 | + U4sr, P5L4G10 (STR-R11) | +13.6 (defl +5.6) | +12.8 | +15.0 | 54% | 6 | 31.5u | SHADOW weak; paired -4.0 |
+| 7.9 | 8/day ladder (STR-R11) | +11.4 (defl +3.4) | +11.4 | +11.3 | 54% | 6 | 34.6u | SHADOW weak; 0.1u |
+| 10.1 | 10/day ladder (STR-R11) | +8.5 (defl +0.5) | +9.2 | +7.1 | 55% | 6 | 47.2u | REJECT as edge |
+| 12.4 / 15.2 | 12 and 15/day ladders (STR-R11) | +8.4 / +9.0 (defl +0.4 / +1.0) | +9.5 / +6.7 | +6.1 / +13.3 | 57% / 60% | 6 | 48.8u / 58.1u | REJECT as edge |
+| 20.8 | 20/day ladder (STR-R11) | +4.6 (defl -3.4) | +4.4 | +4.9 | 55% | 5 | 77.0u | REJECT |
+| 5.3-20.4 | UD2 hier k150 + as-of side drop (ROI-E8; hindsight on key and T/RK/caps) | +14.6..+19.7 (n6 +15.0, n10 +19.7, n20 +14.6, n30 +15.0) | +15.2..+22.1 | +6.7..+10.5 | 40-47% | 3-4 | 22.5u (n6) .. 77.0u (n30) | SHADOW; HO (9 days, 30-41 slips) -5.0..+2.6; sr control at the same volume -5.4 / +1.9 |
+| 4.8-12 (PP + UD, selected) | PP5 Power / Flex combos (COMP-E8) | +21.8..+37.6 (e.g. +37.4 [+6,+72] at 4.8; +28.1 [+5,+53] at 11.1) | +15.7..+36.0 | +32.9..+47.1 | 61-78% | 8-11 | 52.8u for a single PP5P x4 set | in-sample, 1120-cell grid, PP payouts unconfirmed, 26/27 is a favourable PP regime; shadow only |
+| 5-8 (PP5 + UD, honest frontier) | COMP-E7 | +7..+12 (+3..+7 at 12-13/day) | | | 52-68% | 8-13 | 64-105u | "everything above +10% is PP5" |
+
+Statements the logs make about the target itself:
+- RANK-R7 item 7: not reachable with the current 3-set structure (2.7-3.0 slips/day on every candidate; best plateau ROIs +16..+25% have lower CI bounds +1..+10).
+- STR-R9 headline 5 and STR-R10: honest range is 3.5 slips/day (evidence) to about 5 (same edge, looser caps); no structurally different source is positive in both seasons and survives a clean hold-out. STR-R11: >= 10 slips/day leaves deflated ROI about 0; 100-day probability of loss at 0.1u is 8% raw / 46% haircut.
+- COMP-E7: ROI >= 25% at 6-30 slips/day is not available on placeable legs; the only >25% numbers are the selected PP cell.
+- ROI-E6: 6-30 slips/day at >25-30% NOT supported; ROI-E7 / E8: nothing at +25% honestly; volume at 8-27 slips/day carries +15..+20% only with the hier k150 + side drop key (shadow) and a 26/27 value about half of 25/26.
+- Frustration measures stated (per set above): losing days 40-60% for UD sets (PP 61-82%); longest observed losing runs 3-7 days (UD), 8-21 (PP); p95 drought below the equity high-water mark: 70 days raw / 92 hc for the UD primary at 3.5/day (STR-R10), 98 days at 8/day (STR-R11), 70-130 of 145 days for UD2 volume sets even at design edge (ROI-E8). Stake is the only stated lever for drawdown (ROI-E8 exposure-cap result); STR-R10/R11 drawdown budget of about 20u hc p95: 0.3u at 3.5/day, 0.2u at 4.8/day, 0.1u at 8/day, 0.05-0.1u at 10+/day.
+- In short, as the logs record it: an honest expectation is about +8..+12% (deflated) at about 3.5 UD slips per day, +10% at about 5 per day, and about 0 deflated at 10+ per day. The owner's 25-30% appears only in selected, in-sample, single-season or lottery cells (PP5 cells, 5-6 pick lottery structures, volume pockets of the hier key) and in no pre-registered, deflated, both-season result.
+
+### 8.5 Open items and owner decisions added by these rounds
+
+1. Confirm Sleeper and Fliff in-app multiplier product and Flex tiers (3 live slips per app); Betr all-under discount; PP Flex-5 (10/2/0.4) and Power-5 (20x) tables (STR-R9/R10/R11, COMP-E7/E8, ROI-E6/E8).
+2. Owner 1-minute Flex placement test of a prediction_market non-alt line (COMP-E7 section 1.4).
+3. Review live stakes in nba_score.final_slips (0.5-1.0u on 12-18..12-21) against the v3.7 SPECS stakes (STR-R10; builder 8.3 table).
+4. Decide PP cell and stake (conflict 25) and whether to keep PP5 T.54 RK4 at 0.4u.
+5. Repo visibility (public: world-readable notes and logs; Actions minutes free) and the Cloudflare cron-scheduler design (EXT-R8).
+6. Forward tests the logs ask for: frozen 30-day hold-out late January for UDBR+UDHR, 4Fx2 T.54, 5-6/day cell (STR-R10/R11 next ideas); 30 live graded days before the mean-hre stake scaler (STR-R9/R10); hier k150 + as-of side drop shadow for 3 more weeks (ROI-E8); UD2x3 R4/R5 rerank shadow 4-6 weeks (FAC-E6); tip-time per slip leg logging (STR-R11); Over-veto flags rule (ONL-E7: days after 2026-12-22, n>=60).
+
+### 8.6 Caveats specific to these rounds
+
+- All hold-outs are tiny (9-12 days, 14-110 slips); the logs describe them as sign gates only. Adopted sets are selection-visible on 12-10..12-16 (STR-R10).
+- 26/27 is about 53-59 days and, per COMP-E8 / ROI-E8, an unusually good regime for PP Unders and a half-strength regime for UD relative to 25/26; Dec 13-21 Unders under-performed hre by 2-4.5 points (ROI-E8).
+- Multiplicity: STR-R10 lift search 46 of 233 passers, 9 positive in hold-out; COMP-E8 1120-cell PP grid; ROI-E8 24 as-of rules x 6 bases; FAC-E6 28 UD cells with about 2.8 expected passes by chance.
+- Day-level serial dependence (STR-R11) means effective bets are about days, not slips; slip-count CIs are too narrow, block-bootstrap CIs by day are the right unit.
+- Backfill rows in final_slips (built after the games) are not live-honest evidence (EXT-R8).
+
+### 8.7 Files read for section 8 (blob shas at read time)
+
+AGENT_RANKING_LOG_ENTRY7.md 6af429f0; AGENT_RANKING_LOG_ENTRY8.md f6df6961; AGENT_STRUCTURE_LOG_R9.md 47f84fcd; AGENT_STRUCTURE_LOG_R10.md 953cabe0; AGENT_STRUCTURE_LOG_R11.md fb917fbb; AGENT_COMPOSITION_LOG_ENTRY7.md 45905314; AGENT_COMPOSITION_LOG_ENTRY8.md 9cb59869; AGENT_ROI_LOG_ENTRY6.md ea844fb2; AGENT_ROI_LOG_ENTRY7.md db202936; AGENT_ROI_LOG_ENTRY8.md 1d0c4ac1; AGENT_FACTORS_LOG_ENTRY6.md 986733a1; AGENT_ONLINE_LOG_ENTRY7.md c3a41095; AGENT_EXTRA_LOG.md eaf0b898 (ends at round 5); AGENT_EXTRA_LOG_R8.md 949a472c; nba/final_slips_build.py (header and SPECS, read via grep). ADDENDUM73 blob sha before this edit: 4fd55ee8.
