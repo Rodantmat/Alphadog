@@ -359,7 +359,7 @@ def make_cal(legs, tag, seed=None):
             legs[i][tag] = min(max(legs[i]["hre"] + (a[1] / (a[0] + 300.0) if a else 0.0), .02), .98)
         for i in bym[m]: a = acc[cells[i]]; a[0] += 1; a[1] += y[i] - legs[i]["hre"]
 
-def run_layers(C, order, fl, calkey, rdraw, K=.7):
+def run_layers(C, order, fl, calkey, rdraw, act="demote", K=.7):
     day = collections.defaultdict(list)
     for (d, b), L in C.b2.items():
         qb = C.qbm.get(d.replace(day=1))
@@ -373,7 +373,7 @@ def run_layers(C, order, fl, calkey, rdraw, K=.7):
                 else: cur = cur[:k]
             elif op == "F":
                 for l in cur:
-                    if fl.get(id(l)): l["dem7"] = 10.0
+                    if fl.get(id(l)): l["dem7"] = 10.0 if act == "demote" else -0.02 * l["mm"]
             elif op == "CAL":
                 for l in cur: l["k7"] = l[calkey] * l["mm"]
         day[d].extend(cur)
@@ -407,10 +407,10 @@ def mode_layer(legs, Cs, rng):
         for name, C in Cs.items():
             sb = f5.stats(C.ddb, C.cntb); P(f"LBASE7|{APP}|{name}|F={fid}|{f2.summarize(C.ddb, C.cntb)}", flush=True); res = {}
             for order in orders:
-                dda, cnta = run_layers(C, order, fl, "pcal", None); dl = C.delta(dda, cnta); lo, hi = f3.delta_ci(C.ddb, C.cntb, dda, cnta, rng); runs = []
+                dda, cnta = run_layers(C, order, fl, "pcal", None, r[3] if r else "demote"); dl = C.delta(dda, cnta); lo, hi = f3.delta_ci(C.ddb, C.cntb, dda, cnta, rng); runs = []
                 for s in range(NPL):
                     pf = f4.plc_flags(C.legs, r[4], r[5], 7000 + s)[0] if r else fl
-                    runs.append(run_layers(C, order, pf, "pcal_p%d" % s, s))
+                    runs.append(run_layers(C, order, pf, "pcal_p%d" % s, s, r[3] if r else "demote"))
                 pd = np.array([C.delta(*x) for x in runs]); beat = 100 * (pd[:, 2] < dl[2]).mean(); vp = f6.vs_plc(C, dda, runs, rng); sa = f5.stats(dda, cnta)
                 c = dict(sa=sa, dl=dl, ci=(lo, hi), pd=pd, beat=beat, vp=vp); res["->".join(order)] = dl[2]
                 P(f"LAYER7|{APP}|{name}|F={fid}|order {'->'.join(order)}|{fmt_cell(c, sb)}", flush=True)
