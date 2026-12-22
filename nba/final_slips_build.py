@@ -43,7 +43,7 @@ SPECS = [
     dict(name="UDTH", app="underdog", src="underdog", lts=RL, props=["threes_made"], role="SHADOW", stake=0.1, veto=False, caps=(2, 2, 6), prior=[], stages=[(2, 2, .55, 5, "sr")]),  # structure r10: threes 2Px2 T.55
     dict(name="SHXH", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.1, veto=False, caps=(2, 2, 6), prior=[], stages=[(2, 2, .55, 5, "ph"), (4, 1, .55, 3, "ph")]),  # roi r7: hier:p fill
     dict(name="SHXN", app="underdog", src="underdog", lts=RL, over_drop=True, role="SHADOW", stake=0.1, veto=False, caps=(2, 2, 6), prior=[], stages=[(2, 2, .55, 5, "ph"), (4, 1, .55, 3, "ph")]),  # roi r7: hier:p + Over drop
-    dict(name="PP5", app="prizepicks", src="prizepicks", lts=["regular"], role="SHADOW", stake=0.4, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .54, 4, "sr")]),   # composition r7: T.54 RK4
+    dict(name="PP5", app="prizepicks", src="prizepicks", lts=["regular"], role="SHADOW", stake=0.1, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .54, 4, "sr")]),   # composition r7: T.54 RK4; stake 0.4->0.1 per composition r9 (nested PP5F -4.5)
     dict(name="PP4F57", app="prizepicks", src="prizepicks", lts=["regular"], role="SHADOW", stake=0.1, veto=True, caps=(2, 99, 99), prior=[], stages=[(4, 3, .57, 5, "sr")]),  # structure r10
     dict(name="PP5F57", app="prizepicks", src="prizepicks", lts=["regular"], role="SHADOW", stake=0.1, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .57, 5, "sr")]),  # structure r10
     dict(name="SL5", app="sleeper", src="underdog", lts=["regular"], role="SHADOW", stake=0.0, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .55, 5, "sr")]),   # tracked only: payouts unconfirmed
