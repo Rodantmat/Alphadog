@@ -12,7 +12,9 @@ try: rp.read()
 except Exception: pass
 sm = requests.get(BASE + "/sitemap.xml", headers=H, timeout=40).text
 urls = re.findall(r"<loc>([^<]+)</loc>", sm)
-prod = [u for u in urls if re.search(r"/productos/[^/]+/[^/]+/?$", u)]
+prod = [u for u in urls if re.search(r"/productos/[^/]+/[^/]+", u)]
+from collections import Counter
+print("ALQ_PATHS " + json.dumps(Counter("/".join(u.split("/")[3:5]) for u in urls).most_common(25)))
 print("ALQ_META " + json.dumps({"urls": len(urls), "product_urls": len(prod)}))
 n = 0
 for u in prod[:MAXN]:
