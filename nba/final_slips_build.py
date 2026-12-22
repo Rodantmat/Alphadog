@@ -505,6 +505,7 @@ def snapshot(conn):
             total += cur.rowcount
         print(f"FINAL|{d}|{app}|{cand}|{'DRY' if dry else 'logged=' + str(cur.rowcount)}|" + ",".join(f"{l['side']}.{l['prop']}.{l['line_type'][:1]}:{l['pid']}@{l['line']}" for l in legs))
     print(f"FINAL|{d}|hygiene={dict(st)}")
+    print(f"FINAL|{d}|per_set_slips=" + json.dumps(dict(collections.Counter(r[0] for r in rows))))
     print(f"FINAL|{d}|inserted={total}{'|DRY' if dry else ''}|board_built={bt}")
 
 
