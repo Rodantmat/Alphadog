@@ -381,14 +381,52 @@ def stage_c(conn):
     save(conn, rows)
 
 
+def jack(res, mask=None):
+    x = res["X"]; p = x[:, 1:].mean(1) if x.shape[1] > 1 else x[:, 0]; sk = res["SK"]
+    if mask is not None: p = p[mask]; sk = sk[mask]
+    o = np.argsort(-p); out = []
+    for k in (1, 3, 5):
+        keep = np.ones(len(p), bool); keep[o[:k]] = False
+        out.append(100 * p[keep].sum() / sk[keep].sum())
+    big = int((p > 5).sum())
+    return out, big
+
+
+def stage_d(conn):
+    cfgs = []
+    def add(app, nm, ld, so, nmin=60): cfgs.append(dict(app=app, name=nm, ladder=ld, sort=so, nmin=nmin))
+    U = lambda *e: [[sz, k, n, .54, rk] for sz, k, n, rk in e]
+    for so in ("sr", "rf", "ev", "rk:ev+sr+rf", "rk:sr+rf"):
+        add("UD", "UD4Fx3", U((4, "F", 3, 3)), so)
+    for so in ("sr", "blt", "ev"): add("UD", "UD2Px3", U((2, "P", 3, 5)), so)
+    for so in ("sr", "ev", "rk:ev+sr+rf"): add("UD", "UD5Fx3", U((5, "F", 3, 3)), so)
+    for so in ("rk:ev+sr+rf", "sr", "ev"):
+        add("UD", "UD4Fx3+2Px2", U((4, "F", 3, 3), (2, "P", 2, 5)), so)
+        add("UD", "UD4Fx3+2Px1", U((4, "F", 3, 3), (2, "P", 1, 5)), so)
+        add("UD", "UD4Fx2+2Px1", U((4, "F", 2, 3), (2, "P", 1, 5)), so)
+        add("UD", "UD5Fx3+4Fx3", U((5, "F", 3, 3), (4, "F", 3, 3)), so)
+        add("UD", "UD2Px3+4Fx3", U((2, "P", 3, 5), (4, "F", 3, 3)), so)
+        add("UD", "UD4Fx3+5Fx1", U((4, "F", 3, 3), (5, "F", 1, 3)), so)
+    for app in ("PP", "SLX"):
+        for (sz, k, n, T, RK) in ((6, "P", 3, .55, 5), (6, "F", 3, .55, 5), (6, "F", 6, .55, 3), (6, "P", 6, .55, 3), (5, "F", 3, .55, 5), (5, "P", 3, .55, 5), (4, "P", 3, .55, 3), (4, "F", 3, .55, 3), (3, "P", 3, .55, 3)):
+            for so in ("hre", "sr", "rk:sr+rf"): add(app, f"{app}{sz}{k}x{n} T{T} RK{RK}", [[sz, k, n, T, RK]], so)
+    res = par([(c, m, NP) for c in cfgs for m in ("WFA", "WFB")], keep=True); rows = []
+    for cfg, mode, r, s in sorted(res, key=lambda t: (t[0]["app"], t[0]["name"], t[0]["sort"], t[1])):
+        if r is None: continue
+        ci, pp = block_boot(r, np.ones(len(r["ds"]), bool)); j, big = jack(r)
+        rows.append(row("D", cfg, mode, "v35", "none", s))
+        tee(f"D|{cfg['app']} {mode} {cfg['name']} {cfg['sort']}: {fmt(s)} || boot90 [{ci[1]:+.1f},{ci[3]:+.1f}] P>0 {pp:.2f} || ROI ex-best1/3/5 days {j[0]:+.1f}/{j[1]:+.1f}/{j[2]:+.1f}, days>+5u {big}")
+    save(conn, rows)
+
+
 def main():
     t0 = time.time(); conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0"); tmm = {}
     for p_, g_, t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log where game_date>=date '2025-07-01' order by 1,2"): tmm[(p_, g_)] = t_
     GL = load_gamelog(conn); tee(f"LOG players={len(GL)} {time.time()-t0:.0f}s")
-    apps = {"A": ("PP", "SLX"), "B": ("UD",), "C": ("UD",)}[STAGE]
+    apps = {"A": ("PP", "SLX"), "B": ("UD",), "C": ("UD",), "D": ("UD", "PP", "SLX")}[STAGE]
     for app in apps:
         R.DATA[app] = load3(conn, app, tmm, GL); tee(f"LOAD {app} legs={len(R.DATA[app]['legs'])} {time.time()-t0:.0f}s")
-    {"A": stage_a, "B": stage_b, "C": stage_c}[STAGE](conn)
+    {"A": stage_a, "B": stage_b, "C": stage_c, "D": stage_d}[STAGE](conn)
     tee(f"DONE {time.time()-t0:.0f}s")
 
 
