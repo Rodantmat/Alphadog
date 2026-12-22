@@ -78,6 +78,7 @@ def mode_t3(legs, conn, m):
             fl = mk(fr); dda, cnta = C.run(adj=lambda l: 10.0 if fl[id(l)] else 0.0); dl = C.delta(dda, cnta); lo_, hi_ = f3.delta_ci(C.ddb, C.cntb, dda, cnta, rng)
             pds = np.array([C.delta(*C.run(adj=(lambda l, f=mk(FL[(grp, s)]): 10.0 if f[id(l)] else 0.0))) for s in range(NPLAC)])
             P(f"WFSLIP4|{grp}|{nm}|demote|ADJ {summarize(dda, cnta)}|d 25/26 {dl[0]:+.1f} 26/27 {dl[1]:+.1f} all {dl[2]:+.1f}|plc all mean {pds[:,2].mean():+.1f} p90 {np.percentile(pds[:,2],90):+.1f} beat {100*(pds[:,2]<dl[2]).mean():.0f}%|plc 26/27 mean {pds[:,1].mean():+.1f} p90 {np.percentile(pds[:,1],90):+.1f}|CI all [{lo_:+.1f},{hi_:+.1f}]", flush=True)
+    apriori(legs, cfgs, m)
     # ---------- layering + nested selection (at most 2 rules combined)
     idmap = {id(l): i for i, l in enumerate(legs)}
     for nm, C in cfgs.items():
@@ -126,3 +127,42 @@ def mode_t3(legs, conn, m):
         P(f"NEST4|{nm}|monthly rule selection from {{base,S1,S2,A,B,S1|A,S1|B}} using prior months only|picks {','.join(picks)}|{summarize(ddp, cnp)}|d 25/26 {dn[0]:+.1f} 26/27 {dn[1]:+.1f} all {dn[2]:+.1f}|placebo-candidates nested all mean {pn.mean():+.1f} p90 {np.percentile(pn,90):+.1f} beat {100*(pn<dn[2]).mean():.0f}%", flush=True)
 
 def mode_t5(legs, conn, m): mode_t3(legs, conn, m)
+
+
+def apriori(legs, cfgs, m):
+    rng = np.random.default_rng(55)
+    # leg-level referee cells (centred residual, pt)
+    S = collections.defaultdict(lambda: [0, 0.0])
+    for l in legs:
+        fm = m.FAM(l["prop"])
+        for f in GB[:4]:
+            b = l["fe"].get(f)
+            if b is not None:
+                a = S[(l["side"], fm, f, b, l["blk"])]; a[0] += 1; a[1] += l["res"]
+    for k in sorted(S):
+        if k[4] == 1:
+            a1 = S[k]; a2 = S.get(k[:4] + (2,), [0, 0.0])
+            if a1[0] >= 300 and a2[0] >= 60:
+                P(f"REFCELL4|{k[0]}|{k[1]}|{k[2]}={k[3]}|25/26 n={a1[0]} {100*a1[1]/a1[0]:+.2f}pt|26/27 n={a2[0]} {100*a2[1]/max(1,a2[0]):+.2f}pt", flush=True)
+    F = lambda l, f: l["fe"].get(f)
+    pts = lambda l: l["prop"] in m.PTS
+    def R(name, pop, flag):
+        for nm, C in cfgs.items(): m.rule_test(C, name, (lambda l: bool(pop(l)) and bool(flag(l))), pop, ("demote",), rng=rng)
+    # referee a-priori (direction from foul/pace logic, no fitting)
+    R("REF Under pts & crew pf HIGH", lambda l: l["side"] == "Under" and pts(l) and F(l, "r_pf") is not None, lambda l: F(l, "r_pf") == "high")
+    R("REF Over pts & crew pf LOW", lambda l: l["side"] == "Over" and pts(l) and F(l, "r_pf") is not None, lambda l: F(l, "r_pf") == "low")
+    R("REF Over pts & crew fta LOW", lambda l: l["side"] == "Over" and pts(l) and F(l, "r_fta") is not None, lambda l: F(l, "r_fta") == "low")
+    R("REF Under pts & crew fta HIGH", lambda l: l["side"] == "Under" and pts(l) and F(l, "r_fta") is not None, lambda l: F(l, "r_fta") == "high")
+    R("REF Over any & crew pace LOW", lambda l: l["side"] == "Over" and F(l, "r_pace") is not None, lambda l: F(l, "r_pace") == "low")
+    R("REF Under any & crew pace HIGH", lambda l: l["side"] == "Under" and F(l, "r_pace") is not None, lambda l: F(l, "r_pace") == "high")
+    R("REF Over any & crew total-vs-line LOW", lambda l: l["side"] == "Over" and F(l, "r_res") is not None, lambda l: F(l, "r_res") == "low")
+    R("REF Under any & crew total-vs-line HIGH", lambda l: l["side"] == "Under" and F(l, "r_res") is not None, lambda l: F(l, "r_res") == "high")
+    # sharp-heuristic ideas (blowout / minutes / fatigue / pace)
+    R("IDEA Over heavy-min & |spread|>=12 (blowout starters)", lambda l: l["side"] == "Over" and F(l, "role") == "heavy" and l["sp"] is not None, lambda l: abs(l["sp"]) >= 12)
+    R("IDEA Over heavy-min & own fav>=10", lambda l: l["side"] == "Over" and F(l, "role") == "heavy" and l["own"] is not None, lambda l: l["own"] <= -10)
+    R("IDEA Over heavy-min & b2b & |spread|>=9", lambda l: l["side"] == "Over" and F(l, "role") == "heavy" and F(l, "rest") == "b2b" and l["sp"] is not None, lambda l: abs(l["sp"]) >= 9)
+    R("IDEA Under pts-family & total>=235 (S1 pts only)", lambda l: l["side"] == "Under" and pts(l) and l["tot"] is not None, lambda l: l["tot"] >= 235)
+    R("IDEA Over & total<222 (slow game)", lambda l: l["side"] == "Over" and l["tot"] is not None, lambda l: l["tot"] < 222)
+    R("IDEA Over & opp on b2b? (control: expect no demote value)", lambda l: l["side"] == "Over" and F(l, "opp_b2b") is not None, lambda l: F(l, "opp_b2b") == "yes")
+    R("IDEA Over & rest disadvantage (rest gap <=-2 days vs opp)", lambda l: l["side"] == "Over" and F(l, "radv") is not None, lambda l: F(l, "radv") == "dis")
+    R("IDEA Under & rest advantage vs tired opp", lambda l: l["side"] == "Under" and F(l, "radv") is not None, lambda l: F(l, "radv") == "adv")
