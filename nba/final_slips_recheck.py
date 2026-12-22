@@ -24,7 +24,17 @@ TEST = TBL != PROD
 DRY = bool(os.environ.get("DRY"))
 AUTO = bool(os.environ.get("AUTO"))
 T_MANUAL = int(os.environ.get("RECHECK_T", "60"))
-SETS = {s[0]: dict(app=s[1], src=s[2], lts=s[3], T=s[4], RK=s[5], size=s[6], skey=s[8] if len(s) > 8 else "sr") for s in B.SETS}
+def _sets():  # r7: builder v3.7 SPECS (stages) -> flat cand-set map; keys = cand prefix (single stage 'PP5', multi stage 'UDBR_S2' / 'UDBR_F4'); legacy B.SETS if present
+    if hasattr(B, "SETS"):
+        return {s[0]: dict(app=s[1], src=s[2], lts=s[3], T=s[4], RK=s[5], size=s[6], skey=s[8] if len(s) > 8 else "sr", veto=True, props=None) for s in B.SETS}
+    out = {}
+    for sp in B.SPECS:
+        multi = len(sp["stages"]) > 1
+        for size, ns, T, RK, key in sp["stages"]:
+            k = f"{sp['name']}_{B.PAY[(sp['app'], size)][0]}{size}" if multi else sp["name"]
+            out[k] = dict(app=sp["app"], src=sp["src"], lts=sp["lts"], T=T, RK=RK, size=size, skey=key if key in ("sr", "hre", "ev") else "sr", veto=sp["veto"], props=sp.get("props"))
+    return out
+SETS = _sets()
 CAP, SHARE = B.CAP, B.SHARE
 OUTS = {"out", "doubtful"}
 
