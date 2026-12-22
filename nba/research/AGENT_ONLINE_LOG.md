@@ -124,3 +124,57 @@ Best idea tested = the role check (starter today vs trailing-10 starter rate), b
 3. Same paired test on Sleeper/Fliff/Betr (26/27 only) for the role and blowout flags.
 4. Minutes-projection feature (trailing minutes x spread x rest) as a continuous veto instead of binary flags.
 5. Bootstrap CIs on the four ADD72 candidate sets (day-block) before any adoption.
+
+## 2026-12-22 entry 4 - round 3: NON-ORACLE evaluator, late re-check, x_online_status feed, forward-test design
+Scripts (all in repo nba/): research_nonoracle.py (evaluator; run 51161580607), research_online_status.py (feed; run 51155667229). Table created: nba_research.x_online_status.
+### 1. Non-oracle evaluator (research_nonoracle.py)
+Method: candidate board = legs_graded rows + rows of nba_score.board_roi that never got graded for the same app/date (hre identical on 100% of matched rows, so ranks are the live ranks). Extra rows = 17,438 UD and 48,160 PP (2025-07..2026-12-16): DNP (no player_game_log row) and ungraded-with-log-row (pushes). Ranks by hre are computed on the FULL board, qualification (qb) is taken from graded legs exactly as ADD72, slips are fixed at placement with the same greedy/cap/share rules, void legs (DNP or push) are removed and the slip downgrades (UD Flex4->3-leg Flex payout with real mm of survivors, PP Flex5->Flex4 table, UD2 std / n<2 legs -> refund). Team for graded legs = log row only (ADD72 rule), for DNP legs = nearest known team. ORACLE row reproduces ADD72 to the unit (UD2 631 / UD4 1108 / PP5 1106 / SL5 proxy 860 slips). SL5/FL5 proxy = UD regular legs priced with the PP Flex table (T.53 RK7 x10), as final_slips_build does; no Sleeper/Fliff-specific data.
+Real void exposure on slip legs: UD2 2.5% (DNP 2.1%), UD4 2.9% (2.4%), PP5 2.1% (1.4%), SL5 2.0% (1.7%); slips hit by a void: UD2 4.6%, UD4 9.9%, PP5 8.3%, SL5 8.5%. (Round-2 assumed 3.5%/leg: too high for top-ranked legs.)
+| Set | variant | slips | ROI | 25/26 | 26/27 | lose days | run | max DD |
+|---|---|---|---|---|---|---|---|---|
+| UD2 std x3 | ORACLE (=ADD72) | 631 | +17.8 | +11.1 | +41.3 | 37% | 5d | 22.0u |
+| | NON-ORACLE no re-check | 632 | +18.3 | +10.0 | +47.1 | 38% | 5d | 21.0u |
+| | re-check 75% of DNP known | 632 | +17.5 (5-seed mean) | +10.4 | +42.1 | 38% | 5d | 21.8u |
+| | re-check 100% | 632 | +17.5 | +10.9 | +40.5 | 37% | 5d | 22.0u |
+| UD4 flex x6 | ORACLE | 1108 | +19.4 | +11.7 | +50.5 | 58% | 6d | 31.1u |
+| | NON-ORACLE no re-check | 1121 | +16.8 | +9.0 | +47.8 | 60% | 6d | 30.1u |
+| | re-check 75% | 1121 | +16.6 (mean) | +8.4 | +49.1 | 59% | 6d | 30.8u |
+| | re-check 100% | 1121 | +17.0 | +9.0 | +48.8 | 58% | 6d | 31.2u |
+| PP5 flex x6 | ORACLE | 1106 | +11.5 | +8.9 | +21.2 | 63% | 6d | 52.8u |
+| | NON-ORACLE no re-check | 1106 | +11.5 | +7.7 | +25.1 | 62% | 6d | 55.7u |
+| | re-check 75% | 1106 | +11.3 (mean) | +7.0 | +26.3 | 62% | 6d | 57.9u |
+| | re-check 100% | 1106 | +11.1 | +6.9 | +25.8 | 62% | 6d | 58.9u |
+| SL5/FL5 proxy x10 | ORACLE | 860 | +13.2 | +12.0 | +18.0 | 68% | 10d | 38.8u |
+| | NON-ORACLE no re-check | 880 | +9.7 | +8.1 | +16.7 | 66% | 10d | 47.9u |
+| | re-check 75% | 880 | +10.6 (mean) | +9.2 | +16.6 | 66% | 10d | 47.1u |
+| | re-check 100% | 880 | +11.1 | +9.4 | +18.4 | 66% | 10d | 46.2u |
+| UD2+UD4 | ORACLE | 1739 | +18.8 | +11.5 | +47.0 | 54% | 6d | 41.0u |
+| | NON-ORACLE no re-check | 1753 | +17.4 | +9.4 | +47.5 | 55% | 6d | 36.5u |
+| | re-check 100% | 1753 | +17.2 | +9.7 | +45.6 | 53% | 6d | 38.3u |
+| All four | ORACLE | 3705 | +15.3 | +10.8 | +32.6 | 53% | 6d | 94.5u |
+| | NON-ORACLE no re-check | 3739 | +13.8 | +8.6 | +33.9 | 52% | 6d | 105.9u |
+| | re-check 100% | 3739 | +14.0 | +8.8 | +33.6 | 52% | 6d | 102.4u |
+Day-block bootstrap (ROI pts): NON-ORACLE minus ORACLE: UD2 +0.5 [-2.6,+3.2], UD4 -2.6 [-6.5,+1.0], PP5 +0.1 [-4.0,+4.0], SL5 -3.5 [-8.3,+0.4]. Re-check(100%) minus no re-check: UD2 -0.8 [-3.6,+2.6], UD4 +0.3 [-2.1,+2.9], PP5 -0.4 [-2.6,+1.8], SL5 +1.4 [-0.3,+3.2].
+Reading: the oracle overstates ROI by ~1.4-1.5 pts on the UD pair and the 4-set total, 2.6 pts on UD4, 3.5 on SL5, ~0 on UD2/PP5 (noise +-4). Round-2's +1.2..+2.2 "value of late re-check" is NOT reproduced with real voids: re-check recovers +0.2 on UD2+UD4 and the 4-set total (all CIs span 0), because the replacement leg is a lower-ranked leg and a Flex downgrade (n-1 table) is cheap. Only SL5 (+1.4) shows a hint. Losing days / run barely move; max DD unchanged +-5u (PP5 DD slightly worse after re-check, noise). Pushes are counted as voids and cannot be re-checked.
+Realistic live ROI (use no-re-check numbers, since lineups are not re-checked live today): UD2 +18.3 (noisy), UD4 +16.8, PP5 +11.5, SL5/FL5 +9.7, UD pair +17.4, 4-set +13.8; in-sample on both seasons as ADD72.
+### 2. x_online_status (verified)
+Table nba_research.x_online_status (id, snapshot_ts, source, kind, game_date, event_id, team, player, status, detail, spread, total, tip_ts, src_ts), insert-only. research_online_status.py snapshots ESPN scoreboard (kind=line: home/away abbr in team/player, home spread, total, tip_ts, game state) and ESPN injuries (kind=injury: team, player, status, comment, ESPN item date). Verified run 51155667229 (12-22 20:00 UTC): 3 line rows (WSH-TOR, OKC-DET, GS-DAL with spread/total/tip) + 113 injury rows over 29 teams, 34 rows carry a game_date (teams playing that day; others keep full team name). Manual dispatch only, no cron. Limits: ESPN has no starters or minutes, single book, injury item date is the news date not the status time (snapshot_ts is the timestamp that matters).
+### 3. Forward-test design: role-demoted Over veto (pre-registered)
+- Flag definition (frozen): Over leg of a qualified bucket, player NOT starting today but started >=70% of last 10 games. Primary sample = ALL pool candidates of the 4 sets (not only chosen slip legs) to get power; secondary = chosen slip legs.
+- Why not just wait on slips: round-2 flagged legs n=96 pooled (wr ~.45 vs .555 base) and ~0.46 flagged chosen legs/day. Detecting .45 vs .555 at 80% power, one-sided 5% needs ~140 flagged legs = ~300 days on slip legs alone; on the whole candidate pool (>=3-4x more flagged legs) ~75-100 days. Interim look at 45 days only for harm (flagged wr must not exceed base).
+- Timestamps: x_online_status snapshot at ~T-120/-60/-30 before first tip of the slate (manual dispatch or a Claude scheduled task that triggers the workflow), written before the P3/final_slips build at 22:20 UTC. The starter flag itself is NOT available from ESPN pre-game: sources are (a) realized starter from nba_stats.player_game_starter_status after the game (measures the flag outcome, not a pre-game signal), (b) pre-game proxy built from the snapshots: own status Questionable/Doubtful/Probable, or a top-5-minutes teammate listed Out (role change both ways), (c) Rotowire projected lineups as a SHADOW capture only (one fetch per slate, ToS risk, not for production). Test (b) as the live-usable version; (a) stays the ground truth for the flag.
+- Decision rule, fixed before data: adopt as a swap rule only if flagged legs' wr is lower than unflagged by >=5 pts with 90% one-sided CI excluding 0 on >=100 flagged pool legs AND the paired slip delta (swap vs keep) is >=0 in both calendar halves; otherwise reject. Log weekly: n_flagged, wr_flagged, wr_rest, paired delta units.
+- Also log from the same snapshots: timestamped spread/total drift (snapshot vs own morning snapshot) and DNP-rate by status class (Questionable DNP rate) to price the re-check properly.
+### Verdicts (round 3)
+| Idea | Numbers | Verdict |
+|---|---|---|
+| ADD72 numbers are oracle | real void exposure 2.0-2.9% legs; ROI gap UD pair -1.4, 4-set -1.5, UD4 -2.6, SL5 -3.5, UD2/PP5 ~0 (+-4) | RESTATE ADD72 (use no-re-check table above) |
+| Late re-check at lock | +0.2 on UD pair and 4-set, CIs span 0 (UD4 +0.3, SL5 +1.4, UD2 -0.8, PP5 -0.4) | NOT PROVEN, low priority (round-2 +1..2 pts not reproduced) |
+| x_online_status feed | created and verified | ADOPT (shadow logging) |
+| Role-demoted Over veto | forward test pre-registered above | SHADOW |
+## Next 5 ideas
+1. Dispatch x_online_status at T-120/-60/-30 daily for 3 weeks, then measure DNP rate by ESPN status class (Questionable/Doubtful) and whether a pre-lock exclusion of Questionable legs beats the oracle gap.
+2. Add a Questionable/Doubtful veto at build time as a paired test on the 4 sets using x_online_status once ~40 slates exist.
+3. Re-run the pool evaluator with push handling per app rules (UD push -> mm 1.0 leg, PP push -> n-1) separate from DNP to see if pushes explain the SL5 gap.
+4. Day-block bootstrap CIs on the 4 candidate sets themselves (the NON-ORACLE gaps show +-4 pt noise on ROI).
+5. Sleeper/Fliff real board DNP/void behaviour (only 2 months in legs_graded) before trusting the SL5/FL5 proxy.
