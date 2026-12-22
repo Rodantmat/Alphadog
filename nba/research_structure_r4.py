@@ -318,6 +318,21 @@ def main():
             if c["name"] == nm and c["sort"] == so:
                 tee(f"R4|REF {lab}: full-window {fm(fullm[j])} || nested-eval-window {fm(met(P[j][e], S[j][e], [days[i] for i in e]))}")
                 tee("R4|STAKE " + stake(P[j], S[j], lab))
+    if STAGE == "UD":
+        extra = [("UD2Px3+4Fx3 sr T.55 RK5", "UD|2Px3+4Fx3|T0.55|RK5", "sr"), ("UD2Px3+4Fx3 rk T.55 RK5", "UD|2Px3+4Fx3|T0.55|RK5", "rk:ev+sr+rf"), ("UD2Px3+4Fx3 sr T.55 RK3", "UD|2Px3+4Fx3|T0.55|RK3", "sr"),
+                 ("UD4Fx1+2Px2 sr T.55 RK5", "UD|4Fx1+2Px2|T0.55|RK5", "sr"), ("UD4Fx1+2Px2 rk T.55 RK5", "UD|4Fx1+2Px2|T0.55|RK5", "rk:ev+sr+rf"), ("UD2Px3 sr T.55 RK5", "UD|2Px3|T0.55|RK5", "sr"),
+                 ("UD4Fx3 sr T.55 RK3", "UD|4Fx3|T0.55|RK3", "sr"), ("UD5Fx3+4Fx3 sr T.55 RK5", "UD|5Fx3+4Fx3|T0.55|RK5", "sr"), ("UD5Fx3 sr T.55 RK5", "UD|5Fx3|T0.55|RK5", "sr")]
+        for lab, nm, so in extra:
+            for j, c in enumerate(C):
+                if c["name"] == nm and c["sort"] == so:
+                    tee(f"R4|REF {lab}: full-window {fm(fullm[j])} || nested-eval-window {fm(met(P[j][e], S[j][e], [days[i] for i in e]))}")
+                    tee("R4|STAKE " + stake(P[j], S[j], lab))
+        for fam_ in ("2Px3+4Fx3", "4Fx1+2Px2", "2Px3", "4Fx3", "5Fx3+4Fx3", "4Fx2+2Px1", "2Px2+4Fx1"):
+            for TT in (.54, .55):
+                idx = [j for j, c in enumerate(C) if c["fam"] == fam_ and abs(c["T"] - TT) < 1e-9 and c["sort"] in ("sr", "rk:ev+sr+rf") and "dep" not in c["name"]]
+                if len(idx) < 2: continue
+                pr = P[idx].mean(0); sl2 = S[idx].mean(0); tag = f"ENSEMBLE {fam_} T{TT} (mean of {len(idx)} cfgs: RK x sr/rk)"
+                tee(f"R4|REF {tag}: full-window {fm(met(pr, sl2, days))}"); tee("R4|STAKE " + stake(pr, sl2, tag))
     # ---- best nested procedure stake plans
     for lab in ("ALL", "SINGLE-structure", "MIXED-ladders") if STAGE == "UD" else ("ALL", "keys sr+rk only"):
         o = store.get(lab) or {}
