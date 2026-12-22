@@ -121,7 +121,10 @@ def process_date(conn, d, asof, now, Tfor):
                 qrep = stl == "questionable" and T == 60
                 if not (flag or qrep): continue
                 if flag: nflag += 1
-                if s["set"] not in pools: pools[s["set"]] = pool(conn, d, s["set"])
+                if not ctx:  # r7: builder hygiene data, loaded lazily (no-op runs stay cheap)
+                    ctx.update(names=B.names_map(conn), flags=B.ud_flags(conn, d), ev=B.event_index(conn, d),
+                               ppr=B.pp_run(conn, conn.execute("select max(built_at) from nba_score.board_roi where game_date=%s", (d,)).fetchone()[0])[0])
+                if s["set"] not in pools: pools[s["set"]] = pool(conn, d, s["set"], ctx["names"], ctx["ppr"], ctx["flags"])
                 inslip = {x["pid"] for j, x in enumerate(newlegs) if j != i}
                 tms = {team.get(x["pid"]) for j, x in enumerate(newlegs) if j != i}
                 others = [{x["pid"] for x in o["legs"]} for o in SL if o is not s]
