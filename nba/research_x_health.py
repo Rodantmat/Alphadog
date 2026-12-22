@@ -98,7 +98,8 @@ def c_dups(c, d):
     """r9: chain-aware (v3.7 SPECS caps / shared<=1 inside each chain; v3.6 = per-app cap 2 + share<=1). The old per-app cap-2 test false-FAILed once UDBR+UDHR+shadow sets coexist."""
     import research_extra_verify as V
     S = V.load(c, d); prof = "v37" if d >= V.V37_START else "v36"
-    return V.b_caps(c, d, S, prof, datetime.datetime.now(datetime.timezone.utc))
+    st, txt = V.b_caps(c, d, S, prof, datetime.datetime.now(datetime.timezone.utc))
+    return ("OK" if st == "PASS" else st), txt
 
 
 def c_fields(c, d):
