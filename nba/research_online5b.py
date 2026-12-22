@@ -20,7 +20,7 @@ def main():
         gl = G.get(pid); 
         if not gl: return None
         i = bisect.bisect_left(GD[pid], d); prev = gl[max(0, i - 10):i]
-        return (sum(x[1] for x in prev) / len(prev), prev[-1][2]) if len(prev) >= 5 else None
+        return (sum(x[1] for x in prev) / len(prev), prev[-1][2], prev[-1][0]) if len(prev) >= 5 else None
     miss = collections.Counter(); ST = collections.defaultdict(dict)   # (d, ab) -> {pid: status}
     for d, team, pl, stt in inj:
         if "," in pl: last, first = pl.split(",", 1); nm = (first.strip() + " " + last.strip())
@@ -42,7 +42,7 @@ def main():
             if tp == pid: continue
             m = l10(tp, d)
             if not m: continue
-            if tst in ("Out", "Doubtful"):
+            if tst in ("Out", "Doubtful") and (d - m[2]).days <= (int(os.environ.get("FRESH", "7")) if os.environ.get("FRESH") else 10**6):
                 if m[0] >= 24: so += 1
                 if m[0] >= 18: so20 += 1
             if tst == "Questionable" and m[0] >= 24: sq += 1
@@ -57,10 +57,10 @@ def main():
         FL = {
             "own Questionable/Doubtful": (lambda c: c["f"].get("own_q") is True),
             "own Probable": (lambda c: c["f"].get("own_prob") is True),
-            "star(>=24m) teammate Out/Doubtful, any side": (lambda c: c["f"].get("star_out", 0) >= 1),
-            "star teammate Out, Over": (lambda c: c["side"] == "Over" and c["f"].get("star_out", 0) >= 1),
-            "star teammate Out, Under": (lambda c: c["side"] == "Under" and c["f"].get("star_out", 0) >= 1),
-            ">=18m teammate Out x2+": (lambda c: c["f"].get("rot_out", 0) >= 2),
+            "FRESH star(>=24m) teammate Out/Doubtful, any side": (lambda c: c["f"].get("star_out", 0) >= 1),
+            "FRESH star teammate Out, Over": (lambda c: c["side"] == "Over" and c["f"].get("star_out", 0) >= 1),
+            "FRESH star teammate Out, Under": (lambda c: c["side"] == "Under" and c["f"].get("star_out", 0) >= 1),
+            "FRESH >=18m teammate Out x2+": (lambda c: c["f"].get("rot_out", 0) >= 2),
             "star teammate Questionable": (lambda c: c["f"].get("star_q", 0) >= 1),
         }
         for fn, fl in FL.items():
@@ -69,7 +69,7 @@ def main():
                 a = [c for c in fl_all if blk(c["d"]) == k]; z = [c for c in allc if c["f"].get("covered") and not fl(c) and blk(c["d"]) == k]
                 if a and z: P(f"LEG|{nm}|{fn}|season {k}|n={len(a)} wr={np.mean([c['won'] for c in a]):.3f} v={np.mean([c['won']*c['mm'] for c in a]):.3f} | rest n={len(z)} wr={np.mean([c['won'] for c in z]):.3f} v={np.mean([c['won']*c['mm'] for c in z]):.3f}")
             R5.report(nm, f"{fn} veto", day, app, size, ns, base, days, veto=fl, elig=(lambda c: c["f"].get("covered")), flag=fl)
-            if "Out" in fn and "Over" in fn:
+            if "Out" in fn and "Over" in fn and "FRESH" in fn:
                 for bn, fac in R5.BOOST.items():
                     if bn == "b06": continue
                     kf = (lambda c, fl=fl, fac=fac: (c["K"] * fac if fac < 99 else c["K"] + 10) if fl(c) else c["K"])
