@@ -74,8 +74,17 @@ def team_map(conn, d):
     return t
 
 
+_QC = {}  # per-process cache: graded history rows per app, rank aggregates per (app, line types, RK)
+
+
 def qualify(conn, app, lts, T, RK):
-    """buckets (side,prop,line_type) -> loosest qualifying rank, from legs_graded (2025-26 and 2026-27 blocks)."""
+    """buckets (side,prop,line_type) -> loosest qualifying rank (v3.6 behaviour, season veto on)."""
+    return qualify_full(conn, app, lts, T, RK, True)[0]
+
+
+def qualify_full(conn, app, lts, T, RK, veto=True):
+    """(buckets (side,prop,line_type) -> loosest qualifying rank, pv {(bucket, rank): pooled v}) from legs_graded (2025-26 and 2026-27 blocks).
+    veto=False = research engine veto 'none' (UDBR/UDHR/UD4X2/UDTH): pooled n>=60 and v>=T only."""
     # v3.8: history = legs_graded (pri 1) UNION legs_graded_live (pri 2, not voided / playoff / play-in), deduped on the leg key preferring legs_graded
     try:
         mx = conn.execute("select max(game_date) from nba_research.legs_graded_live").fetchone()[0]
