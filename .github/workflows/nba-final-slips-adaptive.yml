@@ -1,0 +1,79 @@
+name: NBA Final Slips Adaptive (event trigger after P3, early-tip slates)
+
+# Round 6 (extra-methods agent). Runs the EXISTING builder (nba/final_slips_build.py, MODE=snapshot, untouched) as soon as P3 finishes IF
+# the slate is an early-tip slate (first tip within EARLY_N min, default 110) or the 22:20Z slot has passed with no builder rows yet.
+# Why event-driven and not a cron poll: GitHub crons on this repo were measured 2-4 h late (P3 header), and a poll every 10-15 min over
+# 15:00-22:00Z costs ~30 billed min/day. workflow_run fires once per P3 completion (about 1 billed min on normal days when the gate says
+# 'leave to the cron', ~2 min when it builds). The 22:20Z builder cron stays as the fallback; builder inserts are ON CONFLICT DO NOTHING and
+# the gate refuses when the builder's own sets (UD2_/UD4_/PP5_/SL5_/FL5_) already have rows for the date => first snapshot wins, no double build.
+# Manual test: dispatch with env "TEST=1 DATE=2026-12-21" -> gate ignores the 'rows exist' rule, builder runs DRY=1 FORCE=1 (no insert).
+on:
+  workflow_run:
+    workflows: ["NBA P3 Afternoon Light"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "env pairs (TEST=1 DATE=YYYY-MM-DD EARLY_N=110 SETTLE_S=60)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nba-final-slips-adaptive
+  cancel-in-progress: false
+
+jobs:
+  adaptive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "psycopg[binary]"
+      - name: Gate
+        id: gate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/research_x_adaptive.py gate
+      - name: Builder snapshot (existing script, unchanged)
+        if: steps.gate.outputs.run == '1'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+          MODE: snapshot
+          DATE: ${{ steps.gate.outputs.date }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          if [ -n "${TEST:-}" ]; then export DRY=1 FORCE=1; fi
+          python -u nba/final_slips_build.py
+      - name: Log result
+        if: steps.gate.outputs.run == '1'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+          DATE: ${{ steps.gate.outputs.date }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/research_x_adaptive.py post
