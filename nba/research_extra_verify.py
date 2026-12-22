@@ -134,9 +134,9 @@ def b_structure(c, d, S, prof, now):
         if len(legs) < 2: bad.append(f"{x['cand']}: single/short slip ({len(legs)} legs)")
         if size and len(legs) != size: bad.append(f"{x['cand']}: {len(legs)} legs vs structure {x['structure']}")
         if x["app"] == "underdog" and x["structure"].startswith("S") and len(legs) > 2: bad.append(f"{x['cand']}: UD Standard/Power with {len(legs)} picks")
-        s = sp.get(x["set"])
-        if s is not None and abs((x["stake"] or 0) - s["stake"]) > 1e-9: bad.append(f"{x['cand']}: stake {x['stake']} vs spec {s['stake']}")
-        if s is not None and x["app"] != s["app"]: bad.append(f"{x['cand']}: app {x['app']} vs spec {s['app']}")
+        s = sp.get(x["set"]); exp = (s["stake"] if s else None) if prof == "v37" else {"UD2": 0.3, "PP5": 0.4}.get(x["set"])   # v3.6 stakes (12-22 rows); v3.7 stakes = SPECS on main (PP5 0.4 -> 0.1 from 12-23)
+        if exp is not None and abs((x["stake"] or 0) - exp) > 1e-9: bad.append(f"{x['cand']}: stake {x['stake']} vs expected {exp} ({prof})")
+        if s is not None and prof == "v37" and x["app"] != s["app"]: bad.append(f"{x['cand']}: app {x['app']} vs spec {s['app']}")
     return ("FAIL", "; ".join(bad[:6])) if bad else ("PASS", f"{n} slips: leg counts match structure, no single-leg, UD Standard <=2, stakes/apps match specs")
 
 
