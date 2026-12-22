@@ -514,6 +514,18 @@ def stage_BT():
             p, s = tot(r); tee(f"R7|BTCELL {c['name']}: {fm(mt(p, s, nonpo))}")
 
 
+
+def stage_POQ():
+    for app, price, lts, excl in (("underdog", "UD", None, "hi"), ("prizepicks", "PP", ["regular"], "none")):
+        raw = setup_app(app, lts, None); build_ds(app + "_excl", app, raw, "r5hre", True); set_days()
+        for T in (.55, .57):
+            pool = R6.pool(app + "_excl", T, 5, "b2", excl); nonpo, po, allm = masks()
+            for lab, f in (("regular-season", lambda d: not (PO0 <= d <= PO1)), ("playoffs", lambda d: PO0 <= d <= PO1)):
+                L = [c for d, C in pool.items() if f(d) for c in C]; days = len([d for d in pool if f(d)]); Lg = [c for c in L if not c["void"]]
+                if not Lg: tee(f"R7|POQ {app} T{T} {lab}: no qualified legs"); continue
+                tee(f"R7|POQ {app} T{T} {lab}: qualified legs/day {len(L)/max(days,1):.1f} ({days} days), hit {np.mean([c['won'] for c in Lg]):.4f}, mean hre {np.mean([c['hre'] for c in Lg]):.4f}, mean prior bucket v {np.mean([c['pv'] for c in Lg]):.4f}, realized v=won*mm {np.mean([c['won']*c['mm'] for c in Lg]):.4f}, mean mm {np.mean([c['mm'] for c in Lg]):.3f}, void {100*(len(L)-len(Lg))/len(L):.2f}%, Under share {100*np.mean([c['side']=='Under' for c in Lg]):.0f}%, n={len(Lg)}")
+
+
 # ------------------------------------------------------------------ PF
 NAMED = {}
 
@@ -614,7 +626,7 @@ def stage_PF():
             tee(f"R7|PFFRONT {cn} +{comp[upto-1]} -> {'+'.join(comp[:upto])}: {fm(mt(P, S, nonpo))}")
 
 
-STAGES = {"PO": stage_PO, "PP": stage_PP, "SX": stage_SX, "BT": stage_BT, "PF": stage_PF, "BE": stage_BE}
+STAGES = {"POQ": stage_POQ, "PO": stage_PO, "PP": stage_PP, "SX": stage_SX, "BT": stage_BT, "PF": stage_PF, "BE": stage_BE}
 if __name__ == "__main__":
     t0 = time.time(); tee(f"R7|START stage {STG} run {RUN7} DEND {DEND} procs {PROCS}")
     STAGES[STG](); tee(f"R7|DONE stage {STG} in {time.time()-t0:.0f}s")
