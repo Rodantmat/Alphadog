@@ -116,22 +116,28 @@ def load(conn, gd=False):
     fam = np.array([FAMN.get(p, 6) for p in X.props], np.int8); X.fam_of_prop = fam
     # game ids
     gm = {}
-    for pid, d, gid in conn.execute("select replace(player_id,'nba_',''), game_date, game_id from nba_stats.player_game_log where game_date>=date '2025-10-01'"):
-        if pid in pidmap: gm[(pidmap[pid], d.toordinal())] = gid
-    gidmap = {}; GID = np.zeros(n, np.int64)
+    for pid, d, gid, tm in conn.execute("select replace(player_id,'nba_',''), game_date, game_id, team_id from nba_stats.player_game_log where game_date>=date '2025-10-01'"):
+        if pid in pidmap: gm[(pidmap[pid], d.toordinal())] = (gid, tm)
+    gidmap = {}; tmap = {}; GID = np.zeros(n, np.int64); TID = np.zeros(n, np.int64); nomap = 0
     for i in range(n):
         k = gm.get((int(PID[i]), int(D_[i])))
-        GID[i] = gidmap.setdefault(k, len(gidmap)) if k is not None else -1 - int(PID[i])
+        if k is not None: GID[i] = gidmap.setdefault(k[0], len(gidmap)); TID[i] = tmap.setdefault(k[1], len(tmap))
+        else: GID[i] = -1 - int(PID[i]); TID[i] = -1 - int(PID[i]); nomap += 1
+    tee(f"LOAD|rows without game/team mapping {nomap}")
     ok = keep & PLC & (D_ >= 0)
-    for nm_, arr in (("D", D_), ("A", A), ("PID", PID), ("PR", PR), ("SD", SD), ("LT", LT), ("LN", LN), ("H", H), ("MM", MM), ("W", W), ("VD", VD), ("GID", GID)): setattr(X, nm_, arr[ok])
+    for nm_, arr in (("D", D_), ("A", A), ("PID", PID), ("PR", PR), ("SD", SD), ("LT", LT), ("LN", LN), ("H", H), ("MM", MM), ("W", W), ("VD", VD), ("GID", GID), ("TID", TID)): setattr(X, nm_, arr[ok])
     X.n = int(ok.sum()); X.FAM = fam[X.PR]
     o = np.argsort(X.D, kind="stable")
-    for nm_ in ("D", "A", "PID", "PR", "SD", "LT", "LN", "H", "MM", "W", "VD", "GID", "FAM"): setattr(X, nm_, getattr(X, nm_)[o])
+    for nm_ in ("D", "A", "PID", "PR", "SD", "LT", "LN", "H", "MM", "W", "VD", "GID", "TID", "FAM"): setattr(X, nm_, getattr(X, nm_)[o])
     X.days = sorted(set(int(d) for d in X.D)); X.dstart = {}
     ud = np.unique(X.D, return_index=True)
     for d, s in zip(*ud): X.dstart[int(d)] = int(s)
     ends = list(ud[1][1:]) + [X.n]
     X.dslice = {int(d): (int(s), int(e)) for d, s, e in zip(ud[0], ud[1], ends)}
+    X.RANK = np.zeros(X.n, np.int16); X.CELL = (X.SD.astype(np.int64) * len(X.props) + X.PR) * 5 + X.LT
+    for d, (a_, b_) in X.dslice.items():
+        ix = np.arange(a_, b_); o2 = np.lexsort((X.PID[ix], -X.H[ix], X.CELL[ix], X.A[ix])); ix = ix[o2]; ck = X.CELL[ix] * 8 + X.A[ix]
+        st = np.r_[True, ck[1:] != ck[:-1]]; grp = np.cumsum(st) - 1; first = np.flatnonzero(st); X.RANK[ix] = np.arange(len(ix)) - first[grp] + 1
     X.eval_days = [d for d in X.days if d >= WF0.toordinal() and not (PO0.toordinal() <= d <= PO1.toordinal())]
     tee(f"LOAD|usable {X.n}, eval days {len(X.eval_days)}, placeable-dropped {int((~PLC & keep).sum())}, {time.time()-t0:.0f}s")
     return X
@@ -201,27 +207,56 @@ def calibrate(X, app, wt, train, k1=150.0, k2=150.0, lt=0, iso=1):
     _CALC[key] = (p, el); return p, el
 
 
+_QC = {}
+
+
+def cell_qual(X, app, wt, train, T, vm=1.0, RKM=7, nmin=60, lt_any=True):
+    """builder-style qualification: per (side, prop, line_type) cell and cumulative rank r (by hre within day/cell), as-of monthly snapshot, weighted mean of won*mm*vm over
+    graded training legs with rank<=r (n>=60 raw); the cell qualifies up to the largest r whose mean >= T. Returns per-row maxr (0 = not qualified).
+    wt=1: owner weights W_POST/W_PRE/W_LAST/W_OLD = 1/.25/.25/.1 (season x before/after Nov 7); wt=0 flat."""
+    key = (app, wt, train, round(T, 4), vm, X.n)
+    if key in _QC: return _QC[key]
+    qr = np.zeros(X.n, np.int8); ngr = X.W == X.W; appmask = X.A == app; trapps = {"own": [app], "donor": [0, 1], "all": [0, 1, 2, 3]}[train]; base = ngr & np.isin(X.A, trapps) & (X.RANK <= RKM)
+    nc = int(X.CELL.max()) + 1
+    months = sorted(set((dt.date.fromordinal(int(d)).year, dt.date.fromordinal(int(d)).month) for d in X.days if int(d) >= WF0.toordinal()))
+    for (y, m) in months:
+        st = dt.date(y, m, 1).toordinal(); en = dt.date(y + (m == 12), m % 12 + 1, 1).toordinal(); ev = np.where(appmask & (X.D >= st) & (X.D < en))[0]
+        if len(ev) == 0: continue
+        tr = np.where(base & (X.D < st))[0]
+        if len(tr) < 200: continue
+        w = seg_weights(X.D[tr], st) if wt else np.ones(len(tr)); v = X.W[tr] * X.MM[tr] * vm; rk = X.RANK[tr]; c = X.CELL[tr]; best = np.zeros(nc, np.int8)
+        for r in range(1, RKM + 1):
+            mk = rk <= r; nr = np.bincount(c[mk], minlength=nc); nw = np.bincount(c[mk], weights=w[mk], minlength=nc); sv = np.bincount(c[mk], weights=(w * v)[mk], minlength=nc)
+            ok_ = (nr >= nmin) & (nw > 0) & (sv / np.maximum(nw, 1e-9) >= T); best[ok_] = r
+        qr[ev] = best[X.CELL[ev]]
+    _QC[key] = qr; return qr
+
+
 # ================================================================== pool + slip builder
-def day_pool(X, d, app, p, el, T, RK, side, lt=0, vmin=None, rankkey=None, rankby=None):
+def day_pool(X, d, app, p, el, T, RK, side, lt=0, vmin=None, rankkey=None, rankby=None, qa=None):
     """qualified legs for the day: list of dict(i, p, pid, gid)"""
-    s, e = X.dslice[d]; idx = np.arange(s, e); idx = idx[(X.A[idx] == app) & (X.LT[idx] == lt) & el[idx] & (p[idx] == p[idx])]
+    s, e = X.dslice[d]; idx = np.arange(s, e); idx = idx[(X.A[idx] == app) & (X.LT[idx] == lt) & (p[idx] == p[idx])]
+    if qa is None: idx = idx[el[idx]]
     if side == "U": idx = idx[X.SD[idx] == 1]
     elif side == "O": idx = idx[X.SD[idx] == 0]
     if len(idx) == 0: return []
     sc = p[idx] if rankkey is None else rankkey[idx]
-    if vmin is None: q = sc >= T
+    if qa is not None: q = (X.RANK[idx] <= np.minimum(qa[idx], RK))
+    elif vmin is None: q = sc >= T
     else: q = sc >= vmin
     idx = idx[q]; sc = sc[q]
     if len(idx) == 0: return []
     o = np.argsort(-(sc if rankby is None else rankby[idx]), kind="stable"); cnt = collections.Counter(); out = []; seenp = set()
     for j in o:
         i = int(idx[j]); g = (int(X.PR[i]), int(X.SD[i]))
-        if cnt[g] >= RK: continue
-        cnt[g] += 1; out.append(dict(i=i, p=float(sc[j]), pid=int(X.PID[i]), gid=int(X.GID[i]), pr=int(X.PR[i]), sd=int(X.SD[i])))
+        if qa is None:
+            if cnt[g] >= RK: continue
+            cnt[g] += 1
+        out.append(dict(i=i, p=float(sc[j]), pid=int(X.PID[i]), gid=int(X.GID[i]), tid=int(X.TID[i]), pr=int(X.PR[i]), sd=int(X.SD[i])))
     return out
 
 
-def build(L, k, nmax, cap, share=1, gcap=2, nolegs_same_player=True):
+def build(L, k, nmax, cap, share=1, gcap=2, team=True):
     """greedy slip builder: top-p first, per-leg use cap, <= `share` shared legs between any two slips, <= gcap legs from one game per slip, distinct players per slip"""
     if len(L) < k: return []
     uses = [0] * len(L); slips = []; seen = set()
@@ -234,11 +269,12 @@ def build(L, k, nmax, cap, share=1, gcap=2, nolegs_same_player=True):
                 if len(cur) == k: break
                 if j == first or j in cur or uses[j] >= cap: continue
                 if any(L[j]["pid"] == L[c]["pid"] for c in cur): continue
+                if team and any(L[j].get("tid", -9) == L[c].get("tid", -8) for c in cur): continue
                 if sum(1 for c in cur if L[c]["gid"] == L[j]["gid"]) >= gcap: continue
                 cur.append(j)
             if len(cur) < k: continue
             ks = frozenset(cur)
-            if ks in seen: continue
+            if ks in seen and share < k: continue
             if any(len(ks & s2) > share for s2 in slips): continue
             found = ks; break
         if found is None: break
@@ -256,13 +292,14 @@ def eval_day(X, L, slips, price, k, kind):
 
 
 # ================================================================== run a set over days
-def run_set(X, app, struct, T, RK, n, cap, side="U", wt=0, train="own", share=1, lt=0, vmin_fn=None, rankkey=None, p=None, el=None, gcap=2, poolmod=None, days=None, iso=1, rankby=None):
+def run_set(X, app, struct, T, RK, n, cap, side="U", wt=0, train="own", share=1, lt=0, vmin_fn=None, rankkey=None, p=None, el=None, gcap=2, poolmod=None, days=None, iso=1, rankby=None, qm=None, wtq=None, vm=1.0, sharecfg=None):
     price, k, kind = parse_struct(struct)
     if p is None: p, el = calibrate(X, app, wt, train, lt=lt, iso=iso)
-    ED = days or X.eval_days; P = np.zeros(len(ED)); Sl = np.zeros(len(ED)); LS = np.zeros(len(ED))
+    ED = days or X.eval_days; P = np.zeros(len(ED)); Sl = np.zeros(len(ED)); LS = np.zeros(len(ED)); qa = None
+    if qm == "cell": qa = cell_qual(X, app, wt if wtq is None else wtq, train, T, vm=vm)
     for ii, d in enumerate(ED):
         if d not in X.dslice: continue
-        L = day_pool(X, d, app, p, el, T, RK, side, lt=lt, vmin=(vmin_fn(d) if vmin_fn else None), rankkey=rankkey, rankby=rankby)
+        L = day_pool(X, d, app, p, el, T, RK, side, lt=lt, vmin=(vmin_fn(d) if vmin_fn else None), rankkey=rankkey, rankby=rankby, qa=qa)
         if poolmod: L = poolmod(d, L)
         LS[ii] = len(L)
         if len(L) < k: continue
@@ -345,14 +382,13 @@ def placebo(X, app, struct, T, RK, n, cap, side, wt, train, reps=20, seed=11, lt
 # ================================================================== MODE CHK
 def mode_chk(X):
     t0 = time.time()
-    for iso in (0, 1):
-        for rb in ("p", "hre"):
-            for share in (1, 3):
-                P, Sl, LS = run_set(X, 0, "UD2P", .545, 3, 10, 5, side="U", wt=0, share=share, iso=iso, rankby=(X.H if rb == "hre" else None))
-                tee(line(X, f"CHK|UD2 Under T.545 RK3 n10 c5 iso{iso} rank-by-{rb} share{share} (r9 target: +19.7 / 22.1 / 9.0 / HO -5.0 spd 8.0)", P, Sl))
-    for side in ("B",):
-        P, Sl, LS = run_set(X, 0, "UD2P", .545, 3, 10, 5, side=side, wt=0, share=3, iso=1, rankby=X.H)
-        tee(line(X, "CHK|UD2 both sides iso1 rank-by-hre share3", P, Sl))
+    for qm in ("cell", None):
+        for cap, share, tag in ((10, 3, "r9-convention cap10 share3 (duplicates allowed)"), (5, 1, "owner rule cap5 share<=1"), (10, 1, "cap10 share<=1"), (3, 1, "cap3 share<=1")):
+            for team in (True,):
+                P, Sl, LS = run_set(X, 0, "UD2P", .545, 3, 10, cap, side="U", wt=0, share=share, iso=1, qm=qm)
+                tee(line(X, f"CHK|UD2 Under T.545 RK3 n10 qual={'cell(builder-style)' if qm else 'leg p>=T'} {tag} (r9 target: +19.7 / 22.1 / 9.0 / HO -5.0 spd 8.0)", P, Sl))
+    P, Sl, LS = run_set(X, 0, "UD2P", .545, 3, 10, 10, side="B", wt=0, share=3, iso=1, qm="cell")
+    tee(line(X, "CHK|UD2 both sides cell qual cap10 share3 (r9 no-drop ~ +6)", P, Sl))
     tee(f"CHK|{time.time()-t0:.0f}s")
 
 
