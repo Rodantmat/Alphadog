@@ -56,8 +56,8 @@ def main():
     # ---- legs
     q = """select game_date, side, prop, line_type, line, won, mult, hit_rate_est, hit_prob, score_certified, score_roi, roi_floor, replace(player_id,'nba_','')
            from nba_research.legs_graded where app=%s and game_date>=date '2024-10-01' and hit_rate_est is not null and won is not null and mult is not null"""
-    df = pd.DataFrame(conn.execute(q, (APP,)).fetchall(), columns=["d", "side", "prop", "lt", "line", "won", "mult", "hre", "hp", "sc", "sroi", "rfl", "pid"])
-    if LTS: df = df[df.lt.isin(LTS)]
+    df = pd.DataFrame(conn.execute(q, (APP,)).fetchall(), columns=["d", "side", "prop", "ltp", "line", "won", "mult", "hre", "hp", "sc", "sroi", "rfl", "pid"])
+    if LTS: df = df[df.ltp.isin(LTS)]
     df = df.reset_index(drop=True)
     for c in ["line", "won", "mult", "hre", "hp", "sc", "sroi", "rfl"]: df[c] = df[c].astype(float)
     df["mm"] = df.mult / 1.7857 if APP == "underdog" else 1.0
@@ -98,7 +98,7 @@ def main():
     nn = Fi[:, 8]
     days = np.array([x.toordinal() for x in df.d.values]); mmv = df.mm.values; won = df.won.values; v = df.v.values
     # ---- universe
-    bk = (df.side + "|" + df.prop + "|" + df.lt).values
+    bk = (df.side + "|" + df.prop + "|" + df.ltp).values
     codes, uniq = pd.factorize(bk); df["bk"] = codes
     inU = np.zeros(n, bool)
     s26 = days >= D("2025-07-01").toordinal(); s27 = days >= SPLIT.toordinal()
