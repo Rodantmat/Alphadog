@@ -8,13 +8,13 @@ Gate rules (all must hold to run):
   (b) first tip (nba_calendar.games) is within EARLY_N minutes of now, or now is past the 22:20Z builder slot (cron dropped/late);
   (c) nba_score.final_slips has NO row of the builder's own sets (UD2_/UD4_/PP5_/SL5_/FL5_) for that date (first snapshot wins; rows of other
       writers, e.g. U4/P2/UV*/BT4, are ignored).
-Env: DATE (default today PT), EARLY_N (110), SETTLE_S (60), INJLAGH (3), TEST=1 (ignore (c), force DRY run, log decision with test=true), PHASE via argv.
+Env: DATE (default today PT), EARLY_N (240; r9: was 110), SETTLE_S (60), INJLAGH (3), TEST=1 (ignore (c), force DRY run, log decision with test=true), PHASE via argv.
 """
 import os, sys, datetime, json
 import psycopg
 
-CAND_RE = r"^(UD2|UD4|PP5|SL5|FL5)_[0-9]+$"
-EARLY_N = float(os.environ.get("EARLY_N", "110"))
+CAND_RE = r"^(UDBR|UDHR|UD4X2|UD4|UD2X6|UD2|UDTH|SHXH|SHXN|PP5F57|PP4F57|PP5|SL5|FL5)(_(S2|F4|F5))?_[0-9]+$"   # r9: every v3.7 builder set (primary UDBR/UDHR included)
+EARLY_N = float(os.environ.get("EARLY_N", "240"))   # r9: was 110 -> on normal 00:00Z-tip slates P3 ends 21:34-21:46Z (134-146 min before tip) so the gate skipped and left the build to a GitHub cron that fires 2.6-13 h late (12-16..12-22 measurement)
 SETTLE_S = float(os.environ.get("SETTLE_S", "60"))
 INJLAGH = float(os.environ.get("INJLAGH", "3"))
 TEST = bool(os.environ.get("TEST"))
@@ -87,3 +87,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
