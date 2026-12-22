@@ -79,6 +79,25 @@ def snapshot(conn):
     for cand, st, bks in UD_LADDER:
         legs = pick(ud, bks, team)
         if legs: out.append(("underdog", cand, st, legs, "UD real modifier at placement")); break
+    # UD volume tier (approximates research WF .58 N6): hit_rate_est >= VTHR, Flex 4, <=VN slips, slips share <=1 player, player cap 2
+    vthr = float(os.environ.get("VTHR", "0.58")); vn = int(os.environ.get("VN", "6"))
+    vrows = conn.execute("""select replace(player_id,'nba_',''), prop, side, line, mult, hit_rate_est from nba_score.board_roi
+        where game_date=%s and app='underdog' and line_type='regular' and prop = ANY(%s) and hit_rate_est>=%s
+        order by hit_rate_est desc""", (d, ["points","rebounds","assists","threes_made","pra","pts_reb","pts_ast","reb_ast","stocks"], vthr)).fetchall()
+    vc = [dict(pid=r[0], prop=r[1], side=r[2], line=float(r[3]), mult=None if r[4] is None else float(r[4]), hre=float(r[5]), team=team.get(r[0])) for r in vrows]
+    used = [{l["pid"] for l in o[3]} for o in out if o[0] == "underdog"]
+    pc = {}
+    for k in range(1, vn + 1):
+        cur, ts, ps = [], set(), set()
+        for c in vc:
+            if len(cur) == 4: break
+            if c["team"] is None or c["team"] in ts or c["pid"] in ps or pc.get(c["pid"], 0) >= 2: continue
+            if any(len((ps | {c["pid"]}) & u) >= 2 for u in used): continue
+            cur.append(c); ts.add(c["team"]); ps.add(c["pid"])
+        if len(cur) < 4: break
+        used.append(ps)
+        for c in cur: pc[c["pid"]] = pc.get(c["pid"], 0) + 1
+        out.append(("underdog", f"UV{k}", "F4", cur, f"volume tier thr>={vthr}; walk-forward ROI about +19%"))
     pp = board(conn, d, "prizepicks", ["oreb"])
     legs = pick(pp, ["Over.oreb"], team, k=3)
     if legs: out.append(("prizepicks", "P2", "P3", legs, "PP published Power 3 = 6x; P1/PO3f dropped (share legs)"))
@@ -118,11 +137,13 @@ def grade(conn):
     for d, app, cand, st, legs in pend:
         hits = voids = 0; ok = True; mm = 1.0
         for lg in legs:
-            r = conn.execute("""select pts,reb,ast,oreb from nba_stats.player_game_log
+            r = conn.execute("""select pts,reb,ast,oreb,fg3m,stl,blk from nba_stats.player_game_log
                 where replace(player_id,'nba_','')=%s and game_date=%s""", (lg["pid"], d)).fetchone()
             if r is None:
                 voids += 1; continue
-            v = {"points": r[0], "rebounds": r[1], "assists": r[2], "reb_ast": (r[1] or 0) + (r[2] or 0), "oreb": r[3]}.get(lg["prop"])
+            v = {"points": r[0], "rebounds": r[1], "assists": r[2], "reb_ast": (r[1] or 0) + (r[2] or 0), "oreb": r[3],
+                 "threes_made": r[4], "pra": (r[0] or 0) + (r[1] or 0) + (r[2] or 0), "pts_reb": (r[0] or 0) + (r[1] or 0),
+                 "pts_ast": (r[0] or 0) + (r[2] or 0), "stocks": (r[5] or 0) + (r[6] or 0)}.get(lg["prop"])
             if v is None: ok = False; break
             if v == lg["line"]: voids += 1; continue
             win = v > lg["line"] if lg["side"] == "Over" else v < lg["line"]
