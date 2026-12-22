@@ -339,11 +339,71 @@ def mode_slip(legs):
                         _, ddp, cntp = evaluate(legs, cfg, "sc", fixed=qb); rp, _ = season_roi(ddp, cntp, test); pdel.append(rp - rb)
                     real = ra - rb; pr = np.array(pdel)
                     print(f"SLIP|{APP}|{tag}|{cfg[0]}|fit{'2526' if train==1 else '2627'}->test{'2627' if test==2 else '2526'}|k={k}|base={rb:+.1f}%|adj={ra:+.1f}%|delta={real:+.1f} [{lo:+.1f},{hi:+.1f}]|placebo mean={pr.mean():+.1f} p90={np.percentile(pr,90):+.1f} max={pr.max():+.1f}|real_beats_placebo={(real>pr).mean()*100:.0f}%|slips {nb}->{na}", flush=True)
+
+RULES = {
+ "alt_visit(Over+,Under-)": lambda l: (1 if l["fe"].get("alt") == "visit_alt" else 0) * (1 if l["side"] == "Over" else -1),
+ "ret_miss1-2(Over-,Under+)": lambda l: (1 if l["fe"].get("ret") == "miss1-2" else 0) * (-1 if l["side"] == "Over" else 1),
+ "ret_3plus(Under-)": lambda l: -1 if (l["fe"].get("ret") == "ret" and l["side"] == "Under") else 0,
+ "under_b2b(+)": lambda l: 1 if (l["fe"].get("rest") == "b2b" and l["side"] == "Under") else 0,
+ "under_seqAH(+)": lambda l: 1 if (l["fe"].get("seq") == "AH" and l["side"] == "Under") else 0,
+ "over_pts_oppsoft(+)": lambda l: 1 if (l["fe"].get("oppdef") == "soft" and l["side"] == "Over" and l["prop"] in ("points", "pra", "pts_reb", "pts_ast")) else 0,
+ "under_pts_oppsoft(-)": lambda l: -1 if (l["fe"].get("oppdef") == "soft" and l["side"] == "Under" and l["prop"] in ("points", "pra", "pts_reb", "pts_ast")) else 0,
+ "ref_highfta_pts(Over+,Under-)": lambda l: (1 if (l["fe"].get("reffta") == "highfta" and l["prop"] in ("points", "pra", "pts_reb", "pts_ast")) else 0) * (1 if l["side"] == "Over" else -1),
+}
+def mode_rule(legs):
+    cfgs = CFGS_UD if APP == "underdog" else CFGS_PP
+    for l in legs: l["sc"] = l["hre"]
+    base = {c[0]: evaluate(legs, c, "hre") for c in cfgs}
+    for c in cfgs: print(f"BASE|{c[0]}|{summarize(base[c[0]][1], base[c[0]][2])}", flush=True)
+    rng = np.random.default_rng(3); NP = int(os.environ.get("NPLAC", "30"))
+    for rn, fn in RULES.items():
+        sg = [fn(l) for l in legs]; nz = sum(1 for x in sg if x); prev = nz / len(legs)
+        for dmag in (0.02, 0.05, -1.0):
+            if dmag < 0 and not any(x < 0 for x in sg): continue
+            for cfg in cfgs:
+                qb, ddb, cntb = base[cfg[0]]
+                def run(sig):
+                    for l, x in zip(legs, sig):
+                        if dmag > 0: l["sc"] = l["hre"] + dmag * x
+                        else: l["sc"] = l["hre"] + (-1.0 if x < 0 else 0.0)
+                    return evaluate(legs, cfg, "sc", fixed=qb)[1:]
+                dda, cnta = run(sg)
+                out = []
+                for se in (1, 2, 0):
+                    ds_ = [d for d in set(ddb) | set(dda) if se == 0 or blk(d) == se]
+                    nb = sum(cntb.get(d, 0) for d in ds_); rb = 100 * sum(ddb.get(d, 0) for d in ds_) / max(nb, 1); na = sum(cnta.get(d, 0) for d in ds_); ra = 100 * sum(dda.get(d, 0) for d in ds_) / max(na, 1)
+                    out.append((rb, ra))
+                dl = sorted(set(ddb) | set(dda)); xa = np.array([dda.get(d, 0.0) for d in dl]); xb = np.array([ddb.get(d, 0.0) for d in dl]); nbt = sum(cntb.values())
+                bb = []
+                for _ in range(1000):
+                    ix = rng.integers(0, len(dl), len(dl)); bb.append(100 * (xa[ix].sum() - xb[ix].sum()) / max(nbt, 1))
+                lo, hi = np.percentile(bb, [5, 95])
+                pd = {1: [], 2: [], 0: []}
+                for ps in range(NP):
+                    rr = random.Random(900 + ps)
+                    sig = [(x if rr.random() < 1 else 0) for x in sg]
+                    # placebo: same prevalence and sign mix, random legs of same side
+                    sig = []
+                    for l, x in zip(legs, sg):
+                        sig.append((1 if l["side"] == "Over" else -1) * (1 if rr.random() < prev * 2 else 0) * (1 if True else 0)) if False else sig.append(0)
+                    # sign pattern per rule: draw random flag with prob=prev among legs; sign copied from the rule's side convention
+                    sgn_by_side = {}
+                    for l, x in zip(legs, sg):
+                        if x: sgn_by_side.setdefault(l["side"], x)
+                    sig = [(sgn_by_side.get(l["side"], 0) if rr.random() < prev else 0) for l in legs]
+                    dp, cp = run(sig)
+                    for se in (1, 2, 0):
+                        ds_ = [d for d in set(ddb) | set(dp) if se == 0 or blk(d) == se]
+                        nb = sum(cntb.get(d, 0) for d in ds_); rb = 100 * sum(ddb.get(d, 0) for d in ds_) / max(nb, 1); na = sum(cp.get(d, 0) for d in ds_); ra = 100 * sum(dp.get(d, 0) for d in ds_) / max(na, 1)
+                        pd[se].append(ra - rb)
+                txt = "|".join(f"{nm}: base {o[0]:+.1f} adj {o[1]:+.1f} d={o[1]-o[0]:+.1f} plc mean {np.mean(pd[se]):+.1f} p90 {np.percentile(pd[se],90):+.1f} beat {100*(np.array(pd[se])<(o[1]-o[0])).mean():.0f}%" for nm, se, o in (("25/26", 1, out[0]), ("26/27", 2, out[1]), ("all", 0, out[2])))
+                print(f"RULE|{APP}|{cfg[0]}|{rn}|d={dmag}|prev={prev*100:.1f}%|{txt}|all-delta CI [{lo:+.1f},{hi:+.1f}]", flush=True)
 def main():
     conn, tmm, rows, G, TG, refgames = load()
     legs = build(tmm, rows, G, TG, refgames)
     if MODE in ("base", "all"): mode_base(legs)
     if MODE in ("resid", "all"): mode_resid(legs, conn)
     if MODE in ("slip", "all"): mode_slip(legs)
+    if MODE == "rule": mode_rule(legs)
     save(psycopg.connect(os.environ["DATABASE_URL"]))
 if __name__ == "__main__": main()
