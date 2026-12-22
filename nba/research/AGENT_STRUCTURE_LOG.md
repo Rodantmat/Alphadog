@@ -351,3 +351,5 @@ Rav-key constants in-sample. Nested window 92 days only. Postseason excluded (li
 
 ### Next
 1) Patch builder rank to hre; 2) shadow H (rav_sr_shr) beside B for 2 months, then paired test; 3) add postseason rule; 4) real-void evaluator into live pnl; 5) out-of-sample check of rav constants from Jan-Jun fit only on Jul-Dec.
+
+## Round 7 (2026-12-22): see nba/research/AGENT_STRUCTURE_LOG_R7.md (continuation file, size limit). Headline: UD skip playoff days and exclude playoff legs from bucket stats (+6..+13 ROI pts); PP5Fx3 hre T.55 RK5 stays SHADOW (+4.0, only smooth cell, nested negative); Sleeper/Fliff 5Fx3 shadow (+17..+18 on 32 days, break-even payout scale .85); Betr none; best portfolio UDB (3/d, +18.7, DD 23u, stake .3u), more slips/day lowers ROI (5.3/d +12.4, DD 61u).
