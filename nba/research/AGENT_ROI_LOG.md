@@ -290,3 +290,9 @@ Per leg: ev = hre*MM (MM=mult/1.7857 for UD); evtr = ev*exp(5*(bl-0.5)).
 Recommendation (numbers above, decision remains owner's): primary = evtr5 fill sort on UD4 and UD2 sets; PP5 stays plain ev (T.55 RK4/5, regular, x3); RK3 for UD4 is a candidate (+0.47 u/day over RK4, P .001 but post-hoc) - run as a parallel shadow set for 2-3 weeks before promotion; ptr/pittr/absence/minutes layers rejected or shadow only.
 
 Not verified: H2 (26/27) covers Oct-Dec only (61 flag days); all lifts are in-sample for A and RK choices; slip payouts assume the stated tables; 12.3% of legs lack same-day pgl rows.
+
+
+
+---
+
+## Entry 6 - ROI finder round 6 (2026-12-22): see nba/research/AGENT_ROI_LOG_ENTRY6.md (full entry: fill-sort re-test on the structure-r6 set, new trailing methods, calibration/payout keys, Sleeper/Fliff break-even thresholds, daily adaptivity, final table, handoff). Headline: placeable-only recommended cell +12.6% (pooled 12 cells +3.8%), no trailing method helps, isotonic-calibrated hre (cal) is the only shadow-worthy fill key (+0.16 u/day vs sr, CI includes 0), stake scaling and day skipping add nothing to non-trailing keys, 25-30% target not supported.
