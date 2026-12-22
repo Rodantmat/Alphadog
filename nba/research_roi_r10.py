@@ -95,7 +95,7 @@ def load(conn, gd=False):
         select game_date, player, base_market, line, prediction_market, hide, fetched_at, max(fetched_at) over (partition by game_date, player, base_market, line) mx from nba_market.ud_line_flags) t
         where fetched_at=mx group by 1,2,3,4"""): FL[(d, norm(p), bm, round(float(l), 2))] = bool(pr or h)
     cols = "game_date, app, replace(player_id,'nba_',''), prop, side, line_type, line, hit_rate_est, mult, won"
-    ltsel = ("line_type in ('goblin','demon')" if gd else "line_type='regular'")
+    ltsel = ("line_type in ('goblin','demon')" if gd else "(line_type='regular' or (app='underdog' and line_type='lower_payout'))")
     g = conn.execute(f"select {cols}, false from nba_research.legs_graded where game_date>=date '2025-10-01' and game_date<=%s and hit_rate_est is not null and won is not null and mult is not null and {ltsel}", (DEND,)).fetchall()
     gl = conn.execute(f"select {cols}, coalesce(voided,false) from nba_research.legs_graded_live where game_date>=date '2025-10-01' and game_date<=%s and hit_rate_est is not null and mult is not null and {ltsel} and (won is not null or coalesce(voided,false))", (DEND,)).fetchall()
     rows = g + gl
@@ -108,7 +108,7 @@ def load(conn, gd=False):
         D_[i] = d.toordinal(); A[i] = APPS[app]; PID[i] = pidmap.setdefault(pid, len(pidmap)); PR[i] = propmap.setdefault(prop, len(propmap)); SD[i] = 1 if side == "Under" else 0; LT[i] = LTS.index(lt)
         LN[i] = float(ln) if ln is not None else np.nan; H[i] = float(h); MM[i] = float(m) / BASEMM; W[i] = np.nan if (v or w is None) else float(w); VD[i] = bool(v)
         if PO0 <= d <= PO1: keep[i] = False
-        if app == "underdog" and lt == "regular" and d >= D("2026-10-20") and ln is not None:
+        if app == "underdog" and d >= D("2026-10-20") and ln is not None:
             bm = PROP2MKT.get(prop); nm = names.get(pid)
             if bm and nm is not None and FL.get((d, norm(nm), bm, round(float(ln), 2))): PLC[i] = False
     X.pidmap = pidmap; X.props = [None] * len(propmap)
@@ -176,13 +176,14 @@ def pav_fit(x, y, w, nb=40):
 def calibrate(X, app, wt, train, k1=150.0, k2=150.0, lt=0, iso=1):
     """as-of monthly hier calibration. p[i] for rows of `app` (lt filter) from WF0; elig[i] = prop/side cell has >= 60 graded training legs.
     wt: 0 flat, 1 owner weights. train: 'own' (the app's own rows), 'donor' (UD+PP rows only), 'all'."""
+    lt = (0, 3) if (lt == 0 and app == 0) else ((lt,) if not isinstance(lt, tuple) else lt)
     key = (app, wt, train, lt, X.n, iso, k1, k2)
     if key in _CALC: return _CALC[key]
     p = np.full(X.n, np.nan); el = np.zeros(X.n, bool); ngr = X.W == X.W
-    appmask = X.A == app; ltm = X.LT == lt
+    appmask = X.A == app; ltm = np.isin(X.LT, lt)
     months = sorted(set((dt.date.fromordinal(int(d)).year, dt.date.fromordinal(int(d)).month) for d in X.days if int(d) >= WF0.toordinal()))
     trapps = {"own": [app], "donor": [0, 1], "all": [0, 1, 2, 3]}[train]
-    trm_base = ngr & ltm & np.isin(X.A, trapps)
+    trm_base = ngr & np.isin(X.LT, (0, 3) if lt == (0, 3) or lt == (0,) else lt) & np.isin(X.A, trapps)
     for (y, m) in months:
         st = dt.date(y, m, 1).toordinal(); en = dt.date(y + (m == 12), m % 12 + 1, 1).toordinal()
         ev = np.where(appmask & ltm & (X.D >= st) & (X.D < en))[0]
@@ -199,10 +200,10 @@ def calibrate(X, app, wt, train, k1=150.0, k2=150.0, lt=0, iso=1):
                     xs, ys = pav_fit(X.H[tr][mt], X.W[tr][mt], w[mt]); h_tr[mt] = np.interp(X.H[tr][mt], xs, ys); me = (X.FAM[ev] == f) & (X.SD[ev] == sd_); h_ev[me] = np.interp(X.H[ev][me], xs, ys)
             h_tr = np.clip(h_tr, .02, .98); h_ev = np.clip(h_ev, .02, .98)
         res = X.W[tr] - h_tr
-        k1i = X.FAM[tr].astype(int) * 2 + X.SD[tr]; sw = np.bincount(k1i, weights=w * res, minlength=14); nw = np.bincount(k1i, weights=w, minlength=14); da1 = sw / (nw + k1)
+        k1i = (X.FAM[tr].astype(int) * 2 + X.SD[tr]) * 5 + X.LT[tr]; sw = np.bincount(k1i, weights=w * res, minlength=70); nw = np.bincount(k1i, weights=w, minlength=70); da1 = sw / (nw + k1)
         r2 = res - da1[k1i]; k2i = X.PR[tr].astype(int) * 2 + X.SD[tr]; npr = len(X.props) * 2
         sw2 = np.bincount(k2i, weights=w * r2, minlength=npr); nw2 = np.bincount(k2i, weights=w, minlength=npr); da2 = sw2 / (nw2 + k2); cnt = np.bincount(k2i, minlength=npr)
-        e1 = X.FAM[ev].astype(int) * 2 + X.SD[ev]; e2 = X.PR[ev].astype(int) * 2 + X.SD[ev]
+        e1 = (X.FAM[ev].astype(int) * 2 + X.SD[ev]) * 5 + X.LT[ev]; e2 = X.PR[ev].astype(int) * 2 + X.SD[ev]
         p[ev] = np.clip(h_ev + da1[e1] + da2[e2], 0.02, 0.98); el[ev] = cnt[e2] >= 60
     _CALC[key] = (p, el); return p, el
 
@@ -235,7 +236,7 @@ def cell_qual(X, app, wt, train, T, vm=1.0, RKM=7, nmin=60, lt_any=True):
 # ================================================================== pool + slip builder
 def day_pool(X, d, app, p, el, T, RK, side, lt=0, vmin=None, rankkey=None, rankby=None, qa=None):
     """qualified legs for the day: list of dict(i, p, pid, gid)"""
-    s, e = X.dslice[d]; idx = np.arange(s, e); idx = idx[(X.A[idx] == app) & (X.LT[idx] == lt) & (p[idx] == p[idx])]
+    s, e = X.dslice[d]; idx = np.arange(s, e); idx = idx[(X.A[idx] == app) & np.isin(X.LT[idx], (0, 3) if (app == 0 and lt == 0) else (lt,)) & (p[idx] == p[idx])]
     if qa is None: idx = idx[el[idx]]
     if side == "U": idx = idx[X.SD[idx] == 1]
     elif side == "O": idx = idx[X.SD[idx] == 0]
@@ -366,7 +367,7 @@ def placebo(X, app, struct, T, RK, n, cap, side, wt, train, reps=20, seed=11, lt
         for ii, d in enumerate(ED):
             nq = real.get(d, 0)
             if nq < k: continue
-            s, e = X.dslice[d]; idx = np.arange(s, e); idx = idx[(X.A[idx] == app) & (X.LT[idx] == lt) & el[idx] & (p[idx] == p[idx])]
+            s, e = X.dslice[d]; idx = np.arange(s, e); idx = idx[(X.A[idx] == app) & np.isin(X.LT[idx], (0, 3) if (app == 0 and lt == 0) else (lt,)) & el[idx] & (p[idx] == p[idx])]
             if side == "U": idx = idx[X.SD[idx] == 1]
             if len(idx) < nq: continue
             ch = rng.choice(idx, nq, replace=False); L = [dict(i=int(i), p=float(p[i]), pid=int(X.PID[i]), gid=int(X.GID[i])) for i in ch]; L.sort(key=lambda z: -z["p"])
@@ -405,7 +406,7 @@ def mode_t1(X, conn):
                     ds = [d for d in X.eval_days if a.toordinal() <= d <= b.toordinal()]
                     reg = []; q = []
                     for d in ds:
-                        s, e = X.dslice[d]; ix = np.arange(s, e); ix = ix[(X.A[ix] == app) & (X.LT[ix] == 0)]
+                        s, e = X.dslice[d]; ix = np.arange(s, e); ix = ix[(X.A[ix] == app) & np.isin(X.LT[ix], (0, 3))]
                         reg.append(len(ix) / max(1, 1)); q.append(len(day_pool(X, d, app, p, el, T, RK, sd_)))
                     row.append(f"{nm}: reg legs/day {np.mean(reg) if reg else 0:.0f} qual/day {np.mean(q) if q else 0:.1f} (days {len(ds)}, pool<6 on {sum(1 for z in q if z < 6)})")
                 tee(f"T1|POOL {ANAME[app]} side {sd_} T{T} RK{RK} | " + " | ".join(row))
@@ -468,7 +469,7 @@ def mode_t1(X, conn):
         wk = collections.defaultdict(lambda: [0, 0, 0, 0])
         for d in X.days:
             if d < D("2026-10-19").toordinal(): continue
-            s, e = X.dslice[d]; ix = np.arange(s, e); ix = ix[(X.A[ix] == app) & (X.LT[ix] == 0)]
+            s, e = X.dslice[d]; ix = np.arange(s, e); ix = ix[(X.A[ix] == app) & np.isin(X.LT[ix], (0, 3))]
             if len(ix) == 0: continue
             w = dt.date.fromordinal(d); w = (w - dt.timedelta(days=w.weekday())).isoformat(); r = wk[w]; r[0] += len(ix); r[1] += 1; r[2] += int(((X.SD[ix] == 1) & (X.H[ix] >= .55)).sum()); r[3] += len(set(X.PID[ix].tolist()))
         tee(f"T1|BOARD {ANAME[app]} " + " ".join(f"{w[5:]}:{v[0]/v[1]:.0f}/{v[2]/v[1]:.0f}/{v[3]/v[1]:.0f}" for w, v in sorted(wk.items())) + "  (legs/day / Under hre>=.55 legs/day / players/day)")
