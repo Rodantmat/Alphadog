@@ -13,7 +13,7 @@ LTS = os.environ["LTS"].split(",") if os.environ.get("LTS") else None
 STRUCT = os.environ.get("STRUCT", "4:6:F:.535:4").split(","); N1 = int(os.environ.get("N1", "60")); N2 = int(os.environ.get("N2", "15"))
 N1W = int(os.environ.get("N1W", "30")); N2W = int(os.environ.get("N2W", "15")); EVAL_START = D(os.environ.get("EVAL_START", "2025-12-01"))
 BOOT = int(os.environ.get("BOOT", "2000")); CAP = int(os.environ.get("CAP", "2")); SHARE = int(os.environ.get("SHARE", "1")); PRE = int(os.environ.get("PRE", "12"))
-TAG = os.environ.get("TAG", "r2"); SPLIT = D("2026-07-01"); BASEM = (2025, 7)
+NSEED = int(os.environ.get("NSEED", "3")); TAG = os.environ.get("TAG", "r2"); SPLIT = D("2026-07-01"); BASEM = (2025, 7)
 FLEX = {3: (3.25, 1.09), 4: (7.2, 1.5)}; FLEX5 = {5: 10.0, 4: 2.5}; FLEX6 = {6: 25.0, 5: 2.6, 4: 0.25}
 CP, SLB, BETR = 1.788, {2: 1.0, 3: 1.0797, 4: 1.102}, {2: 3.0, 3: 6.0, 4: 10.0}
 PPP = {2: 3.0, 3: 6.0, 4: 10.0, 5: 20.0, 6: 37.5}; PPF = {3: {3: 3.0, 2: 1.0}, 4: {4: 6.0, 5: 0, 3: 1.5}, 5: {5: 10.0, 4: 2.0, 3: 0.4}, 6: {6: 25.0, 5: 2.0, 4: 0.4}}
@@ -202,17 +202,22 @@ def main():
         for mode, evd in (("is", evd_is), ("wf", evd_wf)):
             Ts = [T] if mode == "is" else [T - .01, T, T + .01]
             for Tq in Ts:
-                days = np.array(evd); blkf = days >= SPLIT.toordinal(); res = {}
+                days = np.array(evd); blkf = days >= SPLIT.toordinal(); res = {}; spread = {}
                 for nm, sc in R.items():
                     for var, (rs, sk) in {"SK": (hre, sc), "RS+SK": (sc, sc), "RS": (sc, hre)}.items():
                         if nm == "hre" and var != "SK": continue
-                        key = nm if nm == "hre" else f"{nm}/{var}"
-                        res[key] = pool_run(df, rs, sk, mode, size, ns, flex, Tq, RK, team, evd)
+                        key = nm if nm == "hre" else f"{nm}/{var}"; Xs = []; Cs = []; rr = []
+                        for sd in range(NSEED):
+                            rng = np.random.RandomState(100 + sd)
+                            nz = lambda a: np.where(np.isfinite(a), a, -1e9) + rng.rand(len(a)) * 1e-6 * (np.nanstd(np.where(np.abs(a) < 1e8, a, np.nan)) or 1)
+                            X, C = pool_run(df, nz(rs), nz(sk), mode, size, ns, flex, Tq, RK, team, evd); Xs.append(X); Cs.append(C); rr.append(100 * X.sum() / max(C.sum(), 1))
+                        res[key] = (np.mean(Xs, 0), np.mean(Cs, 0)); spread[key] = (min(rr), max(rr))
                 X0, C0 = res["hre"]
-                for key, (X, C) in res.items(): report(f"{mode}|T={Tq}|{key}", X, C, X0, C0, blkf, days)
+                for key, (X, C) in res.items(): report(f"{mode}|T={Tq}|{key}|seedROI[{spread[key][0]:+.1f},{spread[key][1]:+.1f}]", X, C, X0, C0, blkf, days)
 
 # ---------------- per-prop tuning (PP trailing blend), walk-forward
 def perprop(df, hre, T_, team, evd):
+    _r = np.random.RandomState(5); jit = lambda a: a + _r.rand(len(a)) * 1e-7
     size, ns, fx, T, RK = STRUCT[0].split(":"); size, ns, flex, T, RK = int(size), int(ns), fx == "F", float(T), int(RK)
     AS = [0, .1, .2, .3, .5, .7, 1.0]; cands = [(v, a) for v in VN for a in AS if not (a == 0 and v != VN[0])]
     props = sorted(df.prop.unique()); pi = {p: i for i, p in enumerate(props)}; pidx = df.prop.map(pi).values; nm = df.mi.max() + 1
@@ -243,16 +248,16 @@ def perprop(df, hre, T_, team, evd):
                     ch[m, p] = int(np.argmax(sc)) if sc.max() > 0 else dflt
         return ch
     days = np.array(evd); blkf = days >= SPLIT.toordinal(); res = {}
-    res["hre"] = pool_run(df, hre, hre, "wf", size, ns, flex, T, RK, team, evd)
+    res["hre"] = pool_run(df, jit(hre), jit(hre), "wf", size, ns, flex, T, RK, team, evd)
     for nm_, key in (("blend_win.2 (fixed)", KEY[dflt]), ("blend_win.5 (fixed)", KEY[ci[("win10_30_60", .5)]]), ("pure_win10_30_60", KEY[ci[("win10_30_60", 1.0)]])):
-        res[nm_] = pool_run(df, key, key, "wf", size, ns, flex, T, RK, team, evd)
+        res[nm_] = pool_run(df, jit(key), jit(key), "wf", size, ns, flex, T, RK, team, evd)
     for kind in ("global_var_a", "prop_a_only", "prop_var_a"):
         ch = choose(kind); key = KEY[ch[df.mi.values, pidx], np.arange(len(df))]
-        res[f"WF {kind}"] = pool_run(df, key, key, "wf", size, ns, flex, T, RK, team, evd)
+        res[f"WF {kind}"] = pool_run(df, jit(key), jit(key), "wf", size, ns, flex, T, RK, team, evd)
         last = ch[nm - 1]; tee(f"CHOICE|{kind}|last month|" + ";".join(f"{props[p]}:{cands[last[p]][0]}@{cands[last[p]][1]}" for p in range(len(props))))
     # in-sample oracle per prop (optimistic): best cand by all-data metric
     n = Nn.sum(2); sc = np.where(n >= 300, S.sum(2) / np.maximum(n, 1), -1); orc = np.argmax(sc, 1); key = KEY[orc[pidx], np.arange(len(df))]
-    res["ORACLE in-sample per-prop (biased)"] = pool_run(df, key, key, "wf", size, ns, flex, T, RK, team, evd)
+    res["ORACLE in-sample per-prop (biased)"] = pool_run(df, jit(key), jit(key), "wf", size, ns, flex, T, RK, team, evd)
     X0, C0 = res["hre"]
     for k, (X, C) in res.items(): report(f"perprop|{k}", X, C, X0, C0, blkf, days)
 
