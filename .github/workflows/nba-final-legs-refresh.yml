@@ -1,0 +1,47 @@
+name: NBA Final Legs Refresh (additive grade of live board legs)
+
+# Grades nba_score.board_roi live dates (after 2026-12-16) into the NEW table nba_research.legs_graded_live.
+# 15:25Z = after P2A results loads nba_stats.player_game_log (13:30Z) and the final-slips grade (15:05Z); lands well before the 22:20Z final-slips build.
+# Writes only nba_research.legs_graded_live; touches no production table or other workflow.
+on:
+  schedule:
+    - cron: '25 15 * * *'
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "optional env pairs, space separated (MODE=refresh|backfill DATE=YYYY-MM-DD FROM=2026-12-17 LOOKBACK=3 DRY=1)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nba-final-legs-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: nba/final_legs_refresh.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "psycopg[binary]"
+      - name: Run
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/final_legs_refresh.py
