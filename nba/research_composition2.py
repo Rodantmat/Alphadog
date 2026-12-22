@@ -29,14 +29,15 @@ def load(app):
     rows = conn.execute("""select game_date, side, prop, line_type, won, mult/1.7857, hit_rate_est, replace(player_id,'nba_','') from nba_research.legs_graded
       where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""", (app,)).fetchall()
     by = collections.defaultdict(list)
-    for d, s, p, lt, w, mm, h, pid in rows: by[(d, s, p, lt)].append((float(h), float(w), float(mm if app == 'underdog' else 1.0), pid))
+    for d, s, p, lt, w, mm, h, pid in rows:
+        if app == 'prizepicks' and lt != 'regular': continue
+        by[(d, s, p, lt)].append((float(h), float(w), float(mm if app == 'underdog' else 1.0), pid))
     legs = []
     for (d, s, p, lt), L in by.items():
         L.sort(key=lambda x: -x[0])
         for i, (h, w, mm, pid) in enumerate(L[:7]):
             tg = tmm.get((pid, d))
-            if tg is None: continue
-            legs.append(dict(d=d, b=(s, p, lt), side=s, prop=p, rk=i + 1, hre=h, won=w, mm=mm, pid=pid, team=tg[0], game=tg[1]))
+            legs.append(dict(d=d, b=(s, p, lt), side=s, prop=p, rk=i + 1, hre=h, won=w, mm=mm, pid=pid, team=tg[0] if tg else None, game=tg[1] if tg else None))
     return legs
 DATA = {}
 def getlegs(app):
@@ -75,7 +76,7 @@ def pool(app, T, RK, pm):
     L, _, bym = getlegs(app); day = collections.defaultdict(list); nq = []
     def add(legs_, q):
         for l in legs_:
-            if l["b"] in q and l["rk"] <= q[l["b"]]: day[l["d"]].append(l)
+            if l["team"] is not None and l["b"] in q and l["rk"] <= q[l["b"]]: day[l["d"]].append(l)
     if pm == "std": q = qbuckets(app, T, RK, pm); nq.append(q); add(L, q)
     elif pm == "wf1": q = qbuckets(app, T, RK, pm); nq.append(q); add([l for l in L if l["d"] >= S2], q)
     else:
