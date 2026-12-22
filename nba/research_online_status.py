@@ -4,9 +4,8 @@ Sources (free, no key, reachable from Actions): ESPN site.api NBA injuries + sco
 One run = one snapshot_ts. Run manually via nba-research-run.yml (no cron). Schedule by dispatching ~T-120/T-60/T-30 min before tips.
 kind='injury': team, player, status, detail (ESPN comment), src_ts (ESPN item date). kind='line': event_id, team=home abbr, player=away abbr,
 spread (home spread as ESPN gives it, negative = home favourite), total, tip_ts, status=game state.
-Never writes any other table. Env: DRY=1 prints only."""
-import os, json, time, datetime as dt, urllib.request, urllib.error
-import psycopg
+Never writes any other table. Env: DRY=1 prints only; GATE=<minutes> (cron mode) writes only if a not-yet-started game tips within 0..GATE minutes (else exits before any DB/pip work); FORCE=1 ignores the gate."""
+import os, sys, json, time, subprocess, datetime as dt, urllib.request, urllib.error
 UA = {"User-Agent": "Mozilla/5.0 (research snapshot)", "Accept": "application/json"}
 def get(url):
     for i in range(3):
@@ -41,9 +40,18 @@ def main():
             for i in t.get("injuries", []):
                 a = i.get("athlete", {})
                 rows.append((ts, "espn_injuries", "injury", gdate.get(ab), None, ab, a.get("displayName"), i.get("status"), (i.get("shortComment") or "")[:300], None, None, None, i.get("date")))
+    gate = int(os.environ.get("GATE", "0") or 0)
+    pre = [r for r in rows if r[2] == "line" and r[7] == "STATUS_SCHEDULED" and r[11]]
+    mins = min(((r[11] - ts).total_seconds() / 60 for r in pre), default=None)
+    if gate and not os.environ.get("FORCE") and (mins is None or not (0 < mins <= gate)):
+        print(f"SKIP|no scheduled tip within {gate} min (min_to_first_tip={mins})", flush=True); return
+    rows.append((ts, "espn_scoreboard", "meta", None, None, None, None, "min_to_first_tip", None if mins is None else f"{mins:.0f}", None, None, None, None))
     print(f"SNAP|ts={ts.isoformat()}|lines={sum(1 for r in rows if r[2]=='line')}|injuries={sum(1 for r in rows if r[2]=='injury')}", flush=True)
     for r in rows[:6]: print("SAMPLE|", r[1:9], r[9:12])
     if os.environ.get("DRY"): return
+    try: import psycopg
+    except ImportError:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "psycopg[binary]"]); import psycopg
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.autocommit = True
     conn.execute(DDL)
     with conn.cursor() as cur:
