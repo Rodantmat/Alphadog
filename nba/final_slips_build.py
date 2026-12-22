@@ -20,8 +20,8 @@ import psycopg
 MODE = os.environ.get("MODE", "both")
 SETS = [  # name, app, pool source app, line types, T, RK, size, nslips
     # walk-forward honest set (structure r3 / ranking agents, 2026-12-22): payout-aware fill key sr=score_roi for UD
-    ("UD2", "underdog", "underdog", None, .55, 5, 2, 3, "sr"),
-    ("UD4", "underdog", "underdog", None, .55, 3, 4, 3, "sr"),
+    ("UD2", "underdog", "underdog", None, .54, 5, 2, 3, "sr"),
+    ("UD4", "underdog", "underdog", None, .545, 4, 4, 3, "sr"),
     ("PP5", "prizepicks", "prizepicks", ["regular"], .55, 5, 5, 3, "sr"),   # SHADOW: no honest PP edge yet
     ("SL5", "sleeper", "underdog", ["regular"], .55, 5, 5, 3, "sr"),         # SHADOW: proxy payouts unconfirmed
     ("FL5", "fliff", "underdog", ["regular"], .55, 5, 5, 3, "sr"),           # SHADOW: proxy payouts unconfirmed
@@ -52,12 +52,13 @@ def team_map(conn, d):
 
 def qualify(conn, app, lts, T, RK):
     """buckets (side,prop,line_type) -> loosest qualifying rank, from legs_graded (2025-26 and 2026-27 blocks)."""
-    rows = conn.execute("""select game_date, side, prop, line_type, won, mult, coalesce(score_roi, hit_rate_est) from nba_research.legs_graded
+    rows = conn.execute("""select game_date, side, prop, line_type, won, mult, coalesce(hit_rate_d, hit_rate_est) from nba_research.legs_graded
         where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""", (app,)).fetchall()
     by = collections.defaultdict(list)
     for d, s, p, lt, w, m, h in rows:
         if lts and lt not in lts: continue
-        by[(d, s, p, lt)].append((float(h or 0), float(w), float(m) / 1.7857 if app == "underdog" else 1.0))
+        mm_ = float(m) / 1.7857 if app == "underdog" else 1.0
+        by[(d, s, p, lt)].append((float(h or 0) * mm_, float(w), mm_))  # rank key K = hit_rate x MM (UD) / hit_rate (others)
     agg = collections.defaultdict(lambda: [0, 0.0])
     for (d, s, p, lt), L in by.items():
         L.sort(key=lambda x: -x[0]); blk = 2 if d >= __import__("datetime").date(2026, 7, 1) else 1
@@ -67,8 +68,10 @@ def qualify(conn, app, lts, T, RK):
     qb = {}
     for (b, r, k), a in agg.items():
         if k != 1: continue
-        a2 = agg.get((b, r, 2))
-        if a2 and a[0] >= N1 and a2[0] >= N2 and a[1] / a[0] >= T and a2[1] / a2[0] >= T: qb[b] = max(qb.get(b, 0), r)
+        a2 = agg.get((b, r, 2)) or [0, 0.0]
+        n = a[0] + a2[0]; tot = a[1] + a2[1]
+        # ranking-agent spec: pooled n>=60 and v>=T, veto when 2026-27 has n>=15 and v2<T
+        if n >= N1 and tot / n >= T and not (a2[0] >= N2 and a2[1] / a2[0] < T): qb[b] = max(qb.get(b, 0), r)
     return qb
 
 
@@ -76,9 +79,9 @@ def board_legs(conn, d, app, lts):
     rows = conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line, mult, hit_rate_est, score_roi from nba_score.board_roi
         where game_date=%s and app=%s and hit_rate_est is not null""", (d, app)).fetchall()
     by = collections.defaultdict(list)
-    for pid, prop, side, lt, line, mult, h, sr in rows:  # rank AND sort key = score_roi (ranking agent: keys must match)
+    for pid, prop, side, lt, line, mult, h, sr in rows:  # rank AND sort key K = hre x MM (UD) / hre (others); live score_roi is the unfitted hand blend, not used
         if lts and lt not in lts: continue
-        by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), hre=float(h), sr=float(sr) if sr is not None else float(h)))
+        by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), hre=float(h), sr=float(h) * ((float(mult) / 1.7857) if (app == "underdog" and mult is not None) else 1.0)))
     for L in by.values(): L.sort(key=lambda x: (-x["sr"], -x["hre"], x["pid"]))  # deterministic tie-break
     return by
 
