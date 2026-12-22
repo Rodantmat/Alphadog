@@ -49,7 +49,7 @@ def load():
     tmm = {}
     for p_, g_, t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log where game_date>=date '2025-07-01' order by 1,2"): tmm[(p_, g_)] = t_
     rows = conn.execute("""select game_date, side, prop, line_type, won, mult/1.7857, hit_rate_est, replace(player_id,'nba_','') from nba_research.legs_graded
-        where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""" + (" and line_type='regular'" if APP == "prizepicks" else "") + " order by game_date, prop, side, line_type, replace(player_id,'nba_',''), line", (APP,)).fetchall()
+        where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""" + (" and line_type='regular'" if APP == "prizepicks" else "") + ("" if os.environ.get("NOORDER", "1") == "1" else " order by game_date, prop, side, line_type, replace(player_id,'nba_',''), line"), (APP,)).fetchall()
     G = collections.defaultdict(list); TG = collections.defaultdict(dict)
     for r in conn.execute("""select replace(player_id,'nba_',''), game_date, team_id, matchup, min, pts, reb, ast, fg3m, stl, blk, tov, nba_fantasy_pts, pf, fga, fta, plus_minus, game_id
         from nba_stats.player_game_log where game_date>=date '2025-04-01' and min is not null order by game_date"""):
