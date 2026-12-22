@@ -23,6 +23,12 @@ CANDS=[
  ("BT2","underdog",[UR,OP],"BTP2"),("BT3","underdog",[UR,OP,ORA],"BTP3"),("BT4","underdog",[UR,OP,OR,ORA],"BTP4"),
 ]
 CP=1.788; SLB={2:1.0,3:1.0797,4:1.102}; BETR={2:3.0,3:6.0,4:10.0}
+for _o in range(1,7):
+    CANDS.append((f"U4o{_o}","underdog",[UR,OP,OR,ORA],"UDF4",_o))
+    CANDS.append((f"U2o{_o}","underdog",[UR,OP,OR],"UDF3",_o))
+    CANDS.append((f"U1o{_o}","underdog",[UR,OP],"UDS2",_o))
+    CANDS.append((f"S4o{_o}","underdog",[UR,OP,OR,ORA],"SLP4",_o))
+    CANDS.append((f"S3o{_o}","underdog",[UR,OP,ORA],"SLP3",_o))
 def pay(st,legs,won,MM):
     n=len(legs); h=int(sum(won[i] for i in legs))
     if st=="UDS2": return 3.5*np.prod([MM[i] for i in legs]) if h==2 else 0.0
@@ -56,7 +62,8 @@ def main():
         for i,r in enumerate(rows): g.setdefault((r[0],r[1],r[2]),[]).append(i)
         for k2 in g: g[k2].sort(key=lambda i:-float(rows[i][3]))
         cache[k]=(rows,g); return cache[k]
-    for cid,app,spec,st in CANDS:
+    for _c in CANDS:
+        cid,app,spec,st=_c[:4]; OFF=_c[4] if len(_c)>4 else 0
         if only and cid not in only: continue
         rows,g=load(app,app=="underdog")
         won=[float(r[5]) for r in rows]; MM=[float(r[4])/1.7857 if app=="underdog" and not st[:2] in("SL","FL","BT") else 1.0 for r in rows]
@@ -65,7 +72,7 @@ def main():
         for d in dates:
             used_t=set(); used_p=set(); legs=[]; ok=True
             for (s,p,k) in spec:
-                c=g.get((d,s,p),[]); got=0
+                c=g.get((d,s,p),[])[OFF:]; got=0
                 for i in c:
                     t=tmm.get((rows[i][6],d)); pid=rows[i][6]
                     if t is None or t in used_t or pid in used_p:
