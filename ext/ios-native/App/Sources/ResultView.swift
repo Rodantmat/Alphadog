@@ -179,7 +179,7 @@ struct ResultView: View {
         }
         ForEach(p.alerts.filter { !$0.learnMoreOnly && $0.severity != "recall" }, id: \.title) { a in invima(a) }
         moreCard(p)
-        Text(tr("disc.short")).font(.footnote).foregroundColor(Theme.muted)
+        Text((L10n.shared.current.hasPrefix("es") ? p.disclaimer : nil) ?? tr("disc.short")).font(.footnote).foregroundColor(Theme.muted)
         Text(tr("disc.neutral")).font(.footnote).foregroundColor(Theme.muted)
         if p.attributionOFF { Text(tr("disc.off")).font(.footnote).foregroundColor(Theme.muted) }
     }
