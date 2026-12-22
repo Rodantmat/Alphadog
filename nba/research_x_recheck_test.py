@@ -93,7 +93,7 @@ def part_g(conn):
 
 def part_a(conn):
     import final_slips_recheck as R
-    exp = {None: None, 0: None, 7.9: None, 8: 30, 44.9: 30, 45: 60, 94.9: 60, 95: 120, 150: 120, 150.1: None, 400: None}
+    exp = {None: None, 0: None, 7.9: None, 8: 30, 44.9: 30, 45: 60, 74.9: 60, 75: 120, 94.9: 120, 95: 120, 150: 120, 150.1: None, 400: None}
     bad = [(m, R.label_for(m), e) for m, e in exp.items() if R.label_for(m) != e]
     check("A1 label_for windows", not bad, str(bad))
 
