@@ -24,7 +24,7 @@ def paypp(n, flex, legs):
     return PPF[n].get(int(h), 0.0) if flex else (PPP[n] if h == n else 0.0)
 STAT = {"points": ("pts",), "rebounds": ("reb",), "assists": ("ast",), "threes_made": ("fg3m",), "steals": ("stl",), "blocks": ("blk",), "turnovers": ("tov",),
         "pra": ("pts", "reb", "ast"), "pts_reb": ("pts", "reb"), "pts_ast": ("pts", "ast"), "reb_ast": ("reb", "ast"), "stocks": ("stl", "blk"), "fantasy_score": ("fp",)}
-OUT = []
+OUT = []; BASEQ = {}
 _p = print
 def print(*a, **k):
     _p(*a, **k); OUT.append(" ".join(str(x) for x in a))
@@ -178,7 +178,7 @@ def main():
                     if b is None: continue
                     a = S[(l["b"][0] if key == "side" else (l["b"][0], l["b"][1]), f, b)]; a[0] += 1; a[1] += l["res"]
         return
-    def evaluate(cfgname, T, RK, size, ns, flex, N1=60, N2=15, CAP=2, SHARE=1):
+    def evaluate(cfgname, T, RK, size, ns, flex, N1=60, N2=15, CAP=2, SHARE=1, fixed=None):
         b2 = collections.defaultdict(list)
         for l in legs: b2[(l["d"], l["b"])].append(l)
         agg = collections.defaultdict(lambda: [0, 0.0]); rk = {}
@@ -196,10 +196,18 @@ def main():
             if a[0] >= N1 and a2[0] >= N2 and v1 >= T and v2 >= T: qual[(b, r)] = (v1, v2)
         qb = {}
         for (b, r) in qual: qb[b] = max(qb.get(b, 0), r)
+        if fixed is not None: qb = fixed
+        BASEQ[cfgname] = BASEQ.get(cfgname) or dict(qb)
         day = collections.defaultdict(list)
         for (d, b), L in b2.items():
             if b in qb:
                 for l in L[:qb[b]]: day[d].append(l)
+        pool = {}
+        for M in (3, 6):
+            a = [[0, 0.0], [0, 0.0]]
+            for d in day:
+                for l in sorted(day[d], key=lambda x: -x["sc"])[:M]: a[blk(d) - 1][0] += 1; a[blk(d) - 1][1] += l["won"] * l["mm"]
+            pool[M] = f"v{M}={a[0][1]/max(a[0][0],1):.3f}/{a[1][1]/max(a[1][0],1):.3f}"
         res = []
         for d in sorted(day):
             C = sorted(day[d], key=lambda x: -x["sc"]); slips = []; pc = {}
@@ -222,9 +230,23 @@ def main():
         cs = np.cumsum(x); mdd = float((np.maximum.accumulate(cs) - cs).max()); run_ = bst = 0
         for v in x:
             run_ = run_ + 1 if v < 0 else 0; bst = max(bst, run_)
-        return f"{cfgname}|nq={len(qual)}|slips/day={n.mean():.1f}|ROI={roi(np.ones(len(ds),bool)):+.1f}%|2526={roi(m26):+.1f}%|2627={roi(m27):+.1f}%|lose%={100*(x<0).mean():.0f}|run={bst}|DD={mdd:.1f}u|units={x.sum():+.0f}"
+        return f"{cfgname}|nq={len(qual)}|slips/day={n.mean():.1f}|ROI={roi(np.ones(len(ds),bool)):+.1f}%|2526={roi(m26):+.1f}%|2627={roi(m27):+.1f}%|lose%={100*(x<0).mean():.0f}|run={bst}|DD={mdd:.1f}u|units={x.sum():+.0f}|{pool[3]}|{pool[6]}"
     if APP == "underdog": CF = [("UD2x3", .54, 5, 2, 3, False), ("UD4x6", .535, 4, 4, 6, True)]
     else: CF = [("PP5x6", .54, 5, 5, 6, True), ("PP5x10rk7", .53, 7, 5, 10, True)]
+    import random
+    if FEATS == "placebo":
+        run([], 0, KEY)
+        for c in CF:
+            if TOPN >= c[2]: print(f"PF|{APP}|feats=none|" + evaluate(*c), flush=True)
+        for sd in range(int(os.environ.get("NSEED", "8"))):
+            rnd = random.Random(sd)
+            for l in legs: l["fe"]["rnd"] = rnd.choice("abc")
+            run(["rnd"], LAM, KEY)
+            for c in CF:
+                if TOPN >= c[2]:
+                    print(f"PF|{APP}|feats=placebo{sd}|lam={LAM}|" + evaluate(*c), flush=True)
+                    print(f"FQ|{APP}|feats=placebo{sd}|lam={LAM}|" + evaluate(*c, fixed=BASEQ[c[0]]), flush=True)
+        return
     sets = [("none", [])]
     if FEATS == "sweep": sets += [(f, [f]) for f in ALLF] + [("all", ALLF), ("rest+mintr+tmout", ["rest", "mintr", "tmout"]), ("form+oppdef+pace", ["form", "oppdef", "pace"])]
     else: sets = [(FEATS, ALLF if FEATS == "all" else FEATS.split(","))]
@@ -234,6 +256,7 @@ def main():
             for c in CF:
                 if TOPN < c[2]: continue
                 print(f"PF|{APP}|feats={nm}|lam={lam}|key={KEY}|" + evaluate(*c), flush=True)
+                if nm != "none": print(f"FQ|{APP}|feats={nm}|lam={lam}|key={KEY}|" + evaluate(*c, fixed=BASEQ[c[0]]), flush=True)
 if __name__ == "__main__":
     main()
     save(psycopg.connect(os.environ["DATABASE_URL"]))
