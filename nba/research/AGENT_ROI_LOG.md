@@ -90,3 +90,65 @@ Paired vs live (units/day, CI95): L10 UD2-only A=10 +0.47 [-0.36,+1.29] P(<=0)=.
 VERDICT round 2: (a) continuous trailing score inside qualified buckets beats the hard cutoff and is the only trailing idea that survives WF -> SHADOW UD2 x3 with L10 trailing re-rank (A=5): standalone WF +26.2% (25/26 +31.0, 26/27 +20.6), 3 slips/d, lose 41%, run 5d, DD 16.8u. (b) UD4 trailing re-rank: shadow-weak (CI includes 0). (c) hard-cutoff added pool, Sleeper/Fliff derived: REJECT. (d) do NOT replace the live ranking yet: combined live+score gain is +3 to +6 pts and not significant; ADD-ONS dilute.
 CAVEATS: single 118-day WF window (339 UD2 slips; SE of ROI ~ +-20 pts); 3 schemes x 5 A grid tested (multiple comparisons; but sign is the same in all cells); W1 weight reading is mine; implementation differs slightly from live qualify.
 NEXT (5): (1) run shadow UD2-trail alongside live UD2 for 4+ weeks and compare; (2) rank-extension EXT=+2/+3 inside qualified buckets with trailing score (env EXT, not yet run); (3) trailing on LEG-level opponent/rest interaction; (4) per-prop trailing window (pts vs reb); (5) rolling-origin test per week instead of per month, plus bootstrapped A selection with shrinkage toward 5.
+
+
+## Entry 3 - 2026-12-22 ROUND 3: COMBINED ranker walk-forward (engine nba/research_final_rankers.py; pool method = live builder; monthly WF requalification, 100-day warm-up unless noted, test 2026-02..12-16 = 118 days: 64d 25/26, 54d 26/27)
+PRE-REGISTERED rankers inside the qualified buckets (settings fixed, nothing tuned): hre | ev=hre*mm | sr=score_roi | rf=roi_floor | tr=hre*exp(5*(bl-.5)) | evtr=ev*exp(5*(bl-.5)) | ens=mean of the three within-day percentile ranks of (sr, rf, evtr). bl=(t10*n10+1.5)/(n10+3), t10 = mean over the previous 10 board-days of the DAILY mean win of (player,prop,side,line_type).
+### 0. Two corrections to earlier rounds
+(a) Round-2 trailing (last 10 ROWS) leaks same-day rows of other lines. Same engine with TRDEF=rows reproduces round 2 (UD2 tr +22.3%/evtr +24.6%, COMB tr +15.6%); the leak-free daily definition gives UD2 tr +9.6%, evtr +12.9%, COMB tr +11.5%. The round-2 UD2 +26.2% is therefore overstated by ~13 pts; use the daily definition (spec below).
+(b) nba_score.board_roi AND nba_research.legs_graded were REBUILT RETROACTIVELY on 2026-12-16 for all history (built_at = 2026-12-16/17 for every day back to 2025-10; identical values in both tables). hit_rate_est, score_roi, roi_floor are therefore not provably point-in-time for any backtest day (hre baseline included). Only forward shadow settles it.
+### 1. UD standalone WF (A=hre baseline; paired CI = units/day vs hre, 95%)
+| set | ranker | ROI | 25/26 | 26/27 | slips/d | lose% | run | DD u | drought d | paired vs hre |
+|---|---|---|---|---|---|---|---|---|---|---|
+| UD2 x3 | hre | -5.4% | -8.9 | -1.2 | 3.0 | 50 | 7 | 30.5 | 69 | - |
+| UD2 | ev | -2.9 | -15.8 | +12.4 | 3.0 | 52 | 7 | 39.6 | 83 | +0.07 [-0.47,+0.63] |
+| UD2 | sr | +9.0 | -4.7 | +25.3 | 3.0 | 43 | 7 | 25.8 | 42 | +0.43 [-0.16,+1.04] |
+| UD2 | rf | -3.0 | -15.9 | +12.4 | 3.0 | 52 | 7 | 40.3 | 82 | +0.07 |
+| UD2 | tr | +9.6 | +8.9 | +10.3 | 3.0 | 44 | 5 | 30.6 | 43 | +0.45 [-0.41,+1.31] |
+| UD2 | evtr | +12.9 | +13.0 | +12.8 | 3.0 | 44 | 5 | 24.2 | 42 | +0.55 [-0.33,+1.44] |
+| UD2 | ens | +12.3 | +7.6 | +18.0 | 3.0 | 42 | 5 | 29.0 | 25 | +0.53 [-0.29,+1.33] |
+| UD4 x6 | hre | +6.0 | -3.4 | +18.6 | 5.7 | 54 | 6 | 51.8 | 77 | - |
+| UD4 | ev / sr / rf | +8.5 / +10.6 / +10.7 | -5.8 / -1.5 / -2.2 | +27.3 / +26.7 / +27.8 | 5.8 | 51-55 | 6-9 | 42-50 | 70-74 | +0.14 / +0.26 / +0.27 (CI incl 0) |
+| UD4 | tr | +11.4 | +12.6 | +9.8 | 5.8 | 54 | 5 | 54.6 | 51 | +0.31 [-0.85,+1.47] |
+| UD4 | evtr | +12.1 | +10.3 | +14.4 | 5.7 | 56 | 6 | 71.8 | 51 | +0.34 [-0.79,+1.60] |
+| UD4 | ens | +9.0 | +4.2 | +15.5 | 5.8 | 53 | 13 | 48.6 | 66 | +0.17 [-0.66,+1.01] |
+UD3 Flex x6 (hre -6.2%; best ens +5.5%, P(<=0) .01 vs a negative base) and UD5 Flex x6 (hre -7.0%; best tr/evtr +3.5%, 67-68% losing days, DD ~100u): REJECT 3F and 5F under any ranker. ev/sr/rf alone are NEGATIVE in 25/26 for UD2 and UD4: payout-aware sort keys look great in-sample (FIX UD2 ens +40%, UD4 sr +27%) but do not hold walk-forward on 25/26; only trailing-based keys (tr, evtr, ens) are positive in both seasons.
+### 2. UD combined live order UD2 then UD4 (share<=1, cap 2/day) - same ranker for both, 3 warm-ups (WF ROI; 25/26|26/27 in brackets)
+| ranker | warm 60 (158d) | warm 100 (118d) | warm 140 (78d) | warm-100 lose% / run / DD / drought |
+|---|---|---|---|---|
+| hre (live) | +5.3 (0.0|16.5) | +4.9 (-3.8|16.5) | +17.4 (19.1|16.5) | 53% / 11d / 80.5u / 75d |
+| tr | +7.0 (2.7|16.3) | +11.5 (7.9|16.3) | +17.4 (19.7|16.3) | 47% / 7d / 64.4u / 45d |
+| evtr | +4.9 (0.8|13.9) | +10.2 (7.5|13.9) | +14.3 (15.2|13.9) | 48% / 6d / 60.8u / 45d |
+| ens | +7.4 (4.5|13.7) | +9.6 (6.5|13.7) | +17.5 (25.2|13.7) | 51% / 5d / 39.3u / 49d |
+| ev / sr / rf | +4.5 / +5.4 / +4.3 (warm 100; 25/26 negative) | | | 48-53% / 6d / 61-82u |
+Paired vs hre (warm 100): tr +0.56 [-0.69,+1.77], evtr +0.45, ens +0.40 [-0.60,+1.34] u/day: NONE significant; at warm 140 hre baseline already +17.4% so there is no headroom. Mixed pairs (UD2/UD4): evtr/hre +13.6% (6.0|23.7, DD 44.5u, P .05), evtr/tr +12.9, ens/evtr +11.5, others +7..+11 - same noise band, no mix beats a simple same-ranker choice by a clear margin.
+In-sample (fixed qualification, 218d) COMB: hre +23.9%, ens +27.9% (DD 39.9u, lose 43%), tr +14.6%, evtr +18.1%, ev +30.6%, rf +31.8%, sr +22.2% (selection bias; do not use).
+### 3. Rank extension EXT (candidates up to qualified rank +k, sorted by ranker) - WF warm 100 standalone
+| set | ranker | EXT0 | EXT1 | EXT2 | EXT3 |
+|---|---|---|---|---|---|
+| UD2 | hre | -5.4 | -9.5 | -9.5 | -9.5 |
+| UD2 | tr / evtr | +9.6 / +12.9 | +4.0 / +3.9 | -1.1 / +0.1 | -6.0 / -3.9 |
+| UD2 | ens | +12.3 | +15.5 (11.2|20.6; P .03; DD 26u) | +8.6 | +13.6 |
+| UD4 | hre | +6.0 | +1.2 | -4.6 | -2.0 |
+| UD4 | tr / evtr | +11.4 / +12.1 | +13.3 / +12.1 | +9.4 / +8.1 | +7.1 / +4.4 |
+| UD4 | ens | +9.0 | +16.4 (8.7|26.4; P .04; DD 23.5u) | +5.4 | +12.3 |
+Combined with EXT=1: hre +0.4, tr +0.6, evtr +3.7, ens +9.9 (warm 100; 7.0|13.7; DD 39.7u) / +6.0 (warm 60) / +20.8 (warm 140): no gain over EXT=0 in the combined build (+9.6 / +7.4 / +17.5). VERDICT: EXT=0 (no extension); extension helps only ens standalone and is not stable in the combined build, hurts hre/tr/evtr.
+### 4. PrizePicks (regular only, Flex, WF; payouts known PP tables)
+| set | ranker | warm60 ROI (25/26|26/27) | warm100 | warm140 | lose% / run / DD (w100) |
+|---|---|---|---|---|---|
+| PP5 x6 (live) | hre | +4.2 (1.2|10.7) | +0.1 (-7.8|10.7) | +2.6 (-14.2|10.7) | 65 / 10 / 79 |
+| PP5 | sr | +9.6 (6.5|16.7) | +7.6 (0.8|16.7) | +13.3 (6.3|16.7) | 67 / 9 / 56 |
+| PP5 | ens | +9.2 (5.0|18.8) | +6.4 (-2.7|18.8) | +12.3 (-1.4|18.8) | 65 / 9 / 56 |
+| PP4 x6 | hre | -0.4 | -1.4 | +2.0 | 55 / 9 / 62 |
+| PP4 x6 | ens | +13.1 (9.9|19.7) | +8.4 (-0.5|19.7) | +17.5 (12.8|19.7) | 43 / 5 / 47 |
+| PP4 | sr | +5.2 | +3.0 | +8.2 | 50 / 5 / 58 |
+PP3 Flex: all negative (hre -12.8%, sr -3.5%). PP6: hre +13.4% but 77% losing days, run 19d, DD 70u (ens +26.7% from one 63% month; run 25d): REJECT on frustration. tr is NEGATIVE on PP at every warm-up (PP4 -9..-15%, PP5 -3..-11%): do NOT use trailing on PP (contradicts the ranking agent's trWinW result: different trailing definition, so not comparable). rf = hre for PP (ties). Best honest PP = PP4 x6 with ens (both seasons positive at 2 of 3 warm-ups, 25/26 ~0 at warm 100); PP5 sr is the simpler alternative.
+### 5. Betr / Sleeper / Fliff
+- Betr: NO board or graded legs exist for Betr in board_roi/legs_graded (apps present: underdog, prizepicks, sleeper, fliff). Proxy = PP regular legs with Power 3/6/10: BT2 x3 hre -10.3% / sr 0.0 / ens +0.9; BT3 x3 hre -14.3% / sr +17.2% (P .02 vs hre, 25/26 +11.1, 26/27 +24.7, 59% lose, DD 42u) - proxy payouts unconfirmed, outcomes are PP's lines, not Betr's: UNVALIDATABLE, no live Betr set.
+- Sleeper/Fliff only have 54 board days (2026-10-20..12-16) and per-leg `mult` (Sleeper mean 2.38, Fliff 1.88), so the PP-Flex flat proxy is invalid: with the flat proxy and the OWN board qualification (T.54 RK5) the sets show +140%..+460% ROI (artifact: soft/low-mult legs pay a flat 10x). Derived-from-UD (live SL5/FL5 rule, 45 test days, flat PP proxy): SL5 hre -43.8% (sr -27.1, rf -17.2, ens -18.8, own-hre -18.4); FL5 hre -28.5% (rf -13.1, own-hre -7.5, ens -32.1). Own-board with product-of-mult Power payout (UNCONFIRMED; 28-34 days, T raw 1.03): SLM2 hre -23.8 (tr +13.6), SLM3 hre -34.0 (ens -11.8), FLM2 hre +2.8 (ens +5.4), FLM3 hre -9.0 (tr +15.9, ens +1.3): all noise, nothing positive in a way that survives a multiplicity haircut. VERDICT: REJECT Sleeper and Fliff sets (the live SL5/FL5 are negative in WF) - keep paper only until payouts are confirmed AND >=60 own-board days exist.
+### 6. Verdict round 3
+- UD: honest WF lift over the live hre ranking is real in sign (tr/evtr/ens > hre at warm 60/100 in both seasons; ev/sr/rf alone fail 25/26) but small and NOT statistically significant (best paired +0.5 u/day, CI includes 0; 118 test days). Recommended: ens (both UD2 and UD4, EXT=0) = lowest DD / run / drought and positive in both seasons at all three warm-ups; tr is the clean-input fallback (no stored score columns). Do not scale stake on the claim; run in shadow next to live for 4+ weeks.
+- PP: PP4 x6 ens shadow (PP5 sr alternative); no trailing; replace nothing until forward data agrees.
+- Sleeper/Fliff/Betr: reject (no honest method).
+CAVEATS: one 118-day window; 7 rankers x 6 structures x 3 warm-ups tested (sign pattern, not individual cells, is the evidence); sr/rf/hre rebuilt 2026-12-16; Underdog flex 5-pick table (10x/2.5x) and 3-pick (3.25x/1.09x) are from research files, unconfirmed.
+NEXT (5): (1) forward shadow ens vs hre for 4 weeks with logged per-slip scores; (2) rebuild sr/rf/hre point-in-time (as of each day) to remove the retro-rebuild caveat; (3) per-prop A (trailing sharpness) with shrinkage, walk-forward; (4) PP trailing with the ranking agent's window-weighted definition under the daily no-leak rule; (5) Sleeper/Fliff: confirm payout tables, then 60+ day own-board WF with true mult.
