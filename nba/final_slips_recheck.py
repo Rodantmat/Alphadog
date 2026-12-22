@@ -53,7 +53,9 @@ def pool(conn, d, name, names=None, ppr=None, flags=None):
     keep = None
     if c["src"] == "underdog" and flags is not None:  # r7: builder HYGIENE 1 - no Prediction / hidden UD leg as a swap substitute (unverifiable legs kept, as in the builder)
         keep = lambda pid, prop, line: not B.ud_reason(flags, names.get(pid), prop, line)
-    qb = B.qualify(conn, c["src"], c["lts"], c["T"], c["RK"]); by = B.board_legs(conn, d, c["src"], c["lts"], keep); cands = []
+    qb = B.qualify_full(conn, c["src"], c["lts"], c["T"], c["RK"], c.get("veto", True))[0]
+    if c.get("props"): qb = {b: r for b, r in qb.items() if b[1] in c["props"]}
+    by = B.board_legs(conn, d, c["src"], c["lts"], keep); cands = []
     for b, L in by.items():
         if b in qb: cands += L[:qb[b]]
     if c["app"] == "prizepicks":  # r7: builder HYGIENE 4 - regular AND standard on PrizePicks' own board; never a goblin/demon substitute (fail closed when no PP board)
