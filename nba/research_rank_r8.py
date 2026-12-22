@@ -224,7 +224,7 @@ def agg_bands(df, keys):
     return m
 
 
-def wf_select(df, level_cols, rkmax, won_override=None, rule="pooled"):
+def wf_select(df, level_cols, rkmax, won_override=None, rule="pooled", rand_seed=None):
     """walk-forward band selection: for each month 2026-01..2026-12, bands (level_cols x rank 1..rkmax singly) selected from legs strictly before the month start; returns per-leg selected mask (eval months only)."""
     sub = df[df.rk <= rkmax]; idx = sub.index.values
     ids = pd.factorize(pd.MultiIndex.from_frame(sub[level_cols + ["rk"]]))[0]; nid = ids.max() + 1
@@ -239,6 +239,9 @@ def wf_select(df, level_cols, rkmax, won_override=None, rule="pooled"):
         n1, n2, s1, s2 = n[:, 0], n[:, 1], s[:, 0], s[:, 1]; nt = n1 + n2; roit = (s1 + s2) / np.maximum(nt, 1) - 1
         if rule == "pooled": ok = (nt >= 60) & (roit >= -0.02) & ((n2 < 15) | (s2 / np.maximum(n2, 1) - 1 >= -0.02))
         else: ok = (n1 >= 30) & (n2 >= 30) & (s1 / np.maximum(n1, 1) - 1 >= -0.02) & (s2 / np.maximum(n2, 1) - 1 >= -0.02)
+        if rand_seed is not None:      # placebo: pick the same NUMBER of bands at random among the bands with pooled n>=60 (no information in the choice)
+            el = np.where(nt >= 60)[0]; kk = int(ok.sum()); ok = np.zeros(nid, bool)
+            if kk > 0 and len(el) > 0: ok[np.random.RandomState(rand_seed * 100 + m).choice(el, min(kk, len(el)), replace=False)] = True
         sel[cur] = ok[ids[cur]]; evalm[cur] = True
     return idx, sel, evalm, pay
 
@@ -250,7 +253,7 @@ def mode_bands():
                  "n25 int, h25 real, roi25 real, n26 int, h26 real, roi26 real, keep_near boolean, keep_pos boolean)")
     conn.execute("delete from nba_research.x_rank_r8_bands where tag=%s", (TAG8,))
     for app in os.environ.get("APPS", "underdog,prizepicks").split(","):
-        df = load_app_legs(conn, app); an = app[:2].upper()
+        df = load_app_legs(conn, app); an = {"underdog": "UD", "prizepicks": "PP"}[app]
         tee(f"R8B|{an}|legs={len(df)}|{D.fromordinal(int(df.dn.min()))}..{D.fromordinal(int(df.dn.max()))}|25/26 legs={int((df.sea == 0).sum())} 26/27 legs={int((df.sea == 1).sum())}|hit={df.won.mean():.4f}")
         # ---- table A: rank-band ROI per prop x side x line_type x line-bucket (+ cumulative <=3, <=5 bands)
         keysA = ["fam", "prop", "side", "ltp", "lbl"]
@@ -323,19 +326,12 @@ def mode_bands():
                 days = np.unique(dnE[e]); di = {d: i for i, d in enumerate(days)}; pi = np.array([di[x] for x in dnE[e]])
                 ns = np.bincount(pi, weights=s_[e].astype(float), minlength=len(days)); ps = np.bincount(pi, weights=(pay * s_)[e], minlength=len(days)); na = np.bincount(pi, minlength=len(days)).astype(float); pa = np.bincount(pi, weights=pay[e], minlength=len(days))
                 ib = R7.boot_idx(len(days), 2000); rs_ = 100 * (ps[ib].sum(1) / np.maximum(ns[ib].sum(1), 1e-9) - 1); ra_ = 100 * (pa[ib].sum(1) / np.maximum(na[ib].sum(1), 1e-9) - 1); dd = rs_ - ra_
-                # placebo
-                rng = np.random.RandomState(9); dl = []
-                st5 = pd.factorize(pd.MultiIndex.from_frame(df[["prop", "side", "ltp", "rk"]]))[0]; g5 = pd.Series(np.arange(len(df))).groupby(np.where(df.rk.values <= 5, st5, -1)).indices
-                for it in range(int(os.environ.get("NPERM2", "12"))):
-                    wp = df.won.values.copy()
-                    for kk, ix in g5.items():
-                        if kk >= 0: wp[ix] = df.won.values[rng.permutation(ix)]
-                    i2, s2, e2, p2 = wf_select(df, lvl, 5, wp, rule)
-                    ss = s2 & e2
-                    # evaluate on REAL outcomes: does a selection made on shuffled history do better than all?
-                    realpay = df.won.values[i2] * df.mult.values[i2]
-                    dl.append(100 * ((realpay[ss].sum() / max(ss.sum(), 1) - 1) - (realpay[e2].sum() / max(e2.sum(), 1) - 1)) if ss.any() else float("nan"))
-                tee(f"R8WF|{an}|level={lvl_name}|rule={rule}|rank<=5 legs Jan..Dec21 2026: all ROI={base_roi:+.1f} (n={int(e.sum())}) | selected ROI={sel_roi:+.1f} (n={int(s_.sum())}, share {100 * s_.sum() / max(e.sum(), 1):.0f}%) | diff={sel_roi - base_roi:+.1f} [{np.percentile(dd, 5):+.1f},{np.percentile(dd, 95):+.1f}] P>0={(dd > 0).mean():.2f} | placebo(selected on shuffled history) diff mean={np.nanmean(dl):+.1f} sd={np.nanstd(dl):.1f}")
+                # placebo: random choice of the same number of bands each month (no information), evaluated on real outcomes
+                dl = []
+                for it in range(int(os.environ.get("NPERM2", "40"))):
+                    i2, s2, e2, p2 = wf_select(df, lvl, 5, None, rule, rand_seed=it + 1); ss = s2 & e2
+                    dl.append(100 * ((p2[ss].sum() / max(ss.sum(), 1) - 1) - (p2[e2].sum() / max(e2.sum(), 1) - 1)) if ss.any() else float("nan"))
+                tee(f"R8WF|{an}|level={lvl_name}|rule={rule}|rank<=5 legs Jan..Dec21 2026: all ROI={base_roi:+.1f} (n={int(e.sum())}) | selected ROI={sel_roi:+.1f} (n={int(s_.sum())}, share {100 * s_.sum() / max(e.sum(), 1):.0f}%) | diff={sel_roi - base_roi:+.1f} [{np.percentile(dd, 5):+.1f},{np.percentile(dd, 95):+.1f}] P>0={(dd > 0).mean():.2f} | placebo(random bands, same count) diff mean={np.nanmean(dl):+.1f} sd={np.nanstd(dl):.1f}")
 
 
 # ====================================================================================== MODE sx (task 3): derived Sleeper/Fliff/Betr from UD/PP walk-forward history
@@ -549,8 +545,23 @@ def mode_rk():
     matrix8(c7, "UD", sets, rules, tuple(names), pre=True)
 
 
+def mode_diag():
+    """why does Kpl3 yield fewer slips on the 12-10..12-21 days? eligible-leg counts per day for K vs Kpl3 and game-log feature coverage by day"""
+    conn, df, b = build_ud_bundle(); add_keys(conn, b, ["K", "Kpl3"]); c7 = R7.Ctx7(b); E = b.E
+    zmed, ps, pl = R7.gl_feats(conn, b.df)
+    for nm in ("K", "Kpl3"):
+        Pst, P2 = c7.pst(nm, True); qb = c7.qbfun(nm, "BLD", .55, 4)
+        sel = (P2["rk"] <= qb[E.mi, E.b]) & (P2["rk"] <= 4) & E.team & b.keep & (E.dn >= R5.EVD0)
+        days = E.days[E.days >= D(2026, 11, 25).toordinal()]
+        tee(f"R8DIAG|{nm}|eligible legs per day (BLD T.55 RK4) " + " ".join(f"{D.fromordinal(int(d)).strftime('%m-%d')}:{int(sel[E.dn == d].sum())}" for d in days))
+    dn = E.dn
+    for d in E.days[E.days >= D(2026, 12, 8).toordinal()]:
+        m = dn == d
+        tee(f"R8DIAG|day {D.fromordinal(int(d))}|legs={int(m.sum())}|p_lcb finite={np.isfinite(pl[m]).mean():.3f}|team known={E.team[m].mean():.3f}|hd finite={np.isfinite(b.hd[m]).mean():.3f}|mean hd={np.nanmean(b.hd[m]):.3f} mean p_lcb={np.nanmean(pl[m]):.3f}")
+
+
 def main():
-    {"ext": mode_ext, "agg": mode_agg, "bands": mode_bands, "sx": mode_sx, "rk": mode_rk}[MODE8]()
+    {"ext": mode_ext, "agg": mode_agg, "bands": mode_bands, "sx": mode_sx, "rk": mode_rk, "diag": mode_diag}[MODE8]()
 
 
 if __name__ == "__main__":
