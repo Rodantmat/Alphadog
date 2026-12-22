@@ -391,13 +391,9 @@ def g_health(c, d, S, prof, now):
     return ("FAIL" if any(r[2] == "FAIL" for r in rows) else ("PASS" if len(rows) == 2 else "WARN")), txt
 
 
-def main():
-    c = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); c.execute("SET statement_timeout = 120000"); c.execute("SET default_transaction_read_only = on")
-    now = datetime.datetime.fromisoformat(os.environ["NOW"].replace("Z", "+00:00")) if os.environ.get("NOW") else c.execute("select now()").fetchone()[0]
-    today = c.execute("select (%s at time zone 'America/Los_Angeles')::date", (now,)).fetchone()[0]
-    d = datetime.date.fromisoformat(os.environ["DATE"]) if os.environ.get("DATE") else (today if PHASE != "grade" else today - datetime.timedelta(days=1))
-    prof = os.environ.get("PROFILE") or ("v37" if d >= V37_START else "v36")
-    print(f"VERIFY|INFO|header|date={d} phase={PHASE} profile={prof} now={now:%Y-%m-%d %H:%M:%S}Z today_pt={today} builder_import={'ok' if B else 'FAILED ' + B_ERR}")
+def run_checks(c, d, phase, prof, now, skip=()):
+    """returns RES (also printed). skip = check names not to run (used by the daily table, which cannot verify itself)."""
+    RES.clear()
     if B is None:
         add("meta", "builder_import", "FAIL", B_ERR)
     else:
@@ -407,21 +403,37 @@ def main():
                ("no_pp_goblin_demon", b_pp_clean), ("availability", b_avail), ("caps_share", b_caps), ("trigger_path", b_trigger), ("recheck_stamps", b_recheck), ("swapped_legs", b_legfields_after_recheck)]
     gchecks = [("status_betr", g_status), ("regrade", g_regrade), ("gamelog", g_gamelog), ("legs_refresh_1525", g_legs_refresh), ("tracker_1535", g_tracker), ("daily_table", g_daily), ("health_rows", g_health)]
     if B:
-        if PHASE in ("build", "all"):
-            for n, f in bchecks: guard("build", n, lambda cc, f=f: f(cc, d, S, prof, now), c)
-        if PHASE in ("grade", "all"):
-            for n, f in gchecks: guard("grade", n, lambda cc, f=f: f(cc, d, S, prof, now), c)
-    cnt = collections.Counter(r[2] for r in RES)
+        if phase in ("build", "all"):
+            for n, f in bchecks:
+                if n not in skip: guard("build", n, lambda cc, f=f: f(cc, d, S, prof, now), c)
+        if phase in ("grade", "all"):
+            for n, f in gchecks:
+                if n not in skip: guard("grade", n, lambda cc, f=f: f(cc, d, S, prof, now), c)
+    return list(RES)
+
+
+def write_results(d, res):
+    w = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    w.execute("""create table if not exists nba_research.x_extra_verify(check_date date not null, phase text not null, check_name text not null, status text, detail text,
+        ts timestamptz default now(), primary key (check_date, phase, check_name))""")
+    for p, n, st, t in res:
+        w.execute("""insert into nba_research.x_extra_verify(check_date,phase,check_name,status,detail) values(%s,%s,%s,%s,%s)
+            on conflict (check_date,phase,check_name) do update set status=excluded.status, detail=excluded.detail, ts=now()""", (d, p, n, st, t[:1500]))
+
+
+def main():
+    c = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); c.execute("SET statement_timeout = 120000"); c.execute("SET default_transaction_read_only = on")
+    now = datetime.datetime.fromisoformat(os.environ["NOW"].replace("Z", "+00:00")) if os.environ.get("NOW") else c.execute("select now()").fetchone()[0]
+    today = c.execute("select (%s at time zone 'America/Los_Angeles')::date", (now,)).fetchone()[0]
+    d = datetime.date.fromisoformat(os.environ["DATE"]) if os.environ.get("DATE") else (today if PHASE != "grade" else today - datetime.timedelta(days=1))
+    prof = os.environ.get("PROFILE") or ("v37" if d >= V37_START else "v36")
+    print(f"VERIFY|INFO|header|date={d} phase={PHASE} profile={prof} now={now:%Y-%m-%d %H:%M:%S}Z today_pt={today} builder_import={'ok' if B else 'FAILED ' + B_ERR}")
+    res = run_checks(c, d, PHASE, prof, now)
+    cnt = collections.Counter(r[2] for r in res)
     print("\nVERIFY TABLE")
-    for p, n, st, t in RES: print(f"| {st:4} | {p}.{n:24} | {t[:150]}")
+    for p, n, st, t in res: print(f"| {st:4} | {p}.{n:24} | {t[:150]}")
     print(f"VERIFYSUM|{d}|{PHASE}|PASS={cnt['PASS']} WARN={cnt['WARN']} FAIL={cnt['FAIL']} PEND={cnt['PEND']} INFO={cnt['INFO']}")
-    if not DRY:
-        w = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-        w.execute("""create table if not exists nba_research.x_extra_verify(check_date date not null, phase text not null, check_name text not null, status text, detail text,
-            ts timestamptz default now(), primary key (check_date, phase, check_name))""")
-        for p, n, st, t in RES:
-            w.execute("""insert into nba_research.x_extra_verify(check_date,phase,check_name,status,detail) values(%s,%s,%s,%s,%s)
-                on conflict (check_date,phase,check_name) do update set status=excluded.status, detail=excluded.detail, ts=now()""", (d, p, n, st, t[:1500]))
+    if not DRY: write_results(d, res)
     sys.exit(1 if cnt["FAIL"] else 0)
 
 
