@@ -71,11 +71,12 @@ def ref_features(legs, conn, G, TG, TOT):
         ln = TOT.get((d, f3.ABB.get(hab))); games.append((d, hab, c, pts, pf, fta, pace, None if ln is None else pts - ln))
     games.sort(key=lambda x: x[0])
     rs = collections.defaultdict(lambda: [0, 0.0, 0.0, 0.0, 0, 0.0]); hist = {k: [] for k in ("pf", "fta", "res", "pace")}
-    cf = {}; i = 0
+    cf = {}; i = 0; trail = {k: collections.deque(maxlen=200) for k in ("pf", "fta", "pace")}
     while i < len(games):
         j = i
         while j < len(games) and games[j][0] == games[i][0]: j += 1
         day = games[i:j]; newvals = []
+        lm = {k: (sum(q) / len(q) if len(q) >= 60 else None) for k, q in trail.items()}   # trailing league mean (trend removed)
         for d, hab, c, pts, pf, fta, pace, res in day:
             v = {}
             for k, ix in (("pf", 1), ("fta", 2), ("pace", 3)):
@@ -91,9 +92,12 @@ def ref_features(legs, conn, G, TG, TOT):
         for v, c, pf, fta, pace, res in newvals:
             for k, x in v.items(): bisect.insort(hist[k], x)
         for d, hab, c, pts, pf, fta, pace, res in day:
+            dv = {"pf": None if lm["pf"] is None else pf - lm["pf"], "fta": None if lm["fta"] is None else fta - lm["fta"], "pace": None if lm["pace"] is None else pace - lm["pace"]}
             for o in c:
-                r = rs[o]; r[0] += 1; r[1] += pf; r[2] += fta; r[3] += pace
+                r = rs[o]
+                if dv["pf"] is not None: r[0] += 1; r[1] += dv["pf"]; r[2] += dv["fta"]; r[3] += dv["pace"]
                 if res is not None: r[4] += 1; r[5] += res
+        for d, hab, c, pts, pf, fta, pace, res in day: trail["pf"].append(pf); trail["fta"].append(fta); trail["pace"].append(pace)
         i = j
     n = 0
     for l in legs:
