@@ -124,6 +124,8 @@ def mode_agg():
         for fl in fills:
             A = load_pool(conn, f"R8P|UD|{st}|rank=%|fill={fl}|lt=rl|rule=%")
             parse = lambda k: (k.split("rank=")[1].split("|")[0], k.split("rule=")[1])
+            ar = os.environ.get("ARANKS"); au = os.environ.get("ARULES")
+            A = {k: v for k, v in A.items() if (not ar or parse(k)[0] in ar.split(",")) and (not au or parse(k)[1] in au.split(","))}
             refk = [k for k in A if parse(k) == (ref_key, ref_rule)]
             if not refk: tee(f"R8AGG|{st} {fl}|no reference"); continue
             days, rx, rc = A[refk[0]]; ref = (rx, rc)
