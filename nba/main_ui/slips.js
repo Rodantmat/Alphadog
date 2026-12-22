@@ -612,8 +612,14 @@ async function overlayPpLiveDb(sql, out) {
 export async function apiHighHit(sql, cfg, url, version) {
   const t0 = Date.now();
   const refresh = url && url.searchParams && url.searchParams.get("refresh") === "1";
+  // flag ?src=final: the final slips rows are added; own snapshot mode (live_final / replay_final) and own fingerprint part, the default key and fingerprint are untouched
+  const wantFinal = !!(url && url.searchParams && url.searchParams.get("src") === "final");
   let slate = null, fp = null;
-  try { slate = await resolveSlate(sql, cfg, url); fp = await slipsFingerprint(sql, slate, version); } catch (_e) { fp = null; }
+  try {
+    slate = await resolveSlate(sql, cfg, url);
+    fp = await slipsFingerprint(sql, slate, version);
+    if (wantFinal) { const ff = await finalFingerprint(sql, slate); slate = { ...slate, mode: slate.mode + "_final" }; fp = fp && ff ? fp + ":" + ff : null; }
+  } catch (_e) { fp = null; }
   if (fp && !refresh) {
     try {
       const row = (await q(sql, `SELECT payload, to_char(built_at AT TIME ZONE 'America/Los_Angeles', 'FMHH12:MI AM') t, build_ms, now() AS read_at
