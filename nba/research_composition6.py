@@ -491,4 +491,23 @@ elif MODE == "r3b":   # exclusion paired over a grid + hide-only for Power
         show(f"r3b|legal plan UD4x3 T{T}RK{RK} excl + UD2x3 hide-excl + PP5x3 T.54RK4", f"window {W}..", st)
         st0, _ = run([mk("UD", 4, 3, T, RK, PMM, label="UD4a"), mk("UD", 2, 3, .54, 5, PMM, {"share": 0}, label="UD2", power=True), mk("PP", 5, 3, .54, 4, PMM, label="PP5")], since=W)
         show(f"r3b|same plan no exclusion", f"window {W}..", st0, None)
+
+elif MODE == "r3c":   # leg-level realised vs modelled by flag label (all UD legs rank<=7 per bucket on flag days)
+    L, _, _ = getlegs("underdog", "ev"); tab = collections.defaultdict(lambda: [0, 0.0, 0.0, 0.0, 0.0])
+    for l in L:
+        if l["d"] < W0: continue
+        k = ("hide" if l["fh"] else "nohide", l["fl"] if l["fl"] is not None else "unverified"); a = tab[k]; a[0] += 1; a[1] += l["won"]; a[2] += l["hre"]; a[3] += l["won"] * l["mm"]; a[4] += l["mm"]
+    for k, a in sorted(tab.items(), key=lambda kv: -kv[1][0]):
+        print(f"R3C|all legs rank<=7|{k}|n={a[0]}|win={a[1]/a[0]:.3f}|modelled hre={a[2]/a[0]:.3f}|gap(win-hre)={a[1]/a[0]-a[2]/a[0]:+.3f}|mm={a[4]/a[0]:.3f}|value/leg={a[3]/a[0]:.3f}", flush=True)
+    for rkmax in (1, 2, 3, 4):
+        tab2 = collections.defaultdict(lambda: [0, 0.0, 0.0, 0.0])
+        for l in L:
+            if l["d"] < W0 or l["rk"] > rkmax: continue
+            k = "hide" if l["fh"] else (l["fl"] if l["fl"] is not None else "unverified"); a = tab2[k or "clean"]; a[0] += 1; a[1] += l["won"]; a[2] += l["hre"]; a[3] += l["won"] * l["mm"]
+        print(f"R3C|rank<={rkmax}|" + "|".join(f"{k}: n={a[0]} win={a[1]/a[0]:.3f} hre={a[2]/a[0]:.3f} v/leg={a[3]/a[0]:.3f}" for k, a in tab2.items()), flush=True)
+    # same split before flags existed cannot be done; also compare flagged share by month proxy: share flagged per flag day
+    byd = collections.defaultdict(lambda: [0, 0])
+    for l in L:
+        if l["d"] >= W0 and l["rk"] <= 4: byd[l["d"].strftime("%Y-%m")][0] += 1; byd[l["d"].strftime("%Y-%m")][1] += (l["fl"] in ("prediction", "hide"))
+    print("R3C|flagged share of rank<=4 legs by month|" + "|".join(f"{m}: {v[1]}/{v[0]}" for m, v in sorted(byd.items())), flush=True)
 print("DONE", MODE, flush=True)
