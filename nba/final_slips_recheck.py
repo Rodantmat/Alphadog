@@ -99,7 +99,7 @@ def process_date(conn, d, asof, now, Tfor):
         for kk in k:
             if kk in snap: matched.add(kk); return snap[kk][0]
         return None
-    pools = {}; team = B.team_map(conn, d)
+    pools = {}; ctx = {}; team = B.team_map(conn, d)
     by_app = collections.defaultdict(list)
     for s in slips: by_app[s["app"]].append(s)
     nchg = nflag = nq = nproc = 0
