@@ -168,6 +168,32 @@ def task(group):
     return out
 
 
+def L(*a): return [list(x) for x in a]
+
+
+def gen2a():
+    cfgs = []
+    def add(app, ladders, bases, sorts, **kw):
+        for lad in ladders:
+            for T,RK in bases:
+                for so in sorts:
+                    c=dict(app=app,ladder=lad,sort=so,T=T,RK=RK); c.update(kw); cfgs.append(c)
+    ud=[L((2,'P',n)) for n in (2,3,4,5)]+[L((3,'F',n)) for n in (3,4)]+[L((4,'F',n)) for n in (3,4,6)]
+    for a in (2,3,4):
+        for b in (2,3,4,6): ud.append(L((2,'P',a),(4,'F',b)))
+        for b in (2,3,4): ud.append(L((2,'P',a),(3,'F',b)))
+        for b in (1,2,3): ud.append(L((2,'P',a),(5,'F',b)))
+    ud+=[L((2,'P',3),(4,'F',3),(5,'F',2)),L((2,'P',3),(3,'F',2),(4,'F',3)),L((2,'P',2),(4,'F',2),(5,'F',1),(6,'F',1)),L((4,'F',3),(5,'F',3)),L((4,'F',4),(6,'F',2)),L((2,'P',3),(3,'F',3),(4,'F',3),(5,'F',2),(6,'F',1)),L((2,'P',4),(4,'F',4),(5,'F',2))]
+    add('UD',ud,[(.54,5),(.54,3),(.53,3),(.535,4)],['hre','ev','v'])
+    pp=[L((5,'F',n)) for n in (3,4,6,8)]+[L((4,'F',n)) for n in (3,5,6,8)]+[L((6,'F',n)) for n in (2,3,5)]+[L((3,'P',n)) for n in (3,5,8)]+[L((2,'P',n)) for n in (3,5,8)]+[L((3,'F',n)) for n in (3,5)]
+    pp+=[L((4,'F',4),(5,'F',4)),L((5,'F',3),(6,'F',2)),L((2,'P',3),(5,'F',4)),L((3,'P',3),(5,'F',3)),L((3,'P',3),(4,'F',3),(5,'F',3)),L((2,'P',3),(3,'P',3),(4,'F',3),(5,'F',3))]
+    add('PP',pp,[(.54,5),(.53,3),(.54,3),(.53,5)],['hre','v'])
+    add('SLX',pp,[(.53,7),(.53,5),(.54,5),(.54,3)],['hre','v'])
+    bt=[L((3,'P',n)) for n in (3,5,8,12)]+[L((2,'P',n)) for n in (3,5,8)]+[L((4,'P',n)) for n in (2,3,5)]+[L((2,'P',3),(3,'P',3)),L((2,'P',3),(3,'P',3),(4,'P',2)),L((3,'P',3),(4,'P',3))]
+    add('BT',bt,[(.53,3),(.54,3),(.52,3),(.53,5)],['hre','v'])
+    return cfgs
+
+
 def stage1():
     NSS = [1, 3, 5, 8, 12, 18, 24, 30]; TS = [.52, .53, .54, .55]; RKS = [3, 5, 7]
     combos = {"UD": [(2, "P"), (3, "F"), (4, "F"), (5, "F"), (6, "F")],
@@ -188,11 +214,11 @@ def main():
     t0 = time.time(); conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     tmm = {}
     for p_, g_, t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log where game_date>=date '2025-07-01' order by 1,2"): tmm[(p_, g_)] = t_
-    if CFGFILE:
-        cfgs = json.load(open(os.path.join("nba/research", CFGFILE))); apps = sorted(set(c["app"] for c in cfgs))
+    if CFGFILE or STAGE == "2a":
+        cfgs = json.load(open(os.path.join("nba/research", CFGFILE))) if CFGFILE else gen2a(); apps = sorted(set(c["app"] for c in cfgs))
     else: apps = APPS
     for app in apps: DATA[app] = load_app(conn, app, tmm); print(f"LOAD|{app}|legs={len(DATA[app]['legs'])}|{time.time()-t0:.0f}s", flush=True)
-    if CFGFILE:
+    if CFGFILE or STAGE == "2a":
         byk = collections.defaultdict(list)
         for c in cfgs: byk[(c["app"], c["T"], c["RK"], c.get("fb", 0))].append(c)
         groups = list(byk.values())
