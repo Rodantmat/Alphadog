@@ -653,7 +653,7 @@ def stage_HT():
             if base is None and cn.startswith("T.55 primary"): base = (p, s)
             pl = (" | " + pair_line("vs T.55 primary", base[0], base[1], p, s)) if base is not None and not cn.startswith("T.55 primary") else ""
             tee("R12|HT " + line(r, f"{cn} {capn}") + pl + f" | both seasons {'POS' if r['h1']>0 and r['h2']>0 else 'NOT-POS'} | pre-12-09 {fx(r['pre'])} HO {fx(r['ho'])}")
-            if capn == "P3L2G6": R11.dd_table(f"{cn} {capn}", p, s); save_series("HT_" + cn.replace(" ", "_").replace("+", "p") + "_" + capn, p, s)
+            R11.dd_table(f"{cn} {capn}", p, s); save_series("HT_" + cn.replace(" ", "_").replace("+", "p") + "_" + capn, p, s)
             lat = quick(p, s)
     # daily-stake guide: DD p95 hc vs stake for the best tier
     # placebo
