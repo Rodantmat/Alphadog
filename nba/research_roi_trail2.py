@@ -10,12 +10,12 @@ TASKS = E("TASK", "1").split(","); WSCH = E("WSCH", "W1,L10,EQ").split(","); AGR
 EXT = int(E("EXT", "0")); WARM = int(E("WARM", "100")); SETN = E("SETS", "UD2,UD4").split(",")
 CAP, SHARE, N1, N2, TRN = 2, 1, 60, 15, 8
 TA, TR = float(E("TA", ".54")), float(E("TR", ".7")); NAD = int(E("NAD", "3"))
-SPLIT = D("2026-07-01")
+SPLIT = D("2026-07-01"); ADDLT = E("ADDLT", "regular")
 W = {"W1": (1, .25, .25, .1), "L10": (0, 1, 0, 0), "EQ": (1, 1, 1, 1)}
 SETDEF = {"UD2": dict(size=2, flex=False, ns=3, T=.54, RK=5, price="UD", grp="UD"),
           "UD4": dict(size=4, flex=True, ns=6, T=.535, RK=4, price="UD", grp="UD"),
-          "SL5": dict(size=5, flex=True, ns=10, T=.53, RK=7, price="PP", grp="SL", board="sl"),
-          "FL5": dict(size=5, flex=True, ns=10, T=.53, RK=7, price="PP", grp="FL", board="fl"),
+          "SL5": dict(size=5, flex=True, ns=10, T=.53, RK=7, price="PP", grp="SL", board="sl", reg=True),
+          "FL5": dict(size=5, flex=True, ns=10, T=.53, RK=7, price="PP", grp="FL", board="fl", reg=True),
           "ADD2": dict(size=2, flex=False, ns=NAD, price="UD", grp="UD", added=True),
           "ADD4": dict(size=4, flex=True, ns=NAD, price="UD", grp="UD", added=True)}
 FLEX = {3: (3.25, 1.09), 4: (7.2, 1.5)}
@@ -43,11 +43,11 @@ def load():
       select *, avg(won) over ({P} {wn(5)}) t5, count(*) over ({P} {wn(5)}) n5, avg(won) over ({P} {wn(10)}) t10, count(*) over ({P} {wn(10)}) n10,
       avg(won) over ({P} {wn(20)}) t20, count(*) over ({P} {wn(20)}) n20, avg(won) over ({P} rows between unbounded preceding and 1 preceding) ta,
       count(*) over ({P} rows between unbounded preceding and 1 preceding) na
-      from nba_research.legs_graded where app='underdog' and line_type='regular' and hit_rate_est is not null and won is not null and mult is not null) z where game_date>=date '2025-06-01'"""
+      from nba_research.legs_graded where app='underdog' and hit_rate_est is not null and won is not null and mult is not null) z where game_date>=date '2025-06-01'"""
     by = collections.defaultdict(list)
     for r in conn.execute(q):
         d, s, p, lt, w, mm, h, pid = r[:8]; f = lambda x: None if x is None else float(x)
-        by[(d, s, p)].append(dict(d=d, b=(s, p), won=float(w), mm=float(mm), hre=float(h), pid=pid, t5=f(r[8]), n5=int(r[9]), t10=f(r[10]), n10=int(r[11]), t20=f(r[12]), n20=int(r[13]), ta=f(r[14]), na=int(r[15]), team=tmm.get((pid, d))))
+        by[(d, s, p, lt)].append(dict(d=d, lt=lt, b=(s, p, lt), won=float(w), mm=float(mm), hre=float(h), pid=pid, t5=f(r[8]), n5=int(r[9]), t10=f(r[10]), n10=int(r[11]), t20=f(r[12]), n20=int(r[13]), ta=f(r[14]), na=int(r[15]), team=tmm.get((pid, d))))
     for k, L in by.items():
         L.sort(key=lambda x: -x["hre"])
         for i, l in enumerate(L):
@@ -60,12 +60,12 @@ def load():
             BOARD[key].add((d, pid, p, s)); BDAYS[key].add(d)
     print(f"LOAD|legs={len(LEGS)}|days={len(BYDAY)}|sl_days={len(BDAYS['sl'])}|fl_days={len(BDAYS['fl'])}", flush=True)
 QC = {}
-def qualify(upto, T, RK):
-    key = (upto, T, RK)
+def qualify(upto, T, RK, reg=False):
+    key = (upto, T, RK, reg)
     if key in QC: return QC[key]
     agg = collections.defaultdict(lambda: [0, 0.0]); kc = season(upto) if upto < D("2099-01-01") else 1
     for l in LEGS:
-        if l["d"] >= upto or l["rk"] > RK: continue
+        if l["d"] >= upto or l["rk"] > RK or (reg and l["lt"] != "regular"): continue
         k = season(l["d"])
         for r in range(l["rk"], RK + 1):
             a = agg[(l["b"], r, k)]; a[0] += 1; a[1] += l["won"] * l["mm"]
@@ -84,7 +84,7 @@ def qualify_added(upto):
     if key in QC: return QC[key]
     agg = collections.defaultdict(lambda: [0, 0.0])
     for l in LEGS:
-        if l["d"] >= upto or l["t10"] is None or l["n10"] < TRN or l["t10"] < TR: continue
+        if l["d"] >= upto or l["lt"] != ADDLT or l["t10"] is None or l["n10"] < TRN or l["t10"] < TR: continue
         a = agg[(l["b"], season(l["d"]))]; a[0] += 1; a[1] += l["won"] * l["mm"]
     qa = set()
     for b in {k[0] for k in agg}:
@@ -111,9 +111,9 @@ def cands(d, nm, upto, A, ws):
     sd = SETDEF[nm]; L = BYDAY.get(d, [])
     if sd.get("added"):
         qa = qualify_added(upto)
-        c = [l for l in L if l["b"] in qa and l["t10"] is not None and l["n10"] >= TRN and l["t10"] >= TR]
+        c = [l for l in L if l["lt"] == ADDLT and l["b"] in qa and l["t10"] is not None and l["n10"] >= TRN and l["t10"] >= TR]
         return sorted(c, key=lambda x: (-x["t10"], -x["hre"]))
-    qb = qualify(upto, sd["T"], sd["RK"])
+    qb = qualify(upto, sd["T"], sd["RK"], sd.get("reg", False))
     c = [l for l in L if l["b"] in qb and l["rk"] <= qb[l["b"]] + EXT]
     if "board" in sd and d in BDAYS[sd["board"]]: c = [l for l in c if (d, l["pid"], l["b"][1], l["b"][0]) in BOARD[sd["board"]]]
     return sorted(c, key=lambda x: -x["hre"] * math.exp(A * (x["bl_" + ws] - .5)))
@@ -136,6 +136,11 @@ def stats(label, rows):
     roi_all = 100 * x.sum() / n
     print(f"{label}|days={len(ds)}|slips/d={n/len(ds):.2f}|ROI={roi_all:+.1f}%|R2526={roi(m26):+.1f}%({m26.sum()}d)|R2627={roi(m27):+.1f}%({m27.sum()}d)|lose={100*(x<0).mean():.0f}%|run={bst}d|DD={mdd:.1f}u|units={x.sum():+.0f}", flush=True)
     return roi_all
+def pair(label, rA, r0):
+    a = {d: sum(p) for d, p in rA}; b = {d: sum(p) for d, p in r0}; ds = sorted(set(a) | set(b))
+    diff = np.array([a.get(d, 0.0) - b.get(d, 0.0) for d in ds]); rng = np.random.default_rng(1)
+    bs = np.array([diff[rng.integers(0, len(diff), len(diff))].mean() for _ in range(2000)])
+    print(f"PAIR|{label}|days={len(ds)}|mean_diff_units/day={diff.mean():+.3f}|CI95=[{np.percentile(bs,2.5):+.3f},{np.percentile(bs,97.5):+.3f}]|P(diff<=0)={(bs<=0).mean():.2f}", flush=True)
 def blocks(warm):
     ds = sorted(d for d in BYDAY if d >= D("2025-10-01")); start = ds[warm]; bl = [start]
     m = dt.date(start.year, start.month, 1)
@@ -172,7 +177,7 @@ def tuner(nm, ws):
 def leg_level(ws, warm):
     bl, ds = blocks(warm); out = collections.defaultdict(lambda: [0, 0.0])
     for b, e, days in bl:
-        qb = qualify(b, .54, 5)
+        qb = qualify(b, .54, 5, False)
         for d in days:
             for l in BYDAY[d]:
                 if l["b"] in qb and l["rk"] <= qb[l["b"]]:
@@ -185,7 +190,10 @@ def main():
         for ws in WSCH:
             leg_level(ws, WARM)
             for nm in SETN:
-                for A in AGRID: stats(f"T1WF|{nm}|{ws}|A={A}|EXT={EXT}", wf_run([nm], A, ws, WARM)[nm])
+                base0 = wf_run([nm], 0.0, ws, WARM)[nm]
+                for A in AGRID:
+                    rr = wf_run([nm], A, ws, WARM)[nm]; stats(f"T1WF|{nm}|{ws}|A={A}|EXT={EXT}", rr)
+                    if A > 0: pair(f"{nm}|{ws}|A={A}_vs_0", rr, base0)
                 tu = tuner(nm, ws); stats(f"T1WF|{nm}|{ws}|tunedA|EXT={EXT}", wf_run([nm], tu, ws, WARM)[nm]); print("TUNEDA|", nm, ws, {str(k): v for k, v in sorted(tu.cache.items())})
                 for A in AGRID:  # in-sample fixed qualification (live-like)
                     rows = [(d, sim_day(d, [nm], D("2100-01-01"), A, ws)[nm]) for d in sorted(BYDAY) if d >= D("2025-10-01")]
