@@ -189,7 +189,7 @@ def main():
     tmm = {}
     for p_, g_, t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log where game_date>=date '2025-07-01' order by 1,2"): tmm[(p_, g_)] = t_
     if CFGFILE:
-        cfgs = json.load(open(CFGFILE)); apps = sorted(set(c["app"] for c in cfgs))
+        cfgs = json.load(open(os.path.join("nba/research", CFGFILE))); apps = sorted(set(c["app"] for c in cfgs))
     else: apps = APPS
     for app in apps: DATA[app] = load_app(conn, app, tmm); print(f"LOAD|{app}|legs={len(DATA[app]['legs'])}|{time.time()-t0:.0f}s", flush=True)
     if CFGFILE:
