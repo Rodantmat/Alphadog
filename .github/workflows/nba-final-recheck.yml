@@ -1,0 +1,42 @@
+name: NBA Final Re-check (additive late re-check)
+
+# Late re-check of pending final_slips (drop Out/Doubtful, replace from the same qualified pool). Writes only nba_score.final_slips.
+# Manual dispatch only (no cron yet).
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "env pairs, space separated (RECHECK_T=120|60|30 DATE=YYYY-MM-DD DRY=1 ASOF=ts ANYSTATUS=1 ALLCANDS=1)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nba-final-recheck
+  cancel-in-progress: false
+
+jobs:
+  final:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip "psycopg[binary]"
+      - name: Run
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/final_slips_recheck.py
