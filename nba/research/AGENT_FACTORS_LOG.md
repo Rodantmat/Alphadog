@@ -80,3 +80,27 @@ VERDICT TABLE (delta = ROI points vs same-set baseline, all WF days; losing = % 
 | Over heavy-min & blowout (|sp|>=12) | UD4x3/UD2x3 | ~base | | | | | | -0.7..0 | reject (nothing to demote) |
 | S1+A / S1+B layering | UD2x3 | +15.2 / +7.5 | +16.3 / +3.5 | +13.0 / +15.6 | 50% / 51% | 6 / 8 | 19.2u / 41.5u | +13.4 / +5.7 vs S1 +12.6 | reject (no increment over placebo) |
 | nested monthly rule pick | UD2x3 | +8.2 (+1.8) | +5.9 | +13.0 | 54% | 6 | 19.2u | +6.4 | shadow only (collapses to S1) |
+
+
+## FACTORS ROUND 5 (new families: matchup, distribution, venue/schedule, game script, prop structure, season weighting)
+
+Scripts: nba/research_factors5.py, 5b (adds MODE=po), 5c (adds MODE=blend). Results in nba_research.x_factors_out, tags f5_leg, f5_base0/1, f5_all0/1 (PO=0/1), f5_w0, f5_po, f5_bl0/1. Baselines reproduce round 4 exactly with PO=0. PO=1 gives playoff legs the last-known team (player_game_log has no playoff games, so 14.7k playoff legs were silently dropped before).
+
+Playoff handling: PO=1 baselines UD4x3 +13.8%, UD2x3 -4.7%, UD4x3RL55 +17.4%, UD2x3RL55 +1.7%. Playoff-only ROI: UD4x3 +16.1% (27 days), UD4x3RL55 +30.6%, UD2x3 -25.1% (46 days), UD2x3RL55 -10.4%. April ROI negative on all four. Recommend: do not play UD2x3 in playoffs.
+
+Leg-level screen (residual by season, placebo cells, OOS 25/26 to 26/27): ALL cells 2 of 178 pass (placebo 0); FAM cells 66 of 1023 pass (.065 vs placebo .024 mean, max .031) but sign concordance .50 and OOS persistence ~ placebo; PROP cells .056 vs .033. Pe20 empirical probability alone is worse on Brier than hre; a 0.1 blend is about equal. Residual-on-gap slope +0.07/+0.058, corr ~+.015. Modest excess of passing cells, no out-of-sample persistence. Pooled passes: Over and opp rebound strong -1.4pt; Over with bench teammate out -4.8pt.
+
+Slip level (~300 tests per run, 75 rules x 4 configs, 20 placebos each, ~15-30 chance hits expected):
+- UD4x3 (primary): nothing reliable. Best looking: opp_rebr boost +3.3 (CI -10.1..+15.3), opp_pace demote +2.0 (CI -12.1..+15.2); neither holds on RL55. All flagged adopt/shadow labels come from UD2 configs.
+- UD2x3 boosts: lined=far +17.6 (CI 3.2..32.1, 25/26 +23.4, 26/27 +5.6) labelled adopt-candidate, but UD4x3 +6.1 (CI -8.8..22.3) and RL55 +7.8 (CI -4.5..20.1). pegap<=-.05 boost +9.6 (shadow). val20 rerank lam .04 +12.5 (placebo mean +7.9, reject). Likely UD2x3 baseline is a low draw; any reshuffle helps.
+- OOS-fit cell rules (fit 25/26, judge 26/27): no persistence (Under orest r3p -3.2pt became +0.5pt). Reject.
+- Same-game cap 1: UD4x3 -9.7, reject; cap 2 no effect. Combo coherence (2% coverage), cross-prop conflict, ATS/total trend, referee, tz rules: reject/null. Under big-teammate-out boost: UD4x3 +16.1 but UD2x3 -5.6 and 26/27 negative: reject.
+- oppdefpos demote: UD4x3 +2.3 (25/26 +5.0, 26/27 -5.6), reject/shadow lead.
+
+F6 season weighting (1.0/.25/.25/.1): UD4x3 directive weights -10.0 (placebo permutation mean -3.1), with both-season rule -1.6; UD4x3RL55 -20.4. UD2x3 +14.4 but the unweighted-pool control is +12.9 and placebo mean +15.0, so the gain is from dropping the both-season rule, not weighting. Reject weighting.
+
+Pe20 blend (requalified hre'=(1-w)hre+w*pe20, 20 permutation placebos): UD2x3 w=.1 ROI +27.0 (+23.7/+33.6, lose 41%, run 3, DD 15.2u) delta +25.2 CI [6.7,43.9], placebo p90 +14.3 beat 100%; w=.15 +22.4. PO=1 w=.1 +20.6. UD2x3RL55 w=.05 +21.0 CI [2.2,41.1]. UD4x3 negative or noise at all w. UD2-only, tiny Brier gain, UD2 baseline low: shadow.
+
+Verdicts: UD4x3 / UD4x3RL55 -> no new factor adopted. Shadow: pe20 blend w=.1 on UD2x3, lined=far boost on UD2x3, oppdefpos demote, opp_rebr boost. Everything else reject.
+
+Next 5 ideas: (1) forward-shadow the pe20 blend and lined=far boost on UD2x3 for 4-6 weeks before any live use; (2) get playoff box scores so playoff legs carry features; (3) rebuild UD2x3 baseline with different qualification threshold to see if the low draw explains gains; (4) per-player rolling minutes/usage with as-of injury snapshots at higher coverage; (5) slip-level tests with a fixed pre-registered rule list to cut multiplicity.
