@@ -131,7 +131,7 @@ def board_legs(conn, d, app, lts, keep=None):
     rows = conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line, mult, hit_rate_est, score_roi, hit_rate_d, score_certified from nba_score.board_roi
         where game_date=%s and app=%s and hit_rate_est is not null""", (d, app)).fetchall()
     by = collections.defaultdict(list)
-    for pid, prop, side, lt, line, mult, h, sr in rows:  # rank AND sort key K = hre x MM (UD) / hre (others); live score_roi is the unfitted hand blend, not used
+    for pid, prop, side, lt, line, mult, h, sr, hd, cert in rows:  # rank AND sort key K = hre x MM (UD) / hre (others); live score_roi is the unfitted hand blend, not used
         if lts and lt not in lts: continue
         if keep is not None and not keep(pid, prop, float(line)): continue  # v3.6: unplaceable legs are removed BEFORE ranking
         by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), factor=None if mult is None else float(mult), hre=float(h), sr=float(h) * ((float(mult) / 1.7857) if (app == "underdog" and mult is not None) else 1.0)))
