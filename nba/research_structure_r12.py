@@ -619,7 +619,51 @@ def stage_SAFE():
     for n, (d_, p, s) in sorted(rows.items(), key=lambda kv: -kv[1][0]["pre"] if kv[1][0]["pre"] == kv[1][0]["pre"] else 1e9)[:0]: pass
 
 
-STAGES = {"XAPP": stage_XAPP, "IND": stage_IND, "ALT": stage_ALT, "RCK": stage_RCK, "SAFE": stage_SAFE}
+# ------------------------------------------------------------------ HT: high-threshold 'safe' UD (T .57/.59) tiers vs the T.55 primary (task 5 follow-up of the SAFE frontier)
+def stage_HT():
+    rawu, _ = prep(False, False); finish_prep(); G = R6.GDAYS; nonpo = M["nonpo"]
+    tee("R12|PREREG HT (frozen after SAFE showed UD 2P at T.57-.61 positive in both seasons; the T grid .57/.59 was visible in R10 as UDBR T.57 +25.9): sources in priority order B59,H59,B57,H57,B55,H55 where B(T)=UDBR sets at threshold T (2Px2 RK5 + 4Fx1 RK3, key sr), H(T)=UDHR sets (key rav_hand_shr); compositions = tiers of these (high T first, T.55 as filler) at caps P3L2G6 and P4L3G8; paired vs the T.55 primary (B55+H55); placebo = outcome shuffle (3 seeds) of B59 and B57; walk-forward monthly qualification, void-aware, placeable-rank board. Plateau rule: T.57 and T.59 must both be positive in both seasons.")
+    ds = "ud_rank"; C = collections.OrderedDict()
+    for T in (.59, .57, .55):
+        t = int(round(T * 100)); C[f"B{t}"] = (ds, R9.udb_sets(T, "sr"), "chain", "UD"); C[f"H{t}"] = (ds, R9.udb_sets(T, "rav_hand_shr"), "chain", "UD")
+    C["B61"] = (ds, R9.udb_sets(.61, "sr"), "chain", "UD")
+    C["G59"] = (ds, [S_(2, "P", 3, .59, 5, "sr", "none", "hi")], "chain", "UD"); C["G57"] = (ds, [S_(2, "P", 3, .57, 5, "sr", "none", "hi")], "chain", "UD")
+    order = list(C); names = order[:6] if LIMIT else order
+    res = R8.par8([mk8(k, C[k][0], C[k][1], C[k][2]) for k in names]); byn = {c["name"]: r for c, r in res}
+    slips = collect12(byn, {k: C[k] for k in names if k in byn}, order)
+    for k in names:
+        if k not in byn: continue
+        P, S = pnl(byn[k]["recs"], len(C[k][1]), "UD"); p, s = P.sum(0), S.sum(0); r = full(p, s, k, "HTSRC")
+        if r: tee("R12|HTSRC " + line(r, f"{k} alone (own chain)") + f" | both seasons {'POS' if r['h1']>0 and r['h2']>0 else 'NOT-POS'}")
+    comps = collections.OrderedDict([("T.55 primary (B55+H55)", ["B55", "H55"]), ("T.57 (B57+H57)", ["B57", "H57"]), ("T.59 (B59+H59)", ["B59", "H59"]), ("T.61 B61 alone", ["B61"]),
+                                     ("tier .59 then .57", ["B59", "H59", "B57", "H57"]), ("tier .59 then .55 filler", ["B59", "H59", "B55", "H55"]), ("tier .57 then .55 filler", ["B57", "H57", "B55", "H55"]),
+                                     ("tier .59/.57/.55", ["B59", "H59", "B57", "H57", "B55", "H55"]), ("G59 2Px3 only", ["G59"]), ("G57 2Px3 only", ["G57"]), ("G59 + B59 + H59", ["G59", "B59", "H59"])])
+    for capn, cap in (("P3L2G6", (3, 2, 6)), ("P4L3G8", (4, 3, 8))):
+        base = None
+        for cn, srcs in comps.items():
+            if not all(x in byn for x in srcs): continue
+            kept = [k_ for k_ in cap_select(slips, set(srcs), cap) if nonpo[k_["di"]]]; p, s = arr_from(kept)
+            if s.sum() < 20: continue
+            r = full(p, s, f"{cn} {capn}", "HT")
+            if base is None and cn.startswith("T.55 primary"): base = (p, s)
+            pl = (" | " + pair_line("vs T.55 primary", base[0], base[1], p, s)) if base is not None and not cn.startswith("T.55 primary") else ""
+            tee("R12|HT " + line(r, f"{cn} {capn}") + pl + f" | both seasons {'POS' if r['h1']>0 and r['h2']>0 else 'NOT-POS'} | pre-12-09 {fx(r['pre'])} HO {fx(r['ho'])}")
+            if capn == "P3L2G6": R11.dd_table(f"{cn} {capn}", p, s); save_series("HT_" + cn.replace(" ", "_").replace("+", "p") + "_" + capn, p, s)
+            lat = quick(p, s)
+    # daily-stake guide: DD p95 hc vs stake for the best tier
+    # placebo
+    items = [(k, C[k][1], "chain", "UD") for k in ("B59", "B57", "B55") if k in byn]
+    R11.PB["raw"] = rawu; R11.PB["items"] = items
+    if NPB > 0 and items:
+        from multiprocessing import Pool
+        with Pool(min(R8.PROCS, 3)) as pl: outs = pl.map(R11.pb11, list(range(1, NPB + 1)))
+        for j, it in enumerate(items):
+            vals = [o[j] for o in outs if o and o[j] is not None]
+            P, S = pnl(byn[it[0]]["recs"], len(it[1]), "UD"); real = quick(P.sum(0), S.sum(0))["roi"]
+            if vals: tee(f"R12|HTPLACEBO {it[0]}: real {real:+.1f} | shuffle n {len(vals)} mean {np.mean(vals):+.1f} sd {np.std(vals):.1f} max {np.max(vals):+.1f} | real above all placebos: {'YES' if real > np.max(vals) else 'NO'}")
+
+
+STAGES = {"XAPP": stage_XAPP, "IND": stage_IND, "HT": stage_HT, "ALT": stage_ALT, "RCK": stage_RCK, "SAFE": stage_SAFE}
 if __name__ == "__main__":
     t0 = time.time(); tee(f"R12|START stage {STG12} run {RUN12} DEND {R6.DEND} procs {R8.PROCS} limit {LIMIT} npb {NPB}")
     STAGES[STG12](); tee(f"R12|DONE stage {STG12} in {time.time()-t0:.0f}s")
