@@ -21,14 +21,21 @@ def payud(n, flex, legs):
         top, sec = FLEX[n]; return top * mmall if h == n else (sec * mmw if h == n - 1 else 0.0)
     tab = FLEX5 if n == 5 else FLEX6
     return tab.get(int(h), 0.0) * (mmall if h == n else mmw)
+def paysm(n, flex, legs):
+    """Sleeper/Fliff derived payout (UNCONFIRMED): PP table x leg multipliers, UD-style (all-hit: x prod mm of all legs; partial: x prod mm of winners)."""
+    h = int(sum(l["won"] for l in legs)); mmall = np.prod([l["mm"] for l in legs]); mmw = np.prod([l["mm"] for l in legs if l["won"]])
+    if not flex: return PPP[n] * mmall if h == n else 0.0
+    return PPF[n].get(h, 0.0) * (mmall if h == n else mmw)
 def pay(price, n, flex, legs):
     h = sum(l["won"] for l in legs)
+    if price == "SM": return paysm(n, flex, legs)
     if price == "PP": return PPF[n].get(int(h), 0.0) if flex else (PPP[n] if h == n else 0.0)
     return payud(n, flex, legs)
 def pay_k(price, size, flex, keep):  # void downgrade: remaining legs re-priced as a smaller slip; <=1 leg -> refund
     k = len(keep)
     if k == size: return pay(price, size, flex, keep)
     if k <= 1: return 1.0
+    if price == "SM": return paysm(k, flex and k >= 3, keep)
     if price == "UD": return payud(k, flex and k >= 3, keep)
     h = int(sum(l["won"] for l in keep))
     return PPF[k].get(h, 0.0) if (flex and k >= 3) else (PPP[k] if h == k else 0.0)
@@ -70,7 +77,7 @@ def rawrows(base):
             if bm is not None and ln is not None:
                 f = FLG.get((d, norm(NAMES.get(pid)), bm, round(float(ln), 2)))
                 if f is not None: known = True; fg = f[0] or f[1]; hd = f[1]
-        out.append((d, s.lower(), p, lt, float(w), float(mm) if base == "underdog" else 1.0, float(h), pid, float(sr), float(rf), float(ln) if ln is not None else None, known, fg, hd))
+        out.append((d, s.lower(), p, lt, float(w), float(mm) if base in ("underdog", "sleeper", "fliff") else 1.0, float(h), pid, float(sr), float(rf), float(ln) if ln is not None else None, known, fg, hd))
     RAWC[base] = out; return out
 HB = [.5, .55, .6, .65, .7]
 def hband(h): return int(np.digitize([h], HB)[0])
@@ -522,6 +529,16 @@ elif MODE == "pp2":
                 for k, p in enumerate(dist): ex[k] += p; expg += p * grossk(size, power, k)
                 obsg += grossk(size, power, sum(l["won"] for l in s["legs"]))
             print(f"R8|pp2hits|{lab}|{sn}|obs hits={ {k: obs.get(k,0) for k in range(size,-1,-1)} }|exp hits={ {k: round(ex[k],1) for k in range(size,-1,-1)} }|model ROI(no void)={100*(expg/nsl-1):+.1f}|realised ROI(no void)={100*(obsg/nsl-1):+.1f}|units from 5/5={obs.get(size,0)*PPF[size][size]:.0f} of gross {obsg:.0f}", flush=True)
+            pf = collections.defaultdict(lambda: [0, 0.0, 0.0]); pff = collections.defaultdict(lambda: [0, 0.0, 0.0])
+            for l in legs:
+                a_ = pf[l["prop"]]; a_[0] += 1; a_[1] += l["won"]; a_[2] += l["hre"]; b_ = pff[fam(l["prop"])]; b_[0] += 1; b_[1] += l["won"]; b_[2] += l["hre"]
+            print(f"R8|pp2prop|{lab}|{sn}|" + "; ".join(f"{p} n={a_[0]} win={a_[1]/a_[0]:.2f} hre={a_[2]/a_[0]:.2f}" for p, a_ in sorted(pf.items(), key=lambda z: -z[1][0])[:10]), flush=True)
+            print(f"R8|pp2fam|{lab}|{sn}|" + "; ".join(f"{p} n={a_[0]} win={a_[1]/a_[0]:.3f} hre={a_[2]/a_[0]:.3f}" for p, a_ in sorted(pff.items(), key=lambda z: -z[1][0])), flush=True)
+            def flatroi(p): return 100 * (sum(math.comb(size, k) * p ** k * (1 - p) ** (size - k) * grossk(size, power, k) for k in range(size + 1)) - 1)
+            print(f"R8|pp2flat|{lab}|{sn}|analytic ROI(no void) if every leg wins at p: p=mean hre {hh.mean():.3f} -> {flatroi(hh.mean()):+.1f}; p=realised win {ww.mean():.3f} -> {flatroi(ww.mean()):+.1f}; breakeven p={next((q/1000 for q in range(400,700) if flatroi(q/1000)>=0), float('nan')):.3f}", flush=True)
+            mo = collections.defaultdict(lambda: [0.0, 0.0]); a2, b2, c2 = agg(ss, vfn)
+            for d_ in a2: mo[(d_.year, d_.month)][0] += a2[d_]; mo[(d_.year, d_.month)][1] += b2[d_]
+            print(f"R8|pp2month|{lab}|{sn}|" + "; ".join(f"{y}-{m:02d} ROI {100*v[0]/v[1]:+.0f} (n={int(v[1])})" for (y, m), v in sorted(mo.items())), flush=True)
             # concentration
             a, b, c = agg(ss, vfn); ds = sorted(a); xs = np.array([a[d] for d in ds]); nn = np.array([b[d] for d in ds])
             order = np.argsort(-xs); out = []
@@ -568,18 +585,21 @@ elif MODE == "pp2":
 elif MODE == "pr2":
     def pairacc(pool_day):
         """per-day accumulators for pair types. g: SGT same game same team / SGO same game opp team / XG cross game; s: OO UU OU; f: same/diff prop family; p: same prop; combos."""
-        acc = {}
+        acc = {}; hm = {}
+        for flag in (False, True):
+            ww_ = [l["won"] for d, L in pool_day.items() if (d >= S2) == flag and d <= UW and not (PLAYOFF_LO <= d <= PLAYOFF_HI) for l in L]
+            hm[flag] = float(np.mean(ww_)) if ww_ else 0.5
         for d, L in pool_day.items():
             if len(L) < 2 or (PLAYOFF_LO <= d <= PLAYOFF_HI) or d > UW: continue
             h = np.array([l["hre"] for l in L]); w = np.array([l["won"] for l in L], float); e = w - h; v = h * (1 - h)
             pid = np.array([l["pid"] for l in L]); gm = np.array([l["game"] for l in L]); tm = np.array([l["team"] for l in L]); sd_ = np.array([l["side"] == "over" for l in L])
             fa = np.array([fam(l["prop"]) for l in L]); pr_ = np.array([l["prop"] for l in L]); i, j = np.triu_indices(len(L), 1); ok = pid[i] != pid[j]; i = i[ok]; j = j[ok]
             if len(i) == 0: continue
-            cov = e[i] * e[j]; nrm = np.sqrt(v[i] * v[j]); lift = w[i] * w[j] - h[i] * h[j]
+            cov = e[i] * e[j]; nrm = np.sqrt(v[i] * v[j]); lift = w[i] * w[j] - h[i] * h[j]; pb_ = hm[d >= S2]; e2 = w - pb_; cov2 = e2[i] * e2[j]; nrm2 = pb_ * (1 - pb_)
             sg = gm[i] == gm[j]; st_ = tm[i] == tm[j]; gt = np.where(sg & st_, 0, np.where(sg, 1, 2)); si = np.where(sd_[i] & sd_[j], 0, np.where(~sd_[i] & ~sd_[j], 1, 2)); fs = fa[i] == fa[j]; ps = pr_[i] == pr_[j]
             GN = ["SGT", "SGO", "XG"]; SN = ["OO", "UU", "OU"]; a = {}
             def add(k, m):
-                if m.any(): a[k] = np.array([m.sum(), cov[m].sum(), nrm[m].sum(), lift[m].sum()])
+                if m.any(): a[k] = np.array([m.sum(), cov[m].sum(), nrm[m].sum(), lift[m].sum(), cov2[m].sum(), nrm2 * m.sum()])
             add("all", np.ones(len(i), bool))
             for gi, g in enumerate(GN): add("g:" + g, gt == gi)
             for sj, s_ in enumerate(SN): add("s:" + s_, si == sj)
@@ -594,14 +614,14 @@ elif MODE == "pr2":
         for sn, f in (("all", lambda d: True), ("H1", lambda d: d < S2), ("H2", lambda d: d >= S2)):
             dd = [d for d in ds if f(d)]
             if len(dd) < 5: continue
-            M = np.array([[acc[d].get(k, np.zeros(4)) for k in keys] for d in dd])
+            M = np.array([[acc[d].get(k, np.zeros(6)) for k in keys] for d in dd])
             idx = RNG.integers(0, len(dd), (800, len(dd)))
             for ki, k in enumerate(keys):
                 n = M[:, ki, 0].sum()
                 if n < 200: continue
                 cr = M[:, ki, 1].sum() / M[:, ki, 2].sum(); lf = M[:, ki, 3].sum() / n
-                bs = M[idx][:, :, ki, :].sum(1); bcr = bs[:, 1] / bs[:, 2]; blf = bs[:, 3] / bs[:, 0]
-                print(f"R8|pr2pair|{tag}|{sn}|{k}|pairs={int(n)}|resid corr={cr:+.4f} [{np.percentile(bcr,5):+.4f},{np.percentile(bcr,95):+.4f}]|joint-win lift={lf:+.4f} [{np.percentile(blf,5):+.4f},{np.percentile(blf,95):+.4f}]", flush=True)
+                bs = M[idx][:, :, ki, :].sum(1); bcr = bs[:, 1] / bs[:, 2]; blf = bs[:, 3] / bs[:, 0]; c2 = M[:, ki, 4].sum() / M[:, ki, 5].sum(); bc2 = bs[:, 4] / bs[:, 5]
+                print(f"R8|pr2pair|{tag}|{sn}|{k}|pairs={int(n)}|resid corr={cr:+.4f} [{np.percentile(bcr,5):+.4f},{np.percentile(bcr,95):+.4f}]|joint-win lift={lf:+.4f} [{np.percentile(blf,5):+.4f},{np.percentile(blf,95):+.4f}]|corr vs pool-mean={c2:+.4f} [{np.percentile(bc2,5):+.4f},{np.percentile(bc2,95):+.4f}]", flush=True)
     VARS = [("base", {}), ("xg_hard", {"sgame": 1}), ("sg_pref", {"pref": "sg"}), ("xg_pref", {"pref": "xg"}), ("team2_hard", {"teamcap": 2}),
             ("sidesame_pref", {"pref": "sidesame"}), ("sidebal_pref", {"pref": "sidebal"}), ("famdiv_pref", {"pref": "famdiv"}), ("famsame_pref", {"pref": "famsame"}), ("propdiv_pref", {"pref": "propdiv"})]
     ALLD = ALLD8()
@@ -688,20 +708,20 @@ elif MODE == "sl3":
                 for T in TS:
                     for RK in RKS:
                         pl = pool(app, "ev", T, RK, None, "all", "all", None)[0] if method == "native" else pool_derived(app, T, RK)[0]
-                        cfg = dict(name="x", pool=pl, size=size, ns=6, price="PP", R={"sk": "ev", **({"power": 1} if power else {})}, kind="PP")
+                        cfg = dict(name="x", pool=pl, size=size, ns=6, price="SM", R={"sk": "ev", **({"power": 1} if power else {})}, kind="SM")
                         sl = [s for s in build_multi([cfg], {"indep": True}) if s["d"] <= UW]
                         for ns in (2, 3, 4, 6):
                             sub = [s for s in sl if s["idx"] < ns]
                             if not sub: continue
                             A, Rf, N = sday(sub, ds); m = N > 0
                             if m.sum() < 10: continue
-                            row = {}
+                            row = {}; o1 = fst(1.0 * A + Rf - N, N, ds)
+                            if not o1: continue
                             for sc in SCS:
                                 x = sc * A + Rf - N; o = fst(x, N, ds)
                                 row[sc] = (o["roi"], o["lose"], o["run"], o["dd"])
                             be = N.sum() / (A.sum() + 1e-9)  # break-even payout scale (ROI=0) ignoring refunds
                             be = (N.sum() - Rf.sum()) / (A.sum() + 1e-9)
-                            o1 = fst(1.0 * A + Rf - N, N, ds)
                             RES[(app, method, size, power, T, RK, ns)] = (row, be, o1)
                             print(f"R8|sl3|{app} {method} {size}{'P' if power else 'F'} T{T} RK{RK} x{ns}|days={o1['days']}|spd={o1['spd']:.2f}|roi@scale " + " ".join(f"{sc}:{row[sc][0]:+.1f}" for sc in SCS) + f"|breakeven scale={be:.3f}|lose@1.0={row[1.0][1]:.0f}|run={row[1.0][2]}|DD@1.0={row[1.0][3]:.1f}", flush=True)
     print("R8|sl3|=== robust cells: ROI>0 at scale 0.8 (breakeven<=0.8) ===", flush=True)
@@ -767,7 +787,7 @@ elif MODE == "pf4":
                 q = qbuckets("prizepicks", "ev", T, RK, lo, "all", None)
                 for l in bym[(y, m_)]:
                     if l["team"] is not None and l["b"] in q and l["rk"] <= q[l["b"]]: day[l["d"]].append(l)
-            cfg = dict(name="x", pool=day, size=5, ns=3, price="PP", R={"sk": "ev"}, kind="PP")
+            cfg = dict(name="x", pool=day, size=5, ns=3, price="SM", R={"sk": "ev"}, kind="SM")
             sl = build_multi([cfg], {"indep": True}); x, n = xn(sl, ALLD); o = fst(x, n, ALLD)
             nm = f"{app[:2].upper()}5F x3 derived T{T} RK{RK} [26/27 only, proxy payout]"
             if o: SFC[nm] = (("SF", app, 5), x, n); P8("pf4sf", nm, o, ci=True)
