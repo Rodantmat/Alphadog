@@ -213,7 +213,7 @@ def keys_for(cx, kind):
     sr = np.where(np.isfinite(df.sroi.values), df.sroi.values, hre)
     roi = hd * mm * 1.7857 - 1.0; fl = roi - mm * 1.7857 * 0.0162
     hand = np.clip(.55 * np.nan_to_num(df.cert.values, nan=hd * 100) + .45 * np.clip(60 + 300 * (.7 * roi + .3 * fl), 0, 100), 0, 100)
-    FK_ = {"sr": sr, "hand": hand, "ev": hre * mm, "rav_sr_shr": ("rav", sr, "shr"), "rav_hand_shr": ("rav", hand, "shr"), "rav_ev_shr": ("rav", hre * mm, "shr")}
+    FK_ = {"sr": sr, "hand": hand, "ev": hre * mm, "rav_sr_shr": ("rav", sr, "shr"), "rav_hand_shr": ("rav", hand, "shr"), "rav_ev_shr": ("rav", hre * mm, "shr"), "rav_k_shr": ("rav", K, "shr"), "rav_hd_shr": ("rav", hd, "shr")}
     if kind == "live": return "K", K, K
     if kind == "evtr": return "EVTR", ev1, ev1
     if kind == "evtr_fill": return "K", K, ev1
