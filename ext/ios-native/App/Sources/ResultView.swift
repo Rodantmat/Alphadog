@@ -91,6 +91,7 @@ struct ResultView: View {
     @State private var showMethod = false
     @State private var showReport = false
     @State private var showStores = false
+    @State private var showAdd = false
     @State private var recorded = false
 
     var body: some View {
