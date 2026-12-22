@@ -12,11 +12,21 @@ T = float(os.environ.get("T", ".535")); RK = int(os.environ.get("RK", "3"))
 N1 = int(os.environ.get("N1", "60")); N2 = int(os.environ.get("N2", "15"))
 SIZES = [int(x) for x in os.environ.get("SIZES", "2,3,4").split(",")]
 NSS = [int(x) for x in os.environ.get("NS", "1,3,6").split(",")]
+APP = os.environ.get("APP", "underdog"); PRICE = os.environ.get("PRICE", "UD"); LTS = os.environ.get("LTS", "").split(",") if os.environ.get("LTS") else None
 SORT = os.environ.get("SORT", "hre"); CAP = int(os.environ.get("CAP", "2")); SHARE = int(os.environ.get("SHARE", "1"))
 FLEX = {3: (3.25, 1.09), 4: (7.2, 1.5)}
 FLEX5 = {5: 10.0, 4: 2.5}; FLEX6 = {6: 25.0, 5: 2.6, 4: 0.25}
 def blk(d): return 2 if d >= D("2026-07-01") else 1
+CP, SLB, BETR = 1.788, {2: 1.0, 3: 1.0797, 4: 1.102}, {2: 3.0, 3: 6.0, 4: 10.0}
+PPP = {2: 3.0, 3: 6.0, 4: 10.0, 5: 20.0, 6: 37.5}; PPF = {3: {3: 3.0, 2: 1.0}, 4: {4: 6.0, 5: 0, 3: 1.5}, 5: {5: 10.0, 4: 2.0, 3: 0.4}, 6: {6: 25.0, 5: 2.0, 4: 0.4}}
 def pay(n, flex, legs):
+    h = sum(l["won"] for l in legs)
+    if PRICE == "PP": return (PPF[n].get(int(h), 0.0) if flex else (PPP[n] if h == n else 0.0))
+    if PRICE in ("SL", "FL", "BT"):
+        if h != n: return 0.0
+        return CP ** n * SLB[n] if PRICE == "SL" else (CP ** n if PRICE == "FL" else BETR[n])
+    return payud(n, flex, legs)
+def payud(n, flex, legs):
     h = sum(l["won"] for l in legs); mmall = np.prod([l["mm"] for l in legs]); mmw = np.prod([l["mm"] for l in legs if l["won"]])
     if not flex: return 3.5 * mmall if h == n else 0.0
     if n in FLEX:
@@ -31,9 +41,11 @@ def main():
     tmm = {}
     for p_, g_, t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log where game_date>=date '2025-07-01' order by 1,2"): tmm[(p_, g_)] = t_
     rows = conn.execute("""select game_date, side, prop, line_type, won, mult/1.7857, hit_rate_est, replace(player_id,'nba_','') from nba_research.legs_graded
-        where app='underdog' and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""").fetchall()
+        where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""", (APP,)).fetchall()
     by = collections.defaultdict(list)
-    for d, s, p, lt, w, mm, h, pid in rows: by[(d, s, p, lt)].append((float(h), float(w), float(mm), pid))
+    for d, s, p, lt, w, mm, h, pid in rows:
+        if LTS and lt not in LTS: continue
+        by[(d, s, p, lt)].append((float(h), float(w), float(mm if APP == 'underdog' else 1.0), pid))
     legs = []
     for (d, s, p, lt), L in by.items():
         L.sort(key=lambda x: -x[0])
