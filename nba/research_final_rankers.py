@@ -28,6 +28,11 @@ SETDEF = {
  "BT3": dict(size=3, kind="BET", ns=3, T=.54, RK=5, U="PP", grp="BT"),
  "SL5": dict(size=5, kind="PPF", ns=10, T=.53, RK=7, U="UD", grp="SL", mode="der", app="sleeper"),
  "FL5": dict(size=5, kind="PPF", ns=10, T=.53, RK=7, U="UD", grp="FL", mode="der", app="fliff"),
+ "PP3": dict(size=3, kind="PPF", ns=6, T=.54, RK=5, U="PP", grp="PP"),
+ "SLM2": dict(size=2, kind="PROD", ns=3, T=1.03, RK=5, U="SLB", grp="SLM", mode="ownm", app="sleeper"),
+ "SLM3": dict(size=3, kind="PROD", ns=3, T=1.03, RK=5, U="SLB", grp="SLM", mode="ownm", app="sleeper"),
+ "FLM2": dict(size=2, kind="PROD", ns=3, T=1.03, RK=5, U="FLB", grp="FLM", mode="ownm", app="fliff"),
+ "FLM3": dict(size=3, kind="PROD", ns=3, T=1.03, RK=5, U="FLB", grp="FLM", mode="ownm", app="fliff"),
  "SLO": dict(size=5, kind="PPF", ns=10, T=.54, RK=5, U="SLB", grp="SLO", mode="own", app="sleeper"),
  "FLO": dict(size=5, kind="PPF", ns=10, T=.54, RK=5, U="FLB", grp="FLO", mode="own", app="fliff"),
 }
@@ -35,6 +40,7 @@ def pay(sd, legs):
     n = sd["size"]; h = int(sum(l["won"] for l in legs)); k = sd["kind"]
     if k == "PPF": return PPF[n].get(h, 0.0)
     if k == "BET": return BETR[n] if h == n else 0.0
+    if k == "PROD": return float(np.prod([l["mu"] for l in legs])) if h == n else 0.0
     mmall = float(np.prod([l["mm"] for l in legs])); mmw = float(np.prod([l["mm"] for l in legs if l["won"]]))
     if k == "UDS": return 3.5 * mmall if h == n else 0.0
     t = FLEXUD[n]
@@ -48,20 +54,27 @@ def load():
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     tmm = {}
     for p_, g_, t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log where game_date>=date '2025-06-01' order by 1,2"): tmm[(p_, g_)] = t_
-    q = """with b as (select app, replace(player_id,'nba_','') pid, prop, side, line_type, game_date, won, mult, hit_rate_est h, score_roi sr, roi_floor rf
+    TRDEF = E("TRDEF", "daily")
+    base = """with b as (select app, replace(player_id,'nba_','') pid, prop, side, line_type, game_date, won, mult, hit_rate_est h, score_roi sr, roi_floor rf
         from nba_research.legs_graded where app in ('underdog','prizepicks','sleeper','fliff') and (app='underdog' or line_type='regular')
-        and hit_rate_est is not null and won is not null and mult is not null and game_date>=date '2025-05-01'),
-      dly as (select app,pid,prop,side,line_type,game_date, avg(won) w from b group by 1,2,3,4,5,6),
+        and hit_rate_est is not null and won is not null and mult is not null and game_date>=date '2025-05-01')"""
+    if TRDEF == "daily":
+        q = base + """, dly as (select app,pid,prop,side,line_type,game_date, avg(won) w from b group by 1,2,3,4,5,6),
       tr as (select app,pid,prop,side,line_type,game_date,
         avg(w) over (partition by app,pid,prop,side,line_type order by game_date rows between 10 preceding and 1 preceding) t10,
         count(*) over (partition by app,pid,prop,side,line_type order by game_date rows between 10 preceding and 1 preceding) n10 from dly)
       select b.app,b.game_date,b.side,b.prop,b.line_type,b.won,b.mult,b.h,b.sr,b.rf,b.pid,tr.t10,tr.n10 from b join tr using (app,pid,prop,side,line_type,game_date) where b.game_date>=date '2025-06-01'"""
+    else:  # round-2 definition: last 10 ROWS (same-day rows of other lines can leak)
+        q = base + """, tr as (select app,pid,prop,side,line_type,game_date,won,mult,h,sr,rf,
+        avg(won) over (partition by app,pid,prop,side,line_type order by game_date rows between 10 preceding and 1 preceding) t10,
+        count(*) over (partition by app,pid,prop,side,line_type order by game_date rows between 10 preceding and 1 preceding) n10 from b)
+      select app,game_date,side,prop,line_type,won,mult,h,sr,rf,pid,t10,n10 from tr where game_date>=date '2025-06-01'"""
     by = collections.defaultdict(list); f = lambda x: None if x is None else float(x)
     for app, d, s, p, lt, w, mult, h, sr, rf, pid, t10, n10 in conn.execute(q):
         if app in ("sleeper", "fliff"): OWN[app][(d, pid, p, s)] = (float(w), f(sr), f(rf), float(h), float(mult)); BDAYS[app].add(d)
         U = {"underdog": "UD", "prizepicks": "PP", "sleeper": "SLB", "fliff": "FLB"}[app]
-        mm = float(mult) / 1.7857 if app == "underdog" else 1.0
-        by[(U, d, s, p, lt)].append(dict(U=U, d=d, lt=lt, b=(s, p, lt), won=float(w), mm=mm, hre=float(h), sroi=f(sr) or 0.0, rfl=f(rf) or 0.0, pid=pid, bl=shr(f(t10), int(n10 or 0)), team=tmm.get((pid, d))))
+        mm = float(mult) / 1.7857 if app == "underdog" else 1.0; mu = float(mult)
+        by[(U, d, s, p, lt)].append(dict(U=U, d=d, lt=lt, b=(s, p, lt), won=float(w), mm=mm, mu=mu, hre=float(h), sroi=f(sr) or 0.0, rfl=f(rf) or 0.0, pid=pid, bl=shr(f(t10), int(n10 or 0)), team=tmm.get((pid, d))))
     for k, L in by.items():
         L.sort(key=lambda x: -x["hre"])
         for i, l in enumerate(L[:10]):
@@ -87,13 +100,13 @@ def qualify(U, upto, T, RK, reg=False):
             if a1[0] >= N2 and a1[1] / a1[0] < T: continue
             qb[b] = max(qb.get(b, 0), r)
     QC[key] = qb; return qb
-def qualify_own(U, upto, T, RK, nmin=40):
-    key = ("own", U, upto, T, RK)
+def qualify_own(U, upto, T, RK, nmin=40, useu=False):
+    key = ("own", U, upto, T, RK, useu)
     if key in QC: return QC[key]
     agg = collections.defaultdict(lambda: [0, 0.0])
     for l in LEGS[U]:
         if l["d"] >= upto or l["rk"] > RK: continue
-        for r in range(l["rk"], RK + 1): a = agg[(l["b"], r)]; a[0] += 1; a[1] += l["won"]
+        for r in range(l["rk"], RK + 1): a = agg[(l["b"], r)]; a[0] += 1; a[1] += l["won"] * (l["mu"] if useu else 1.0)
     qb = {}
     for (b, r), a in agg.items():
         if a[0] >= nmin and a[1] / a[0] >= T: qb[b] = max(qb.get(b, 0), r)
@@ -130,9 +143,10 @@ def build(c, sd, used, pc):
     return out
 def cands(d, nm, upto, ext):
     sd = SETDEF[nm]; mode = sd.get("mode", "pool"); U = sd["U"]
-    if mode == "own":
-        qb = qualify_own(U, upto, sd["T"], sd["RK"])
-        return [l for l in BYDAY[U].get(d, []) if l["b"] in qb and l["rk"] <= min(qb[l["b"]] + ext, 10)]
+    if mode in ("own", "ownm"):
+        qb = qualify_own(U, upto, sd["T"], sd["RK"], 40, mode == "ownm")
+        c = [l for l in BYDAY[U].get(d, []) if l["b"] in qb and l["rk"] <= min(qb[l["b"]] + ext, 10)]
+        return [dict(l, mm=l["mu"]) for l in c] if mode == "ownm" else c
     qb = qualify(U, upto, sd["T"], sd["RK"], mode == "der")
     c = [l for l in BYDAY[U].get(d, []) if l["b"] in qb and l["rk"] <= min(qb[l["b"]] + ext, 10) and (mode != "der" or l["lt"] == "regular")]
     if mode == "der":
@@ -161,8 +175,8 @@ def blocks(days, kind, warm):
         bl.append(m)
     return [(b, [d for d in ds if b <= d < (bl[i + 1] if i + 1 < len(bl) else dt.date(2100, 1, 1))]) for i, b in enumerate(bl)]
 def daylist(U, names):
-    if any(SETDEF[n].get("mode") in ("der", "own") for n in names):
-        app = SETDEF[names[0]]["app"]; base = sorted(d for d in BDAYS[app] if d in BYDAY["UD"] or SETDEF[names[0]]["mode"] == "own")
+    if any(SETDEF[n].get("mode") in ("der", "own", "ownm") for n in names):
+        app = SETDEF[names[0]]["app"]; base = sorted(d for d in BDAYS[app] if d in BYDAY["UD"] or SETDEF[names[0]]["mode"] in ("own", "ownm"))
         return base
     return sorted(d for d in BYDAY[SETDEF[names[0]]["U"]] if d >= D("2025-10-01"))
 def wf_run(names, R, ext, warm):
@@ -223,9 +237,9 @@ def main():
             for ex in (0, 1, 2, 3): grid(nm, RK_ALL if not E("RANKERS") else RK_ALL, ex, fixed=False)
     if "3" in TASKS:
         rk = E("RANKERS", "hre,sr,rf,tr,ens").split(",")
-        for nm in E("SETS", "PP4,PP5,PP6,BT2,BT3").split(","): grid(nm, rk, EXT)
+        for nm in E("SETS", "PP3,PP4,PP5,PP6,BT2,BT3").split(","): grid(nm, rk, EXT)
         for nm in E("SETS3", "SL5,FL5").split(","): grid(nm, rk + ["ohre"], EXT, fixed=True)
-        for nm in E("SETSO", "SLO,FLO").split(","): grid(nm, rk, EXT, fixed=False)
+        for nm in E("SETSO", "SLM2,SLM3,FLM2,FLM3").split(","): grid(nm, rk + (["ev"] if nm[2] == "M" else []), EXT, fixed=False)
     if "4" in TASKS:
         for r2, r4 in [(a, a) for a in RK_ALL] + [tuple(x.split("/")) for x in E("MIXED", "").split(",") if x]:
             names = ["UD2", "UD4"]; R = {"UD2": r2, "UD4": r4}
