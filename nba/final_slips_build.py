@@ -93,7 +93,7 @@ def qualify_full(conn, app, lts, T, RK, veto=True):
             print(f"WARNING: legs_graded_live max(game_date)={mx} is more than 2 days behind yesterday PT ({yst}); qualify() history is stale")
     except Exception as e:
         print(f"WARNING: legs_graded_live guard failed: {e}")
-    rows = conn.execute("""select game_date, side, prop, line_type, won, mult, hr from (
+    if app not in _QC: _QC[app] = conn.execute("""select game_date, side, prop, line_type, won, mult, hr from (
         select distinct on (game_date, app, player_id, prop, line, side, line_type) game_date, side, prop, line_type, won, mult, coalesce(hit_rate_d, hit_rate_est) as hr from (
           select 1 as pri, game_date, app, player_id, prop, line, side, line_type, won, mult, hit_rate_d, hit_rate_est from nba_research.legs_graded
             where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null
