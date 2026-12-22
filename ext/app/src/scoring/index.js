@@ -1,13 +1,14 @@
 // Domain router for the general score.  food/drink (score_food_cal3), personal care, cleaning and supplements/medicines are implemented;
-// pets and tobacco are not scored.  The model is chosen by routeProduct() from what the product IS, with product_flags.domain only as a hint.
+// pet food (score_pet) is scored from the label; tobacco is not scored.  The model is chosen by routeProduct() from what the product IS, with product_flags.domain only as a hint.
 import { scoreFood } from "./food.js";
 import { scoreCare } from "./care.js";
 import { scoreClean } from "./clean.js";
 import { scoreSupp } from "./supp.js";
+import { scorePet } from "./pet.js";
 import { routeProduct } from "./route.js";
 
 export { routeProduct };
-const BUILTIN = new Map([["food", scoreFood], ["care", (p) => scoreCare(p)], ["clean", (p) => scoreClean(p)], ["supp", (p) => scoreSupp(p)]]);
+const BUILTIN = new Map([["food", scoreFood], ["care", (p) => scoreCare(p)], ["clean", (p) => scoreClean(p)], ["supp", (p) => scoreSupp(p)], ["pet", (p) => scorePet(p)]]);
 let scorers = new Map(BUILTIN);
 export function registerScorer(model, fn) { scorers.set(model, fn); }
 /** Restore the built-in scorer for a model (removes a test/plug-in override). */
