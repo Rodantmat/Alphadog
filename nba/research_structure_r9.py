@@ -276,12 +276,15 @@ def stage_IND():
 
 
 # ---------------------------------------------------------------- STK: staking / skip / confidence (walk-forward)
+STKW = int(os.environ.get("STKW", "0"))
+
+
 def wf_pct(x, bet, minh=20):
     out = np.full(len(x), np.nan); hist = []
     for t in range(len(x)):
         if bet[t]:
             if len(hist) >= minh:
-                h = np.array(hist); out[t] = (np.sum(h < x[t]) + .5 * np.sum(h == x[t])) / len(h)
+                h = np.array(hist[-STKW:] if STKW else hist); out[t] = (np.sum(h < x[t]) + .5 * np.sum(h == x[t])) / len(h)
             hist.append(x[t])
     return out
 
