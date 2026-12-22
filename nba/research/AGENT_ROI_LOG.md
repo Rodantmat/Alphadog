@@ -203,3 +203,90 @@ Slip level WF (w100/60/140 ROI): UD2 evm +22.9/+16.1/+24.5 (both seasons positiv
 | UD | 3F / 5F / 6F | - | - | - | - | - | - | - | REJECT (round 3) |
 | PP / Sleeper / Fliff / Betr | not re-run this round | | | | | | | | see round 3 |
 HANDOFF: (1) For the live v3.5 builder the data-supported change is ONE line: replace the sort key hre*MM with hre*MM*exp(5*(bl-.5)) (bl = (t10*n10+1.5)/(n10+3), t10 = mean of the previous 10 board-days' daily mean win of the same (player,prop,side,line_type)); keep qualification, ranks, thresholds, UD4x3 and UD2x3 independent. It was positive in both seasons at all three warm-ups for both sets, +0.3 to +0.5 u/day over ev, but NOT statistically significant and only 118 WF days -> run as forward SHADOW 4+ weeks before switching, log per-slip evtr vs ev. (2) Drop the ens recommendation for UD4. (3) Stored hre/sr/rf: no evidence of leakage (calibration and slope), but sr/rf/ev payout-aware keys alone are the unstable part; PIT-only (pittr) is a clean cross-check for forward shadow. (4) Per-prop A (ptr): shadow variant only. (5) New-feature ideas (minutes/usage/env/b2b): reject except minutes on UD2 as exploratory; teammate-out usage shift untested - next. CAVEATS: one 118-day window; ~25 variants x 3 warm-ups examined this round (selection risk); all results use the 12-16 rebuilt stored columns; Flex 3-pick table and void rules are assumptions; scripts: nba/research_roi_r4.py (TASK=A framing, P PIT audit, M feature bins, S prop slopes; env RANKERS, WARMS, SETS, VOID).
+
+
+
+---
+
+## Entry 5 - ROI finder round 5 (evtr key, PIT/ptr, PP5, absence, layering)
+
+Engine: `nba/research_roi_r5.py` (modes t1,t3,t4,t5,t6). Runs: t1 51171530383, t3 51171538827, t4 51171546264, t5 51171551624, t6 re-run with TAG=roi5t6x (run 51175373470). Framing = composition round 5 (pooled qualification n>=60, v=avg(won*MM)>=T from 2025-07-01, monthly requalify, v3.5 veto, top-7 per group, distinct team, cap 2, share<=1, exact 3.5%/leg void model, ud_line_flags prediction/hide legs EXCLUDED after rank slicing). Test window 2026-01-01..12-16. H1=25/26 (Jan-Jun), H2=26/27 (Jul-Dec; data exist Oct-Dec only). Paired CI = per-day mean of unit differences summed over cells, 5-day block bootstrap, 3000 draws. Placebo = bl shuffled within day. ALL RESULTS ARE WALK-FORWARD for the key (bl uses strictly earlier board-days; A fixed a priori, not fitted); the choice of A=5 and the RK3 finding are in-sample selections on this window.
+
+Key definition (leak-free): bl = (sum of daily-mean won over previous <=10 board-days of the same (app,player,prop,side,line_type) key + 1.5)/(n+3); 0.5 if n=0. evtr5 = hre*MM*exp(5*(bl-0.5)). Round-2 "last 10 rows" leaked same-day rows; this does not.
+
+### Task 1: evtr5 vs live ev as FILL SORT (rank/qualification unchanged)
+| Cell | ev ROI (H1/H2) | evtr5 ROI (H1/H2) |
+|---|---|---|
+| UD4 T.545 RK3 | +15.4 (+10.2/+38.3) | +29.0 [+7,+52] (+19.5/+71.3), lose 59%, run 9, DD 36.8 |
+| UD4 T.545 RK4 (live) | -1.6 (+7.0/-29.3), lose 69%, run 15, DD 50.4 | +3.6 (+5.7/-3.2), lose 65%, run 11, DD 43.3 |
+| UD4 T.55 RK4 reg+lower | +1.8 | +4.2 |
+| UD2 T.55 RK5 reg+lower | +3.2 | +10.8 |
+| UD2 T.54 RK5 | +3.8 (+1.8/+7.4) | +15.6 [0,+32] (+17.2/+12.8), lose 48%, run 5, DD 25.1 |
+
+Pooled paired evtr5 minus ev (units/day): UD4 3 cells +0.187 CI90 [-0.18,+0.55] P(<=0) .22; all 5 cells +0.217 [-0.11,+0.52] P .147 (5/5 cells positive, H1 +.144, H2 +.348); 9-cell UD4 grid +0.119 [-0.18,+0.45] P .24 (5/9 positive, negative at T.555); t6 20-cell grid (4 RK x 5 T) +0.127 [-0.15,+0.44] P .22, 14/20 cells positive, H1 +.138 H2 +.105. A in {3,8}: +0.10/+0.18 (UD4), +0.17/+0.21 (all 5): robust to A. Placebo (20 shuffles): mean -0.235, max -0.032 vs actual +0.187 - actual beats every placebo. evd (hit_rate_d) -0.124 (reject). evtr5 as RANK key too (rankboth): -0.179 (UD4), -0.117 (9-cell) - breaks qualification, reject. Monthly consistency of evtr5-ev units: UD4 RK4 positive 4/7 months, UD4 RK3 4/7, UD2 5/7 (Jan-Feb negative for UD4, Mar large positive).
+Ladder (evtr5 UD4 RK4): x3 +3.6, x4 +8.2, x6 +8.5, x8 +4.4 (ev: -1.6,-2.6,-4.2,-0.5). UD4 RK3 evtr5: x3 +29.0, x4 +23.7, x6 +9.9, x8 +6.9 (ev +15.4,+15.1,+8.3,+6.1). UD2 T.54 RK5 evtr5: x3 +15.6, x4 +11.1, x6 +2.4, x8 +1.6. Edge decays past ~4 slips/set/day.
+VERDICT: evtr5 = fill-sort key (not rank key) for UD sets, with ev-sorted shadow control. Not significant on its own (P .15-.22); the support is sign consistency across cells/halves, all placebos beaten, A robustness. Treat as "probably >= ev", not proven.
+
+### Task 2: per-prop trailing (ptr) and point-in-time hit rate (pit)
+ptr (A_p=5*shrunk slope_p/slope_all, k=2000, fit before month) vs evtr5: +0.088 (UD4, CI90 [-0.14,+0.39]), -0.014 (all 5). No gain. pittr vs evtr5: +0.166 (UD4 3 cells, P .18), +0.072 (all 5, P .34); pittr 5-cell mean +15.6% vs evtr5 +12.6%. pit alone / hpev: -0.03 / -0.05. Round-4 +24.3% cross-check does NOT reproduce here (pittr UD4 T.545 RK4 +17.5 vs evtr5 +3.6, but at RK3 they are about equal).
+PIT leakage audit: 0/3000 legs used pgl rows dated >= game date; AUC pit .5205 vs pit lagged 3 days .5195 (no same-day dependence), positive control with game-day data .6555; stat-vs-line-vs-won consistency 100% (n=39,712); duplicate (player,date) pgl rows 0. Caveat: 12.3% of legs have no pgl row on game date (PIT falls back to hre); those legs win ~.53 so not DNP grading. LR coefficient of logit(pit) given hre +.02..+.07; AUC hre .55-.65 > pit .52-.61.
+VERDICT: PIT leak-free, adds nothing over hre. ptr shadow only; pittr optional second shadow.
+
+### Task 3: PP5 (16 cells T .54-.555 x RK3-6, x3 slips)
+ev baseline PP5x3: 16-cell mean +14.3% (H1 +7.2, H2 +29.4), lose 74%, DD 44. Best: T.55 RK5 +28.3 [+5,+52] (H1 +22.0 / H2 +41.1, run 11, DD 21.9), T.55 RK4 +26.5 (+20.7/+40.5, DD 21.9). T.54 RK5 +15.2 (H1 -1.7). Paired vs ev (units/day): w5a5 -0.339, w10a5 -0.337 (P .83), w20a5 -0.843 (CI90 [-1.26,-0.26], significantly negative), w10a2/a8 about -0.33, ptr -0.095, rank-both -0.469. PP5x6: w10a5 -0.146, ptr +0.131 (CI90 [-0.29,+0.78], 12/16 cells, P .22 = noise).
+Ladder PP5 T.55 RK5 ev: x3 +28.3, x4 +27.1, x6 +11.3, x10 +12.6.
+VERDICT: REJECT trailing / ptr for PP (agrees with round 3). Keep PP5 on plain ev.
+
+### Task 4: teammate-absence usage shift
+As-of panel: latest non-NOT_YET_SUBMITTED snapshot with snapshot_ts <= game_date 21:30 UTC. Validity (L10 min>=15): listed Out & sat 982 (25/26), 232 (26/27); listed Out but played 1 and 0 (precision ~100%); recall 50% / 39% (late sitters unlisted). 46% of pool legs have fresh teammate-Out minutes >0, 26% >=30.
+Leg level (n ~31k / ~9k): residual (won-hre) by absence bin ~0 within noise; LR z*over / z*under coefficients -0.013/-0.011 (25/26), +0.037/+0.023 (26/27, placebo exceedance 3% on over side), placebo sd t ~0.8-0.9. Slip level evtr5*exp(g*sgn*z): g=.05 +0.021 (P .41), g=.10 -0.049, g=.20 -0.195 (P .89); Under veto lm>=30 -0.130; Over veto -0.014; placebo g=.10 actual -0.054 vs placebo mean -0.078 (6/20 >= actual); negative control (long-term absences) -0.057.
+VERDICT: REJECT. Usage shift already priced into hre.
+
+### Task 5: layering (minutes-trend factor, Over-minutes veto), nested
+Minutes model scored 32,940 player-games: MAE L10 5.10 vs ridge 4.88. Over dm<=-12% flags only 65 pool legs (H1 won .468 vs .498 rest). Paired vs evtr5 alone (4 cells): mr factor -0.211 (CI90 [-0.42,-0.016], significantly worse); veto12 +0.006 (neutral); veto5 -0.051; mr+veto12 -0.200; ptr +0.037; evabs g=.05 +0.021; evabs+veto12 +0.033. Nested selection from 2026-03 chose ptr+none every month: ROI +15.6 vs fixed evtr5 +23.8 vs live ev +1.0; nested minus fixed evtr5 -0.187 (P .935).
+VERDICT: no layer beats evtr5 alone. veto12 harmless shadow flag at most.
+
+### Task 6 (follow-up): RK x T grid, flag decomposition, portfolios
+UD4 x3, 5 T values (.535-.555), mean ROI (H1/H2), bothH>0:
+| RK | ev | evtr5 |
+|---|---|---|
+| 2 | -7.1 (-7.3/-1.1) 1/5 | -1.3 (-2.1/+16.5) 2/5 |
+| 3 | +10.9 (+5.1/+45.1) 5/5 | +21.1 (+14.5/+61.7) 4/5 |
+| 4 | -1.1 (+1.5/-8.5) 1/5 | +2.1 (+2.2/+2.5) 1/5 |
+| 5 | +2.0 (-1.1/+10.8) 2/5 | +2.4 (+2.0/+5.0) 2/5 |
+Paired RK3 vs RK4: ev +0.295 u/day CI90 [+0.09,+0.53] P .006, 5/5 cells; evtr5 +0.471 [+0.19,+0.77] P .001, 5/5 cells (H1 +.369, H2 +.673). RK2 vs RK3 -0.44/-0.58 (RK3 beats RK2 significantly). RK4 vs RK5 about 0. evtr5 RK3 vs live ev RK4: +0.563 [+0.16,+1.02] P .010, 4/5 cells. CAVEAT: RK3-vs-RK4 was a post-hoc look at this same window (RK index selected in-sample; 4 RK levels x 5 T tested) so multiple-comparison inflation applies; the effect is positive in both halves, which is the only out-of-sample-ish support. H2 has only ~Oct-Dec.
+Flag decomposition (5 cells, ev): excl=True +4.5% (=pred-only; hide adds nothing beyond pred in-window), hide-only exclusion +2.9, no exclusion +8.6; evtr5 +12.6 / +11.8 / +14.2. Prediction legs excluded hurts ev mean but removes unplayable legs; honest baseline = excluded. ev no-excl minus excl +0.132 u/day (P .146).
+Portfolios (independent pools, units/day basis, 149 days):
+| Set | spd | ROI | H1 | H2 | lose | run | DD | CI95 ROI | 
+|---|---|---|---|---|---|---|---|---|
+| live ev: UD4 RK4 + UD2 + PP5x3 | 8.26 | +10.4 | +10.2 | +10.8 | 58% | 7 | 48.9 | [-3,+24] CI90 |
+| evtr5: UD4 RK4 + UD2 + PP5x3 | 8.28 | +16.2 | +14.9 | +18.9 | 55% | 9 | 58.3 | [+3,+29] |
+| evtr5: UD4 RK3 + UD2 + PP5x3 | 8.09 | +23.8 | +19.5 | +34.0 | 53% | 9 | 44.5 | [+10,+38] |
+| evtr5: UD4 RK3 x4 + UD2 x6 + PP5 x4 | 12.42 | +14.9 | +12.8 | +19.8 | 53% | 8 | 61.3 | [+4,+26] |
+| UD only evtr5 UD4 RK4 + UD2 | 5.55 | +10.1 | +11.5 | +7.0 | 58% | 6 | 60.4 | |
+| UD only ev UD4 RK4 + UD2 | 5.53 | +1.3 | +4.4 | -5.8 | 62% | 6 | 51.6 | |
+Paired vs live ev set: evtr5 RK4 +0.483 u/day [-0.28,+1.20] P .17; evtr5 RK3 +1.072 [+0.22,+1.86] P .017.
+Target check: owner target 6-30 slips/day at ROI > 25-30% is NOT supported by this data. The best honest portfolio gives ~8 slips/day at +16% (RK4) to +24% (RK3, in-sample RK pick); widening to 12 slips/day drops ROI to +15%.
+
+### Spec (builder-ready), UD sets
+```
+-- bl per leg (as of target date D), key = (app, player_id, prop, side, line_type)
+WITH d AS (
+  SELECT key, game_date, avg(won::int) AS dw          -- daily mean win, graded legs only
+  FROM nba_research.legs_graded
+  WHERE won IS NOT NULL AND game_date < :D            -- STRICT less-than: no same-day rows
+  GROUP BY key, game_date),
+r AS (SELECT key, dw, row_number() OVER (PARTITION BY key ORDER BY game_date DESC) rn FROM d)
+SELECT key, (sum(dw)+1.5)/(count(*)+3.0) AS bl   -- over rn<=10; legs with no rows: bl=0.5
+FROM r WHERE rn<=10 GROUP BY key;
+```
+Per leg: ev = hre*MM (MM=mult/1.7857 for UD); evtr = ev*exp(5*(bl-0.5)).
+1. Qualification (n>=60, v>=T, veto) and rank-within-group RK stay on ev, exactly as v3.6 (top-7 per date/side/prop/line_type by -ev, then -hre, then pid).
+2. ud_line_flags (prediction_market, hide) exclusion after rank slicing, unchanged.
+3. Fill sort of the surviving legs: ORDER BY evtr DESC, hre DESC, player_id ASC (tie-breaks).
+4. Slip rules unchanged: distinct team, cap 2/day per player, share<=1.
+5. Do not apply bl to the rank/qualification stage; do not apply to PP sets.
+6. Keep an ev-sorted shadow of every set for the paired control; log both.
+Recommendation (numbers above, decision remains owner's): primary = evtr5 fill sort on UD4 and UD2 sets; PP5 stays plain ev (T.55 RK4/5, regular, x3); RK3 for UD4 is a candidate (+0.47 u/day over RK4, P .001 but post-hoc) - run as a parallel shadow set for 2-3 weeks before promotion; ptr/pittr/absence/minutes layers rejected or shadow only.
+
+Not verified: H2 (26/27) covers Oct-Dec only (61 flag days); all lifts are in-sample for A and RK choices; slip payouts assume the stated tables; 12.3% of legs lack same-day pgl rows.
