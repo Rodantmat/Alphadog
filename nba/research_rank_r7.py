@@ -477,21 +477,26 @@ def reality_check(arrs, base, nb=3000):
 
 def mode_agg():
     conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-    pat = os.environ.get("PAT", "R7P|UD|UD2|rank=K|fill=base|lt=rl|%"); tags = os.environ.get("TAGS", "")
+    ge = os.environ.get
+    app, st, fl, lt, rk = ge("AAPP", "UD"), ge("ASET", "UD2"), ge("AFILL", "base"), ge("ALT", "rl"), ge("ARANK", "K")
+    pat = f"R7P|{app}|{st}|rank={rk}|fill={fl}|lt={lt}|%"; tags = ge("TAGS", "")
     q = "select tag, key, days, xv, c from nba_research.x_rank_r7_pool where key like %s" + (" and tag = any(%s)" if tags else "")
     rows = conn.execute(q, (pat, tags.split(",")) if tags else (pat,)).fetchall()
     A = {}
-    for tg, k, d, xv, c in rows: A[k] = (np.array(json.loads(xv)), np.array(json.loads(c)))   # later tags overwrite earlier with same key
-    base_key = [k for k in A if k.endswith("rule=BLD")]
-    tee(f"R7AGG|pattern {pat}|{len(A)} arrays")
+    for tg, k, d, xv, c in rows: A[k] = (np.array(json.loads(xv)), np.array(json.loads(c)))
+    brule = ge("ABASE", "BLD")
+    base_key = [k for k in A if k.endswith("rule=" + brule)]
+    tee(f"R7AGG|{app} {st} {fl} {lt} rank={rk}|{len(A)} arrays|base={brule}")
     if not base_key: return
     base = A[base_key[0]]
-    names, Dobs, sd, pe, sb = reality_check({k: v for k, v in A.items() if not k.endswith("rule=BLD")}, base)
-    tee(f"R7RC|{pat}|k={len(names)}|best raw dROI={Dobs.max():+.1f} -> selection-bias (E[max centred])={sb:+.1f} => deflated best={Dobs.max() - sb:+.1f}")
+    skip = {"BLD", "STR", brule}
+    cand = {k: v for k, v in A.items() if k.split("rule=")[-1] not in skip}
+    names, Dobs, sd, pe, sb = reality_check(cand, base)
+    tee(f"R7RC|{app} {st} {fl} {lt}|vs {brule}|k={len(names)} candidates|best raw dROI={Dobs.max():+.1f} -> selection bias E[max centred]={sb:+.1f} => deflated best={Dobs.max() - sb:+.1f}")
     o = np.argsort(-Dobs)
-    for i in o[:15]:
-        xv, c = A[names[i]]
-        tee(f"R7RC|{names[i].split('|rule=')[-1]}|dROI vs BLD={Dobs[i]:+.1f} (se {sd[i]:.1f})|RC p={pe[names[i]]:.3f}|ROI={100 * xv.sum() / max(c.sum(), 1e-9):+.1f}|slips/active day={c.sum() / max((c > 0).sum(), 1):.2f}")
+    for i in o[:8]:
+        xv, c = cand[names[i]]; d = R6.pdiff((xv, c), base)
+        tee(f"R7RC|{app} {st} {fl} {lt}|{names[i].split('rule=')[-1]}|dROI vs {brule}={Dobs[i]:+.1f} paired CI [{d[1]:+.1f},{d[2]:+.1f}] P>0={d[3]:.2f}|RC p={pe[names[i]]:.3f}|ROI={100 * xv.sum() / max(c.sum(), 1e-9):+.1f}|slips/active day={c.sum() / max((c > 0).sum(), 1):.2f}")
 
 
 def main():
