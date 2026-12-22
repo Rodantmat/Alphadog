@@ -19,11 +19,12 @@ import psycopg
 
 MODE = os.environ.get("MODE", "both")
 SETS = [  # name, app, pool source app, line types, T, RK, size, nslips
-    ("UD2", "underdog", "underdog", None, .54, 5, 2, 3),
-    ("UD4", "underdog", "underdog", None, .535, 4, 4, 6),
-    ("PP5", "prizepicks", "prizepicks", ["regular"], .54, 5, 5, 6),
-    ("SL5", "sleeper", "underdog", ["regular"], .53, 7, 5, 10),
-    ("FL5", "fliff", "underdog", ["regular"], .53, 7, 5, 10),
+    # walk-forward honest set (structure r3 / ranking agents, 2026-12-22): payout-aware fill key sr=score_roi for UD
+    ("UD2", "underdog", "underdog", None, .54, 5, 2, 3, "sr"),
+    ("UD4", "underdog", "underdog", None, .54, 3, 4, 3, "sr"),
+    ("PP5", "prizepicks", "prizepicks", ["regular"], .55, 5, 5, 3, "hre"),   # SHADOW: no honest PP edge yet
+    ("SL5", "sleeper", "underdog", ["regular"], .55, 5, 5, 3, "sr"),         # SHADOW: proxy payouts unconfirmed
+    ("FL5", "fliff", "underdog", ["regular"], .55, 5, 5, 3, "sr"),           # SHADOW: proxy payouts unconfirmed
 ]
 PAY = {("underdog", 2): ("S", {2: 3.5}), ("underdog", 4): ("F", {4: 7.2, 3: 1.5}),
        ("prizepicks", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4}), ("sleeper", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4}),
@@ -71,12 +72,12 @@ def qualify(conn, app, lts, T, RK):
 
 
 def board_legs(conn, d, app, lts):
-    rows = conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line, mult, hit_rate_est from nba_score.board_roi
+    rows = conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line, mult, hit_rate_est, score_roi from nba_score.board_roi
         where game_date=%s and app=%s and hit_rate_est is not null""", (d, app)).fetchall()
     by = collections.defaultdict(list)
-    for pid, prop, side, lt, line, mult, h in rows:
+    for pid, prop, side, lt, line, mult, h, sr in rows:
         if lts and lt not in lts: continue
-        by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), hre=float(h)))
+        by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), hre=float(h), sr=float(sr) if sr is not None else float(h)))
     for L in by.values(): L.sort(key=lambda x: -x["hre"])
     return by
 
@@ -106,7 +107,7 @@ def snapshot(conn):
         print(f"FINAL|{d}|board stale age_h={age:.1f}"); return
     team = team_map(conn, d); total = 0
     ud_used = []
-    for name, app, src, lts, T, RK, size, ns in SETS:
+    for name, app, src, lts, T, RK, size, ns, skey in SETS:
         qb = qualify(conn, src, lts, T, RK)
         by = board_legs(conn, d, src, lts)
         cands = []
@@ -115,7 +116,7 @@ def snapshot(conn):
         if app != src:  # derived: legs must exist on the app's own board, at the app's own line
             ab = board_legs(conn, d, app, lts); own = {(c["pid"], c["prop"], c["side"]): c for L in ab.values() for c in L}
             cands = [dict(c, line=own[(c["pid"], c["prop"], c["side"])]["line"], mult=None) for c in cands if (c["pid"], c["prop"], c["side"]) in own]
-        cands.sort(key=lambda x: -x["hre"])
+        cands.sort(key=lambda x: -x[skey])
         if app == "underdog" and ud_used:  # one share rule across both Underdog sets
             pre = ud_used
         else:
@@ -124,7 +125,7 @@ def snapshot(conn):
         if app == "underdog": ud_used += slips
         print(f"FINAL|{d}|{name}|qualified_buckets={len(qb)}|cands={len(cands)}|slips={len(slips)}", flush=True)
         for i, legs in enumerate(slips, 1):
-            note = ("UNCONFIRMED Flex pricing (PP table proxy)" if app in UNCONF else f"{PAY[(app, size)][0]} pool {name} T={T} RK={RK}")
+            note = ("SHADOW/" if name in ("PP5","SL5","FL5") else "") + ("UNCONFIRMED Flex pricing (PP table proxy)" if app in UNCONF else f"{PAY[(app, size)][0]} pool {name} T={T} RK={RK} sort={skey}")
             cur = conn.execute("""insert into nba_score.final_slips(game_date,app,cand,structure,legs,payout_note,board_built_at)
                 values(%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", (d, app, f"{name}_{i}", f"{PAY[(app, size)][0]}{size}", json.dumps(legs), note, bt))
             total += cur.rowcount
