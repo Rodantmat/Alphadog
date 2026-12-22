@@ -44,7 +44,7 @@ def main():
     XM = os.environ.get("XM", "off"); XT = float(os.environ.get("XT", "0"))
     rows = conn.execute("""select g.game_date, g.side, g.prop, g.line_type, g.won, g.mult/1.7857, g.hit_rate_est, replace(g.player_id,'nba_',''),
         case when o.line is null or g.line_type<>'regular' then null when g.side='Over' then o.line-g.line else g.line-o.line end
-        from nba_research.legs_graded g left join (select game_date, player_id, prop, side, line from nba_research.legs_graded where app=%s and line_type='regular') o
+        from nba_research.legs_graded g left join (select game_date, player_id, prop, side, avg(line) line from nba_research.legs_graded where app=%s and line_type='regular' group by 1,2,3,4) o
         on o.game_date=g.game_date and o.player_id=g.player_id and o.prop=g.prop and o.side=g.side
         where g.app=%s and g.game_date>=date '2025-07-01' and g.hit_rate_est is not null and g.won is not null and g.mult is not null""", (OTHER, APP)).fetchall()
     by = collections.defaultdict(list)
