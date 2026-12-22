@@ -6,7 +6,7 @@ Env: MODE=recheck  RECHECK_T=120|60|30  DATE=YYYY-MM-DD  DRY=1 (print only, no w
 Rule: flag OUT if status in (Out, Doubtful). Questionable: T=120 info only; T=60 replace only if a candidate with hre within .01 exists
 (Q keep otherwise); T=30 keep. Replacement = next leg of the same qualified pool (sorted score_roi, hre, pid) with distinct player/team in slip,
 player cap 2 per app/day, <=1 shared player with other slips of that app, replacement not itself Out/Doubtful, current board line/mult."""
-import os, json, re, collections, datetime
+import os, json, re, collections, datetime, unicodedata
 import psycopg
 
 T = int(os.environ.get("RECHECK_T", "60"))
@@ -19,7 +19,7 @@ CAP, SHARE, N1, N2 = 2, 1, 60, 15
 OUTS = {"out", "doubtful"}
 
 
-def key(s): return re.sub(r"[^a-z]", "", (s or "").lower())
+def key(s): return re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", s or "").lower())
 
 
 def team_map(conn, d):
