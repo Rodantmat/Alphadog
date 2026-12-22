@@ -368,7 +368,7 @@ def run_layers(C, order, fl, calkey, rdraw, act="demote", K=.7):
         for l in cur: l["k7"] = l["ev"]; l["dem7"] = 0.0
         for op in order:
             if op == "RC":
-                cur = sorted(cur, key=lambda l: (-(l["k7"] - l["dem7"]), l["pid"])); k = max(1, math.ceil(K * len(cur)))
+                cur = sorted(cur, key=lambda l: (-(l["k7"] - l["dem7"]), l["pid"])); k = min(len(cur), max(1, math.ceil(K * len(cur))))
                 if rdraw is not None: rr = random.Random(hash((rdraw, d, b)) & 0xffffffff); cur = rr.sample(cur, k)
                 else: cur = cur[:k]
             elif op == "F":
