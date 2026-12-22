@@ -509,9 +509,13 @@ def snapshot(conn):
 
 
 # ---------------- selfcheck (MODE=selfcheck): rules asserted on a dry run, plus a read-only audit of final_slips ----------------
-def _rule_violations(app, cand, d, legs, flags, ppr, names, need_fields=True):
+def _rule_violations(app, cand, d, legs, flags, ppr, names, need_fields=True, av=None, struct=None):
     v = []
     if len(legs) < 2: v.append("fewer than 2 legs")
+    if struct and app == "underdog" and struct.startswith("S") and len(legs) > 2: v.append(f"UD Power/Standard with {len(legs)} picks")
+    if av:
+        for l in legs:
+            if norm(names.get(l["pid"])) in av: v.append(f"availability veto (Out/Doubtful) leg: {names.get(l['pid'])} {l['prop']} {l['side']} {l['line']}")
     if len({l["pid"] for l in legs}) != len(legs): v.append("duplicate player in slip")
     for l in legs:
         tag = f"{names.get(l['pid'])} {l['prop']} {l['side']} {l['line']}"
