@@ -86,3 +86,62 @@ Typical cost 1.2 to 3.5 ROI pts (UD4x3 ev WFA +17.4 -> +15.4; PP5x4 +4.0 -> +3.6
 3. Skip-day rule with the hre strength fixed from a 1-parameter prior (e.g. top-6 mean hre >= x) validated on 25/26 -> 26/27.
 4. Bootstrap CIs (day-block) for UD 4Fx3 WFA and UD 2Px3+skip.
 5. UD 4F x3 plus sr sort / rf sort ensemble (rank average) walk-forward.
+
+
+
+## 2026-12-22 ROUND 3 - honest PP/SLX hunt, skip-rule validation, bootstrap CIs, rank-average, overlap portfolios (engine nba/research_structure_r3.py; tables nba_research.x_structure_r3 + x_structure_r3_lines; runs r3a r3b r3c r3d)
+Protocol: strict monthly walk-forward (WFA: qualify on all prior days, n>=nmin, v>=T), 149 eval days Jan-Dec 2026 (H1 = Jan-Jun = 25/26 part, H2 = Jul-Dec = 26/27 part), pre-day sort keys only, modelled 3.5% voids (30 MC paths, "v35") for every number below unless marked v0. WFB = WFA + 26/27 prior n>=15 and v>=T. New sort keys: blt = (.8 hre + .2 trWinW) x mm (ranking agent blend), trw, hg = hre + .05 tanh(gap20), rk:a+b = rank-average (percentile in the day's pool). CIs = day-block bootstrap (7-day blocks, 2000 resamples), they do NOT include selection effects. SLX = Sleeper/Fliff PROXY (UD regular legs, PP payout table, payouts unconfirmed; Sleeper/Fliff own boards have only 54 days, so n>=60 walk-forward on their own legs is impossible). Betr not run (no payout mapping).
+### 1. PP and SLX hunt (3,456 configs: sizes 2-6 x Power/Flex x T .53/.55/.57 x RK 3/5 x ns 3/6 x nmin 60/120 x 8 sorts, WFA v0)
+- PP: median ROI -1.4, 46% of configs >0, 18.8% positive in BOTH halves (coin-flip null ~25%). SLX: median -1.4, 11.6% both halves. corr(H1 ROI, H2 ROI) across configs = -0.34 (PP) / -0.11 (SLX): which config wins in one half tells nothing about the other, i.e. picking the best config is mostly selection of noise. Select-by-H1 best config (PP6P x3 T.57 sr) goes +139% -> -100% in H2.
+- Structural signal that IS stable: mean ROI over all configs rises with size: PP 2P -7.5, 3P +1.7, 3F -8.7, 4P -6.4, 4F +1.2, 5P +3.3, 5F +4.7, 6P +12.6, 6F +12.2 (SLX the same pattern). That is what a thin leg edge (~56.5-57% hit vs break-even 54-55% for 3/5/6P) looks like under the payout ladder; it is also the highest-variance end (6P: 86-96% losing days, losing runs 17-50 days).
+- Sort keys (mean ROI): sr +4.2 / rk:hre+sr+rf +4.2 / rk:sr+rf +4.0 / hre +1.3 / rf +1.3 / blt -0.3 / trw -0.6 / hg -2.4 on PP: the ranking agent's trailing blend does NOT help under honest WF; trw alone is worst.
+- Best both-half-positive finals (WFA v35, T.55 RK5 unless noted): PP 6P x3 hre +58.1 (H1 +40 / H2 +95.5; boot90 [+3,+118]; ex-best-5-days +15.8; lose 86%, run 43d, DD 135u, drought 81d); PP 5F x3 hre +17.6 (H1 +13.5 / H2 +26.0; lose 72%, run 9, DD 31.8u, drought 79d); PP 6F x3 hre +43.0 (lose 79%, run 18, DD 89u). With sr instead of hre the same sets drop to +14.5 (6F), +14.1 (6P), +4.0 (5F): the hre-only sets are the selected tail, not an expectation. Honest expectation for PP 5-6 pick ~ the grid mean (+5 to +12%), not the selected +40-58%.
+- SLX (proxy, unconfirmed payouts): 6P x6 T.55 RK3 sr +68.4 (H2 +222, jackpot-driven; boot [+6.7,+143.5]; lose 86%); 6F x6 sr +41.5 (boot [+1.8,+90.6]; lose 77%, run 10, DD 43u); 5F x3 rk:sr+rf +26.1 (H1 +28.3 / H2 +20.2, lose 65%, run 10, DD 17.2u, drought 27d); 5F x3 sr +24.1. Same selection caveat. Verdict: SHADOW only, no real stake until payouts are confirmed.
+### 2. UD skip-weak-days rule: does NOT validate
+- Day strength (mean top-6 hre of the day pool) is NON-STATIONARY: H1 average ~.54, H2 lower. A threshold fixed on H1 (q10..q50 = .5376-.5420) skips 78-80% of H2 days (kept 10-14 of 54); a threshold fixed on H2 (.5235-.5333) skips almost nothing in H1. The round-2 "skip bottom 20%" with an expanding quantile actually kept only 38-48 of 149 days (it skips most of H2 because later days are weaker than the accumulated history), so it is a regime/day-count filter, not a 20% skip.
+- Cross-window (train quantile on one half, apply to the other, both ways, 2-fold CV), UD 2P x3: none +3.3 (ev) -> CV-skip -0.4 to +2.5 for every q and every sort; UD 4F x3: none +15.4 (ev) -> +12.3..+14.0, sr +21.6 -> +12.1..+15.3. Random-skip null on the kept days: p = 0.07-0.43 (mostly 0.1-0.3), never below 0.07, 8 test windows of 10-14 days. Reverse direction (H2 threshold -> H1) is a no-op. Bootstrap 90% CI for CV-skip 2P: [-18,+18]. Verdict: REJECT the skip rule as an edge. The round-2 +16.8 (2P) came from betting ~1/3 of days over a favourable stretch (causal-lo20: +16.7, 48 days, boot95 [-6.3,+40.2], P>0 .92).
+### 3. Bootstrap CIs (WFA v35, all days, 7-day blocks)
+| Set | ROI | 95% CI | P(ROI>0) |
+|---|---|---|---|
+| UD 4F x3 ev | +15.4 | [-1.3, +32.1] | .96 |
+| UD 4F x3 sr | +21.6 | [+1.5, +42.6] | .98 |
+| UD 4F x3 rk:sr+rf | +19.6 | [-3.9, +43.9] | .95 |
+| UD 2P x3 ev | +3.3 | [-17.8, +24.0] | .63 |
+| UD 2P x3 sr | +6.7 | [-11.2, +24.3] | .76 |
+| UD 2P x3 rk:sr+rf | +5.2 | [-14.1, +23.8] | .70 |
+| UD 2P x3 ev, causal lo20 (48 days) | +16.7 | [-6.3, +40.2] | .92 |
+(CIs are for ONE pre-chosen config; they ignore that sorts/structures were chosen from a grid.)
+### 4. Rank-average of sr and rf (and ev): adds nothing reliable
+UD 4F x3: sr +21.6, rf +19.9, ev +15.4, rk:sr+rf +19.6 (DD 50.5u, worse), rk:ev+sr+rf +23.8 (DD 28.0u, boot [+6.1,+42.5]); mean over 9 sort keys +16.2, hre alone +0.4, blt +5.4. UD 2P x3: rk:sr+rf +5.2 vs sr +6.7, rf +2.3, ev +3.3. UD 5F x3: rk:sr+rf +15.2 vs sr +9.3, rf +16.5, ev +15.6. Conclusion: any payout-aware key (ev, rf, sr) beats hre by ~15-20 points on 4F/5F; the rank-average is within noise of the best single key. 3F x3 and 5F x3 are also positive (+6 / +16).
+### 5. Overlap-aware portfolios (UD, 480 ladder x sort configs, WFA; <=1 shared player between any two slips, player cap 2): grid mean ROI +7.4, 88% of configs >0, 48% positive in both halves
+| Portfolio (T .54; RK 2P 5, others 3) | sort | spd | ROI | H1 | H2 | losing days | run | DD | drought | boot90 / note |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 5F x3 + 4F x3 | rk:ev+sr+rf | 5.7 | +14.9 | +11.8 | +21.4 | 56% | 5d | 23.0u | 23d | [+5.5,+25.1] P>0 1.00; WFB +14.3 |
+| 4F x3 + 2P x2 | rk:ev+sr+rf | 4.9 | +14.0 | +7.9 | +25.4 | 47% | 5d | 34.9u | 52d | [+1.3,+26.0]; WFB +13.9 |
+| 2P x3 + 4F x3 | sr | 5.8 | +11.5 | +8.2 | +17.6 | 49% | 6d | 29.7u | 31d | [+2.5,+20.7]; WFB +12.7 |
+| 4F x3 + 2P x1 | rk:ev+sr+rf | 3.9 | +21.6 | +13.5 | +36.9 | 52% | 7d | 26.0u | 37d | [+7.1,+35.5] |
+| 4F x2 + 2P x1 | rk:ev+sr+rf | 2.9 | +19.6 | +5.4 | +45.9 | 53% | 7d | 34.9u | 71d | [+0.6,+38.6] |
+| 4F x3 + 5F x1 | sr | 3.9 | +17.7 | +12.4 | +28.4 | 61% | 8d | 33.3u | 66d | [+2.4,+34.1] |
+| 4F x3 alone | rf | 3.0 | +19.9 | +12.5 | +34.2 | 62% | 7d | 17.9u | 24d | [+6.0,+33.7] |
+- Mixing lowers losing-day share by ~10-15 points vs 4F alone (47-52% vs 56-64%) at equal-or-lower ROI; the shortest droughts come from 5F+4F (23d) and 4F alone with rf (24d). Fewest losing days overall: 2P x3 sr (44%, but ROI +6.7 CI includes 0).
+- Combos with causal skip (lo20/lo33, 38-48 betting days) show 37-52% losing days, DD 7-15u, drought 5-25d and ROI +20..+68 in screen+rerun, but those are the skip artefact of section 2 plus selection among 1,440 variants: NOT honest, not recommended.
+### 6. Per-app final set (honest WFA v35 unless noted; in-sample selection flagged)
+| App | Set | spd | ROI | H1 / H2 | losing days | run | DD | drought | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| UD | 4F x3 (T.54 RK3), sort sr or rf or rk:ev+sr+rf (honest family mean ~+16, selected best +20..+24) | 3.0 | +20 | +12 / +34 | 56-62% | 6-7d | 18-28u | 24-64d | ADOPT (only single set with CI mostly >0) |
+| UD | 2P x3 + 4F x3, sort sr | 5.8 | +11.5 (WFB +12.7) | +8 / +18 | 49% | 6d | 29.7u | 31d | ADOPT as low-frustration variant |
+| UD | 4F x3 + 2P x2, sort rk:ev+sr+rf | 4.9 | +14.0 | +8 / +25 | 47% | 5d | 34.9u | 52d | SHADOW (alt) |
+| UD | 5F x3 + 4F x3, sort rk:ev+sr+rf | 5.7 | +14.9 | +12 / +21 | 56% | 5d | 23.0u | 23d | SHADOW (best DD/drought) |
+| UD | 2P x3 alone | 3.0 | +3.3..+6.7 | -7 / +22..+31 | 44-50% | 7d | 37-45u | 96d | REJECT as edge (CI includes 0) |
+| UD | skip-weak-days rule | - | no gain | - | - | - | - | - | REJECT |
+| PP | best honest: 5F x3 T.55 RK5 hre | 2.9 | +17.6 (sr +4.0) | +13.5 / +26.0 | 72% | 9d | 31.8u | 79d | SHADOW tiny stake only; expectation closer to +5 |
+| PP | 6P x3 T.55 RK5 hre | 2.9 | +58 selected (grid mean 6P +12.6) | +40 / +95 | 86% | 43d | 135u | 81d | REJECT on frustration (jackpot driven) |
+| SL/FL (proxy) | 5F x3 T.55 RK5 rk:sr+rf | 2.8 | +26.1 (grid mean 5F +4.9) | +28 / +20 | 65% | 10d | 17.2u | 27d | SHADOW (payouts unconfirmed) |
+| Betr | not run | - | - | - | - | - | - | - | none |
+- Honest ROI standard error is roughly +/-9-12 points (149 days); every winner above was chosen from a grid on the same days, so shave 5-10 points. Droughts are in betting days without a new equity high.
+## Next 5 ideas (round 4)
+1. Pool-level leg hit rates by structure size to confirm the 5F/6P thin-edge story directly (leg value by RK/bucket vs payout break-even), instead of via slip ROI.
+2. Why is the day-strength series falling from H1 to H2? check bucket qualification drift and hre calibration (a regime, not a skip signal).
+3. Confirm Sleeper/Fliff/Betr payout tables, then evaluate on their own boards as days accrue (54 days now; n>=60 per bucket needs ~2 more months).
+4. Nested walk-forward for config choice (choose sort/structure on prior months only) to put an honest number on the selection step.
+5. Real DNP/void evaluator (board_outcomes join) replacing the 3.5% model.
