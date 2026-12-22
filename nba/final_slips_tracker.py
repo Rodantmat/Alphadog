@@ -13,6 +13,8 @@ import psycopg
 import final_slips_build as B
 
 HAIR = float(os.environ.get("HAIRCUT", ".015")); K = float(os.environ.get("K", ".5")); H = float(os.environ.get("H", "4"))
+LIVE_TBL = os.environ.get("LIVE_TBL", "nba_score.final_slips")
+assert LIVE_TBL in ("nba_score.final_slips", "nba_research.x_final_slips_test")   # test hook: DRY=1 with the test table
 START = dt.date.fromisoformat(os.environ.get("START", "2026-07-01"))
 SEASON2 = dt.date(2026, 7, 1)
 DDL = """create table if not exists nba_research.x_tracker (
@@ -123,7 +125,7 @@ def main():
     for nm in ("UD2", "UD4", "PP5", "SL5", "FL5"):
         if nm not in ref: ref[nm] = (0.0, sd_fb, 0.0, 0, 0); print(f"TRACK|WF|{nm}|no replay expectation (<20 slips) -> reference = break-even 0, sd fallback {sd_fb:.2f}")
     live = collections.defaultdict(lambda: collections.defaultdict(list))
-    for d, cand, p in conn.execute("select game_date, cand, profit from nba_score.final_slips where status='graded' and profit is not null order by 1"):
+    for d, cand, p in conn.execute(f"select game_date, cand, profit from {LIVE_TBL} where status='graded' and profit is not null order by 1"):
         nm = re.sub(r"_\d+$", "", cand)
         if nm in ref: live[nm][d].append(p)
     for name in ref:
