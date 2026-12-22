@@ -2,8 +2,9 @@ name: NBA Online Flags (tracked shadow flags per final_slips leg; additive, alte
 
 # Round 6 online researcher. After the builder has written nba_score.final_slips for today (PT), records per leg the shadow flags (own Questionable, fresh star-teammate-out Over,
 # consensus side p<.52/.50, line easier than Sleeper/Fliff) and the build-time availability layer into nba_research.x_online_flags / x_online_avail (insert-only).
+# Round 7: a third step grades every final_slips leg from player_game_log and refreshes nba_research.x_online_flag_eval (+ view x_online_flags_eval_v) and x_online_daily (flags fired, outcomes, cumulative delta). continue-on-error.
 # Triggers: workflow_run on the builder workflow and its adaptive sibling (event-driven; GitHub cron on this repo is hours late), cron fallbacks, manual dispatch.
-# Writes ONLY nba_research.x_online_*; reads final_slips and production tables read-only. ~1 billed minute per run, a no-op when today has no slips yet.
+# Writes ONLY nba_research.x_online_*; reads final_slips and production tables read-only. ~1-2 billed minutes per run, a no-op when today has no slips yet.
 on:
   workflow_run:
     workflows:
@@ -39,6 +40,7 @@ jobs:
             nba/research_online5.py
             nba/research_online6_avail.py
             nba/research_online6_flags.py
+            nba/research_online7.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
@@ -70,3 +72,10 @@ jobs:
             export "$kv"
           done
           cd nba && python -u research_online6_flags.py
+      - name: Round-7 out-of-sample flag evaluation (x_online_flag_eval, x_online_daily)
+        continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          cd nba && MODE=eval RUNTAG=r7_eval_auto python -u research_online7.py
