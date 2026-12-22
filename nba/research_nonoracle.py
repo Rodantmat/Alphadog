@@ -11,7 +11,7 @@ Rows per config:
   REC_f    = late re-check: a fraction f of true DNP legs is known before lock and replaced by the next qualified non-DNP
              leg (same team/player/cap/share rules); the rest (and all pushes) stay and void. f in RECF (default 1,0.75,0.5).
 Env: CFGS (default all) names from UD2,UD4,PP5,SLX ; RECF ; SEEDS (default 5) for partial re-check averaging ;
-     SLXLT (line types for SLX proxy, default regular)."""
+     SLXLT (line types for SLX proxy (UD regular legs priced with the PP Flex table = ADD72 SL5/FL5 research row), default regular)."""
 import os, datetime as dt, collections, random, bisect
 import numpy as np, psycopg
 D = dt.date.fromisoformat
@@ -25,7 +25,7 @@ CFG = {
     "UD2": dict(APP="underdog", PRICE="UD", T=.54, RK=5, SIZE=2, NS=3, LTS=None),
     "UD4": dict(APP="underdog", PRICE="UD", T=.535, RK=4, SIZE=4, NS=6, LTS=None),
     "PP5": dict(APP="prizepicks", PRICE="PP", T=.54, RK=5, SIZE=5, NS=6, LTS=["regular"]),
-    "SLX": dict(APP="prizepicks", PRICE="PP", T=.53, RK=7, SIZE=5, NS=10, LTS=(os.environ.get("SLXLT", "regular").split(",") or None)),
+    "SLX": dict(APP="underdog", PRICE="PP", T=.53, RK=7, SIZE=5, NS=10, LTS=(os.environ.get("SLXLT", "regular").split(",") or None)),
 }
 N1, N2, CAP, SHARE = 60, 15, 2, 1
 
@@ -106,7 +106,7 @@ def run_cfg(name, c, data, store):
         by = collections.defaultdict(list)
         for d, s, p, lt, w, mm, h, pid in rows:
             if LTS and lt not in LTS: continue
-            by[(d, s, p, lt)].append((float(h), float(w), mmv(mm), pid, None))
+            by[(d, s, p, lt)].append((float(h), float(w), mmv(mm), pid, None))   # graded: team only from the log row (ADD72 rule)
         if include_extra:
             for d, s, p, lt, mm, h, pid in extra:
                 if LTS and lt not in LTS: continue
@@ -116,7 +116,7 @@ def run_cfg(name, c, data, store):
         for (d, s, p, lt), L in by.items():
             L.sort(key=lambda x: -x[0])
             for i, (h, w, mm, pid, kind) in enumerate(L[:RK]):
-                legs.append(dict(d=d, b=(s, p, lt), rk=i + 1, hre=h, won=w, mm=mm, pid=pid, team=team_of(tmm, teams, pid, d), blk=blk(d), void=kind))
+                legs.append(dict(d=d, b=(s, p, lt), rk=i + 1, hre=h, won=w, mm=mm, pid=pid, team=(tmm.get((pid, d)) if kind is None else team_of(tmm, teams, pid, d)), blk=blk(d), void=kind))
         return legs
     legs_o = build_pool(False)
     agg = collections.defaultdict(lambda: [0, 0.0])
