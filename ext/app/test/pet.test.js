@@ -46,6 +46,12 @@ describe("pet food scorer", () => {
     expect(parseAnalysis("Pt 6% Gr 7% fibra 12% humedad 13% ceniza 5%")).toMatchObject({ protein: 6, fat: 7, fiber: 12, moisture: 13, ash: 5 });
     expect(parseAnalysis("Proteína cruda (mín.) 26,0 %")).toMatchObject({ protein: 26 });
   });
+  it("calcium:phosphorus ratio is checked only when both are printed", () => {
+    const bad = scorePet(dog("Pollo, arroz. Proteína 26% Grasa 14% Humedad 10% Calcio 0.4% Fósforo 1.2%"));
+    expect(bad.reasons.join(" ")).toMatch(/calcio:fósforo/);
+    const none = scorePet(dog("Pollo, arroz. Proteína 26% Grasa 14% Humedad 10%"));
+    expect(none.reasons.join(" ")).not.toMatch(/calcio:fósforo/);
+  });
   it("species and stage come from the name", () => {
     expect(petContext({ name: "Cachorros razas pequeñas 3kg" })).toMatchObject({ species: "perro", stage: "cachorro" });
     expect(petContext({ name: "Pouch pate gatos" })).toMatchObject({ species: "gato", form: "humedo" });
