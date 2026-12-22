@@ -320,22 +320,24 @@ def main():
     cov = collections.Counter(k for l in legs5 for k in l["f"])
     P("COVER|" + " ".join(f"{k}={v}" for k, v in sorted(cov.items())))
     results = []
+    SK = os.environ.get('SKIPSCREEN') == '1'
     for key, bins in (("usg_shift", ["up", "down"]), ("tm_real", ["some", "big"]), ("star_out_real", ["star"]), ("tm_asof", ["some", "big"]), ("rest_diff", ["team_less", "team_more"]),
                       ("opp_b2b", ["opp_b2b"]), ("road_depth", ["trip4+", "early"]), ("home_stand", ["hs4+"]), ("mkt_move", ["against", "favor"]),
                       ("dm_pre", ["<=-12%", "-12..-5", "+5..+12", ">=+12%"]), ("dm_tm", ["<=-12%", "-12..-5", "+5..+12", ">=+12%"])):
-        screen_cell(legs5, key, key, bins, results)
+        if not SK: screen_cell(legs5, key, key, bins, results)
     print_results(results)
-    dayw, legsW = pool_legs(rows, tmm, .50, 5); centre(legsW); attach(legsW)
+    dayw, legsW = pool_legs(rows, tmm, .50, 5); centre(legsW)
+    if not SK: attach(legsW)
     P(f"WIDE|T.50 RK5 legs={len(legsW)} Over={sum(1 for l in legsW if l['side']=='Over')} Under={sum(1 for l in legsW if l['side']=='Under')}")
     resW = []
     for key, bins in (("usg_shift", ["up", "down"]), ("tm_real", ["some", "big"]), ("star_out_real", ["star"]), ("tm_asof", ["some", "big"]), ("rest_diff", ["team_less", "team_more"]),
                       ("opp_b2b", ["opp_b2b"]), ("road_depth", ["trip4+", "early"]), ("home_stand", ["hs4+"]), ("mkt_move", ["against", "favor"]),
                       ("dm_pre", ["<=-12%", "-12..-5", "+5..+12", ">=+12%"]), ("dm_tm", ["<=-12%", "-12..-5", "+5..+12", ">=+12%"])):
-        screen_cell(legsW, "W:" + key, key, bins, resW)
+        if not SK: screen_cell(legsW, "W:" + key, key, bins, resW)
     print_results(resW)
     # placebo features through the same screen (pass-rate calibration)
     prs = 0; ptot = 0
-    for rep in range(15):
+    for rep in range(0 if SK else 15):
         for l in legs5: l["f"]["plc"] = random.choice(["a", "b", "c"])
         pr = []; screen_cell(legs5, "plc", "plc", ["a", "b"], pr); ptot += len(pr); prs += sum(1 for r in pr if r[-1])
     P(f"PLACEBO-SCREEN|random 3-bin features: pass {prs}/{ptot} cells")
@@ -353,17 +355,26 @@ def main():
         for src in ("dm_pre", "dm_tm"):
             for th in (.05, .08, .12):
                 variants.append((f"{src}>{int(th*100)}% adverse", (lambda s_, t_: (lambda c: c[s_] is not None and ((c["side"] == "Over" and c[s_] <= -t_) or (c["side"] == "Under" and c[s_] >= t_))))(src, th)))
+        OV = os.environ.get("OVERONLY") == "1"
+        if OV:
+            variants = []
+            for src in ("dm_pre", "dm_tm"):
+                for th in (.05, .08, .12):
+                    variants.append((f"Over-only {src}<=-{int(th*100)}%", (lambda s_, t_: (lambda c: c["side"] == "Over" and c[s_] is not None and c[s_] <= -t_))(src, th)))
+            variants.append(("Over away-game", lambda c: False))
         variants.append(("usg_shift down Over", lambda c: c["side"] == "Over" and c["f"].get("usg_shift") == "down"))
         variants.append(("opp_b2b Under", lambda c: c["side"] == "Under" and c["f"].get("opp_b2b") == "opp_b2b"))
+        if OV: variants = [v for v in variants if v[0].startswith("Over-only")]
         for vn, fl in variants:
             tot = sum(1 for c in (c for L in day.values() for c in L)); nfl = sum(1 for c in (c for L in day.values() for c in L) if fl(c))
             for mode in ("veto", "demote"):
                 vd, vc = run_slips(day, size, ns, fl, mode); v = summ(vd, vc); dlt, lo, hi = day_boot(base_dd, vd, alld)
                 # placebo flags with same prevalence by side
                 pld = []
-                pv = nfl / max(tot, 1)
+                el = (lambda c: c['side'] == 'Over') if vn.startswith('Over-only') else (lambda c: True)
+                nel = sum(1 for L in day.values() for c in L if el(c)); pv = nfl / max(nel, 1)
                 for _ in range(NPS):
-                    rr = {id(c): random.random() < pv for L in day.values() for c in L}
+                    rr = {id(c): (el(c) and random.random() < pv) for L in day.values() for c in L}
                     pd_, pc_ = run_slips(day, size, ns, (lambda c, rr=rr: rr[id(c)]), mode); pld.append(sum(pd_.values()) - sum(base_dd.values()))
                 P(f"SLIP|{nm}|{vn}|{mode}|flagged={nfl}/{tot}|slips={v['sl']}|ROI={v['roi']:+.1f}|25/26={v['r1']:+.1f}|26/27={v['r2']:+.1f}|lose={v['ld']:.0f}%|run={v['run']}|DD={v['dd']:.1f}|dUnits={dlt:+.1f} [{lo:+.1f},{hi:+.1f}]|placebo dUnits mean {np.mean(pld):+.1f} p90 {np.percentile(pld,90):+.1f} min {min(pld):+.1f}")
     try:
