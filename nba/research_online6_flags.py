@@ -19,7 +19,7 @@ def P(*a):
 MK = {"points": "points", "rebounds": "rebounds", "assists": "assists", "threes": "threes_made", "steals": "steals", "blocks": "blocks", "turnovers": "turnovers", "points_rebounds_assists": "pra", "points_rebounds": "pts_reb", "points_assists": "pts_ast", "rebounds_assists": "reb_ast", "blocks_steals": "stocks"}
 DDL = """create table if not exists nba_research.x_online_flags(game_date date not null, app text not null, cand text not null, leg_idx int not null, pid text, player text, prop text, side text, line numeric, lt text,
   team_abbr text, asof_ts timestamptz, own_status text, own_age_min numeric, own_changes int, own_q boolean, star_out7 int, star_out3 int, star_names text, cons_gap text, cons_p numeric, cons_line numeric,
-  cons_books int, x_sleeper text, x_fliff text, x_pp text, x_ud text, flag_cons_lt52 boolean, flag_cons_lt50 boolean, flag_star_over boolean, flag_own_q boolean, flag_easier_sf boolean,
+  cons_books int, team_unsub boolean, x_sleeper text, x_fliff text, x_pp text, x_ud text, flag_cons_lt52 boolean, flag_cons_lt50 boolean, flag_star_over boolean, flag_own_q boolean, flag_easier_sf boolean,
   loaded timestamptz default now(), primary key (game_date, app, cand, leg_idx))"""
 
 def alnum(s): return "".join(ch for ch in str(s).lower() if ch.isalnum())
@@ -53,12 +53,12 @@ def make_flags(conn, d):
         for pid, prop, side, ln in conn.execute("select replace(player_id,'nba_',''), prop, side, avg(line) from nba_score.board_roi where game_date=%s and app=%s and line_type='regular' group by 1,2,3", (d, app)): m[(pid, prop, side)] = float(ln)
         BD[app] = m
     P(f"FLAGS|{d}|consensus keys={len(C)}|board regular lines " + " ".join(f"{a}={len(m)}" for a, m in BD.items()))
-    conn.execute(DDL)
-    n = 0; cache = {}
+    conn.execute(DDL); conn.execute("alter table nba_research.x_online_flags add column if not exists team_unsub boolean")
+    n = 0; cache = {}; UN = {}
     for app, cand, legs, bat, note in rows:
         if note and "BACKFILL" in note and not os.environ.get("FORCEBF"): P(f"FLAGS|{d}|{app}|{cand}|skipped BACKFILL slip (build-time injury state not reconstructible at asof=now)"); continue
         asof = bat
-        if asof not in cache: cache[asof] = AV.avail_asof(conn, d, asof)
+        if asof not in cache: cache[asof] = AV.avail_asof(conn, d, asof); UN[asof] = AV.unsubmitted_teams(conn, d, asof)
         A = cache[asof]
         # teammates out at build time
         outs = collections.defaultdict(list)
@@ -90,13 +90,13 @@ def make_flags(conn, d):
             own_q = bool(r and r["status"] in ("Questionable", "Doubtful"))
             recs.append((d, app, cand, i, pid, lg.get("player") or pname.get(pid), lg["prop"], lg["side"], lg["line"], lg.get("lt"), ab, asof,
                          r["status"] if r else None, round(r["age_min"], 1) if r else None, r["n_changes"] if r else None, own_q, len(so7), len(so3),
-                         ",".join(x[1] for x in so7)[:200] or None, gap, cp, cl, cb, xo["x_sleeper"], xo["x_fliff"], xo["x_pp"], xo["x_ud"],
+                         ",".join(x[1] for x in so7)[:200] or None, gap, cp, cl, cb, (None if ab is None else any(R5.CANON.get(t) == ab for t in UN[asof])), xo["x_sleeper"], xo["x_fliff"], xo["x_pp"], xo["x_ud"],
                          (cp is not None and cp < .52), (cp is not None and cp < .50), (lg["side"] == "Over" and len(so7) >= 1), own_q,
                          (xo["x_sleeper"] == "easy" or xo["x_fliff"] == "easy")))
         with conn.cursor() as c:
             c.executemany("""insert into nba_research.x_online_flags(game_date,app,cand,leg_idx,pid,player,prop,side,line,lt,team_abbr,asof_ts,own_status,own_age_min,own_changes,own_q,star_out7,star_out3,star_names,
-                cons_gap,cons_p,cons_line,cons_books,x_sleeper,x_fliff,x_pp,x_ud,flag_cons_lt52,flag_cons_lt50,flag_star_over,flag_own_q,flag_easier_sf) values
-                (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", recs)
+                cons_gap,cons_p,cons_line,cons_books,team_unsub,x_sleeper,x_fliff,x_pp,x_ud,flag_cons_lt52,flag_cons_lt50,flag_star_over,flag_own_q,flag_easier_sf) values
+                (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", recs)
         n += len(recs)
     conn.commit()
     c = conn.execute("""select count(*), count(*) filter (where flag_cons_lt52), count(*) filter (where flag_star_over), count(*) filter (where flag_own_q), count(*) filter (where flag_easier_sf),
