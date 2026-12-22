@@ -1,0 +1,128 @@
+name: NBA Final Chain (event-driven grade -> legs -> tracker -> daily -> verify)
+
+# Round 10 (extra-methods/ops agent). NEW workflow: touches no other workflow; the only dependency is READ-ONLY by name on the P2A workflow
+# ("NBA P2A Results (last night)", fired by the scheduler Worker ~11:30Z; it loads the game log and grades the board).
+# GitHub schedule events on this repo are 2.6-10 h late or dropped (round 9 study), so the daily owner chain is driven by the P2A completion event
+# instead of the 15:05 / 15:25 / 15:35 / 15:50 crons (those stay as harmless fallbacks: every step below is idempotent):
+#   1 legs refresh (nba/final_legs_refresh.py)       idempotent upsert on the leg key; skips dates with no game log yet
+#   2 slip grade   (final_slips_build.py MODE=grade) only touches status='pending' slips of finished days; defers while a team's game log is incomplete
+#   3 tracker      (final_slips_tracker.py)          own table, full rebuild each run (so it MUST run after 2: order enforced here)
+#   4 daily table  (research_x_daily.py)             insert-only, catch-up for every live day
+#   5 verifier     (research_extra_verify.py PHASE=grade DATE=yesterday PT) upsert; red run on FAIL
+# One job, one runner start (~5-6 billed min/day). A late fallback cron (17:47Z, expected 3-9 h late) covers a missing P2A event.
+# Manual / dry run: dispatch with env "DRY=1 DATE=2026-12-22" (every step prints only, writes nothing). DIAG=1 prints the schedule-diagnostic table
+# (workflow state incl. disabled_inactivity, run events and start times of the new workflows) and exits.
+on:
+  workflow_run:
+    workflows: ["NBA P2A Results (last night)"]
+    types: [completed]
+  schedule:
+    - cron: '47 17 * * *'
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "env pairs, space separated (DRY=1 DATE=YYYY-MM-DD DIAG=1)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: nba-final-chain
+  cancel-in-progress: false
+
+jobs:
+  chain:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "psycopg[binary]"
+      - name: Diagnostics (DIAG=1 only)
+        if: ${{ contains(github.event.inputs.env, 'DIAG=1') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -uo pipefail
+          echo "== repo default branch / visibility / pushed_at =="
+          gh api "repos/$REPO" --jq '{default_branch, private, visibility, pushed_at, archived}' || true
+          echo "== workflow state (disabled_inactivity would show here) =="
+          gh api "repos/$REPO/actions/workflows?per_page=100" --jq '.workflows[] | select(.path|test("nba-final|nba-online-status|nba-p3|nba-p2a|nba-shadow|nba-calib|nba-honest|nba-pp-payout|nba-friend")) | [.name,.state,.path,.updated_at] | @tsv' || true
+          for f in nba-final-slips nba-final-slips-adaptive nba-final-recheck nba-final-legs-refresh nba-final-health nba-online-status nba-final-chain nba-p3-afternoon-light nba-p2a-results nba-shadow-track nba-calib-daily nba-honest-referee; do
+            echo "== runs of $f.yml: event | created | started | conclusion =="
+            gh api "repos/$REPO/actions/workflows/$f.yml/runs?per_page=100" --jq '.workflow_runs[] | [.event,.created_at,.run_started_at,.conclusion,.run_attempt] | @tsv' | sort -k2 | tail -40 || true
+          done
+          exit 0
+      - name: 1. Legs refresh (live board legs graded)
+        if: ${{ !contains(github.event.inputs.env, 'DIAG=1') }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/final_legs_refresh.py
+      - name: 2. Slip grade (idempotent, pending slips of finished days)
+        if: ${{ !contains(github.event.inputs.env, 'DIAG=1') }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          export MODE=grade
+          python -u nba/final_slips_build.py
+      - name: 3. Tracker (after the grade, own table)
+        if: ${{ !contains(github.event.inputs.env, 'DIAG=1') }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/final_slips_tracker.py
+      - name: 4. Daily owner table (insert-only, catch-up)
+        if: ${{ !cancelled() && !contains(github.event.inputs.env, 'DIAG=1') }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/research_x_daily.py
+      - name: 5. Verifier (grade phase, yesterday PT)
+        if: ${{ !cancelled() && !contains(github.event.inputs.env, 'DIAG=1') }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          export PHASE=grade
+          if [ -z "${DATE:-}" ]; then export DATE=$(TZ=America/Los_Angeles date -d 'yesterday' +%F); fi
+          echo "verify grade phase for $DATE (trigger: ${{ github.event_name }})"
+          python -u nba/research_extra_verify.py
