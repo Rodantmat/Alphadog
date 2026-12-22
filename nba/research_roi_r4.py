@@ -209,6 +209,9 @@ def order(c, rk):
     elif rk == "evme": key = [x["hre"] * x["mm"] * math.exp(5 * (x["bl"] - .5)) * math.exp(2 * (1 if x["side"] == "Over" else -1) * (x["mr"] - 1)) * math.exp(3 * (1 if x["side"] == "Over" else -1) * (x["env"] - 1)) for x in c]
     elif rk == "evu": key = [x["hre"] * x["mm"] * math.exp(5 * (x["bl"] - .5)) * math.exp(2 * (1 if x["side"] == "Over" else -1) * (x["ur"] - 1)) for x in c]
     elif rk == "evb2b": key = [x["hre"] * x["mm"] * math.exp(5 * (x["bl"] - .5)) * (0.97 if x["rest"] <= 1 else 1.0) for x in c]
+    elif rk == "ptrm": key = [x["hre"] * x["mm"] * math.exp(PROPA.get(x["b"][1], 5.0) * (x["bl"] - .5)) * math.exp(2 * (1 if x["side"] == "Over" else -1) * (x["mr"] - 1)) for x in c]
+    elif rk == "evbu": key = [x["hre"] * x["mm"] * math.exp(5 * (x["bl"] - .5)) * (1.04 if (x["side"] == "Under" and x["rest"] <= 1) else 1.0) for x in c]
+    elif rk == "pitptr": key = [(x.get("pit") or x["hre"]) * x["mm"] * math.exp(PROPA.get(x["b"][1], 5.0) * (x["bl"] - .5)) for x in c]
     elif rk == "ens2":  # no stored columns: ev + trailing only
         key = [x["hre"] * x["mm"] * math.exp(5 * (x["bl"] - .5)) for x in c]
     else: raise ValueError(rk)
@@ -293,12 +296,12 @@ def wf_run(names, R, ext, warm):
     wm = warm if mode == "pool" else 20
     rows = collections.defaultdict(list)
     for b, ds in blocks(days, kind, wm):
-        if E("PROPA", "0") == "1" or "ptr" in str(R): fit_propa(b)
+        if E("PROPA", "0") == "1" or ("ptr" in str(R)): fit_propa(b)
         for d in ds:
             r = sim_day(d, names, b, R, ext)
             for nm in names: rows[nm].append((d, r[nm]))
             rows["ALL"].append((d, [x for nm in names for x in r[nm]]))
-    if "ptr" in str(R) and PROPA: print("PROPA|" + ",".join(f"{k}:{v:.1f}(n{PSL[k][0]})" for k, v in sorted(PROPA.items())), flush=True)
+    if ("ptr" in str(R)) and PROPA: print("PROPA|" + ",".join(f"{k}:{v:.1f}(n{PSL[k][0]})" for k, v in sorted(PROPA.items())), flush=True)
     return rows
 def fix_run(names, R, ext):
     days = daylist(None, names); rows = collections.defaultdict(list)
