@@ -228,7 +228,8 @@ enum Parse {
             noSealsNote: sealsJ["no_seals_note"].exists, price: price, stores: root["stores"].strings,
             per100: per100, perServing: numMap(nut["per_serving"]), servingG: nut["serving_g"].double, basis: nut["basis"].string ?? "",
             liquid: hasMl && !hasG, ingredientsText: ing["text"].string ?? "", ingredientList: ing["list"].strings, additives: adds,
-            alerts: alerts, dataSource: src, attributionOFF: root["attribution"].exists, personal: personal(root["personal"]))
+            alerts: alerts, dataSource: src, attributionOFF: root["attribution"].exists, personal: personal(root["personal"]),
+            dqMissing: root["data_quality"]["missing"].strings, disclaimer: root["disclaimer"].string)
     }
 }
 
