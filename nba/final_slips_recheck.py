@@ -38,14 +38,20 @@ def label_for(mins):
     return 120 if mins >= 75 else (60 if mins >= 45 else 30)
 
 
-def pool(conn, d, name):
+def pool(conn, d, name, names=None, ppr=None, flags=None):
     c = SETS[name]
-    qb = B.qualify(conn, c["src"], c["lts"], c["T"], c["RK"]); by = B.board_legs(conn, d, c["src"], c["lts"]); cands = []
+    keep = None
+    if c["src"] == "underdog" and flags is not None:  # r7: builder HYGIENE 1 - no Prediction / hidden UD leg as a swap substitute (unverifiable legs kept, as in the builder)
+        keep = lambda pid, prop, line: not B.ud_reason(flags, names.get(pid), prop, line)
+    qb = B.qualify(conn, c["src"], c["lts"], c["T"], c["RK"]); by = B.board_legs(conn, d, c["src"], c["lts"], keep); cands = []
     for b, L in by.items():
         if b in qb: cands += L[:qb[b]]
+    if c["app"] == "prizepicks":  # r7: builder HYGIENE 4 - regular AND standard on PrizePicks' own board; never a goblin/demon substitute (fail closed when no PP board)
+        cands = [x for x in cands if x["lt"] == "regular" and ppr and B.pp_kind(ppr, names.get(x["pid"]), x["prop"], x["line"]) == "standard"]
     if c["app"] != c["src"]:
         ab = B.board_legs(conn, d, c["app"], c["lts"]); own = {(x["pid"], x["prop"], x["side"]): x for L in ab.values() for x in L}
-        cands = [dict(x, line=own[(x["pid"], x["prop"], x["side"])]["line"], mult=None) for x in cands if (x["pid"], x["prop"], x["side"]) in own]
+        cands = [dict(x, line=own[(x["pid"], x["prop"], x["side"])]["line"], mult=None, factor=own[(x["pid"], x["prop"], x["side"])]["factor"],
+                      lt=own[(x["pid"], x["prop"], x["side"])]["lt"]) for x in cands if (x["pid"], x["prop"], x["side"]) in own]
     cands.sort(key=lambda x: (-x[c["skey"]], -x["hre"], x["pid"]))
     return cands
 
