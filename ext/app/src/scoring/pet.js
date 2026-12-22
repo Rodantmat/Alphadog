@@ -70,6 +70,8 @@ const GA_FIELDS = [
   ["fiber", ["fibra(?: cruda| bruta)?", "fibra", "fiber", "crude fiber"]],
   ["moisture", ["humedad", "moisture"]],
   ["ash", ["ceniza(?:s)?", "ash"]],
+  ["calcium", ["calcio", "calcium"]],
+  ["phosphorus", ["fosforo", "phosphorus"]],
 ];
 export function parseAnalysis(text) {
   const t = norm(text);
@@ -159,11 +161,17 @@ export function scorePet(product) {
       else reasons.push(`Grasa ${fdm}% en base seca: cumple el mínimo de referencia (${fMin}%).`);
       dmDone = true;
     }
+    if (ga.calcium !== undefined && ga.phosphorus !== undefined && ga.phosphorus > 0) {
+      const ratio = pyRound(ga.calcium / ga.phosphorus, 2);
+      if (ratio < 1 || ratio > 2) { score -= 4; reasons.push(`Relación calcio:fósforo ${ratio}:1, fuera del rango de referencia (1:1 a 2:1).`); }
+      else reasons.push(`Relación calcio:fósforo ${ratio}:1, dentro del rango de referencia (1:1 a 2:1).`);
+    }
     if (ga.fiber !== undefined && ga.fiber * 100 / dm > 10) { score -= 3; reasons.push(`Fibra alta (${pyRound(ga.fiber * 100 / dm, 1)}% en base seca).`); }
   } else if (haveGA && ctx.form === "snack") reasons.push("Es un snack: se evalúan solo sus ingredientes, no como alimento principal.");
 
   // 6) labelling
   const hayAll = norm(`${p.name || ""} ${p.category || ""} ${raw}`);
+  if (/registro ica|reg\.? ica|ica n[o°]/.test(hayAll)) reasons.push("La etiqueta muestra registro ICA (obligatorio en Colombia para alimentos de animales).");
   const completeClaim = COMPLETE_RX.test(hayAll);
   if (ctx.form !== "snack") {
     if (completeClaim) { score += 5; reasons.push("La etiqueta declara que es un alimento completo y balanceado."); }
