@@ -1,96 +1,81 @@
-"""FINAL SLIPS LATE RE-CHECK (additive; spec: nba/research/AGENT_EXTRA_LOG.md round 3).
-Writes ONLY nba_score.final_slips (columns legs, +legs_orig jsonb, +recheck jsonb). Does not import final_slips_build.py.
+"""FINAL SLIPS LATE RE-CHECK v2 (additive; spec: nba/research/AGENT_EXTRA_LOG.md rounds 3-5).
+Writes ONLY nba_score.final_slips (columns legs, +legs_orig jsonb, +recheck jsonb). Sets/qualify()/board_legs() are IMPORTED from
+final_slips_build.py (read-only import: no side effects) so the pool always matches the live builder version.
 Source of status: nba_daily.injury_report_snapshots (latest snapshot <= ASOF per player-name key), joined by name to nba_ref.players.
-Env: MODE=recheck  RECHECK_T=120|60|30  DATE=YYYY-MM-DD  DRY=1 (print only, no writes)  ASOF=ISO ts (default now; for replays)
-     ANYSTATUS=1 (also non-pending rows, DRY only)  ALLCANDS=1 (also non-builder cands e.g. U4/BT4; default builder sets only)
-Rule: flag OUT if status in (Out, Doubtful). Questionable: T=120 info only; T=60 replace only if a candidate with hre within .01 exists
-(Q keep otherwise); T=30 keep. Replacement = next leg of the same qualified pool (sorted score_roi, hre, pid) with distinct player/team in slip,
-player cap 2 per app/day, <=1 shared player with other slips of that app, replacement not itself Out/Doubtful, current board line/mult."""
-import os, json, re, collections, datetime, unicodedata
+Env: RECHECK_T=120|60|30 (manual mode)  DATE=YYYY-MM-DD  DRY=1 (print only)  ASOF=ISO ts (replay)  ANYSTATUS=1 (DRY only)  ALLCANDS=1 (flag-only for non-builder cands)
+     AUTO=1 (scheduled mode): for every pending slate date, compute each slip's first tip (min tip of the games of its legs, nba_calendar.games),
+        mins = tip - now; T label = 120 if 95<=mins<=150, 60 if 45<=mins<95, 30 if 8<=mins<45, else NO-OP (not yet / too late to act).
+        A slip is processed once per label (recheck log has an entry with the same T -> skipped), so late cron firings and double firings are safe.
+     NOW=ISO ts (AUTO replay clock)   TBL=nba_research.x_final_slips_test (test table; default nba_score.final_slips)   FORCEOUT=pid,pid (test hook; DRY or test table only)
+     TRACKER=1 -> exit immediately (the tracker step of the workflow runs instead)
+Rule: flag OUT if status in (Out, Doubtful). Questionable: T=120 info only; T=60 replace only if a non-Q candidate within .01 hre exists (Q keep otherwise); T=30 keep.
+Replacement = next leg of the same qualified pool (builder sort key, hre, pid) with distinct player/team in slip, player cap 2 per app/day,
+<=1 shared player with the other slips of that app, replacement not itself Out/Doubtful, current board line/mult.
+No replacement -> leg kept with void_risk flag (grade() shrinks the structure). Never deletes rows; legs_orig written once (first change only)."""
+import os, sys, json, re, collections, datetime, unicodedata
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import psycopg
+import final_slips_build as B   # read-only import (main-guarded)
 
-T = int(os.environ.get("RECHECK_T", "60"))
+PROD = "nba_score.final_slips"
+TBL = os.environ.get("TBL", PROD)
+assert TBL in (PROD, "nba_research.x_final_slips_test"), "TBL not allowed"
+TEST = TBL != PROD
 DRY = bool(os.environ.get("DRY"))
-SETS = {  # same as final_slips_build.py SETS (copied, not imported): name -> (app, src, lts, T, RK, size)
-    "UD2": ("underdog", "underdog", None, .54, 5, 2), "UD4": ("underdog", "underdog", None, .54, 3, 4),
-    "PP5": ("prizepicks", "prizepicks", ["regular"], .55, 5, 5), "SL5": ("sleeper", "underdog", ["regular"], .55, 5, 5),
-    "FL5": ("fliff", "underdog", ["regular"], .55, 5, 5)}
-CAP, SHARE, N1, N2 = 2, 1, 60, 15
+AUTO = bool(os.environ.get("AUTO"))
+T_MANUAL = int(os.environ.get("RECHECK_T", "60"))
+SETS = {s[0]: dict(app=s[1], src=s[2], lts=s[3], T=s[4], RK=s[5], size=s[6], skey=s[8] if len(s) > 8 else "sr") for s in B.SETS}
+CAP, SHARE = B.CAP, B.SHARE
 OUTS = {"out", "doubtful"}
 
 
 def key(s): return re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", s or "").lower())
 
 
-def team_map(conn, d):
-    return {pid: tid for pid, tid in conn.execute("""select distinct on (replace(player_id,'nba_','')) replace(player_id,'nba_',''), team_id
-        from nba_stats.player_game_log where game_date<=%s order by 1, game_date desc""", (d,))}
-
-
-def qualify(conn, app, lts, Tq, RK):  # copied from final_slips_build.qualify
-    rows = conn.execute("""select game_date, side, prop, line_type, won, mult, coalesce(score_roi, hit_rate_est) from nba_research.legs_graded
-        where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""", (app,)).fetchall()
-    by = collections.defaultdict(list)
-    for d, s, p, lt, w, m, h in rows:
-        if lts and lt not in lts: continue
-        by[(d, s, p, lt)].append((float(h or 0), float(w), float(m) / 1.7857 if app == "underdog" else 1.0))
-    agg = collections.defaultdict(lambda: [0, 0.0])
-    for (d, s, p, lt), L in by.items():
-        L.sort(key=lambda x: -x[0]); blk = 2 if d >= datetime.date(2026, 7, 1) else 1
-        for i, (h, w, mm) in enumerate(L[:RK]):
-            for r in range(i + 1, RK + 1):
-                a = agg[((s, p, lt), r, blk)]; a[0] += 1; a[1] += w * mm
-    qb = {}
-    for (b, r, k), a in agg.items():
-        if k != 1: continue
-        a2 = agg.get((b, r, 2))
-        if a2 and a[0] >= N1 and a2[0] >= N2 and a[1] / a[0] >= Tq and a2[1] / a2[0] >= Tq: qb[b] = max(qb.get(b, 0), r)
-    return qb
-
-
-def board_legs(conn, d, app, lts):  # copied from final_slips_build.board_legs
-    rows = conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line, mult, hit_rate_est, score_roi from nba_score.board_roi
-        where game_date=%s and app=%s and hit_rate_est is not null""", (d, app)).fetchall()
-    by = collections.defaultdict(list)
-    for pid, prop, side, lt, line, mult, h, sr in rows:
-        if lts and lt not in lts: continue
-        by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), hre=float(h), sr=float(sr) if sr is not None else float(h)))
-    for L in by.values(): L.sort(key=lambda x: (-x["sr"], -x["hre"], x["pid"]))
-    return by
+def label_for(mins):
+    """T label for a slip whose first tip is `mins` minutes away; None = no-op."""
+    if mins is None or mins < 8 or mins > 150: return None
+    return 120 if mins >= 95 else (60 if mins >= 45 else 30)
 
 
 def pool(conn, d, name):
-    app, src, lts, Tq, RK, size = SETS[name]
-    qb = qualify(conn, src, lts, Tq, RK); by = board_legs(conn, d, src, lts); cands = []
+    c = SETS[name]
+    qb = B.qualify(conn, c["src"], c["lts"], c["T"], c["RK"]); by = B.board_legs(conn, d, c["src"], c["lts"]); cands = []
     for b, L in by.items():
         if b in qb: cands += L[:qb[b]]
-    if app != src:
-        ab = board_legs(conn, d, app, lts); own = {(c["pid"], c["prop"], c["side"]): c for L in ab.values() for c in L}
-        cands = [dict(c, line=own[(c["pid"], c["prop"], c["side"])]["line"], mult=None) for c in cands if (c["pid"], c["prop"], c["side"]) in own]
-    cands.sort(key=lambda x: (-x["sr"], -x["hre"], x["pid"]))
+    if c["app"] != c["src"]:
+        ab = B.board_legs(conn, d, c["app"], c["lts"]); own = {(x["pid"], x["prop"], x["side"]): x for L in ab.values() for x in L}
+        cands = [dict(x, line=own[(x["pid"], x["prop"], x["side"])]["line"], mult=None) for x in cands if (x["pid"], x["prop"], x["side"]) in own]
+    cands.sort(key=lambda x: (-x[c["skey"]], -x["hre"], x["pid"]))
     return cands
 
 
-def main():
-    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-    conn.execute("SET statement_timeout = 0")
-    d = os.environ.get("DATE") or str(conn.execute("select max(game_date) from nba_score.board_roi").fetchone()[0])
-    asof = os.environ.get("ASOF") or conn.execute("select now()").fetchone()[0].isoformat()
+def tips_for(conn, d):
+    """team_id -> game tip (UTC datetime) and the slate's first tip."""
+    t = {}
+    for h, a, ts in conn.execute("select home_team_id, away_team_id, game_datetime_utc from nba_calendar.games where game_date=%s and game_datetime_utc is not null", (d,)):
+        t[h] = ts; t[a] = ts
+    return t, (min(t.values()) if t else None)
+
+
+def process_date(conn, d, asof, now, Tfor):
+    """Tfor(slip dict) -> T label or None. Returns (n_processed, n_changed)."""
     if not DRY:
-        conn.execute("ALTER TABLE nba_score.final_slips ADD COLUMN IF NOT EXISTS legs_orig jsonb")
-        conn.execute("ALTER TABLE nba_score.final_slips ADD COLUMN IF NOT EXISTS recheck jsonb")
+        conn.execute(f"ALTER TABLE {TBL} ADD COLUMN IF NOT EXISTS legs_orig jsonb")
+        conn.execute(f"ALTER TABLE {TBL} ADD COLUMN IF NOT EXISTS recheck jsonb")
         sel_cols = "legs_orig, recheck"
     else:
-        have = {r[0] for r in conn.execute("select column_name from information_schema.columns where table_schema='nba_score' and table_name='final_slips'")}
+        have = {r[0] for r in conn.execute("select column_name from information_schema.columns where table_schema=%s and table_name=%s", tuple(TBL.split(".")))}
         sel_cols = ("legs_orig" if "legs_orig" in have else "null") + ", " + ("recheck" if "recheck" in have else "null")
     stw = "" if (os.environ.get("ANYSTATUS") and DRY) else "and status='pending'"
-    rows = conn.execute(f"""select app, cand, structure, legs, {sel_cols} from nba_score.final_slips where game_date=%s {stw} order by app, cand""", (d,)).fetchall()
+    rows = conn.execute(f"select app, cand, structure, legs, {sel_cols} from {TBL} where game_date=%s {stw} order by app, cand", (d,)).fetchall()
     allc = bool(os.environ.get("ALLCANDS"))
-    slips = [dict(app=a, cand=c, st=s, legs=l, orig=json.loads(json.dumps(l)), lo=lo, rc=rc, set=re.sub(r"_\d+$", "", c)) for a, c, s, l, lo, rc in rows]
+    slips = [dict(app=a, cand=c, st=s, legs=l, orig=json.loads(json.dumps(l)), lo=lo, rc=rc if isinstance(rc, list) else [], set=re.sub(r"_\d+$", "", c)) for a, c, s, l, lo, rc in rows]
     slips = [s for s in slips if allc or s["set"] in SETS]
-    print(f"RECHECK|{d}|T={T}|asof={asof}|dry={int(DRY)}|slips={len(slips)}")
-    if not slips: return
-    # status per name key = latest snapshot <= asof (NOT_YET_SUBMITTED ignored)
+    for s in slips: s["T"] = Tfor(s)
+    todo = [s for s in slips if s["T"] is not None]
+    print(f"RECHECK|{d}|asof={asof}|dry={int(DRY)}|slips={len(slips)}|to_process={len(todo)}|T={sorted({s['T'] for s in todo})}")
+    if not todo: return 0, 0
     snap = {}
     for pn, st, ts in conn.execute("""select distinct on (player_name) player_name, status, snapshot_ts from nba_daily.injury_report_snapshots
         where game_date=%s and snapshot_ts<=%s and status<>'NOT_YET_SUBMITTED' order by player_name, snapshot_ts desc""", (d, asof)):
@@ -100,30 +85,29 @@ def main():
     plr = {}
     for pid, fn, ln in conn.execute("select replace(player_id,'nba_',''), first_name, last_name from nba_ref.players"): plr.setdefault(pid, (key(ln) + key(fn), key(fn) + key(ln)))
     matched = set()
-    force = set(filter(None, os.environ.get("FORCEOUT", "").split(",")))  # DRY test hook: treat these pids as Out
+    force = set(filter(None, os.environ.get("FORCEOUT", "").split(",")))
     def status(pid):
-        if pid in force and DRY: return "Out"
+        if pid in force and (DRY or TEST): return "Out"
         k = plr.get(pid)
         if not k: return None
         for kk in k:
             if kk in snap: matched.add(kk); return snap[kk][0]
         return None
-    pools, team = {}, team_map(conn, d)
+    pools = {}; team = B.team_map(conn, d)
     by_app = collections.defaultdict(list)
     for s in slips: by_app[s["app"]].append(s)
-    nchg = nflag = nq = 0; unmatched_legs = set()
-    for s in slips:
-        for L in s["legs"]:
-            if status(L["pid"]) is None and L["pid"] not in plr: unmatched_legs.add(L["pid"])
+    nchg = nflag = nq = nproc = 0
     for app, SL in by_app.items():
         cap = collections.Counter(L["pid"] for s in SL for L in s["legs"])
         for s in SL:
+            if s["T"] is None: continue
+            T = s["T"]; nproc += 1
             if s["set"] not in SETS:  # non-builder cand: report only
                 for i, L in enumerate(s["legs"]):
                     stl = (status(L["pid"]) or "").lower()
                     if stl in OUTS: nflag += 1; print(f"RECHECK|{d}|{s['cand']}|leg{i}|{L['pid']}|status={stl}|FLAG_ONLY (non-builder cand)")
                 continue
-            size = len(s["legs"]); newlegs = list(s["legs"]); log = []
+            newlegs = list(s["legs"]); log = []
             for i, L in enumerate(s["legs"]):
                 st = status(L["pid"]); stl = (st or "").lower()
                 if stl == "questionable": nq += 1
@@ -151,19 +135,45 @@ def main():
                 cap[L["pid"]] -= 1; cap[rep["pid"]] += 1; newlegs[i] = rep; nchg += 1
                 log.append(dict(old=L["pid"], new=rep["pid"], status=stl, reason="out" if flag else "q60", old_hre=L["hre"], new_hre=rep["hre"], old_line=L["line"], new_line=rep["line"]))
                 print(f"RECHECK|{d}|{s['cand']}|leg{i}|{L['pid']} {L['side']}.{L['prop']}@{L['line']} hre={L['hre']:.3f} status={stl} -> {rep['pid']} {rep['side']}.{rep['prop']}@{rep['line']} hre={rep['hre']:.3f} sr={rep['sr']:.3f}")
-            if log:
-                s["legs"] = newlegs
-                if not DRY:
-                    prev = s["rc"] if isinstance(s["rc"], list) else []
-                    entry = dict(ts=asof, T=T, changes=log)
-                    conn.execute("""update nba_score.final_slips set legs=%s, legs_orig=coalesce(legs_orig, %s::jsonb), recheck=%s
-                        where game_date=%s and app=%s and cand=%s and status='pending'""",
-                        (json.dumps(newlegs), json.dumps(s["orig"]), json.dumps(prev + [entry]), d, app, s["cand"]))
-    um = [pn for k, (st, pn) in snap.items() if k not in matched]
+            s["legs"] = newlegs
+            if not DRY:
+                entry = dict(ts=str(asof), T=T, changes=log)
+                changed = bool(log)
+                conn.execute(f"""update {TBL} set legs=%s, legs_orig=case when %s then coalesce(legs_orig, %s::jsonb) else legs_orig end, recheck=%s
+                    where game_date=%s and app=%s and cand=%s and status='pending'""",
+                    (json.dumps(newlegs), changed, json.dumps(s["orig"]), json.dumps(s["rc"] + [entry]), d, app, s["cand"]))
     ids = {k for v in plr.values() for k in v}
     unm_names = [pn for k, (st, pn) in snap.items() if k not in ids]
-    print(f"RECHECK|{d}|summary|legs_out_flagged={nflag}|questionable_legs={nq}|legs_changed={nchg}|unmatched_snapshot_names={len(unm_names)}|unmatched_leg_pids={len(unmatched_legs)}")
-    print("RECHECK|unmatched_sample|" + "; ".join(sorted(unm_names)[:25]))
+    print(f"RECHECK|{d}|summary|processed={nproc}|legs_out_flagged={nflag}|questionable_legs={nq}|legs_changed={nchg}|unmatched_snapshot_names={len(unm_names)}")
+    return nproc, nchg
+
+
+def main():
+    if os.environ.get("TRACKER"): print("RECHECK|TRACKER mode: nothing to do"); return
+    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    conn.execute("SET statement_timeout = 0")
+    now = datetime.datetime.fromisoformat(os.environ["NOW"].replace("Z", "+00:00")) if os.environ.get("NOW") else conn.execute("select now()").fetchone()[0]
+    asof = os.environ.get("ASOF") or now.isoformat()
+    if not AUTO:
+        d = os.environ.get("DATE") or str(conn.execute("select max(game_date) from nba_score.board_roi").fetchone()[0])
+        process_date(conn, d, asof, now, lambda s: T_MANUAL); return
+    # AUTO: every date that still has pending builder slips (today-2 .. future)
+    dates = [str(r[0]) for r in conn.execute(f"""select distinct game_date from {TBL} where status='pending' and game_date >= (%s::timestamptz at time zone 'America/New_York')::date - 2
+        order by 1""", (now,))]
+    print(f"RECHECK|auto|now={now.isoformat()}|pending_dates={dates}")
+    for d in dates:
+        tips, first = tips_for(conn, d)
+        if first is None: print(f"RECHECK|{d}|no schedule rows -> skip"); continue
+        def Tfor(s, tips=tips, first=first):
+            ts = [tips[L.get("team")] for L in s["legs"] if L.get("team") in tips]
+            tip = min(ts) if ts else first
+            mins = (tip - now).total_seconds() / 60.0
+            lab = label_for(mins)
+            if lab is None: return None
+            if any(e.get("T") == lab for e in s["rc"]): return None   # already done for this label
+            return lab
+        print(f"RECHECK|{d}|slate_first_tip={first.isoformat()}|mins_to_first={(first - now).total_seconds() / 60.0:.0f}")
+        process_date(conn, d, asof, now, Tfor)
 
 
 if __name__ == "__main__":
