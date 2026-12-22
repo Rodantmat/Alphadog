@@ -1,0 +1,56 @@
+name: NBA Online Status Snapshot (ESPN injuries + lines)
+
+# Continuous timestamped feed -> nba_research.x_online_status ONLY (insert-only). The script gates itself: it writes only when a
+# not-yet-started game tips within 150 min, otherwise it exits in ~10 s without touching the DB or installing anything.
+# Cost: ~4 evening runs/day + 3 weekend/holiday afternoon runs, about 150 runs/month x ~1 billed minute = ~150-200 min/month.
+on:
+  schedule:
+    - cron: '5 22 * * *'     # evening slate (first tip 23:00-00:30 UTC): ~T-120/-85
+    - cron: '35 21 * * *'
+    - cron: '35 22 * * *'
+    - cron: '35 23 * * *'
+    - cron: '20 15 * * 0,6'  # weekend afternoon slates
+    - cron: '20 16 * * 0,6'
+    - cron: '20 17 * * 0,6'
+    - cron: '20 15,16,17 25 12 *'   # Christmas
+    - cron: '20 15,16,17 1 1 *'
+    - cron: '20 15,16,17 18 1 *'    # MLK day 2027
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "optional env pairs (FORCE=1 DRY=1 GATE=150)"
+        default: "FORCE=1"
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nba-online-status
+  cancel-in-progress: false
+
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: nba/research_online_status.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Snapshot
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          export GATE=150
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/research_online_status.py
