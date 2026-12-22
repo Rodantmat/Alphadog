@@ -30,6 +30,7 @@ def load(app):
       where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""", (app,)).fetchall()
     by = collections.defaultdict(list)
     for d, s, p, lt, w, mm, h, pid in rows:
+        s = s.lower()
         if app == 'prizepicks' and lt != 'regular': continue
         by[(d, s, p, lt)].append((float(h), float(w), float(mm if app == 'underdog' else 1.0), pid))
     legs = []
