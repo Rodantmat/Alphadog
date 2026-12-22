@@ -1,0 +1,1 @@
+Structure finder round 8: see nba/research/AGENT_STRUCTURE_LOG_R8.md (engine nba/research_structure_r8.py; tables nba_research.x_structure_r8_lines / x_structure_r8_series). Previous: AGENT_STRUCTURE_LOG_R7.md.
