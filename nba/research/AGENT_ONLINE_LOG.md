@@ -1,5 +1,7 @@
 # AGENT ONLINE LOG - online slip-strategy research (front ONLINE), started 2026-12-22
 
+> Round 6 (entry 7): see nba/research/AGENT_ONLINE_LOG_ENTRY7.md (cron fix, live injury feed, availability layer, flags, idea tests).
+
 ## 2026-12-22 entry 1 - sources read and rules extracted
 Sources: Stokastic (NBA pick'em correlation; PrizePicks value workflow), BettingPros (slip size/props), OddsShopper (Flex vs Power; goblin/demon), OddsReference (Underdog strategy), 4for4 (pick'em sites), Justin Bales substack.
 Rules extracted -> test status:
