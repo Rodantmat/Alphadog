@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""FINAL SLIPS TRACKER (extra round 5, task 5). Realized ROI of nba_score.final_slips (graded builder sets) vs a WALK-FORWARD expectation, with CUSUM alarms.
+"""FINAL SLIPS TRACKER (extra round 5, task 5; v2 round 6: builder-faithful replay + live-honest filter). Realized ROI of nba_score.final_slips (graded builder sets) vs a WALK-FORWARD expectation, with CUSUM alarms.
 Writes ONLY nba_research.x_tracker (own table, rebuilt each run). Read-only on nba_score / nba_research.legs_graded / nba_stats.
 Expectation (per set): replay of the live builder rules (imported from final_slips_build.py: SETS, CAP/SHARE, shrink_profit, N1/N2, T/RK) on nba_research.legs_graded,
 day by day on 2026-27 days with qualification fitted ONLY on days before that day (walk-forward). Void-free (legs_graded has no voids) -> mu_ref = replay mean - HAIRCUT
@@ -24,7 +24,7 @@ DDL = """create table if not exists nba_research.x_tracker (
 
 
 def load_legs(conn, app):
-    rows = conn.execute("""select game_date, side, prop, line_type, won, mult, coalesce(score_roi, hit_rate_est), hit_rate_est, replace(player_id,'nba_','') from nba_research.legs_graded
+    rows = conn.execute("""select game_date, side, prop, line_type, won, mult, coalesce(hit_rate_d, hit_rate_est), hit_rate_est, replace(player_id,'nba_','') from nba_research.legs_graded
         where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""", (app,)).fetchall()
     return rows
 
@@ -45,7 +45,7 @@ def replay(conn):
         for d, s, p, lt, w, m, k, h, pid in legs(src):
             if lts and lt not in lts: continue
             mm = float(m) / 1.7857 if src == "underdog" else 1.0
-            by[d][(s, p, lt)].append(dict(d=d, k=float(k or 0), h=float(h), won=float(w), mm=mm, pid=pid, b=(s, p, lt)))
+            by[d][(s, p, lt)].append(dict(d=d, k=float(k or 0) * mm, h=float(h), won=float(w), mm=mm, pid=pid, b=(s, p, lt)))  # v2: rank/fill key = hit_rate x MM (UD) like the builder
         own = None
         if app != src:
             own = {(d, pid, p, s): float(w) for d, s, p, lt, w, m, k, h, pid in legs(app) if (not lts or lt in lts)}
@@ -65,8 +65,10 @@ def replay(conn):
                 a = agg[name]; qb = {}
                 for (b, r, k), v in a.items():
                     if k != 1: continue
-                    v2 = a.get((b, r, 2))
-                    if v2 and v[0] >= B.N1 and v2[0] >= B.N2 and v[1] / v[0] >= T and v2[1] / v2[0] >= T: qb[b] = max(qb.get(b, 0), r)
+                    v2 = a.get((b, r, 2)) or [0, 0.0]
+                    n = v[0] + v2[0]; tot = v[1] + v2[1]
+                    # v2 (round 6): builder's pooled rule: n>=N1 and v>=T, veto when 2026-27 has n>=N2 and v2<T
+                    if n >= B.N1 and tot / n >= T and not (v2[0] >= B.N2 and v2[1] / v2[0] < T): qb[b] = max(qb.get(b, 0), r)
                 # NOTE: the repo builder's qualify() may differ (pooled rule in other versions); this replay mirrors the rule via the same constants only if v3.3 -> see note in output
                 cands = []
                 for b, L in ranked.items():
@@ -80,7 +82,7 @@ def replay(conn):
                                 x = dict(x, won=own[kk], mm=1.0)
                             cands.append(dict(x, team=tid))
                 cands.sort(key=lambda x: -x["k"])
-                prior = udprior if app == "underdog" else []
+                prior = []   # v2: builder builds every set with an empty prior
                 slips = []; pc = collections.Counter()
                 for S in prior:
                     for x in S: pc[x["pid"]] += 1
@@ -125,9 +127,15 @@ def main():
     for nm in ("UD2", "UD4", "PP5", "SL5", "FL5"):
         if nm not in ref: ref[nm] = (0.0, sd_fb, 0.0, 0, 0); print(f"TRACK|WF|{nm}|no replay expectation (<20 slips) -> reference = break-even 0, sd fallback {sd_fb:.2f}")
     live = collections.defaultdict(lambda: collections.defaultdict(list))
-    for d, cand, p in conn.execute(f"select game_date, cand, profit from {LIVE_TBL} where status='graded' and profit is not null order by 1"):
+    q = f"""select f.game_date, f.cand, f.profit from {LIVE_TBL} f left join (select game_date, min(game_datetime_utc) ft from nba_calendar.games group by 1) t using (game_date)
+        where f.status='graded' and f.profit is not null and coalesce(f.payout_note,'') not like 'BACKFILL/%%'
+          and (t.ft is null or f.built_at <= t.ft) order by 1"""   # v2: live-honest rows only (built before the slate's first tip, not BACKFILL)
+    nall = conn.execute(f"select count(*) from {LIVE_TBL} where status='graded' and profit is not null").fetchone()[0]
+    for d, cand, p in conn.execute(q):
         nm = re.sub(r"_\d+$", "", cand)
         if nm in ref: live[nm][d].append(p)
+    nlive = sum(len(v) for dd in live.values() for v in dd.values())
+    print(f"TRACK|live-honest graded slips={nlive} of {nall} graded rows (rest built after the first tip / BACKFILL, excluded)")
     for name in ref:
         mu, sd = ref[name][0], ref[name][1]; lo = hi = lo0 = 0.0; cn = 0; cp = 0.0; alarm = False
         for d in sorted(live[name]):
@@ -152,3 +160,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
