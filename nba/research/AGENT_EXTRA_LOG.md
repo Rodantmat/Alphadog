@@ -71,3 +71,60 @@ Owner-qualified (both seasons, in-sample) test numbers are not out of sample; th
 3. Real UD void payouts (flex shrink) confirmed from UD screens.
 4. Bootstrap CIs on WF test ROI (44-48 days; +-15 pts).
 5. Rolling-origin WF (monthly refit) of qualification instead of one split.
+
+## ROUND 3 - 2026-12-22 (read-only checks; no builder/table changes). Sources: nba_daily.injury_report_snapshots (official NBA report, ~120 snapshots/day, 2024-10-22..today, INCLUDES 26/27 - round-2 note "no 26/27 source" is obsolete; join by "Last, First" -> nba_ref.players last_name+first_name, letters-only lowercase), nba_score.final_slips, nba_research.shadow_slips, nba_score.board_roi, nba_stats.player_game_log.
+### T1 does the live board / builder include injured players?
+final_slips_build.py has NO injury filter (only team_map from game log; board_legs reads board_roi hre). Board_roi 12-17..12-21, hre>=.535, status at board build time (latest report snapshot <= built_at), void = no player_game_log row that day:
+| app | status at build | legs | void | % void |
+|---|---|---|---|---|
+| UD | none | 3560 | 36 | 1.0 |
+| UD | Available / Probable | 139 / 24 | 5 / 0 | 3.6 / 0 |
+| UD | Questionable | 179 | 67 | 37.4 |
+| UD | Doubtful / Out | 3 / 5 | 3 / 5 | 100 |
+| PP | none | 9631 | 102 | 1.1 |
+| PP | Available / Probable | 374 / 60 | 8 / 0 | 2.1 / 0 |
+| PP | Questionable | 420 | 137 | 32.6 |
+| PP | Out | 3 | 3 | 100 |
+Every void with a non-none status ended Out on the report (final status match 100%). Out/Doubtful at build is tiny on post-injury boards in 26/27 (UD 8 of 3910 = 0.2%, PP 3 of 10.5k): the board mostly drops them (round-2 25/26 figure of 5-6% was early boards). The real void sources are Questionable-at-build (UD 58% of all UD voids, PP 54%) and late scratches that are not on the report at build (UD none-status 36 legs 1.0%, PP 1.1%; at least 30/36 and 85/102 of those turned Out on the report afterwards).
+Total board void UD 3.0%, PP 2.5% at the 12-17..21 build hours (19:58-22:21Z).
+final_slips (only 12-21 exists in the table; the 12-22 snapshot is not built yet, board_roi has no 12-22 rows): 87 leg slots in 22 rows, 33 distinct players. Builder sets only (UD2, UD4, PP5, SL5, FL5; 44 leg slots): 0 Out/Doubtful, 1 Questionable-at-build (Isaiah Stewart in SL5_1 and FL5_1, ended Available, played, hit) , 0 voids. Non-builder cands in the same table (U4, BT4) held Day'Ron Sharpe, status Out at build (Doubtful->Out), voided: U4 3 hit + 1 void, BT4 3 hit + 1 void. So the production builder is clean on this one day by luck, not by rule; the other candidate writers (U4/BT4/UV*/P2/FL4/SL4) carry the same exposure (Out at pick passes the board).
+### T1b timing: when does the report settle? (official report snapshots, player-games 12-01..12-21, tip from game_time ET; status = latest snapshot <= tip-k; final = latest <= tip)
+| status at | n | final Out | final Q | final Avail/Prob |
+|---|---|---|---|---|
+| T-120 Questionable | 165 | 70 (42%) | 0 | 95 |
+| T-120 none (not listed) | 168 | 35 (21%, listed late) | 0 | 1 |
+| T-120 Doubtful / Out | 26 / 1070 | 100% / 99.7% | 0 | 0 / 3 |
+| T-60 Questionable | 50 | 11 (22%) | 0 | 39 |
+| T-60 none / Available | 146 / 142 | 14 (10%) / 1 | 0 | 0 / 141 |
+| T-30 Questionable | 2 | 0 | 0 | 2 |
+| T-30 none / Available | 133 / 190 | 1 / 0 | 0 | 0 / 190 |
+| T-30 Out | 1200 | 1200 (100%) | 0 | 0 |
+Reading: the report is final by T-30 (only 2 Questionable left, 1 late Out among 323 unlisted/available). T-120 still misses 42% of Q->Out and 35 late adds; T-60 is nearly settled (11 Q->Out + 14 listed-late left; 59 of 70 Q->Out already visible). Note (none) rows at T-120 are only players the report lists at tip (selection), so the late-scratch rate for random board legs is the ~1% above.
+### T2 shadow/final vs backtest
+final_slips 12-21 (builder sets, real graded from game log, builder pay tables; UD partial-hit mult approximated by mean leg mult): UD2 3 slips +1.33 u/slip (2 wins at 3.5x * mm, 1 loss) vs backtest +0.18 ; UD4 2 slips (builder filled only 2 of 6, cands short) -0.22 u (+0.56 on a 3/4 flex, -1 on 2/4); PP5 4 slips +0.20 u (3,4,4,3 hits); SL5 +1.0, FL5 +1.0 (proxy). Builder grade() would mark any void as void_review and never pay the shrunk structure: needs a rule (spec below). One day, n=11 slips: no consistency test; ROI differences are noise.
+shadow_slips (UD comps and Fliff/Sleeper CONS, 12-18..12-21, 32 slips, board build 19:58-21:45Z): 12 of 32 void_review (12-20: 8 of 13 had a voided leg; 12-21: 3 of 9; 12-18/19: 0 of 9). Graded only (20): UD_PAIR_P2 4 slips +3.00 u (+75%), UD_F3_RA 3 graded +1.34, UD_F3_REB -0.82, UD_F4_PRA 2 graded -0.50, UD_F4_CORE 1 graded -1.00, CONS_FLIFF 4 graded -1.0, CONS_SLEEPER 4 graded -2.5. Voided slips excluded = survivor bias: shadow results above are NOT comparable to a void-aware backtest. Void incidence in shadow (37% of slips) vs. board leg void ~3%: with 3-4 legs per slip expected 9-12% of slips; observed 37% is high because shadow comps pick high-ranking legs, which concentrate Questionable stars. The final_slips pool legs: 1 Q in 44 slips legs. Needs >=30 days.
+### T3 payout rules when a leg voids / player DNP (official help pages fetched 2026-12-22)
+| app | rule | source |
+|---|---|---|
+| Underdog | Flex "reverts down to the next closest entry": 8F80x->7F, 7F40x->6F, 6F25x->5F, 5F10x->4F, 4F 6x->3F (3x), 3F -> 2-pick Standard 3.5x (page also shows 3F 3.25x once). Multiple voids push down accordingly (5F with 2 voids -> 3F). 1 loss payouts: 4F 1.4x, 3F 1.09x, 5F 2.5x. Only one team/one player left -> void + refund. Standard: no separate table on the page; a void leaves a shorter Standard (2-pick Standard + void = single leg, presumably refunded/voided; confirm in app). Flex protection needs >=3 picks. A voided/tied modifier removes the boost. | help.underdogsports.com/en/articles/13161362-pick-em-flex-flexed-payouts |
+| PrizePicks | DNP leg removed, payout "lowers by one tier": Flex 6->5->4->3 Flex, 3 Flex -> 2 Power, 2 Flex -> refund; Power 6->5->4->3->2 Power, 2 Power -> refund. Same-team remainder -> auto refund. | prizepicks.com/help-center/dnps-reboots-and-tied-projections |
+| Sleeper | DNP (0:00 min in basketball) leg voided; >=3 picks graded with adjusted payouts (formula not given); 2-pick contests cancelled and refunded; one-team remainder cancelled and refunded. Cancel-by-user only within 5 min, nothing started. | support.sleeper.com/en/articles/9047931-sleeper-player-picks-rules |
+| Fliff | no pick'em DNP page found by search (Fliff help centre not indexed); UNCONFIRMED, treat as PP-like. | - |
+| Betr | only the 2023 sportsbook house rules found: parlay leg void is removed and remaining multipliers recalculated; basketball bets on a player who does not play a quarter void; no Betr Picks DNP page found. UNCONFIRMED for Picks. | massgaming.com Betr House Rules |
+Consequences for the research sim: (a) UD flex shrink assumption (k-pick flex table, refund below) is the same as the official rule except 4F->3F uses 3F ~3.0-3.25x and a 3F with a void becomes 2-pick STANDARD 3.5x (sim used refund) - a 3F with one void is a 2-pick standard that needs both legs to hit; (b) PP: removal lowers the tier, which for Flex equals the k-1 flex table, and 3F->2 Power not refund (sim refunded below 3). Both are small corrections; direction: voids on UD4 cost less than a pure refund in 3F+void case only if both remaining legs hit (3.5x * mm vs refund) -> EV of the 3F+void case is positive-leaning compared to the refund assumption when P(2 hit)*3.5>1, i.e. needs hre^2>0.286 (hre>.535 gives .286 exactly -> neutral). Net: refund assumption in the sim is approximately fair.
+### Verdict
+| item | verdict |
+|---|---|
+| builder strips Out/Doubtful at build | NO (no filter), but post-injury board already drops almost all (0.2%); risk is Questionable (UD 37% / PP 33% void) + 1% late scratches |
+| report timing | settled by T-30; T-60 has already resolved 84% of the T-120 Q->Out cases (59 of 70); T-120 misses 42% of Q outcomes |
+| late re-check step | ADOPT as hygiene (spec below) |
+| Questionable leg | do not drop at build (resid not worse; round 2); drop only at re-check once status is Out/Doubtful, or if still Q at T-30 treat as keep |
+| shadow vs backtest | NOT TESTABLE yet (1 final_slips day, shadow 4 days with voids excluded) |
+| payout rules | UD/PP/Sleeper confirmed; Fliff/Betr unconfirmed |
+### SPEC - late re-check step (additive; writes only nba_score.final_slips)
+Inputs: nba_score.final_slips (pending, today), nba_score.board_roi (backup pool = same builder qualified candidate list, regenerated by qualify()+board_legs() for the same set), nba_daily.injury_report_snapshots, nba_ref.players, nba_stats.player_game_log (team map).
+Schedule (ET game times; run per game-date, per slip): R1 at T-120 of the earliest game in the slip, R2 at T-60, R3 at T-30 of each leg's game (apps lock per game/slip at first tip; re-check must finish before the earliest tip of the slip). R3 is final authority.
+Rule per leg: key = lower(letters of last_name||first_name) from nba_ref.players by pid; status = latest snapshot for (game_date,key) with snapshot_ts <= now. Flag OUT if status in (Out, Doubtful). Flag QUESTIONABLE if status = Questionable (info only at R1, at R2 replace only if a candidate with hre within .01 exists, at R3 Q is kept since 2 of 2 remaining Q resolved available; a Q still listed at R3 has no data -> keep). No snapshot = keep. Game postponed (no rows for the matchup) = keep, grading handles.
+Replacement: for each flagged leg, take next qualified leg from the set's candidate list (same qualify() bucket result, sorted by hre desc, same side/prop bucket first, then any qualified bucket) that satisfies: distinct player and team inside the slip (team from team_map, excluding the replaced leg's team slot), player cap CAP=2 per day across all slips of the set after the swap, any two slips of the same app share <= SHARE=1 players (UD2/UD4 share the rule across both), leg not itself OUT/Doubtful, line_type allowed by the set, line/mult read from the CURRENT board_roi row (new line, not the old one). If no replacement exists keep the slip with the OUT leg and mark void_risk (grade will shrink it). Do not reshuffle other legs. Write: UPDATE nba_score.final_slips SET legs=<new json>, recheck_log=... (add column recheck jsonb via ALTER TABLE ... ADD COLUMN IF NOT EXISTS, additive): log per run: ts, T-offset, old_pid, new_pid, status, reason. Keep original snapshot in legs_orig jsonb (additive column, first write only) so grading can compare. Never delete rows.
+Grading change (needed): replace the current "any void -> void_review" with real rules: voids = legs without game-log row (plus min=0); UD: hits among remaining k legs, k-pick flex table (4F: 4=7.2x, 3=1.5x; k=3: 3x/1x? use confirmed UD table 3F 3x, 1 loss 1.09; k=2 -> 2-pick Standard 3.5x all hit else 0) ; k<2 or one-team remainder refund (profit 0). PP/SL/FL: k-pick flex tier down (5F->4F: 4=6x,3=1.5x; 4F->3F: 3=3x, 2=1x; 3F->2 Power 3x; k<2 refund) - PP numbers from its own payout table, verify before coding.
+Report: add to MODE=recheck (env RECHECK_T=120|60|30), print RECHECK lines, no other workflow touched.
