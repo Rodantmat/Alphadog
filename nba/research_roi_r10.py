@@ -150,10 +150,27 @@ def seg_weights(Dtr, month_start):
 _CALC = {}
 
 
-def calibrate(X, app, wt, train, k1=150.0, k2=150.0, lt=0, tag=None):
+def pav_fit(x, y, w, nb=40):
+    o = np.argsort(x); x, y, w = x[o], y[o], w[o]; edges = np.unique(np.quantile(x, np.linspace(0, 1, nb + 1)))
+    g = np.clip(np.searchsorted(edges, x, side="right") - 1, 0, len(edges) - 2); xs = []; ys = []; ws = []
+    for b in range(len(edges) - 1):
+        m = g == b
+        if m.sum() == 0: continue
+        ws.append(w[m].sum()); xs.append((x[m] * w[m]).sum() / ws[-1]); ys.append((y[m] * w[m]).sum() / ws[-1])
+    st = []
+    for xi, yi, wi in zip(xs, ys, ws):
+        st.append([yi, wi, xi, xi])
+        while len(st) > 1 and st[-2][0] > st[-1][0]:
+            b = st.pop(); a = st.pop(); ww = a[1] + b[1]; st.append([(a[0] * a[1] + b[0] * b[1]) / ww, ww, a[2], b[3]])
+    px = []; py = []
+    for yv, wv, lo, hi in st: px += [lo, hi]; py += [yv, yv]
+    return np.array(px), np.array(py)
+
+
+def calibrate(X, app, wt, train, k1=150.0, k2=150.0, lt=0, iso=1):
     """as-of monthly hier calibration. p[i] for rows of `app` (lt filter) from WF0; elig[i] = prop/side cell has >= 60 graded training legs.
     wt: 0 flat, 1 owner weights. train: 'own' (the app's own rows), 'donor' (UD+PP rows only), 'all'."""
-    key = (app, wt, train, lt, X.n)
+    key = (app, wt, train, lt, X.n, iso, k1, k2)
     if key in _CALC: return _CALC[key]
     p = np.full(X.n, np.nan); el = np.zeros(X.n, bool); ngr = X.W == X.W
     appmask = X.A == app; ltm = X.LT == lt
@@ -167,17 +184,25 @@ def calibrate(X, app, wt, train, k1=150.0, k2=150.0, lt=0, tag=None):
         tr = np.where(trm_base & (X.D < st))[0]
         if len(tr) < 200:
             continue
-        w = seg_weights(X.D[tr], st) if wt else np.ones(len(tr)); res = X.W[tr] - X.H[tr]
+        w = seg_weights(X.D[tr], st) if wt else np.ones(len(tr)); h_tr = X.H[tr].copy(); h_ev = X.H[ev].copy()
+        if iso:
+            for f in range(7):
+                for sd_ in (0, 1):
+                    mt = (X.FAM[tr] == f) & (X.SD[tr] == sd_)
+                    if mt.sum() < 500: continue
+                    xs, ys = pav_fit(X.H[tr][mt], X.W[tr][mt], w[mt]); h_tr[mt] = np.interp(X.H[tr][mt], xs, ys); me = (X.FAM[ev] == f) & (X.SD[ev] == sd_); h_ev[me] = np.interp(X.H[ev][me], xs, ys)
+            h_tr = np.clip(h_tr, .02, .98); h_ev = np.clip(h_ev, .02, .98)
+        res = X.W[tr] - h_tr
         k1i = X.FAM[tr].astype(int) * 2 + X.SD[tr]; sw = np.bincount(k1i, weights=w * res, minlength=14); nw = np.bincount(k1i, weights=w, minlength=14); da1 = sw / (nw + k1)
         r2 = res - da1[k1i]; k2i = X.PR[tr].astype(int) * 2 + X.SD[tr]; npr = len(X.props) * 2
         sw2 = np.bincount(k2i, weights=w * r2, minlength=npr); nw2 = np.bincount(k2i, weights=w, minlength=npr); da2 = sw2 / (nw2 + k2); cnt = np.bincount(k2i, minlength=npr)
         e1 = X.FAM[ev].astype(int) * 2 + X.SD[ev]; e2 = X.PR[ev].astype(int) * 2 + X.SD[ev]
-        p[ev] = np.clip(X.H[ev] + da1[e1] + da2[e2], 0.02, 0.98); el[ev] = cnt[e2] >= 60
+        p[ev] = np.clip(h_ev + da1[e1] + da2[e2], 0.02, 0.98); el[ev] = cnt[e2] >= 60
     _CALC[key] = (p, el); return p, el
 
 
 # ================================================================== pool + slip builder
-def day_pool(X, d, app, p, el, T, RK, side, lt=0, vmin=None, rankkey=None):
+def day_pool(X, d, app, p, el, T, RK, side, lt=0, vmin=None, rankkey=None, rankby=None):
     """qualified legs for the day: list of dict(i, p, pid, gid)"""
     s, e = X.dslice[d]; idx = np.arange(s, e); idx = idx[(X.A[idx] == app) & (X.LT[idx] == lt) & el[idx] & (p[idx] == p[idx])]
     if side == "U": idx = idx[X.SD[idx] == 1]
@@ -188,7 +213,7 @@ def day_pool(X, d, app, p, el, T, RK, side, lt=0, vmin=None, rankkey=None):
     else: q = sc >= vmin
     idx = idx[q]; sc = sc[q]
     if len(idx) == 0: return []
-    o = np.argsort(-sc, kind="stable"); cnt = collections.Counter(); out = []; seenp = set()
+    o = np.argsort(-(sc if rankby is None else rankby[idx]), kind="stable"); cnt = collections.Counter(); out = []; seenp = set()
     for j in o:
         i = int(idx[j]); g = (int(X.PR[i]), int(X.SD[i]))
         if cnt[g] >= RK: continue
@@ -231,13 +256,13 @@ def eval_day(X, L, slips, price, k, kind):
 
 
 # ================================================================== run a set over days
-def run_set(X, app, struct, T, RK, n, cap, side="U", wt=0, train="own", share=1, lt=0, vmin_fn=None, rankkey=None, p=None, el=None, gcap=2, poolmod=None, days=None):
+def run_set(X, app, struct, T, RK, n, cap, side="U", wt=0, train="own", share=1, lt=0, vmin_fn=None, rankkey=None, p=None, el=None, gcap=2, poolmod=None, days=None, iso=1, rankby=None):
     price, k, kind = parse_struct(struct)
-    if p is None: p, el = calibrate(X, app, wt, train, lt=lt)
+    if p is None: p, el = calibrate(X, app, wt, train, lt=lt, iso=iso)
     ED = days or X.eval_days; P = np.zeros(len(ED)); Sl = np.zeros(len(ED)); LS = np.zeros(len(ED))
     for ii, d in enumerate(ED):
         if d not in X.dslice: continue
-        L = day_pool(X, d, app, p, el, T, RK, side, lt=lt, vmin=(vmin_fn(d) if vmin_fn else None), rankkey=rankkey)
+        L = day_pool(X, d, app, p, el, T, RK, side, lt=lt, vmin=(vmin_fn(d) if vmin_fn else None), rankkey=rankkey, rankby=rankby)
         if poolmod: L = poolmod(d, L)
         LS[ii] = len(L)
         if len(L) < k: continue
@@ -320,10 +345,14 @@ def placebo(X, app, struct, T, RK, n, cap, side, wt, train, reps=20, seed=11, lt
 # ================================================================== MODE CHK
 def mode_chk(X):
     t0 = time.time()
-    P, Sl, LS = run_set(X, 0, "UD2P", .545, 3, 10, 5, side="U", wt=0)
-    tee(line(X, "CHK|UD2 Under T.545 RK3 n10 c5 share1 hier flat (r9 builder-equivalent: +19.7 / 25/26 +22.1 / 26/27 +9.0 / HO -5.0, spd 8.0; share<=3 in r9)", P, Sl))
-    P, Sl, LS = run_set(X, 0, "UD2P", .545, 3, 10, 5, side="U", wt=0, share=3)
-    tee(line(X, "CHK|same, share<=3 (r9 c5 convention)", P, Sl))
+    for iso in (0, 1):
+        for rb in ("p", "hre"):
+            for share in (1, 3):
+                P, Sl, LS = run_set(X, 0, "UD2P", .545, 3, 10, 5, side="U", wt=0, share=share, iso=iso, rankby=(X.H if rb == "hre" else None))
+                tee(line(X, f"CHK|UD2 Under T.545 RK3 n10 c5 iso{iso} rank-by-{rb} share{share} (r9 target: +19.7 / 22.1 / 9.0 / HO -5.0 spd 8.0)", P, Sl))
+    for side in ("B",):
+        P, Sl, LS = run_set(X, 0, "UD2P", .545, 3, 10, 5, side=side, wt=0, share=3, iso=1, rankby=X.H)
+        tee(line(X, "CHK|UD2 both sides iso1 rank-by-hre share3", P, Sl))
     tee(f"CHK|{time.time()-t0:.0f}s")
 
 
