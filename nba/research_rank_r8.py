@@ -379,11 +379,15 @@ def add_donor(tabsA, tabsB):
     return out
 
 
+def refact(df):
+    df = df.reset_index(drop=True).copy(); df["b"] = pd.factorize(df.side + "|" + df.prop + "|" + df.ltp)[0]; return df
+
+
 def load_donors(tb_days):
     """PP regular donor (mm=1) and UD regular standard-odds donor, both over their full history (both seasons), by target day index."""
-    cdf = R6.prep_df("prizepicks", "ps")[1]; dbp = R6.Bundle(cdf, True, None)
+    cdf = refact(R6.prep_df("prizepicks", "ps")[1]); dbp = R6.Bundle(cdf, True, None)
     conn, udf = R6.prep_df("underdog", "ps"); mcol = "mult_x" if "mult_x" in udf else "mult"
-    udf = udf[(udf.ltp.values == "regular") & ((udf[mcol].astype(float) - 1.7857).abs() < .15)].reset_index(drop=True); udf["oid"] = np.arange(len(udf))
+    udf = refact(udf[(udf.ltp.values == "regular") & ((udf[mcol].astype(float) - 1.7857).abs() < .15)]); udf["oid"] = np.arange(len(udf))
     dbu = R6.Bundle(udf, True, None)
     return dbp, dbu
 
@@ -437,7 +441,7 @@ def mode_sx():
         if tgt in ("sleeper", "fliff"):
             conn, df0, _ = R3.load(tgt, "PP", ["regular"])
             df = R3.add_live(conn, df0, tgt).reset_index(drop=True); mcol = "mult_x" if "mult_x" in df else "mult"
-            n0 = len(df); df = df[(df[mcol].astype(float) - 1.7857).abs() < .15].reset_index(drop=True)
+            n0 = len(df); df = refact(df[(df[mcol].astype(float) - 1.7857).abs() < .15])
             df["hdx"] = np.where(np.isfinite(df.hd.values), df.hd.values, df.hre.values); df["po"] = 0; df["oid"] = np.arange(len(df))
             sets = [tgt[:2].upper() + "5", tgt[:2].upper() + "4"]; price = "PP"
             tee(f"R8SX|target={tgt}|standard-odds legs={len(df)} of {n0}|days={df.d.nunique()}|{df.d.min()}..{df.d.max()}|hit={df.won.mean():.4f}")
@@ -445,7 +449,7 @@ def mode_sx():
         else:
             conn, df = R6.prep_df("underdog", "ps"); mcol = "mult_x" if "mult_x" in df else "mult"
             drop, unver, inwin = R5.flag_mask(conn, df); df = df[(~drop) & (df.ltp.values == "regular") & ((df[mcol].astype(float) - 1.7857).abs() < .15) & (df.d.values >= D(2026, 10, 20))].reset_index(drop=True)
-            df["oid"] = np.arange(len(df)); sets = ["BT2", "BT3", "BT4"]; price = "BT"
+            df = refact(df); df["oid"] = np.arange(len(df)); sets = ["BT2", "BT3", "BT4"]; price = "BT"
             tee(f"R8SX|target=betr-proxy (UD standard-odds regular legs, flag-free)|legs={len(df)}|days={df.d.nunique()}|hit={df.won.mean():.4f}")
             tb = R6.Bundle(df, True, None)
         dbp, dbu = load_donors(tb.E.days)
