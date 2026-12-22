@@ -2,7 +2,7 @@
 """RESEARCH round 6 (writes ONLY nba_research.x_online_inj_live and nba_research.x_online_inj_t, insert-only; reads nba_daily.injury_report_snapshots read-only).
 MODE=live   fetch the LATEST official NBA injury-report PDF (ak-static.cms.nba.com) available now, parse it (parser reused from research_online5_inj.py) and append it as one
             snapshot (snapshot_ts = the report's own publication time) to nba_research.x_online_inj_live. Skips when that report file is already stored. Cheap: 1 HTTP file + 1 insert.
-MODE=derive for game dates START..END (default yesterday..today PT): from the production 15-minute archive nba_daily.injury_report_snapshots take, per date, the last report at or before
+MODE=derive for game dates START..END (default today-3..today PT; anchors are only written once the archive covers them): from the production 15-minute archive nba_daily.injury_report_snapshots take, per date, the last report at or before
             first_tip-120 / -60 / -30 min (anchors T120 / T60 / T30) and the build moment (BUILD = 22:20 UTC, or BUILD_TS) and store them in nba_research.x_online_inj_t
             (game_date, anchor, asof_ts, snapshot_ts, team, player_name, status, reason, reason_class, first_tip_ts). This is the retroactive T-120/-60/-30 record, needs no cron timing.
 MODE=both   live then derive.   Env: DRY=1 (print only), START/END (derive), BUILD_TS, TRIGGER (label)."""
@@ -92,7 +92,7 @@ def derive():
     cn.execute("""create table if not exists nba_research.x_online_inj_t(game_date date not null, anchor text not null, asof_ts timestamptz, snapshot_ts timestamptz, first_tip_ts timestamptz,
         team text, player_name text, status text, reason text, reason_class text, matchup text, loaded timestamptz default now())""")
     today = cn.execute("select (now() at time zone 'America/Los_Angeles')::date").fetchone()[0]
-    start = dt.date.fromisoformat(os.environ["START"]) if os.environ.get("START") else today - dt.timedelta(days=1)
+    start = dt.date.fromisoformat(os.environ["START"]) if os.environ.get("START") else today - dt.timedelta(days=3)
     end = dt.date.fromisoformat(os.environ["END"]) if os.environ.get("END") else today
     d = start; tot = 0
     while d <= end:
@@ -106,7 +106,7 @@ def derive():
         for a, asof in anchors.items():
             if a in have: continue
             s = cn.execute("select max(snapshot_ts) from nba_daily.injury_report_snapshots where game_date=%s and snapshot_ts<=%s", (d, asof)).fetchone()[0]
-            if s is None: continue
+            if s is None or s < asof - dt.timedelta(minutes=15): continue   # archive not loaded up to this anchor yet: retry on a later run
             rows = cn.execute("select team, player_name, status, reason, reason_class, matchup from nba_daily.injury_report_snapshots where game_date=%s and snapshot_ts=%s", (d, s)).fetchall()
             tot += len(rows)
             if DRY: print(f"DERIVE|{d}|{a}|asof={asof.isoformat()}|snap={s.isoformat()}|rows={len(rows)}"); continue
