@@ -75,7 +75,7 @@ jobs:
           done
           python -u nba/final_slips_tracker.py
       - name: Daily owner table (insert-only nba_research.x_extra_daily, round 7)
-        if: github.event.schedule == '35 15 * * *' || contains(github.event.inputs.env, 'DAILY=1') || contains(github.event.inputs.env, 'DAILY_ONLY=1')
+        if: ${{ !cancelled() && (github.event.schedule == '35 15 * * *' || contains(github.event.inputs.env, 'DAILY=1') || contains(github.event.inputs.env, 'DAILY_ONLY=1')) }}
         continue-on-error: true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
