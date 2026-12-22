@@ -52,7 +52,7 @@ def load():
         where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""" + (" and line_type='regular'" if APP == "prizepicks" else "") + ("" if os.environ.get("NOORDER", "1") == "1" else " order by game_date, prop, side, line_type, replace(player_id,'nba_',''), line"), (APP,)).fetchall()
     G = collections.defaultdict(list); TG = collections.defaultdict(dict)
     for r in conn.execute("""select replace(player_id,'nba_',''), game_date, team_id, matchup, min, pts, reb, ast, fg3m, stl, blk, tov, nba_fantasy_pts, pf, fga, fta, plus_minus, game_id
-        from nba_stats.player_game_log where game_date>=date '2025-04-01' and min is not null order by game_date"""):
+        from nba_stats.player_game_log where game_date>=date '2024-10-01' and min is not null order by game_date"""):
         pid, d, tm, mu, mi, pts, reb, ast, f3, stl, blk_, tov, fp, pf, fga, fta, pm, gid = r
         f = lambda x: float(x) if x is not None else 0.0
         s = dict(pts=f(pts), reb=f(reb), ast=f(ast), fg3m=f(f3), stl=f(stl), blk=f(blk_), tov=f(tov), fp=f(fp), min=f(mi), pf=f(pf), fta=f(fta), pace=f(fga) + .44 * f(fta) + f(tov), pm=f(pm))
@@ -61,7 +61,15 @@ def load():
         t = TG[gid].setdefault(ab, dict(d=d, opp=opp, home=home, pid={}, tot=collections.Counter()))
         t["pid"][pid] = s["min"]
         for k_, v_ in s.items(): t["tot"][k_] += v_
-    refgames = [(gd, ha, [x for x in (o1, o2, o3, o4) if x]) for gd, ha, o1, o2, o3, o4 in conn.execute("select game_date, home_abbr, o1,o2,o3,o4 from nba_research.ref_history order by game_date")]
+    crew = collections.defaultdict(list)
+    for gid, oid in conn.execute("select game_id, coalesce(nba_official_id::text, official_id::text) from nba_stats.game_officials"): crew[gid].append(oid)
+    refgames = []
+    for gid, c in crew.items():
+        tt = TG.get(gid)
+        if not tt: continue
+        hab = next((ab for ab, t in tt.items() if t["home"]), None)
+        if hab: refgames.append((next(iter(tt.values()))["d"], hab, c))
+    refgames.sort(key=lambda x: x[0])
     return conn, tmm, rows, G, TG, refgames
 def build(tmm, rows, G, TG, refgames):
     GD = {p: [x[0] for x in L] for p, L in G.items()}
