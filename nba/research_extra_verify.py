@@ -350,6 +350,8 @@ def g_gamelog(c, d, S, prof, now):
     g = c.execute("select count(*) from nba_calendar.games where game_date=%s", (d,)).fetchone()[0]
     t = c.execute("select count(distinct team_id), count(*) from nba_stats.player_game_log where game_date=%s", (d,)).fetchone()
     if g == 0: return "INFO", "no games"
+    lt = c.execute("select max(game_datetime_utc) from nba_calendar.games where game_date=%s", (d,)).fetchone()[0]
+    if lt and now < lt + datetime.timedelta(hours=4) and t[0] < 2 * g: return "PEND", f"games not finished yet (last tip {lt:%m-%d %H:%MZ}); log {t[0]} teams"
     return ("FAIL", f"game log incomplete: {t[0]} teams for {g} games") if t[0] < 2 * g else ("PASS", f"{t[0]} teams / {t[1]} rows for {g} games")
 
 
@@ -399,7 +401,7 @@ def main():
     if B is None:
         add("meta", "builder_import", "FAIL", B_ERR)
     else:
-        v = (B.__doc__ or "").split("\n")[0][:70]; add("meta", "builder_version", "INFO" if (("v3.7" in v) == (prof == "v37")) else "WARN", f"{v} (profile {prof})")
+        v = (B.__doc__ or "").split("\n")[0][:70]; add("meta", "builder_version", "INFO" if (prof == "v36" or "v3.7" in v) else "FAIL", f"{v} (profile {prof}; v3.6 rows were written by builder v3.6 before the 12-23 switch)")
     S = load(c, d)
     bchecks = [("rows", b_rows), ("once_only", b_once), ("timing_live", b_timing), ("structure", b_structure), ("leg_fields", b_fields), ("no_prediction_hidden_ud", b_ud_clean),
                ("no_pp_goblin_demon", b_pp_clean), ("availability", b_avail), ("caps_share", b_caps), ("trigger_path", b_trigger), ("recheck_stamps", b_recheck), ("swapped_legs", b_legfields_after_recheck)]
