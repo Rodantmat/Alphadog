@@ -49,13 +49,13 @@ NAMES = {p: n for p, n in conn.execute("select replace(player_id,'nba_',''), ful
 FLG = {}
 for gd, pl, bm, ln, pm_, hd in conn.execute("""select game_date, player, base_market, line, bool_or(coalesce(prediction_market,false)), bool_or(coalesce(hide,false)) from (
     select game_date, player, base_market, line, prediction_market, hide, fetched_at, max(fetched_at) over (partition by game_date, player, base_market, line) mx from nba_market.ud_line_flags) t where fetched_at=mx group by 1,2,3,4"""):
-    FLG[(gd, norm(pl), bm, round(float(ln), 2))] = "prediction" if pm_ else ("hide" if hd else "")
+    FLG[(gd, norm(pl), bm, round(float(ln), 2))] = ("prediction" if pm_ else ("hide" if hd else ""), bool(hd))
 FLAGDAYS = sorted({k[0] for k in FLG}); W0 = FLAGDAYS[0] if FLAGDAYS else BIG
 def flagof(d, pid, prop, line):
     bm = PROP2MKT.get(prop)
-    if bm is None or line is None: return None
-    if d < W0: return None
-    return FLG.get((d, norm(NAMES.get(pid)), bm, round(float(line), 2)))
+    if bm is None or line is None: return (None, None)
+    if d < W0: return (None, None)
+    return FLG.get((d, norm(NAMES.get(pid)), bm, round(float(line), 2)), (None, None))
 RAW = {}
 def raw(app):
     if app in RAW: return RAW[app]
@@ -80,7 +80,7 @@ def getlegs(app, rkey):
         L.sort(key=lambda x: (-x[0], -x[1], x[4]))
         for i, (kv, h, w, mm, pid, sr, rf, ln) in enumerate(L[:7]):
             tg = tmm.get((pid, d))
-            legs.append(dict(d=d, b=(s, p, lt), side=s, prop=p, line=ln, fl=(flagof(d, pid, p, ln) if app.startswith("underdog") else None), rk=i + 1, hre=h, won=w, mm=mm, pid=pid, ev=h * mm, sr=sr, rf=rf, team=tg[0] if tg else None, game=tg[1] if tg else None))
+            legs.append(dict(d=d, b=(s, p, lt), side=s, prop=p, line=ln, fl=(flagof(d, pid, p, ln)[0] if app.startswith("underdog") else None), fh=(flagof(d, pid, p, ln)[1] if app.startswith("underdog") else None), rk=i + 1, hre=h, won=w, mm=mm, pid=pid, ev=h * mm, sr=sr, rf=rf, team=tg[0] if tg else None, game=tg[1] if tg else None))
     bym = collections.defaultdict(list)
     for l in legs: bym[(l["d"].year, l["d"].month)].append(l)
     DATA[k] = (legs, {}, bym); return DATA[k]
@@ -220,7 +220,8 @@ def mk(kind, size, ns, T, RK, pm, R=None, label=None, power=False, rkey="ev", ex
     app, price = STK[kind]; R2 = dict(R or {}); R2.setdefault("sk", "ev")
     if power: R2["power"] = 1
     pl = pool(app, rkey, T, RK, pm)[0]
-    if ex: pl = {d: [l for l in L if l["fl"] not in ("prediction", "hide")] for d, L in pl.items()}
+    if ex == "hide": pl = {d: [l for l in L if not l["fh"]] for d, L in pl.items()}
+    elif ex: pl = {d: [l for l in L if l["fl"] not in ("prediction", "hide")] for d, L in pl.items()}
     return dict(name=label or f"{kind}{size}x{ns}", pool=pl, size=size, ns=ns, price=price, R=R2, kind=("UD" if price == "UD" else "PP"), stake=stake)
 def emit(tag, st, base=None, lab=""):
     if not st: print(f"RES|{tag}|{lab}|too few", flush=True); return
@@ -446,4 +447,48 @@ elif MODE == "r5":   # task 5: exposure caps across apps + MC
                 x, n = daily(sl, alld)
                 for H in (90, 180):
                     m_ = mcsim(x, H); print(f"R5MC|{sn}|{rl}|H={H}|P(profit)={m_['pp']:.0f}%|med={m_['med']:+.0f}|p5={m_['p5']:+.0f}|DD p50/p90={m_['dd50']:.0f}/{m_['dd90']:.0f}|losing-run p90={m_['run90']:.0f}|drought p90={m_['dr90']:.0f}", flush=True)
+
+elif MODE == "r2b":   # fine PP grid + cell-selection honesty
+    base, _ = run([mk("UD", 4, 3, .545, 4, PMM)])
+    TG = (.535, .54, .545, .55, .555, .56, .565); RG = (3, 4, 5, 6, 7)
+    for size, ns in ((5, 3), (5, 4)):
+        R_ = {}
+        for T in TG:
+            for RK in RG:
+                st, _ = run([mk("PP", size, ns, T, RK, PMM)]); R_[(T, RK)] = st; show(f"r2b|PP{size}x{ns}", f"T{T} RK{RK}", st, base)
+        print(f"R2BGRID|PP{size}x{ns}|rows T {TG} cols RK {RG}  (v-ROI | spd)", flush=True)
+        for T in TG: print("R2BGRID|" + f"T{T}|" + " ".join((f"{R_[(T,RK)]['roi']:+6.1f}|{R_[(T,RK)]['spd']:.1f}" if R_[(T, RK)] else "   n/a") for RK in RG), flush=True)
+        L = [(k, s) for k, s in R_.items() if s]
+        print(f"R2BSUM|PP{size}x{ns}|cells={len(L)}|mean v={np.mean([s['roi'] for k,s in L]):+.1f}|median v={np.median([s['roi'] for k,s in L]):+.1f}|cells>0={sum(1 for k,s in L if s['roi']>0)}|mean H1={np.mean([s['r26'] for k,s in L]):+.1f}|mean H2={np.mean([s['r27'] for k,s in L]):+.1f}|mean spd={np.mean([s['spd'] for k,s in L]):.1f}|mean U={np.mean([s['units'] for k,s in L]):+.0f}", flush=True)
+        # plateau mean T.54-.55 x RK4-6
+        pl = [R_[(T, RK)] for T in (.54, .545, .55) for RK in (4, 5, 6) if R_.get((T, RK))]
+        print(f"R2BPLATEAU|PP{size}x{ns}|T.54-.55 x RK4-6 ({len(pl)} cells)|mean v={np.mean([s['roi'] for s in pl]):+.1f}|min={min(s['roi'] for s in pl):+.1f}|max={max(s['roi'] for s in pl):+.1f}|mean H1={np.mean([s['r26'] for s in pl]):+.1f}|H2={np.mean([s['r27'] for s in pl]):+.1f}|mean U={np.mean([s['units'] for s in pl]):+.0f}", flush=True)
+        A = [R_[(T, RK)] for T in (.54, .545, .55) for RK in (4, 5, 6) if R_.get((T, RK))]; m, lo, hi = pair(A, [base] * len(A)); print(f"R2BPAIR|PP{size}x{ns} plateau avg minus UD4x3|dU/day={m:+.3f}[{lo:+.3f},{hi:+.3f}]", flush=True)
+        # H1-select / H2-evaluate across cells (selection honesty)
+        ok = [(k, s) for k, s in L if s["spd"] >= 1.5]; ok.sort(key=lambda t: -t[1]["r26"])
+        print(f"R2BSEL|PP{size}x{ns}|cells with spd>=1.5: {len(ok)}|top-5 by H1: " + "; ".join(f"T{k[0]}RK{k[1]} H1 {s['r26']:+.0f} -> H2 {s['r27']:+.0f}" for k, s in ok[:5]) + f"|all-cell mean H2={np.mean([s['r27'] for k,s in ok]):+.1f}|corr(H1,H2)={np.corrcoef([s['r26'] for k,s in ok],[s['r27'] for k,s in ok])[0,1]:+.2f}", flush=True)
+
+elif MODE == "r3b":   # exclusion paired over a grid + hide-only for Power
+    W = W0; G_ = [(T, RK) for T in (.535, .54, .545, .55, .555) for RK in (3, 4, 5)]
+    for nm, kind, size, ns, pw in (("UD4x3", "UD", 4, 3, 0), ("UD4x4", "UD", 4, 4, 0), ("UD2x3", "UD", 2, 3, 1)):
+        A0 = []; A1 = []; A2 = []
+        for T, RK in G_:
+            a, _ = run([mk(kind, size, ns, T, RK, PMM, power=bool(pw))], since=W); b, _ = run([mk(kind, size, ns, T, RK, PMM, power=bool(pw), ex=True)], since=W)
+            c, _ = run([mk(kind, size, ns, T, RK, PMM, power=bool(pw), ex="hide")], since=W); A0.append(a); A1.append(b); A2.append(c)
+        f = lambda L, k: np.mean([s[k] for s in L if s])
+        print(f"R3B|{nm}|15 cells T.535-.555 x RK3-5 flag window|no exclusion: v={f(A0,'roi'):+.1f} spd={f(A0,'spd'):.1f} U={f(A0,'units'):+.0f} DD={f(A0,'dd'):.0f}|pred+hide excluded: v={f(A1,'roi'):+.1f} spd={f(A1,'spd'):.1f} U={f(A1,'units'):+.0f} DD={f(A1,'dd'):.0f} cells>0={sum(1 for s in A1 if s and s['roi']>0)}|hide-only excluded: v={f(A2,'roi'):+.1f} spd={f(A2,'spd'):.1f} U={f(A2,'units'):+.0f} cells>0={sum(1 for s in A2 if s and s['roi']>0)}", flush=True)
+        m, lo, hi = pair(A1, A0, W); print(f"R3BPAIR|{nm}|pred+hide excl minus none|dU/day={m:+.3f}[{lo:+.3f},{hi:+.3f}]", flush=True)
+        m, lo, hi = pair(A2, A0, W); print(f"R3BPAIR|{nm}|hide-only excl minus none|dU/day={m:+.3f}[{lo:+.3f},{hi:+.3f}]", flush=True)
+    # legs flagged hide vs prediction share in qualified pool
+    pl = pool("underdog", "ev", .545, 4, PMM)[0]; c = collections.Counter()
+    for d, L in pl.items():
+        if d < W0: continue
+        for l in L: c[("hide" if l["fh"] else "nohide", l["fl"])] += 1
+    print("R3BHIDE|T.545RK4 pool legs on flag days by (hide flag, label)|" + "|".join(f"{k}={v}" for k, v in c.items()), flush=True)
+    # legal-placeable plan: Flex excl pred+hide, Power excl hide only; portfolio with PP
+    for T, RK in ((.545, 4), (.545, 3)):
+        st, sl = run([mk("UD", 4, 3, T, RK, PMM, ex=True, label="UD4a"), mk("UD", 2, 3, .54, 5, PMM, {"share": 0}, label="UD2", power=True, ex="hide"), mk("PP", 5, 3, .54, 4, PMM, label="PP5")], since=W)
+        show(f"r3b|legal plan UD4x3 T{T}RK{RK} excl + UD2x3 hide-excl + PP5x3 T.54RK4", f"window {W}..", st)
+        st0, _ = run([mk("UD", 4, 3, T, RK, PMM, label="UD4a"), mk("UD", 2, 3, .54, 5, PMM, {"share": 0}, label="UD2", power=True), mk("PP", 5, 3, .54, 4, PMM, label="PP5")], since=W)
+        show(f"r3b|same plan no exclusion", f"window {W}..", st0, None)
 print("DONE", MODE, flush=True)
