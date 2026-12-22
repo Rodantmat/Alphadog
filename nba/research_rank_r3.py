@@ -327,6 +327,52 @@ def live():
                     tee(f"R3LIVE|PAIR|{name}|T={T}|rule={rname}|{vn} vs fit_sr_RSSK v35: dROI CI [{dlo:+.0f},{dhi:+.0f}] P(>0)={pg:.2f}")
 
 
+def build_keys(E, df):
+    KEYS = keyset(E, ["hre", "sr", "rf", "ev"])
+    hd = np.where(np.isfinite(df.hd.values), df.hd.values, df.hre.values); mult = df.mult_x.values if "mult_x" in df else df.mult.values
+    roi = hd * mult - 1.0; fl = roi - mult * 0.0162
+    hand = np.clip(.55 * np.nan_to_num(df.cert.values, nan=hd * 100) + .45 * np.clip(60 + 300 * (.7 * roi + .3 * fl), 0, 100), 0, 100)
+    livedays = (df.d >= D("2026-12-16")).values; hand = np.where(livedays & np.isfinite(df.sroi.values), df.sroi.values, hand)
+    KEYS["hand"] = hand; KEYS["hd"] = hd; KEYS["hd_ev"] = hd * E.mm
+    SET = ("points", "pra", "pts_reb")
+    reg = (df.ltp.values == "regular") & np.isin(df.prop.values, SET) & (hd >= .52); hp = hd.copy()
+    for mth in range(E.nm):
+        prior = reg & (E.mi < mth); now = reg & (E.mi == mth)
+        if prior.sum() < 400 or now.sum() == 0: continue
+        b, a = np.polyfit(hd[prior] - .52, E.won[prior], 1); b = min(max(b, 0.0), 1.0); hp[now] = np.minimum(hd[now], a + b * (hd[now] - .52))
+    KEYS["hd_ev_shr"] = hp * E.mm
+    return KEYS
+
+
+def final():
+    allrows = []
+    for name, app, price, lts, size, flex, Ts, RK, nss in (("UD4F", "underdog", "UD", None, 4, True, [.525, .535, .545], 4, (3, 6)), ("UD2P", "underdog", "UD", None, 2, False, [.54], 5, (3, 6)),
+                                                            ("PP5F", "prizepicks", "PP", ["regular"], 5, True, [.53, .55], 5, (3, 6))):
+        conn, df0, _ = load(app, price, lts); df = add_live(conn, df0, app); E = Eng(df, df.team.values); KEYS = build_keys(E, df); cache = {}; evd0 = D("2025-12-01").toordinal()
+        keys = {"fit_hre": ("hre", "hre"), "fit_sr": ("sr", "sr"), "hand_live": ("hand", "hand"), "hd_ev": ("hd_ev", "hd_ev"), "hd_ev_shr": ("hd_ev_shr", "hd_ev_shr")}
+        rules = {"B60": RULES["B60"], "EB100": dict(kind="eb", k=100, cmin=10), "EB100v": dict(kind="eb", k=100, cmin=10, veto=True)}
+        for ns in nss:
+            for T in Ts:
+                res = {}
+                for rn, rule in rules.items():
+                    for kn, (rs, sk) in keys.items():
+                        if name == "PP5F" and kn in ("hd_ev_shr",): continue
+                        X, C, XV = run(E, rs, sk, rule, T, RK, size, ns, flex, evd0, KEYS, P_cache=cache); res[(rn, kn)] = (X, C, XV)
+                        s0 = summ(E, X, C, evd0); s35 = summ(E, XV, C, evd0)
+                        tee(f"R3FINAL|{name}|ns={ns}|T={T}|{rn}|{kn}|v0 {fmt(s0)}|v35 ROI={s35['roi']:+.1f} 25/26={s35['r26']:+.1f} 26/27={s35['r27']:+.1f}")
+                        allrows.append(dict(app=name, ns=ns, T=T, rule=rn, key=kn, roi=s35["roi"], r26=s35["r26"], r27=s35["r27"], lose=s0["lose"], dd=s0["dd"], run=s0["run"]))
+                X0, C0, XV0 = res[("B60", "fit_hre")]
+                for (rn, kn), (X, C, XV) in res.items():
+                    if (rn, kn) == ("B60", "fit_hre"): continue
+                    (lo, hi), (dlo, dhi), pg = RP.boot(XV, C, XV0, C0, BOOT)
+                    tee(f"R3FINAL|PAIR|{name}|ns={ns}|T={T}|{rn}|{kn} vs B60/fit_hre v35: dROI CI [{dlo:+.0f},{dhi:+.0f}] P(>0)={pg:.2f}")
+    R = pd.DataFrame(allrows)
+    for app in R.app.unique():
+        a = R[R.app == app]; g = a.groupby(["rule", "key"]).agg(roi=("roi", "mean"), r26=("r26", "mean"), r27=("r27", "mean"), mn=("roi", "min"), pos=("roi", lambda x: (x > 0).mean()), lose=("lose", "mean"), dd=("dd", "mean"), n=("roi", "size"))
+        for (rn, kn), r in g.iterrows():
+            tee(f"R3FINAL|SUMMARY|{app}|{rn}|{kn}|mean ROI={r.roi:+.1f} (25/26 {r.r26:+.1f}, 26/27 {r.r27:+.1f})|worst cell {r.mn:+.1f}|share of cells >0={r.pos:.2f}|lose={r.lose:.0f}%|dd={r.dd:.0f}|cells={int(r.n)}")
+
+
 def leak():
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     def coefs(table, cols, asof, key):
@@ -427,4 +473,4 @@ def leg5():
 
 
 if __name__ == "__main__":
-    {"recon": recon, "smooth": smooth, "shrink": shrink, "leak": leak, "leg5": leg5, "live": live}[MODE]()
+    {"recon": recon, "smooth": smooth, "shrink": shrink, "leak": leak, "leg5": leg5, "live": live, "final": final}[MODE]()
