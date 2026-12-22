@@ -434,7 +434,75 @@ def stage_SLR():
         tee(f"R9|SLRTAB {k[0]} {'own-mult scaled' if k[1] else 'fixed table'}: cells {len(L)} mean ROI {np.mean([r[5] for r in L]):+.1f} min {min(r[5] for r in L):+.1f} max {max(r[5] for r in L):+.1f} | pos cells {sum(r[5]>0 for r in L)}/{len(L)} | mean slips {np.mean([r[4] for r in L]):.0f} | builder cell(T.55 RK5 x3): " + "; ".join(f"{stats_line(r[6])}" for r in L if r[1] == "T0.55" and r[2] == "RK5" and r[0].endswith("x3")))
 
 
-STAGES = {"MP": stage_MP, "PPF": stage_PPF, "IND": stage_IND, "STK": stage_STK, "SLR": stage_SLR}
+# ---------------------------------------------------------------- ELE: owner election table
+def mc2(p, sl, mask, stake, hc, H=100, B=3000, blk=7, seed=13):
+    m = mask & (sl > 0); x = (p[m] - hc * sl[m]) * stake; n = len(x); rng = np.random.default_rng(seed); nb = int(math.ceil(H / blk)); dd = np.zeros(B); dr = np.zeros(B); fin = np.zeros(B); ls = np.zeros(B)
+    for b in range(B):
+        st = rng.integers(0, n, nb); ix = np.concatenate([(np.arange(blk) + q) % n for q in st])[:H]; y = x[ix]; cs = np.cumsum(y); hw = np.maximum.accumulate(np.maximum(cs, 0)); dd[b] = (hw - cs).max(); fin[b] = cs[-1]
+        cur = mx = 0
+        for c_, h_ in zip(cs, hw):
+            cur = cur + 1 if c_ < h_ else 0; mx = max(mx, cur)
+        dr[b] = mx; cur = mx2 = 0
+        for v in y:
+            cur = cur + 1 if v < 0 else 0; mx2 = max(mx2, cur)
+        ls[b] = mx2
+    return dict(dd50=float(np.percentile(dd, 50)), dd95=float(np.percentile(dd, 95)), dr95=float(np.percentile(dr, 95)), ls95=float(np.percentile(ls, 95)), pneg=float((fin < 0).mean()), med=float(np.median(fin)))
+
+
+def stage_ELE():
+    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    R6.TEAM = {}; R6.TEAM["ex"], R6.TEAM["per"] = R7.load_team7(conn); R7.load_game_map(conn)
+    rawu, _ = R8.load_raw8(conn, "underdog", None); rawp, _ = R8.load_raw8(conn, "prizepicks", ["regular"]); R8.load_flags(conn); conn.close()
+    R8.build_ds8("ud_none", rawu, "r5hre", True, "none"); R8.build_ds8("ud_rank", rawu, "r5hre", True, "rank"); R8.build_ds8("pp_excl", rawp, "r5hre", True, "none"); R7.set_days(); nonpo, po, win = masks8()
+    exTh = reg_excl(["threes_made"], "both", ["regular", "lower_payout"]); exDf = reg_excl(["steals", "blocks", "stocks"], "both", ["regular", "lower_payout"]); exCb = reg_excl(["points", "rebounds", "assists", "threes_made"], "Under", ["regular", "lower_payout"])
+    C = {
+        "UDBR": ("ud_rank", udb_sets(.55, "sr"), "chain", "UD"),
+        "UDHR": ("ud_rank", udb_sets(.55, "rav_hand_shr"), "chain", "UD"),
+        "UDBR+4Fx2": ("ud_rank", udb_sets(.55, "sr") + [S_(4, "F", 2, .54, 3, "sr", "none", "hi")], "chain", "UD"),
+        "UD-threes-2Px2": ("ud_none", [S_(2, "P", 2, .55, 5, "sr", "none", exTh)], "indep", "UD"),
+        "UD-defense-2Px2": ("ud_none", [S_(2, "P", 2, .55, 5, "sr", "none", exDf)], "indep", "UD"),
+        "UD-core4Under-2Px2": ("ud_none", [S_(2, "P", 2, .55, 5, "sr", "none", exCb)], "indep", "UD"),
+        "PP4Fx3-T57": ("pp_excl", [S_(4, "F", 3, .57, 5, "hre", "b2", "none")], "indep", "PP"),
+        "PP5Fx3-T57": ("pp_excl", [S_(5, "F", 3, .57, 5, "hre", "b2", "none")], "indep", "PP"),
+        "PP3Px3-T57": ("pp_excl", [S_(3, "P", 3, .57, 5, "hre", "b2", "none")], "indep", "PP"),
+        "PP6Fx3-T57": ("pp_excl", [S_(6, "F", 3, .57, 5, "hre", "b2", "none")], "indep", "PP"),
+    }
+    res = R8.par8([mk8(k, v[0], v[1], v[2]) for k, v in C.items()]); byn = {c["name"]: r for c, r in res}; G = R6.GDAYS; ix = {str(d): i for i, d in enumerate(G)}
+    series = {}; slips = []
+    for k, v in C.items():
+        r = byn[k]; P, S = pnl(r["recs"], len(v[1]), v[3]); series[k] = (P.sum(0), S.sum(0))
+        for rr in r["recs"]:
+            d = G[rr[0]]; legs = rr[9]; slips.append(dict(d=str(d), set=k, pr=R8.rec_pr(v[3], rr), legs=legs, game=[R7.GAME.get((l[0], d)) or f"{d}-{l[4]}" for l in legs]))
+    byday = collections.defaultdict(list)
+    for k_ in slips: byday[k_["d"]].append(k_)
+
+    def caps(sub, cap, order):
+        pcap, lcap, gcap = cap; P = np.zeros(len(G)); S = np.zeros(len(G)); pr_ = {n: i for i, n in enumerate(order)}
+        for d, L in byday.items():
+            pc = collections.Counter(); lc = collections.Counter(); gc = collections.Counter()
+            for k_ in sorted([x for x in L if x["set"] in sub], key=lambda k_: pr_[k_["set"]]):
+                pids = [l[0] for l in k_["legs"]]; lk = [(l[0], l[1], l[2]) for l in k_["legs"]]; gm = set(k_["game"])
+                if any(pc[x] + 1 > pcap for x in pids) or any(lc[x] + 1 > lcap for x in lk) or any(gc[x] + 1 > gcap for x in gm): continue
+                for x in pids: pc[x] += 1
+                for x in lk: lc[x] += 1
+                for x in gm: gc[x] += 1
+                P[ix[d]] += k_["pr"]; S[ix[d]] += 1
+        return P, S
+    ordr = list(C)
+    for nm, sub in (("UDBR+UDHR P3L2G6", ["UDBR", "UDHR"]), ("UDBR+UDHR+UD-threes P3L2G6", ["UDBR", "UDHR", "UD-threes-2Px2"]), ("UDBR+UDHR+PP4Fx3-T57 P3L2G6", ["UDBR", "UDHR", "PP4Fx3-T57"]),
+                    ("UDBR+UDHR+UDBR4Fx2 P3L2G6", ["UDBR", "UDHR", "UDBR+4Fx2"]), ("UDBR+UDHR+PP4F+PP5F P3L2G6", ["UDBR", "UDHR", "PP4Fx3-T57", "PP5Fx3-T57"])):
+        series[nm] = caps(set(sub), (3, 2, 6), ordr)
+    tee("R9|ELE election table. regular days (playoffs skipped), 1u/slip raw ROI; deflated = ROI minus 8 pts (haircut 0.08u per slip); boot90 = 7-day block bootstrap 90% CI of ROI; MC = 100-day block bootstrap at the stated stake, raw / haircut 8 pts")
+    for nm, (p, s) in series.items():
+        save_series("ELE_" + nm.replace(" ", "_"), p, s)
+        m = met8(p, s, nonpo); wm = met8(p, s, win)
+        if not m: tee(f"R9|ELE {nm}: no bets"); continue
+        lo, hi, dd95 = R7.boot7(p * nonpo, s * nonpo)
+        mc = {(st, hc): mc2(p, s, nonpo, st, hc) for st in (.3, .5) for hc in (0.0, .08)}
+        tee(f"R9|ELE {nm}: spd {m['spd']:.2f} | ROI {m['roi']:+.1f} (H1 {m['h1']:+.1f} / H2 {m['h2']:+.1f}) deflated {m['roi']-8:+.1f} boot90 [{lo:+.1f},{hi:+.1f}] | flag-window {stats_line(wm)} | losing days {m['lose']:.0f}% longest losing-day run {int(m['run'])} (MC p95 {mc[(.3,0.0)]['ls95']:.0f}) | max DD 1u {m['dd']:.1f}u | DD p95 @0.3u raw/hc {mc[(.3,0.0)]['dd95']:.1f}/{mc[(.3,.08)]['dd95']:.1f}u @0.5u {mc[(.5,0.0)]['dd95']:.1f}/{mc[(.5,.08)]['dd95']:.1f}u | drought(below high-water) p95 {mc[(.3,0.0)]['dr95']:.0f}d (hc {mc[(.3,.08)]['dr95']:.0f}d), observed dry {int(m['dry'])}d | P(100d final<0) {100*mc[(.3,0.0)]['pneg']:.0f}% (hc {100*mc[(.3,.08)]['pneg']:.0f}%) | median 100d @0.3u {mc[(.3,0.0)]['med']:+.1f}u (hc {mc[(.3,.08)]['med']:+.1f}u)")
+
+
+STAGES = {"ELE": stage_ELE, "MP": stage_MP, "PPF": stage_PPF, "IND": stage_IND, "STK": stage_STK, "SLR": stage_SLR}
 if __name__ == "__main__":
     t0 = time.time(); tee(f"R9|START stage {STG9} run {RUN9} DEND {os.environ.get('DEND')} procs {R8.PROCS} limit {LIMIT}")
     STAGES[STG9](); tee(f"R9|DONE stage {STG9} in {time.time()-t0:.0f}s")
