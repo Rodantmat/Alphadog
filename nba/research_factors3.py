@@ -246,10 +246,16 @@ RULES = {
  "highI(Over+,Under-)": lambda l: (1 if F(l, "tt") == "highI" else 0) * (1 if l["side"] == "Over" else -1),
  "lowI(Over-,Under+)": lambda l: (1 if F(l, "tt") == "lowI" else 0) * (-1 if l["side"] == "Over" else 1),
  "Under_pts_oppsoft(-)": lambda l: -1 if (F(l, "oppdef") == "soft" and l["side"] == "Under" and l["prop"] in PTS) else 0,
+ "restr_rev(Over+,Under-)[posthoc]": lambda l: (1 if F(l, "restr") == "restr" else 0) * (1 if l["side"] == "Over" else -1),
+ "hiblow(Over+,Under-)[posthoc]": lambda l: (1 if F(l, "gtspr") == "high_blow" else 0) * (1 if l["side"] == "Over" else -1),
+ "Under_pts_blowfav(-)[posthoc]": lambda l: -1 if (l["side"] == "Under" and l["prop"] in PTS and (F(l, "spr") == "blow" or F(l, "fav3") == "fav")) else 0,
+ "Under_pts_close(+)[posthoc]": lambda l: 1 if (l["side"] == "Under" and l["prop"] in PTS and F(l, "spr") == "close") else 0,
+ "Over_dog(+)[posthoc]": lambda l: 1 if (l["side"] == "Over" and F(l, "fav3") == "dog") else 0,
 }
 def adverse_count(l):
     n = 0
     for k, f in RULES.items():
+        if k.startswith(("restr(", "backok(", "lowT(", "lowI(", "close(", "bench_role(")): continue
         if f(l) < 0: n += 1
     return n
 RULES["adverse>=2(any rule)"] = lambda l: -1 if adverse_count(l) >= 2 else 0
