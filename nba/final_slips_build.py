@@ -1,20 +1,20 @@
-"""FINAL SLIPS BUILDER v3.6-hygiene (base: repo sha 5cdb890; owner 2026-12-22: wire the final candidates; rule: positive in 2025-26 AND 2026-27).
+"""FINAL SLIPS BUILDER v3.6-hygiene (base v3.5, repo sha 5cdb890; owner 2026-12-22: wire the final candidates; rule: positive in 2025-26 AND 2026-27).
 Builds daily slips from the LIVE board (nba_score.board_roi, built after the injury reports) into the NEW table
 nba_score.final_slips only. First snapshot per (game_date, app, cand) wins. Grades after games from nba_stats.player_game_log.
 POOL METHOD (research ADDENDUM72, evaluator nba/research_pool_slips.py): a bucket (side, prop, line_type, rank-in-day by
-hit_rate_est <= RK) qualifies when its per-leg value v=avg(won*MM) >= T in BOTH 2025-26 and 2026-27 (enough days). Qualification is
-recomputed from nba_research.legs_graded at every build. Slips are filled greedily from qualified legs (best hit_rate_est first),
-distinct player + team inside a slip, player cap 2 per day, any two slips of one app share at most 1 player.
-Sets (all with research results positive in both seasons):
-  UD2   underdog   Standard 2-pick x3/day   T=.54  RK=5      (research +17.8%, 25/26 +11.1%, 26/27 +41.3%)
-  UD4   underdog   Flex 4-pick x6/day       T=.535 RK=4      (research +19.4%, 25/26 +11.7%, 26/27 +50.5%)
-  PP5   prizepicks Flex 5-pick x6/day       T=.54  RK=5 regular only (research +11.5%, +8.9%, +21.2%)
-  SL5   sleeper    Flex 5-pick x10/day      T=.53  RK=7 pool from UD regular legs, legs must be on the Sleeper board (UNCONFIRMED Flex pricing, PP table proxy)
-  FL5   fliff      same as SL5 for Fliff (UNCONFIRMED)
+sort key K = hit_rate_est x MM for UD / hit_rate_est otherwise, <= RK) qualifies when pooled n>=60 and v=avg(won*MM) >= T over 2025-26 + 2026-27 and
+2026-27 (n>=15) is not below T. Qualification is recomputed from nba_research.legs_graded at every build. Slips are filled greedily from qualified legs
+(payout-aware key sr), distinct player + team inside a slip, player cap 2 per day, any two slips of one app share at most 1 player.
+Sets (v3.5, unchanged in v3.6):
+  UD4  underdog   Flex 4-pick x3/day      T=.545 RK=4  stake 0.7   PRIMARY (live)
+  UD2  underdog   Standard 2-pick x3/day  T=.54   RK=5  stake 0.3   SHADOW (separate pool)
+  PP5  prizepicks Flex 5-pick x3/day      T=.55   RK=5  stake 0.4   SHADOW, regular + standard only
+  SL5  sleeper    Flex 5-pick x3/day      T=.55   RK=5  stake 0.6   SHADOW, pool from UD regular legs on the Sleeper board (UNCONFIRMED Flex pricing, PP table proxy)
+  FL5  fliff      same as SL5 for Fliff                 stake 0.6   SHADOW (UNCONFIRMED)
   Betr: no composition is positive in both seasons -> none.
 HYGIENE v3.6 (no change to thresholds, ranking keys, set definitions or stakes):
-  1. UD pools (all structures, and the UD pool feeding SL5/FL5) drop legs whose LATEST nba_market.ud_line_flags row for
-     (normalised player, base_market of the prop, line) has prediction_market or hide set (joined AFTER rank slicing so ranks do not shift).
+  1. UD pools (all structures, and the UD pool feeding SL5/FL5) remove legs whose LATEST nba_market.ud_line_flags row for
+     (normalised player, base_market of the prop, line) has prediction_market or hide set BEFORE ranking (ranks are among placeable legs; qualify() history untouched).
   2. every leg stores player (nba_ref.players), tier (R; Betr REGULAR), factor (app's own board mult), line_type (never null), event_id (best effort).
   3. date guard: target = DATE or today PT; needs latest board date == target, board built on the target PT date, a same-slate injury snapshot
      within INJLAGH (3) hours before the board; otherwise skip unless FORCE=1; a forced / non-today run is flagged 'BACKFILL/' in payout_note.
@@ -83,12 +83,13 @@ def qualify(conn, app, lts, T, RK):
     return qb
 
 
-def board_legs(conn, d, app, lts):
+def board_legs(conn, d, app, lts, keep=None):
     rows = conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line, mult, hit_rate_est, score_roi from nba_score.board_roi
         where game_date=%s and app=%s and hit_rate_est is not null""", (d, app)).fetchall()
     by = collections.defaultdict(list)
     for pid, prop, side, lt, line, mult, h, sr in rows:  # rank AND sort key K = hre x MM (UD) / hre (others); live score_roi is the unfitted hand blend, not used
         if lts and lt not in lts: continue
+        if keep is not None and not keep(pid, prop, float(line)): continue  # v3.6: unplaceable legs are removed BEFORE ranking
         by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), factor=None if mult is None else float(mult), hre=float(h), sr=float(h) * ((float(mult) / 1.7857) if (app == "underdog" and mult is not None) else 1.0)))
     for L in by.values(): L.sort(key=lambda x: (-x["sr"], -x["hre"], x["pid"]))  # deterministic tie-break
     return by
@@ -216,19 +217,18 @@ def plan(conn, d, bt, log=print):
     log(f"FINAL|{d}|ud_flag_keys={len(flags)}|pp_run={ppf}|event_keys={len(ev)}")
     for name, app, src, lts, T, RK, size, ns, skey in SETS:
         qb = qualify(conn, src, lts, T, RK)
-        by = board_legs(conn, d, src, lts)
+        keep = None
+        if src == "underdog":  # HYGIENE 1: Prediction / hidden UD legs are removed BEFORE ranking (RK cut and within-bucket rank are among placeable legs only);
+            def keep(pid, prop, line, _n=name):  # qualify() history stays untouched; unverifiable legs are kept and counted
+                r = ud_reason(flags, names.get(pid), prop, line)
+                if r: st[f"{_n}_ud_{r}_removed"] += 1; return False
+                if r is None: st[f"{_n}_ud_unverified"] += 1
+                return True
+        by = board_legs(conn, d, src, lts, keep)
         cands = []
         for b, L in by.items():
             if b in qb: cands += L[:qb[b]]
         n0 = len(cands)
-        if src == "underdog":  # HYGIENE 1: Prediction / hidden UD legs never enter a UD pool (after rank slicing, before derivation and slip building)
-            keep = []
-            for c in cands:
-                r = ud_reason(flags, names.get(c["pid"]), c["prop"], c["line"])
-                if r: st[f"{name}_ud_{r}_dropped"] += 1; log(f"FINAL|{d}|{name}|DROP ud {r}|{names.get(c['pid'])} {c['prop']} {c['side']} {c['line']}")
-                elif r is None: st[f"{name}_ud_unverified"] += 1; keep.append(c)
-                else: keep.append(c)
-            cands = keep
         if app == "prizepicks":  # HYGIENE 4: regular line_type AND standard in PrizePicks' own newest board
             keep = []
             for c in cands:
