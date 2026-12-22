@@ -14,7 +14,7 @@ import research_structure_r4 as R4
 import research_structure_r6 as S
 
 E = os.environ.get; D = dt.date.fromisoformat
-MODE = E("MODE", "M1"); POS = E("POS", "0") == "1"; RUN = E("RUN", "roi6"); PROCS = int(E("PROCS", "4")); NPLC = int(E("NPLC", "20")); BOOT = int(E("B", "3000")); LAM = float(E("LAM", "1.5"))
+MODE = E("MODE", "M1"); POS = E("POS", "0") == "1"; RUN = E("RUN", "roi6"); PROCS = int(E("PROCS", "4")); NPLC = int(E("NPLC", "20")); BOOT = int(E("B", "3000")); LAM = float(E("LAM", "1.5")); PLACE = E("PLACE", "1") == "1"
 PO0, PO1 = S.PO0, S.PO1; WF0 = R.WF0; SPLIT = R.SPLIT
 _wc = None
 
@@ -26,7 +26,7 @@ def tee(*a):
         if _wc is None:
             _wc = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
             _wc.execute("create table if not exists nba_research.x_roi_r6_lines(run text, mode text, ts timestamptz default now(), line text)")
-        _wc.execute("insert into nba_research.x_roi_r6_lines(run,mode,line) values (%s,%s,%s)", (RUN + ("_po" if POS else ""), MODE, msg))
+        _wc.execute("insert into nba_research.x_roi_r6_lines(run,mode,line) values (%s,%s,%s)", (RUN + ("_po" if POS else "") + ("" if PLACE else "_np"), MODE, msg))
     except Exception as e: print("tee-fail", e, flush=True)
 
 
@@ -59,7 +59,7 @@ def load_all(conn):
     def keep(d, pid, prop, ln):
         nonlocal nfl
         if not POS and PO0 <= d <= PO1: return False
-        if ln is not None and d >= D("2026-10-20"):
+        if PLACE and ln is not None and d >= D("2026-10-20"):
             bm = PROP2MKT.get(prop); nm = names.get(pid)
             if bm and nm is not None and FL.get((d, norm(nm), bm, round(float(ln), 2))):
                 nfl += 1; return False
@@ -524,7 +524,7 @@ def main():
     if MODE == "M4":
         tee(f"{MODE}|start"); mode_m4(conn); tee(f"{MODE}|DONE {time.time()-t0:.0f}s"); return
     raw, lines, nv, nfl = load_all(conn); S.RAW = raw
-    tee(f"{MODE}|loaded {len(raw)} UD legs ({nv} void), placeable filter dropped {nfl}, postseason {'IN' if POS else 'OUT'}, DEND {S.DEND} in {time.time()-t0:.0f}s")
+    tee(f"{MODE}|loaded {len(raw)} UD legs ({nv} void), placeable filter dropped {nfl}, postseason {'IN' if POS else 'OUT'}, placeable-only {PLACE}, DEND {S.DEND} in {time.time()-t0:.0f}s")
     S.build_datasets(["r5hre"], ["real"]); legs = S.DS[("r5hre", "real")]["legs"]; tee(f"{MODE}|dataset legs {len(legs)} days {len(S.GDAYS)} {S.GDAYS[0]}..{S.GDAYS[-1]}")
     build_feats(conn, raw, lines, legs); attach_cal(raw, legs)
     for sname in ("2Px2+4Fx1", "4Fx3"):
