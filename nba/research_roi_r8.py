@@ -459,7 +459,7 @@ def mode_t3():
     # marginal ROI by slip index block
     blocks = [(1, 3), (4, 6), (7, 10), (11, 15), (16, 20), (21, 30)]; ho, ins, h1, h2 = dmasks()
     for t in tasks:
-        if t not in er or t[4] not in ("c5", "K9", "K10"): continue
+        if t not in er or t[4] not in E("POLCAPS", "c5,K9,K10,K2").split(","): continue
         for pj, (PI, SI) in enumerate(er[t]["pi"]):
             segs = []
             for a, b in blocks:
@@ -469,7 +469,7 @@ def mode_t3():
             tee(f"{MODE}|MARGINAL {t[0]} T{t[1]:.3f} {t[4]} part{pj}: " + " | ".join(segs))
     # stake / drawdown policy (task 5): per n, flat per-slip stake as % of bankroll so that bootstrap p95 max drawdown <= cap, under edge haircuts
     for (t, n), (v, b) in rows.items():
-        if t[4] not in ("c5", "K9", "K10") or n < 6: continue
+        if t[4] not in E("POLCAPS", "c5,K9,K10,K2").split(",") or n < 6: continue
         x = v["x"]; sk = v["sk"]; out = []
         for hc in (0.0, 0.5, 1.0):
             xh = x - hc * x.mean() * (sk / sk.mean()) if hc > 0 else x
@@ -548,7 +548,7 @@ def mode_t4pp(conn):
     er = erun(jobs)
     for t in jobs:
         if t not in er: continue
-        for n in (1, 3, 6): cfg_line(f"PPFLEXPOWER[{t[5] or 'both sides'}]", t, n, *er[t][n])
+        for n in (3, 6, 10): cfg_line(f"PPFLEXPOWER[{t[5] or 'both sides'}]", t, n, *er[t][n])
     for sn in ("PP5F", "PP3P"):
         P0 = [(sn, T, RK, "hre", "c1", "noover", "") for T in (.535, .55) for RK in (3, 5)]
         e2 = erun(P0)
