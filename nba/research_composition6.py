@@ -245,6 +245,13 @@ def run(cfgs, G=None, since=None, until=None):
     if st:
         dd, cn, _ = agg(sl, p_det); st["det"] = 100 * sum(dd.values()) / max(sum(cn.values()), 1e-9)
     return st, sl
+def sst(sl, name):
+    L = sub(sl, name)
+    if not L: return None
+    st = stats(*agg(L, vfn))
+    if st:
+        dd, cn, _ = agg(L, p_det); st["det"] = 100 * sum(dd.values()) / max(sum(cn.values()), 1e-9)
+    return st
 def ci_roi(st, B=1500):
     x, n = st["x"], st["n"]; kk = len(x); idx = RNG.integers(0, kk, (B, kk)); r = 100 * x[idx].sum(1) / n[idx].sum(1); return np.percentile(r, [5, 95])
 def pair(A, Bs, since=None, B=2000):
@@ -386,11 +393,11 @@ elif MODE == "r4":   # task 4: volume ideas + marginal ROI + frontier
                         ("UD2x2 T.545 RK5 disjoint", [mk("UD", 4, 3, T, RK, PMM, label="UD4a"), ud2(.545, 5, 2, {"share": 0})]),
                         ("UD2x3 T.55 RK4 disjoint (stricter)", [mk("UD", 4, 3, T, RK, PMM, label="UD4a"), ud2(.55, 4, 3, {"share": 0})]),
                         ("UD2x6 T.54 RK5 disjoint", [mk("UD", 4, 3, T, RK, PMM, label="UD4a"), ud2(.54, 5, 6, {"share": 0})])):
-            st, sl = run(cf); show(tg, "UD4x3 + " + lab, st, base); show(tg + "|marg", "  tier alone inside: " + lab, stats(*agg(sub(sl, "UD2"), vfn)))
+            st, sl = run(cf); show(tg, "UD4x3 + " + lab, st, base); show(tg + "|marg", "  tier alone inside: " + lab, sst(sl, "UD2"))
         # 3-pick flex at rare high-confidence legs
         for hm in (.56, .58, .60, .62, .64, .66):
             for ns, shr in ((1, 0), (2, 0), (2, 1)):
-                st, sl = run([mk("UD", 4, 3, T, RK, PMM, label="UD4a"), mk("UD", 3, ns, T, RK, PMM, {"hmin": hm, "share": shr}, label="UD3h")]); sm = stats(*agg(sub(sl, "UD3h"), vfn))
+                st, sl = run([mk("UD", 4, 3, T, RK, PMM, label="UD4a"), mk("UD", 3, ns, T, RK, PMM, {"hmin": hm, "share": shr}, label="UD3h")]); sm = sst(sl, "UD3h")
                 show(tg, f"UD4x3 + UD3 Flex x{ns} hre>={hm} share<={shr}", st, base); show(tg + "|marg", f"  UD3 alone inside hre>={hm} x{ns} sh{shr}", sm)
         # PP tiers on rank bands
         pb, _ = run([mk("PP", 5, 3, PPT, PPRK, PMM, label="PP5")]); show(tg, "PP5x3 alone", pb)
@@ -401,7 +408,7 @@ elif MODE == "r4":   # task 4: volume ideas + marginal ROI + frontier
                         ("PP5x3 + PP5x3 disjoint (6 slips)", [mk("PP", 5, 3, PPT, PPRK, PMM, label="PP5"), mk("PP", 5, 3, PPT, PPRK + 2, PMM, {"rmin": PPRK + 1, "share": 0}, label="PPb")]),
                         ("PP5x6 share<=1", [mk("PP", 5, 6, PPT, PPRK, PMM, label="PP5")])):
             st, sl = run(cf); show(tg, lab, st, pb); nm_ = "PPb" if "PPb" in {s["name"] for s in sl} else "PP5"
-            if nm_ == "PPb": show(tg + "|marg", "  tier alone inside: " + lab, stats(*agg(sub(sl, "PPb"), vfn)))
+            if nm_ == "PPb": show(tg + "|marg", "  tier alone inside: " + lab, sst(sl, "PPb"))
         # greedy frontier (cumulative), UD+PP separate apps
         ud4 = lambda ns: mk("UD", 4, ns, T, RK, PMM, label="UD4a"); pp5 = lambda ns: mk("PP", 5, ns, PPT, PPRK, PMM, label="PP5")
         FR = [("UD4x3", [ud4(3)]), ("+PP5x3", [ud4(3), pp5(3)]), ("+PP5x4", [ud4(3), pp5(4)]),
