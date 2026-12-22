@@ -10,7 +10,7 @@ import os, datetime as dt, collections, itertools, json, re, unicodedata
 import numpy as np, psycopg
 D = dt.date.fromisoformat
 MODE = os.environ.get("MODE", "f1"); NW = int(os.environ.get("NW", "3"))
-VP = float(os.environ.get("VP", "0.035"))
+VP = float(os.environ.get("VP", "0.035")); FLAT = os.environ.get("FLAT", "0") == "1"
 N1 = 60; N2 = 15; S2 = D("2026-07-01"); S1 = D("2025-07-01"); BIG = D("2100-01-01"); VP = float(os.environ.get("VP", "0.035"))
 FLEX = {3: (3.25, 1.09), 4: (7.2, 1.5)}; FLEX5 = {5: 10.0, 4: 2.5}; FLEX6 = {6: 25.0, 5: 2.6, 4: 0.25}
 PPP = {2: 3.0, 3: 6.0, 4: 10.0, 5: 20.0, 6: 37.5}; PPF = {3: {3: 3.0, 2: 1.0}, 4: {4: 6.0, 5: 0, 3: 1.5}, 5: {5: 10.0, 4: 2.0, 3: 0.4}, 6: {6: 25.0, 5: 2.0, 4: 0.4}}
@@ -71,6 +71,7 @@ def rawrows(base):
     out = []
     for d, s, p, lt, w, mm, h, pid, sr, rf, ln in rows:
         if base == "prizepicks" and lt != "regular": continue
+        if FLAT and base in ("sleeper", "fliff") and not (0.93 <= float(mm) <= 1.07): continue
         known = False; fg = False; hd = False
         if base == "underdog" and d >= W0:
             bm = PROP2MKT.get(p)
@@ -694,6 +695,7 @@ elif MODE == "sl3":
             for pr, g, rf in gdist(s): A[i] += pr * g; Rf[i] += pr * rf
             N[i] += 1
         return A, Rf, N
+    print(f"R8|sl3|FLAT={int(FLAT)} (1 = only near-even legs mm in [.93,1.07], flat PP-table payout proxy; 0 = SM payout PP-table x prod of leg multipliers)", flush=True)
     DAYS_SF = {}
     for app in ("sleeper", "fliff"):
         L = getlegs(app, "ev", "all", None)[0]; DAYS_SF[app] = sorted({l["d"] for l in L if l["team"] is not None and l["d"] <= UW})
@@ -708,7 +710,7 @@ elif MODE == "sl3":
                 for T in TS:
                     for RK in RKS:
                         pl = pool(app, "ev", T, RK, None, "all", "all", None)[0] if method == "native" else pool_derived(app, T, RK)[0]
-                        cfg = dict(name="x", pool=pl, size=size, ns=6, price="SM", R={"sk": "ev", **({"power": 1} if power else {})}, kind="SM")
+                        cfg = dict(name="x", pool=pl, size=size, ns=6, price=("PP" if FLAT else "SM"), R={"sk": "ev", **({"power": 1} if power else {})}, kind="PP")
                         sl = [s for s in build_multi([cfg], {"indep": True}) if s["d"] <= UW]
                         for ns in (2, 3, 4, 6):
                             sub = [s for s in sl if s["idx"] < ns]
@@ -743,7 +745,7 @@ elif MODE == "pf4":
     # ---- 1. PP candidate components from a compact grid (size, power, T, RK, ns)
     TS = [.52, .53, .54, .55, .56, .57, .58]; RKS = [3, 4, 5, 6]
     if QUICK: TS = [.54, .55]; RKS = [4, 5]
-    CAND = {}
+    ALLC = {}
     for size in (3, 4, 5, 6):
         for power in (0, 1):
             for T in TS:
@@ -751,17 +753,23 @@ elif MODE == "pf4":
                     sl = build_multi([ppcfg(size, power, T, RK, NS_MAX)], {"indep": True})
                     for ns in range(1, NS_MAX + 1):
                         x, n = xn(sl, ALLD, ns); o = fst(x, n, ALLD)
-                        if o and o["r1"] > 0 and o["r2"] > 0 and o["spd"] >= 0.7: CAND[("PP", size, power, T, RK, ns)] = (x, n, o)
-    print(f"R8|pf4|PP cells positive in both seasons: {len(CAND)}", flush=True)
-    # best per (size,power,ns) by min(H1,H2)
+                        if o: ALLC[(size, power, T, RK, ns)] = (x, n, o)
+    # plateau score: mean H1 / mean H2 over the cell and its (T+-.01, RK+-1) neighbours that exist; need days>=110 and spd>=1.8 on the cell itself
+    CAND = {}
+    for k, (x, n, o) in ALLC.items():
+        if o["days"] < 110 or o["spd"] < 1.8 or k[4] < 2: continue
+        size, power, T, RK, ns = k; nb = [ALLC[(size, power, round(T + dt_, 2), RK + dr_, ns)][2] for dt_ in (-.01, 0, .01) for dr_ in (-1, 0, 1) if (size, power, round(T + dt_, 2), RK + dr_, ns) in ALLC]
+        m1 = np.mean([v["r1"] for v in nb]); m2 = np.mean([v["r2"] for v in nb])
+        if o["r1"] > 0 and o["r2"] > 0 and m1 > 0 and m2 > 0 and len(nb) >= 6: CAND[k] = (x, n, o, min(m1, m2))
+    print(f"R8|pf4|PP cells with days>=110, spd>=1.8, positive both seasons AND positive mean over 3x3 neighbourhood: {len(CAND)} of {len(ALLC)}", flush=True)
     BEST = {}
-    for k, (x, n, o) in CAND.items():
-        kk = k[:3] + (k[5],); sc = min(o["r1"], o["r2"])
-        if kk not in BEST or sc > BEST[kk][0]: BEST[kk] = (sc, k)
+    for k, v in CAND.items():
+        kk = k[:2] + (k[4],)
+        if kk not in BEST or v[3] > BEST[kk][0]: BEST[kk] = (v[3], k)
     COMPS = {}
-    for kk, (sc, k) in sorted(BEST.items(), key=lambda z: -z[1][0])[:10]:
-        x, n, o = CAND[k]; nm = f"PP{k[1]}{'P' if k[2] else 'F'} x{k[5]} T{k[3]} RK{k[4]}"; COMPS[nm] = (("PP", k[1], k[2]), x, n)
-        P8("pf4comp", nm, o, ci=True)
+    for kk, (sc, k) in sorted(BEST.items(), key=lambda z: -z[1][0])[:12]:
+        x, n, o, _ = CAND[k]; nm = f"PP{k[0]}{'P' if k[1] else 'F'} x{k[4]} T{k[2]} RK{k[3]}"; COMPS[nm] = (("PP", k[0], k[1]), x, n)
+        P8("pf4comp", nm + f" [nbhd min mean={sc:.1f}]", o, ci=True)
     # ---- 2. UD components (builder universe C, scale-1 worlds averaged)
     UDT = ["UD4x3-.545-3", "UD4x4-.545-3", "UD2x6-.545-5pr", "UD2x3-.545-5pr", "UD4x2-.545-3", "UD2x4-.55-5pr"]
     if QUICK: UDT = UDT[:2]
@@ -787,9 +795,9 @@ elif MODE == "pf4":
                 q = qbuckets("prizepicks", "ev", T, RK, lo, "all", None)
                 for l in bym[(y, m_)]:
                     if l["team"] is not None and l["b"] in q and l["rk"] <= q[l["b"]]: day[l["d"]].append(l)
-            cfg = dict(name="x", pool=day, size=5, ns=3, price="SM", R={"sk": "ev"}, kind="SM")
+            cfg = dict(name="x", pool=day, size=5, ns=3, price=("PP" if FLAT else "SM"), R={"sk": "ev"}, kind="PP")
             sl = build_multi([cfg], {"indep": True}); x, n = xn(sl, ALLD); o = fst(x, n, ALLD)
-            nm = f"{app[:2].upper()}5F x3 derived T{T} RK{RK} [26/27 only, proxy payout]"
+            nm = f"{app[:2].upper()}5F x3 derived T{T} RK{RK} {'flat' if FLAT else 'SM'} [26/27 only, proxy payout]"
             if o: SFC[nm] = (("SF", app, 5), x, n); P8("pf4sf", nm, o, ci=True)
     # ---- 4. frontier over component subsets (<=1 component per family)
     def frontier(comps, tag, kmax=6):
