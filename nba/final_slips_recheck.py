@@ -141,6 +141,7 @@ def process_date(conn, d, asof, now, Tfor):
                     if flag: newlegs[i] = dict(L, void_risk=stl); log.append(dict(old=L["pid"], new=None, status=stl, reason="no replacement; void_risk"))
                     print(f"RECHECK|{d}|{s['cand']}|leg{i}|{L['pid']} {L['side']}.{L['prop']}|status={stl}|NO_REPLACEMENT")
                     continue
+                B.enrich(rep, app, d, ctx["names"], ctx["ev"], ctx["ppr"])  # r7: player/tier/factor/line_type/event_id like every builder leg
                 cap[L["pid"]] -= 1; cap[rep["pid"]] += 1; newlegs[i] = rep; nchg += 1
                 log.append(dict(old=L["pid"], new=rep["pid"], status=stl, reason="out" if flag else "q60", old_hre=L["hre"], new_hre=rep["hre"], old_line=L["line"], new_line=rep["line"]))
                 print(f"RECHECK|{d}|{s['cand']}|leg{i}|{L['pid']} {L['side']}.{L['prop']}@{L['line']} hre={L['hre']:.3f} status={stl} -> {rep['pid']} {rep['side']}.{rep['prop']}@{rep['line']} hre={rep['hre']:.3f} sr={rep['sr']:.3f}")
