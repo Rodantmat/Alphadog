@@ -3,59 +3,55 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-21T21:17:55Z",
+  "fetched_at": "2026-12-22T21:18:06Z",
   "egress": {
-    "ip": "172.56.241.57",
+    "ip": "71.128.12.127",
     "city": "San Diego",
     "region": "California",
     "country": "US",
-    "loc": "32.7157,-117.1647",
-    "org": "AS21928 T-Mobile USA, Inc.",
-    "postal": "92101",
+    "loc": "32.9555,-117.2252",
+    "org": "AS7018 AT&T Enterprises, LLC",
+    "postal": "92130",
     "timezone": "America/Los_Angeles",
     "readme": "https://ipinfo.io/missingauth"
   },
   "proxy_used": true,
-  "rows": 7789,
-  "row_count": 7789,
+  "rows": 3749,
+  "row_count": 3749,
   "total_pages": 1,
-  "future_pickable": 7789,
+  "future_pickable": 3749,
   "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
-      "http_status": 403,
-      "bytes": 501,
-      "error": "blocked"
+      "error": "Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-er"
     },
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
-      "http_status": 403,
-      "bytes": 480,
-      "error": "blocked"
+      "error": "Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-er"
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 9122480,
+      "bytes": 4382803,
       "total_pages": 1,
       "ok": true,
-      "rows": 7789,
-      "future_pickable": 7789
+      "rows": 3749,
+      "future_pickable": 3749
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 9122458,
+      "bytes": 4382781,
       "total_pages": 1,
       "ok": true,
-      "rows": 7789,
-      "future_pickable": 7789
+      "rows": 3749,
+      "future_pickable": 3749
     }
   ],
-  "github_run_id": "50900969891"
+  "github_run_id": "51171921906"
 }
