@@ -641,10 +641,10 @@ def stage_NV():
 def pb_worker(seed):
     try:
         build_ds8(f"pb{seed}", RAW8_PB, "r5hre", True, "none", shuffle=seed); R7.set_days(); nonpo, po, win = masks8(); out = []
-        for nme, sets, mode in PB_CFGS:
+        for item in PB_CFGS:
+            nme, sets, mode = item[:3]; k0 = item[3] if len(item) > 3 else (0 if nme == "BASE" else 2)
             r = eval8(mk8(nme, f"pb{seed}", sets, mode)); P, S = pnl(r["recs"], len(sets), "UD")
-            if nme == "BASE": p, s = P.sum(0), S.sum(0)
-            else: p, s = P[2:].sum(0), S[2:].sum(0)
+            p, s = P[k0:].sum(0), S[k0:].sum(0)
             m = s * nonpo; out.append(100 * float((p * nonpo).sum()) / max(float(m.sum()), 1e-9) if m.sum() >= 10 else None)
         R6.DS.pop(f"pb{seed}", None); R6.PC.clear(); return out
     except Exception as e:
@@ -758,7 +758,58 @@ def stage_PF():
         prevP, prevS = p, s
 
 
-STAGES = {"U": stage_U, "BT": stage_BT, "SX": stage_SX, "PP": stage_PP, "NV": stage_NV, "PF": stage_PF}
+def stage_MX():
+    raw = setup8("underdog", None, flags=True)
+    build_ds8("ud_none", raw, "r5hre", True, "none"); build_ds8("ud_rank", raw, "r5hre", True, "rank")
+    build_ds8("udk_none", raw, "rankK", True, "none"); build_ds8("udk_rank", raw, "rankK", True, "rank"); R7.set_days(); nonpo, po, win = masks8()
+    def pair(T, RK, key, mixed):
+        d = S_(2, "P", 2, T, RK, key, "none", "hi")
+        return [dict(d, ovmin=1, ovmax=1)] if mixed else [d]
+    cfgs = []
+    for ds in ("ud_none", "ud_rank", "udk_none", "udk_rank"):
+        for T in (.54, .55, .56):
+            for RK in (4, 5, 6, 7):
+                for key in ("sr", "rav_hand_shr"):
+                    for mixed in (0, 1):
+                        cfgs.append(mk8(f"PAIR|{ds}|T{T}|RK{RK}|{key}|{'mixed' if mixed else 'plain'}", ds, pair(T, RK, key, mixed), "indep"))
+            for key in ("sr", "rav_hand_shr"):
+                for mixed in (0, 1):
+                    cfgs.append(mk8(f"UDBX|{ds}|T{T}|RK5|{key}|{'mixed' if mixed else 'plain'}", ds, pair(T, 5, key, mixed) + [S_(4, "F", 1, T, 3, key, "none", "hi")], "chain"))
+    tee(f"R8|MX cfgs {len(cfgs)}"); res = par8(cfgs); R_ = {}
+    for c, r in res:
+        P, S = pnl(r["recs"], len(c["sets"]), "UD"); R_[c["name"]] = (P.sum(0), S.sum(0))
+    for fam in ("PAIR", "UDBX"):
+        tee(f"R8|MXTAB {fam}: mean over T{{.54,.55,.56}} x RK x key cells; mixed vs plain; window = full Jan-Dec regular days for none-universes, flag window for placeable-rank universes")
+        for ds in ("ud_none", "ud_rank", "udk_none", "udk_rank"):
+            for key in ("sr", "rav_hand_shr"):
+                row = {}
+                for kind in ("plain", "mixed"):
+                    L = [(R_[n]) for n in R_ if n.startswith(fam + "|" + ds + "|") and n.endswith(f"|{key}|{kind}")]
+                    mask = win if ds.endswith("rank") else nonpo
+                    ms = [met8(p, s, mask) for p, s in L]; ms = [m for m in ms if m]
+                    row[kind] = ms
+                if row["plain"] and row["mixed"]:
+                    f_ = lambda ms: f"ROI {np.mean([m['roi'] for m in ms]):+.1f} (H1 {np.nanmean([m['h1'] for m in ms]) if not all(m['h1']!=m['h1'] for m in ms) else float('nan'):+.1f}/H2 {np.nanmean([m['h2'] for m in ms]):+.1f}) both>0 {100*np.mean([(m['h1']>0 and m['h2']>0) for m in ms]):.0f}% lose {np.mean([m['lose'] for m in ms]):.0f}% dd {np.mean([m['dd'] for m in ms]):.1f}u spd {np.mean([m['spd'] for m in ms]):.2f} cells {len(ms)}"
+                    tee(f"R8|MXTAB {fam} {ds} {key}: PLAIN {f_(row['plain'])} || MIXED {f_(row['mixed'])}")
+    for ds in ("ud_none", "ud_rank", "udk_none", "udk_rank"):
+        for fam, rk in (("PAIR", "RK5"), ("UDBX", "RK5")):
+            a = R_.get(f"{fam}|{ds}|T0.55|{rk}|sr|plain"); b = R_.get(f"{fam}|{ds}|T0.55|{rk}|sr|mixed")
+            if a and b:
+                mask = win if ds.endswith("rank") else nonpo
+                q = R6.paired(a[0], a[1], b[0], b[1], mask); tee(f"R8|MXPAIR {fam} {ds} T.55 RK5 sr: mixed MINUS plain dROI {q['d_roi']:+.1f} [{q['lo']:+.1f},{q['hi']:+.1f}] P>0 {q['p']:.2f} | plain {stats_line(met8(a[0], a[1], mask))} | mixed {stats_line(met8(b[0], b[1], mask))}")
+    global RAW8_PB, PB_CFGS; RAW8_PB = raw
+    PB_CFGS = [("PAIRplain", pair(.55, 5, "sr", 0), "indep", 0), ("PAIRmixed", pair(.55, 5, "sr", 1), "indep", 0), ("UDBXplain", pair(.55, 5, "sr", 0) + [S_(4, "F", 1, .55, 3, "sr", "none", "hi")], "chain", 0), ("UDBXmixed", pair(.55, 5, "sr", 1) + [S_(4, "F", 1, .55, 3, "sr", "none", "hi")], "chain", 0)]
+    with Pool(min(PROCS, 3)) as pl: outs = pl.map(pb_worker, list(range(1, NPB + 1)))
+    real = {"PAIRplain": R_["PAIR|ud_none|T0.55|RK5|sr|plain"], "PAIRmixed": R_["PAIR|ud_none|T0.55|RK5|sr|mixed"], "UDBXplain": R_["UDBX|ud_none|T0.55|RK5|sr|plain"], "UDBXmixed": R_["UDBX|ud_none|T0.55|RK5|sr|mixed"]}
+    for j, item in enumerate(PB_CFGS):
+        vals = [o[j] for o in outs if o and o[j] is not None]; p, s = real[item[0]]; m = met8(p, s, nonpo)
+        if vals and m: tee(f"R8|MXPB {item[0]}: real ROI {m['roi']:+.1f} (H1 {m['h1']:+.1f}/H2 {m['h2']:+.1f}, lose {m['lose']:.0f}%, dd {m['dd']:.1f}u, spd {m['spd']:.2f}) | placebo n {len(vals)} mean {np.mean(vals):+.1f} sd {np.std(vals):.1f} p95 {np.percentile(vals,95):+.1f} max {np.max(vals):+.1f} | real percentile {100*np.mean([v <= m['roi'] for v in vals]):.0f}%")
+    for nme in ("PAIR|ud_none|T0.55|RK5|sr|mixed", "UDBX|ud_none|T0.55|RK5|sr|mixed", "UDBX|ud_none|T0.55|RK5|sr|plain"):
+        p, s = R_[nme]; lo, hi, dd = R7.boot7(p * nonpo, s * nonpo); lo2, hi2, dd2 = R7.boot7(p * nonpo, s * nonpo, hc=.08)
+        tee(f"R8|MXBOOT {nme}: boot90 ROI [{lo:+.1f},{hi:+.1f}] DD95 {dd:.1f}u | hc8 [{lo2:+.1f},{hi2:+.1f}] DD95 {dd2:.1f}u"); save_series("MX_" + nme.replace("|", "_"), p, s)
+
+
+STAGES = {"MX": stage_MX, "U": stage_U, "BT": stage_BT, "SX": stage_SX, "PP": stage_PP, "NV": stage_NV, "PF": stage_PF}
 if __name__ == "__main__":
     t0 = time.time(); tee(f"R8|START stage {STG8} run {RUN8} DEND {DEND} procs {PROCS}")
     STAGES[STG8](); tee(f"R8|DONE stage {STG8} in {time.time()-t0:.0f}s")
