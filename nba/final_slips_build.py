@@ -668,6 +668,9 @@ def grade(conn):
         if not ok:
             conn.execute("update nba_score.final_slips set status='void_review',hits=%s,voids=%s where game_date=%s and app=%s and cand=%s", (hits, voids, d, app, cand))
             print(f"FINAL|grade|{d}|{app}|{cand}|void_review (unsupported prop)"); continue
+        if app == "betr":  # r8: Betr payout/push rules unconfirmed -> hits/voids stored, NO profit and never 'graded' (not counted as win/loss)
+            conn.execute("update nba_score.final_slips set status='void_review',hits=%s,voids=%s,graded_at=now() where game_date=%s and app=%s and cand=%s", (hits, voids, d, app, cand))
+            print(f"FINAL|grade|{d}|{app}|{cand}|void_review (betr payout unconfirmed)|hits={hits}|voids={voids}"); continue
         n = size - voids
         teams = {lg.get("team") for lg in legs}
         p = shrink_profit(app, size, n, hits, mm, mmw)
