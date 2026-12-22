@@ -258,6 +258,10 @@ def mode_resid(legs, conn):
         ok = {c: v for c, v in R.items() if passes(v)}
         elig = [c for c, v in R.items() if v[0] >= 150 and v[4] >= 60]
         print(f"RESID|{APP}|{tag}|cells={len(R)}|eligible(n1>=150,n2>=60)={len(elig)}|pass={len(ok)}", flush=True)
+        for c in sorted(R):
+            v = R[c]
+            if c[2] in os.environ.get("DUMPF", "").split(",") and v[0] >= 100 and v[4] >= 40:
+                print(f"CELL|{APP}|{tag}|{c[0]}|{c[1]}|{c[2]}={c[3]}|n1={v[0]:.0f} res1={v[1]:+.4f} [{v[2]:+.3f},{v[3]:+.3f}]|n2={v[4]:.0f} res2={v[5]:+.4f} [{v[6]:+.3f},{v[7]:+.3f}]|pooled={v[8]:+.4f} [{v[9]:+.3f},{v[10]:+.3f}]", flush=True)
         # placebo null
         pn = []
         for sd in range(NNOISE):
