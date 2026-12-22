@@ -261,7 +261,8 @@ def mode_wf(legs):
     names = os.environ.get("CFGS", "ALL"); cfgs = [CFG_ALL[k] for k in (["UD2x3", "UD4x6"] if APP == "underdog" else ["PP5x6"]) if names == "ALL" or k in names.split(",")]
     key0 = "ev" if APP == "underdog" else "hre"; rng = np.random.default_rng(21)
     ruleset = os.environ.get("RULESET", "ALL"); mods = os.environ.get("MODS", "boost,veto,demote").split(","); mags = [float(x) for x in os.environ.get("MAGS", "0.02,0.05").split(",")]
-    rn = [r for r in RULES if ruleset == "ALL" or r in ruleset.split(",")]
+    rn = [r for i, r in enumerate(RULES) if ruleset == "ALL" or f"r{i}" in ruleset.split(",")]
+    P("RULEIDS|" + ";".join(f"r{i}={r}" for i, r in enumerate(RULES)))
     for cfg in cfgs:
         # baselines: honest WF with ev sort, hre sort, T grid
         res = {}
