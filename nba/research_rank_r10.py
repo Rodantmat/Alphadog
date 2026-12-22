@@ -569,6 +569,8 @@ def mode_bands():
             df = R8.load_app_legs(conn, app)
         except Exception as e: tee(f"R10B|{an}|load failed {e}"); continue
         if len(df) == 0: tee(f"R10B|{an}|no legs in legs_graded_live (betr has no graded board)"); continue
+        if os.environ.get("LEVEL") == "coarse": df["lbl"] = "all lines"
+        tee(f"R10B|{an}|level={os.environ.get('LEVEL', 'fine (line bucket)')}")
         tee(f"R10B|{an}|legs={len(df)}|{D.fromordinal(int(df.dn.min()))}..{D.fromordinal(int(df.dn.max()))}|25/26={int((df.sea == 0).sum())} 26/27={int((df.sea == 1).sum())}|hit={df.won.mean():.4f}")
         keys = ["fam", "prop", "side", "ltp", "lbl"]; A = R8.agg_bands(df, keys + ["band"])
         for nm, mx in (("cum<=3", 3), ("cum<=5", 5)): A = pd.concat([A, R8.agg_bands(df[df.rk <= mx].assign(band=nm), keys + ["band"])], ignore_index=True)
