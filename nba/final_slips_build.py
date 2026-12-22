@@ -60,8 +60,23 @@ def team_map(conn, d):
 
 def qualify(conn, app, lts, T, RK):
     """buckets (side,prop,line_type) -> loosest qualifying rank, from legs_graded (2025-26 and 2026-27 blocks)."""
-    rows = conn.execute("""select game_date, side, prop, line_type, won, mult, coalesce(hit_rate_d, hit_rate_est) from nba_research.legs_graded
-        where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""", (app,)).fetchall()
+    # v3.8: history = legs_graded (pri 1) UNION legs_graded_live (pri 2, not voided / playoff / play-in), deduped on the leg key preferring legs_graded
+    try:
+        mx = conn.execute("select max(game_date) from nba_research.legs_graded_live").fetchone()[0]
+        yst = (datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-8))) - datetime.timedelta(days=1)).date()
+        if mx is None or (yst - mx).days > 2:
+            print(f"WARNING: legs_graded_live max(game_date)={mx} is more than 2 days behind yesterday PT ({yst}); qualify() history is stale")
+    except Exception as e:
+        print(f"WARNING: legs_graded_live guard failed: {e}")
+    rows = conn.execute("""select game_date, side, prop, line_type, won, mult, hr from (
+        select distinct on (game_date, app, player_id, prop, line, side, line_type) game_date, side, prop, line_type, won, mult, coalesce(hit_rate_d, hit_rate_est) as hr from (
+          select 1 as pri, game_date, app, player_id, prop, line, side, line_type, won, mult, hit_rate_d, hit_rate_est from nba_research.legs_graded
+            where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null
+          union all
+          select 2 as pri, game_date, app, player_id, prop, line, side, line_type, won, mult, hit_rate_d, hit_rate_est from nba_research.legs_graded_live
+            where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null
+              and not coalesce(voided, false) and not coalesce(is_playoff, false) and not coalesce(is_playin, false)
+        ) u order by game_date, app, player_id, prop, line, side, line_type, pri) d""", (app, app)).fetchall()
     by = collections.defaultdict(list)
     for d, s, p, lt, w, m, h in rows:
         if lts and lt not in lts: continue
