@@ -24,6 +24,17 @@ def paypp(n, flex, legs):
     return PPF[n].get(int(h), 0.0) if flex else (PPP[n] if h == n else 0.0)
 STAT = {"points": ("pts",), "rebounds": ("reb",), "assists": ("ast",), "threes_made": ("fg3m",), "steals": ("stl",), "blocks": ("blk",), "turnovers": ("tov",),
         "pra": ("pts", "reb", "ast"), "pts_reb": ("pts", "reb"), "pts_ast": ("pts", "ast"), "reb_ast": ("reb", "ast"), "stocks": ("stl", "blk"), "fantasy_score": ("fp",)}
+OUT = []
+_p = print
+def print(*a, **k):
+    _p(*a, **k); OUT.append(" ".join(str(x) for x in a))
+def save(conn):
+    try:
+        conn.execute("create table if not exists nba_research.x_factors_out(tag text, ts timestamptz default now(), line text)")
+        tag = os.environ.get("RUNTAG", "t")
+        with conn.cursor() as c: c.executemany("insert into nba_research.x_factors_out(tag,line) values (%s,%s)", [(tag, l) for l in OUT])
+        conn.commit(); _p("SAVED", len(OUT))
+    except Exception as e: _p("SAVEFAIL", e)
 def main():
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     rows = conn.execute("""select game_date, side, prop, line_type, won, mult/1.7857, hit_rate_est, replace(player_id,'nba_',''), line from nba_research.legs_graded
@@ -223,4 +234,6 @@ def main():
             for c in CF:
                 if TOPN < c[2]: continue
                 print(f"PF|{APP}|feats={nm}|lam={lam}|key={KEY}|" + evaluate(*c), flush=True)
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    main()
+    save(psycopg.connect(os.environ["DATABASE_URL"]))
