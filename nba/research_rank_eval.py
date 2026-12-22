@@ -34,6 +34,18 @@ def pay(n, flex, won, mm):
     tab = FLEX5 if n == 5 else FLEX6
     return tab.get(h, 0.0) * (mmall if h == n else mmw)
 
+TAG = os.environ.get("TAG", "run")
+_wc = None
+def tee(*a, **k):
+    msg = " ".join(str(x) for x in a); print(msg, flush=True)
+    global _wc
+    try:
+        if _wc is None:
+            _wc = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+            _wc.execute("create table if not exists nba_research.x_rank_lines(tag text, ts timestamptz default now(), line text)")
+        _wc.execute("insert into nba_research.x_rank_lines(tag,line) values (%s,%s)", (TAG, msg))
+    except Exception as e: print("tee-fail", e)
+
 def season_idx(d): return d.year if d.month >= 7 else d.year - 1
 def lg(p): p = np.clip(p, 1e-3, 1 - 1e-3); return np.log(p / (1 - p))
 
@@ -52,7 +64,7 @@ def main():
         P[pid] = (ords, seas, {"points": pts, "rebounds": reb, "assists": ast, "threes_made": fg3, "steals": stl, "blocks": blk,
                                "pra": pts + reb + ast, "pts_reb": pts + reb, "pts_ast": pts + ast, "reb_ast": reb + ast, "stocks": stl + blk,
                                "double_double": dd, "triple_double": td})
-    print(f"LOG|players={len(P)}|games={len(gl)}", flush=True)
+    tee(f"LOG|players={len(P)}|games={len(gl)}", flush=True)
     # ---- legs
     q = """select game_date, side, prop, line_type, line, won, mult, hit_rate_est, hit_prob, score_certified, score_roi, roi_floor, replace(player_id,'nba_','')
            from nba_research.legs_graded where app=%s and game_date>=date '2024-10-01' and hit_rate_est is not null and won is not null and mult is not null"""
@@ -62,7 +74,7 @@ def main():
     for c in ["line", "won", "mult", "hre", "hp", "sc", "sroi", "rfl"]: df[c] = df[c].astype(float)
     df["mm"] = df.mult / 1.7857 if APP == "underdog" else 1.0
     df["v"] = df.won * df.mm
-    print(f"LEGS|n={len(df)}|{df.d.min()}..{df.d.max()}", flush=True)
+    tee(f"LEGS|n={len(df)}|{df.d.min()}..{df.d.max()}", flush=True)
     # ---- trailing features (computed for Over orientation, flipped for Under)
     n = len(df); NF = 9
     F = np.full((n, NF), np.nan); cache = {}
@@ -89,7 +101,7 @@ def main():
         if f is False: continue
         F[i] = f if side_[i] == "Over" else np.array([1 - f[0], 1 - f[1], 1 - f[2], 1 - f[3], 1 - f[4], 1 - f[5], -f[6], -f[7], f[8]])
     cache.clear()
-    print(f"FEAT|coverage={np.isfinite(F[:,1]).mean():.3f}", flush=True)
+    tee(f"FEAT|coverage={np.isfinite(F[:,1]).mean():.3f}", flush=True)
     hre = df.hre.values; hp = df.hp.values
     Fi = F.copy()
     for j in range(6): Fi[:, j] = np.where(np.isfinite(F[:, j]), F[:, j], hre)   # fallback to hre when no trailing
@@ -115,7 +127,7 @@ def main():
             ok = (cnt >= N1) & (sums / np.maximum(cnt, 1) >= TU)
             inU[sel] = ok[codes[sel]]
     ev = days >= EVAL_START.toordinal(); U = inU & ev
-    print(f"UNIVERSE|mode={MODE}|TU={TU}|legs={U.sum()}|v2526={v[U & ~s27].mean():.3f}|v2627={v[U & s27].mean():.3f}|days={len(set(days[U]))}", flush=True)
+    tee(f"UNIVERSE|mode={MODE}|TU={TU}|legs={U.sum()}|v2526={v[U & ~s27].mean():.3f}|v2627={v[U & s27].mean():.3f}|days={len(set(days[U]))}", flush=True)
     # ---- scores
     S = {}
     S["hre"] = hre; S["hit_prob"] = hp; S["score_certified"] = df.sc.values; S["score_roi"] = df.sroi.values; S["roi_floor"] = df.rfl.values
@@ -184,7 +196,7 @@ def main():
         ds_ = [a[d] - b[d] for d in a if d in b]
         if len(ds_) < 5: return float("nan")
         ds_ = np.array(ds_); return ds_.mean() / (ds_.std() / math.sqrt(len(ds_)) + 1e-12)
-    print("RANKER|name|k|v2526|v2627|hit2526|hit2627|n2526|n2627|dv_vs_hre2526(t)|dv_vs_hre2627(t)", flush=True)
+    tee("RANKER|name|k|v2526|v2627|hit2526|hit2627|n2526|n2627|dv_vs_hre2526(t)|dv_vs_hre2627(t)", flush=True)
     results = {}
     for nm, sc in S.items():
         if nm.startswith("LR") and not np.isfinite(sc[U]).any(): continue
@@ -202,9 +214,9 @@ def main():
                 if not com: return float("nan"), float("nan")
                 return np.mean([da[d] - db[d] for d in com]), tstat(da, db)
             d1, t1 = ts(False); d2, t2 = ts(True)
-            print(f"RANKER|{nm}|{k}|{v[a1].mean():.3f}|{v[a2].mean():.3f}|{won[a1].mean():.3f}|{won[a2].mean():.3f}|{len(a1)}|{len(a2)}|{d1:+.3f}({t1:+.1f})|{d2:+.3f}({t2:+.1f})", flush=True)
+            tee(f"RANKER|{nm}|{k}|{v[a1].mean():.3f}|{v[a2].mean():.3f}|{won[a1].mean():.3f}|{won[a2].mean():.3f}|{len(a1)}|{len(a2)}|{d1:+.3f}({t1:+.1f})|{d2:+.3f}({t2:+.1f})", flush=True)
     # ---- slips
-    print("SLIP|name|size|ns|slips/day|ROI|ROI2526|ROI2627|lose%|run|maxDD|days", flush=True)
+    tee("SLIP|name|size|ns|slips/day|ROI|ROI2526|ROI2627|lose%|run|maxDD|days", flush=True)
     team = np.array([tmm.get((p, d), None) for p, d in zip(pid_, df.d.values)], dtype=object)
     for nm, sc in S.items():
         if nm.startswith("LR") and not np.isfinite(sc[U]).any(): continue
@@ -230,6 +242,6 @@ def main():
             def roi(m): return 100 * x[m].sum() / c[m].sum() if c[m].sum() else float("nan")
             cs = np.cumsum(x); mdd = float((np.maximum.accumulate(cs) - cs).max()); run = bst = 0
             for t in x: run = run + 1 if t < 0 else 0; bst = max(bst, run)
-            print(f"SLIP|{nm}|{size}|{ns}|{c.mean():.1f}|{roi(np.ones(len(ds), bool)):+.1f}%|{roi(~m27):+.1f}%|{roi(m27):+.1f}%|{100*(x<0).mean():.0f}%|{bst}|{mdd:.1f}|{len(ds)}", flush=True)
+            tee(f"SLIP|{nm}|{size}|{ns}|{c.mean():.1f}|{roi(np.ones(len(ds), bool)):+.1f}%|{roi(~m27):+.1f}%|{roi(m27):+.1f}%|{100*(x<0).mean():.0f}%|{bst}|{mdd:.1f}|{len(ds)}", flush=True)
 
 if __name__ == "__main__": main()
