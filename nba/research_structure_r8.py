@@ -664,6 +664,9 @@ def stage_PF():
         "UDH": (mk8("UDH", "ud_none", udb_sets(.55, "rav_hand_shr"), "chain"), "UD", None),
         "UDBR": (mk8("UDBR", "ud_rank", udb_sets(), "chain"), "UD", None),
         "UDC": (mk8("UDC", "ud_none", [S_(4, "F", 3, .55, 3, "sr", "none", "hi")], "indep"), "UD", None),
+        "UDCR": (mk8("UDCR", "ud_rank", [S_(4, "F", 3, .55, 3, "sr", "none", "hi")], "indep"), "UD", None),
+        "UD3TR": (mk8("UD3TR", "ud_rank", [S_(3, "F", 2, .58, 2, "sr", "none", "hi")], "indep"), "UD", None),
+        "UDHR": (mk8("UDHR", "ud_rank", udb_sets(.55, "rav_hand_shr"), "chain"), "UD", None),
         "UD3T": (mk8("UD3T", "ud_none", [S_(3, "F", 2, .58, 2, "sr", "none", "hi")], "indep"), "UD", None),
         "PP5F": (mk8("PP5F", "pp_excl", [S_(5, "F", 3, .55, 5, "hre", "b2")], "indep"), "PP", None),
         "PP5F57": (mk8("PP5F57", "pp_excl", [S_(5, "F", 3, .57, 5, "hre", "b2")], "indep"), "PP", None),
@@ -733,6 +736,26 @@ def stage_PF():
     for nme in comp:
         if nme in byn:
             c, r = byn[nme]; P, S = pnl(r["recs"], len(c["sets"]), REG[nme][1]); save_series("PF8_" + nme, P.sum(0), S.sum(0))
+    # UD tier frontier (chain: <=1 shared player across ALL UD slips, cap 2/day) on the placeable-rank universe: slips/day vs ROI
+    base = udb_sets()
+    tiers = [("F0 UDB", []), ("F1 +4Fx3 T.54 RK4", [S_(4, "F", 3, .54, 4, "sr", "none", "hi")]), ("F2 +2Px3 T.53 RK5", [S_(2, "P", 3, .53, 5, "sr", "none", "hi")]),
+             ("F3 +4Fx3 T.53 RK5 +3Fx3 T.54 RK4", [S_(4, "F", 3, .53, 5, "sr", "none", "hi"), S_(3, "F", 3, .54, 4, "sr", "none", "hi")]),
+             ("F4 +5Fx2 T.54 RK5 +2Px3 T.52 RK6", [S_(5, "F", 2, .54, 5, "sr", "none", "hi"), S_(2, "P", 3, .52, 6, "sr", "none", "hi")]),
+             ("F5 +4Fx4 T.52 RK6 +6Fx1 T.54 RK5", [S_(4, "F", 4, .52, 6, "sr", "none", "hi"), S_(6, "F", 1, .54, 5, "sr", "none", "hi")])]
+    acc = []; fc = []
+    for i, (lab, extra) in enumerate(tiers):
+        acc = acc + extra; fc.append(mk8(f"UDF{i}", "ud_rank", base + acc, "chain"))
+    fres = par8(fc); fb = {c["name"]: (c, r) for c, r in fres}
+    tee("R8|UDFRONT UD-only tier frontier (chain, placeable-rank universe, sr key): cumulative tiers; marginal = slips added by the last tier only")
+    prevP = prevS = None
+    for i, (lab, extra) in enumerate(tiers):
+        c, r = fb[f"UDF{i}"]; P, S = pnl(r["recs"], len(c["sets"]), "UD"); p, s = P.sum(0), S.sum(0)
+        mrg = ""
+        if prevP is not None:
+            dp, ds_ = p - prevP, s - prevS; mv = met8(dp, ds_, nonpo)
+            mrg = f" | marginal tier: {stats_line(mv)}"
+        tee(f"R8|UDFRONT {lab}: regular days {stats_line(met8(p, s, nonpo))} | flag window {stats_line(met8(p, s, win))}{mrg}")
+        prevP, prevS = p, s
 
 
 STAGES = {"U": stage_U, "BT": stage_BT, "SX": stage_SX, "PP": stage_PP, "NV": stage_NV, "PF": stage_PF}
