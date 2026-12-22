@@ -129,6 +129,8 @@ struct Product {
     var dataSource: String?
     var attributionOFF: Bool
     var personal: PersonalResult?
+    var dqMissing: [String] = []
+    var disclaimer: String? = nil
 
     var hasNutrition: Bool { !per100.isEmpty }
     var hasIngredients: Bool { !ingredientsText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
