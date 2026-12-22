@@ -172,6 +172,8 @@ def sources():
     C["FAMdf"] = (ds, [S_(3, "F", 1, .53, 4, "sr", "none", exDfU)], "chain", "UD")
     C["UW4"] = (ds, [S_(4, "F", 6, .52, 7, "sr", "none", Uex)], "chain", "UD")
     C["UW2"] = (ds, [S_(2, "P", 10, .52, 7, "sr", "none", Uex)], "chain", "UD")
+    C["UWW4"] = (ds, [S_(4, "F", 8, .50, 7, "sr", "none", Uex)], "chain", "UD")
+    C["UWW2"] = (ds, [S_(2, "P", 14, .50, 7, "sr", "none", Uex)], "chain", "UD")
     CTRL = collections.OrderedDict()   # mixed-side controls (Over allowed) for task 2
     CTRL["M2sr"] = (ds, [S_(2, "P", 4, .54, 5, "sr", "none", "hi")], "chain", "UD")
     CTRL["M4sr"] = (ds, [S_(4, "F", 3, .54, 4, "sr", "none", "hi")], "chain", "UD")
@@ -188,6 +190,7 @@ def quick(p, s):
 def stage_VOL():
     rawu, _ = R10.setup_core(ud_only=True)
     R8.build_ds8("ud_rank", rawu, "r5hre", True, "rank"); R7.set_days(); R10.make_masks(); G = R6.GDAYS
+    tee("R11|PREREG sources in fixed priority order UDBR,UDHR,U4sr,U2sr,U4h,U2h,X4F2,U4L,U2L,FAMth,FAMdf,UW4,UW2,UWW4,UWW2 (U* = Under-only regular+lower_payout legs, chained, <=1 shared player, cap 2/player/day); caps ladder P3L2G6,P4L3G8,P5L4G10,P6L5G12,P8L6G16,P10L8G20 (+team cap ceil(.6*G), identical leg-sets deduped); target pick = first (k sources asc, caps asc) with spd>=.95*target; Under-only choice is a HINDSIGHT choice from ROI r7, controlled by mixed-side M2sr/M4sr and an as-of Over veto; variant M (monthly as-of qualification); playoffs skipped; void-aware exact evaluator; placeable-rank universe; 1u/slip, deflation = 8 pts")
     tee(f"R11|VOL days {len(G)} ({G[0]}..{G[-1]}) regular {int(M['nonpo'].sum())} H1 {int(M['H1'].sum())} H2 {int(M['H2'].sum())} HO {int(M['HO'].sum())}")
     C, CTRL = sources(); ALL = collections.OrderedDict(list(C.items()) + list(CTRL.items())); order = list(ALL)
     names = list(ALL)
@@ -303,6 +306,21 @@ def seq_tests(label, kept, NR=30):
         pbest = float(np.mean([sb[0] > x for x in sr_[:, 0]]))
         pr = R6.paired(rows["worst"][0], rows["worst"][1], rows["best"][0], rows["best"][1], M["nonpo"])
         tee(f"R11|SEQCAP {label} N<={N}/day: best-first ROI {sb[0]:+.1f} (25/26 {fx(sb[5])} 26/27 {fx(sb[6])}) dd {sb[1]:.1f}u lose {sb[2]:.0f}% run {sb[3]} spd {sb[4]:.2f} | worst-first ROI {sw[0]:+.1f} dd {sw[1]:.1f}u | random mean ROI {sr_[:,0].mean():+.1f} sd {sr_[:,0].std():.1f} dd {sr_[:,1].mean():.1f}u lose {sr_[:,2].mean():.0f}% | best beats {100*pbest:.0f}% of random orders | best minus worst dROI {pr['d_roi']:+.1f} [{pr['lo']:+.1f},{pr['hi']:+.1f}] | vs no-cap ROI {sb[0]-b['roi']:+.1f}, dd {sb[1]-m0['dd']:+.1f}u")
+    byd = collections.defaultdict(list)
+    for k_ in kept: byd[k_["di"]].append(k_)
+    aa = [0, 0, 0, 0]
+    for L_ in byd.values():
+        L_ = sorted(L_, key=lambda x: (x["prio"], x["seq"]))
+        for a_, b_ in zip(L_[:-1], L_[1:]): aa[(0 if a_["pr"] > 0 else 1) * 2 + (0 if b_["pr"] > 0 else 1)] += 1
+    tee(f"R11|SEQDEP {label}: consecutive same-day slips: P(next profitable | prev profitable) {aa[0]/max(1,aa[0]+aa[1]):.3f} vs P(next profitable | prev losing) {aa[2]/max(1,aa[2]+aa[3]):.3f} (n {aa[0]+aa[1]} / {aa[2]+aa[3]}); the early-stop gain below exists only through this same-night dependence")
+    shuf = [dict(k_) for k_ in kept]; prs = np.array([k_["pr"] for k_ in shuf]); prng = np.random.default_rng(3)
+    for L in (1, 2, 3, 4):
+        gains = []
+        for _ in range(10):
+            pm = prng.permutation(prs)
+            for k_, v_ in zip(shuf, pm): k_["pr"] = float(v_)
+            ps_, ss_ = arr_from(shuf); pst, sst = seq_arrays(shuf, "best", rng, lstop=L); gains.append(quick(pst, sst)["roi"] - quick(ps_, ss_)["roi"])
+        tee(f"R11|SEQPLACEBO {label} stop after {L}: slip outcomes shuffled across days (breaks same-night dependence) dROI mean {np.mean(gains):+.1f} sd {np.std(gains):.1f}")
     for L in (1, 2, 3, 4):
         pb_, sb_ = seq_arrays(kept, "best", rng, lstop=L); qb = quick(pb_, sb_); mb = met8(pb_, sb_, M["all"])
         rr = [seq_arrays(kept, "rand", rng, lstop=L) for _ in range(NR)]
