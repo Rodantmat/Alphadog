@@ -254,44 +254,212 @@ def guards(conn, d, bt, today):
     return why
 
 
+def playoff_day(d):
+    """playoff / play-in window (history and evidence are regular season only; research skips 04-14..06-30)."""
+    return (d.month == 4 and d.day >= 14) or d.month in (5, 6)
+
+
+def _hand(h, m, hd, cert):
+    """ranking agent r5 'hand' blend (research_structure_r8.make_legs8): .55 certified score + .45 payout-aware roi score."""
+    if m is None or h is None: return 0.0
+    hq = float(hd) if hd is not None else float(h); m = float(m)
+    roi = hq * m - 1.0; fl = roi - m * 0.0162; c0 = hq * 100.0 if cert is None else float(cert)
+    return min(100.0, max(0.0, .55 * c0 + .45 * min(100.0, max(0.0, 60 + 300 * (.7 * roi + .3 * fl)))))
+
+
+def fill(C, key):
+    """fill order of a pool. Plain keys (sr, ph) descending; rav_hand_shr = rank-average of hand and shr (.4 pv + .3 + 1e-4 ev), research_structure_r6.fill_order."""
+    if key.startswith("rav_"):
+        a, b = key[4:].split("_")
+        f = lambda c, k: (.4 * c["pv"] + .3 + 1e-4 * c["ev"]) if k == "shr" else c[k]
+        def rk(xs):
+            o = sorted(range(len(xs)), key=lambda i: (-xs[i], i)); r = [0] * len(xs)
+            for p, i in enumerate(o): r[i] = p
+            return r
+        ra = rk([f(c, a) for c in C]); rb = rk([f(c, b) for c in C]); kv = [-(x + y) + 1e-6 * c["ev"] for x, y, c in zip(ra, rb, C)]
+    else: kv = [c[key] for c in C]
+    return [C[i] for i in sorted(range(len(C)), key=lambda i: (-kv[i], -C[i]["hre"], C[i]["pid"]))]
+
+
+def avail_veto(conn, d):
+    """normalised names of players Out/Doubtful on the latest official report for d: nba_research.x_online_avail (latest asof_ts per player, veto_class=veto or status Out/Doubtful);
+    fallback nba_research.x_online_inj_live (latest snapshot per player). Empty dict when neither table has rows for d (e.g. historical dry dates)."""
+    out = {}
+    try:
+        for nn, pn, stt, vc in conn.execute("""select distinct on (norm_name) norm_name, player_name, status, veto_class from nba_research.x_online_avail
+            where game_date=%s order by norm_name, asof_ts desc""", (d,)).fetchall():
+            if vc == "veto" or str(stt or "").strip().lower() in ("out", "doubtful"):
+                out[norm(pn or nn)] = stt; out[norm(nn)] = stt
+        if out: return out
+        n_av = conn.execute("select count(*) from nba_research.x_online_avail where game_date=%s", (d,)).fetchone()[0]
+        if n_av: return out
+        for pl, stt in conn.execute("""select distinct on (player) player, status from nba_research.x_online_inj_live where game_date=%s order by player, snapshot_ts desc""", (d,)).fetchall():
+            if str(stt or "").strip().lower() in ("out", "doubtful"):
+                out[norm(pl)] = stt
+                if "," in str(pl): ln_, fn_ = str(pl).split(",", 1); out[norm(fn_ + " " + ln_)] = stt
+    except Exception as e:
+        print(f"WARNING: availability layer unavailable: {e}")
+    return out
+
+
+# hier:p = research_roi_r7 hierarchical empirical-Bayes calibration of hit_rate_est (UD graded legs strictly before d): isotonic by prop family x side (n>=500),
+# + shrunk residual by (family, side, line_type) k=150, + shrunk residual by (family, side, line_type, line tercile) k=150. Shadow fill key only (placebo 6-17/20).
+FAMOF = {"points": "pts", "rebounds": "reb", "assists": "ast", "threes_made": "tpm", "pra": "combo", "pts_reb": "combo", "pts_ast": "combo", "reb_ast": "combo",
+         "steals": "def", "blocks": "def", "stocks": "def"}
+FAMI = {f: i for i, f in enumerate(["pts", "reb", "ast", "tpm", "combo", "def", "oth"])}
+LTI = {"regular": 0, "lower_payout": 1, "higher_payout": 2}
+
+
+def _pav(y, w):
+    st = []
+    for yi, wi in zip(y, w):
+        st.append([yi, wi, 1])
+        while len(st) > 1 and st[-2][0] > st[-1][0]:
+            b = st.pop(); a = st[-1]; tw = a[1] + b[1]; a[0] = (a[0] * a[1] + b[0] * b[1]) / tw; a[1] = tw; a[2] += b[2]
+    out = []
+    for m, wt, c in st: out += [m] * c
+    return out
+
+
+def _wquant(vals, q):
+    """linear-interpolated quantile of the sample expanded from sorted [(value, count)] (numpy default)."""
+    N = sum(c for _, c in vals); pos = q * (N - 1); lo = int(pos); hi = min(lo + 1, N - 1); fr = pos - lo
+    def at(k):
+        s = 0
+        for v, c in vals:
+            s += c
+            if k < s: return v
+        return vals[-1][0]
+    return at(lo) * (1 - fr) + at(hi) * fr
+
+
+def _iso_fit(bins, nb=40):
+    """bins [(hre, n, wins)] -> (xs, ys): nb equal-count chunks (array_split), chunk mean hre / win rate, PAV."""
+    bins = sorted(bins); N = sum(b[1] for b in bins); sizes = [N // nb + (1 if i < N % nb else 0) for i in range(nb)]
+    xs, ys, ws = [], [], []; bi = 0; used = 0
+    for sz in sizes:
+        need = sz; hs = 0.0; wn = 0.0; cnt = 0
+        while need > 0 and bi < len(bins):
+            h, n, sw = bins[bi]; take = min(n - used, need)
+            hs += h * take; wn += sw * take / n; cnt += take; used += take; need -= take
+            if used >= n: bi += 1; used = 0
+        if cnt: xs.append(hs / cnt); ys.append(wn / cnt); ws.append(cnt)
+    return xs, _pav(ys, ws)
+
+
+def _interp(x, xs, ys):
+    import bisect
+    if x <= xs[0]: return ys[0]
+    if x >= xs[-1]: return ys[-1]
+    j = bisect.bisect_right(xs, x)
+    if xs[j] == xs[j - 1]: return ys[j]
+    return ys[j - 1] + (ys[j] - ys[j - 1]) * (x - xs[j - 1]) / (xs[j] - xs[j - 1])
+
+
+def hier_model(conn, d, k=150.0):
+    """returns f(prop, side, line_type, line, hre) -> calibrated p (hier:p) fitted on UD graded legs before d."""
+    pre = collections.defaultdict(list)
+    for p, l, n in conn.execute("""select prop, line, count(*) from nba_research.legs_graded where app='underdog' and game_date<date '2026-01-01'
+        and hit_rate_est is not null and won is not null and line is not null group by 1,2 order by 1,2"""):
+        pre[p].append((float(l), int(n)))
+    q = {p: (_wquant(v, 1 / 3), _wquant(v, 2 / 3)) for p, v in pre.items() if sum(n for _, n in v) >= 200}
+    def lb(p, l):
+        if p not in q or l is None: return 1
+        return 0 if l <= q[p][0] else (2 if l > q[p][1] else 1)
+    rows = conn.execute("""select prop, side, line_type, line, round(hit_rate_est::numeric, 3), count(*), sum(won) from (
+        select prop, side, line_type, line, hit_rate_est, won from nba_research.legs_graded where app='underdog' and game_date<%s and hit_rate_est is not null and won is not null and line is not null
+        union all
+        select prop, side, line_type, line, hit_rate_est, won from nba_research.legs_graded_live where app='underdog' and game_date<%s and hit_rate_est is not null and won is not null and line is not null
+          and not coalesce(voided, false) and not coalesce(is_playoff, false) and not coalesce(is_playin, false)) u group by 1,2,3,4,5""", (d, d)).fetchall()
+    R = [(FAMI[FAMOF.get(p, "oth")], 1 if s == "Under" else 0, LTI.get(t, 0), lb(p, float(l)), float(h), int(n), float(sw)) for p, s, t, l, h, n, sw in rows]
+    iso = {}
+    for f in range(7):
+        for s in (0, 1):
+            bins = [(h, n, sw) for ff, ss, t, b, h, n, sw in R if ff == f and ss == s]
+            if sum(n for _, n, _ in bins) >= 500: iso[(f, s)] = _iso_fit(bins)
+    def p1(f, s, h):
+        m = iso.get((f, s))
+        return min(.98, max(.02, _interp(h, m[0], m[1]))) if m else h
+    ca = collections.defaultdict(lambda: [0.0, 0.0]); cc = collections.defaultdict(lambda: [0.0, 0.0]); res = []
+    for f, s, t, b, h, n, sw in R:
+        r = sw - n * p1(f, s, h); res.append(r); a = ca[(f, s, t)]; a[0] += n; a[1] += r
+    da = {key: v[1] / (v[0] + k) for key, v in ca.items()}
+    for (f, s, t, b, h, n, sw), r in zip(R, res):
+        c = cc[(f, s, t, b)]; c[0] += n; c[1] += r - n * da[(f, s, t)]
+    dh = {key: v[1] / (v[0] + k) for key, v in cc.items()}
+    def model(prop, side, lt, line, hre):
+        f = FAMI[FAMOF.get(prop, "oth")]; s = 1 if side == "Under" else 0; t = LTI.get(lt, 0)
+        return min(.98, max(.02, p1(f, s, hre) + da.get((f, s, t), 0.0) + dh.get((f, s, t, lb(prop, line)), 0.0)))
+    print(f"FINAL|{d}|hier model rows={len(R)} iso_cells={len(iso)} da_cells={len(da)} dh_cells={len(dh)}")
+    return model
+
+
 def plan(conn, d, bt, log=print):
-    """pure planning step: returns [(name, app, cand, structure_key, legs, note, stake)] and counters. Writes nothing."""
+    """pure planning step: returns [(name, app, cand, structure_key, legs, note, stake)] and counters. Writes nothing.
+    v3.7: SPECS (primary UDBR/UDHR + shadows); availability veto + UD flag removal BEFORE ranking; stage chains share caps / the <=1 shared player rule with their prior sets."""
     team = team_map(conn, d); names = names_map(conn)
     flags = ud_flags(conn, d); ppr, ppf = pp_run(conn, bt); ev = event_index(conn, d)
-    st = collections.Counter(); out = []
-    log(f"FINAL|{d}|ud_flag_keys={len(flags)}|pp_run={ppf}|event_keys={len(ev)}")
-    for name, app, src, lts, T, RK, size, ns, skey in SETS:
-        qb = qualify(conn, src, lts, T, RK)
-        keep = None
-        if src == "underdog":  # HYGIENE 1: Prediction / hidden UD legs are removed BEFORE ranking (RK cut and within-bucket rank are among placeable legs only);
-            def keep(pid, prop, line, _n=name):  # qualify() history stays untouched; unverifiable legs are kept and counted
-                r = ud_reason(flags, names.get(pid), prop, line)
+    av = avail_veto(conn, d)
+    st = collections.Counter(); out = []; made = {}; veto_seen = set(); hm = None
+    log(f"FINAL|{d}|ud_flag_keys={len(flags)}|pp_run={ppf}|event_keys={len(ev)}|avail_veto_players={len(set(av.values())) if av else 0}|avail_keys={len(av)}")
+    if playoff_day(d):
+        log(f"FINAL|{d}|SKIP playoff / play-in window: no slips"); st["playoff_skip"] += 1; return out, st
+    for sp in SPECS:
+        name, app, src, lts, props = sp["name"], sp["app"], sp["src"], sp["lts"], sp.get("props")
+        def keep(pid, prop, line, _n=name, _src=src):
+            nm = names.get(pid)
+            if av and nm and norm(nm) in av:  # AVAILABILITY LAYER: Out/Doubtful on the latest official report, removed BEFORE ranking
+                st[f"{_n}_avail_vetoed"] += 1; veto_seen.add((_src, pid, prop, round(float(line), 2))); return False
+            if _src == "underdog":  # HYGIENE 1: Prediction / hidden UD legs are removed BEFORE ranking (RK cut and within-bucket rank are among placeable legs only);
+                r = ud_reason(flags, nm, prop, line)  # qualify() history stays untouched; unverifiable legs are kept and counted
                 if r: st[f"{_n}_ud_{r}_removed"] += 1; return False
                 if r is None: st[f"{_n}_ud_unverified"] += 1
-                return True
+            return True
         by = board_legs(conn, d, src, lts, keep)
-        cands = []
-        for b, L in by.items():
-            if b in qb: cands += L[:qb[b]]
-        n0 = len(cands)
-        if app == "prizepicks":  # HYGIENE 4: regular line_type AND standard in PrizePicks' own newest board
-            keep = []
-            for c in cands:
-                k = pp_kind(ppr, names.get(c["pid"]), c["prop"], c["line"]) if ppr else "no_pp_board"
-                if c["lt"] == "regular" and k == "standard": keep.append(c)
-                else: st[f"{name}_pp_{k}_dropped"] += 1; log(f"FINAL|{d}|{name}|DROP pp {k} lt={c['lt']}|{names.get(c['pid'])} {c['prop']} {c['side']} {c['line']}")
-            cands = keep
-        if app != src:  # derived: legs must exist on the app's own board, at the app's own line
-            ab = board_legs(conn, d, app, lts); own = {(c["pid"], c["prop"], c["side"]): c for L in ab.values() for c in L}
-            cands = [dict(c, line=own[(c["pid"], c["prop"], c["side"])]["line"], mult=None, factor=own[(c["pid"], c["prop"], c["side"])]["factor"],
-                          lt=own[(c["pid"], c["prop"], c["side"])]["lt"]) for c in cands if (c["pid"], c["prop"], c["side"]) in own]
-        cands.sort(key=lambda x: -x[skey])
-        slips = build_with_prior(cands, size, ns, team, [])
-        log(f"FINAL|{d}|{name}|qualified_buckets={len(qb)}|cands_pre_hygiene={n0}|cands={len(cands)}|slips={len(slips)}")
-        for i, legs in enumerate(slips, 1):
-            for l in legs: enrich(l, app, d, names, ev, ppr)
-            note = ("SHADOW/" if name in ("UD2", "PP5", "SL5", "FL5") else "") + ("UNCONFIRMED Flex pricing (PP table proxy)" if app in UNCONF else f"{PAY[(app, size)][0]} pool {name} T={T} RK={RK} sort={skey}")
-            out.append((name, app, f"{name}_{i}", f"{PAY[(app, size)][0]}{size}", legs, note, STAKE.get(name, 1.0)))
+        prior = [S for pn in sp["prior"] for S in made.get(pn, [])]; mine = []
+        multi = len(sp["stages"]) > 1
+        for size, ns, T, RK, key in sp["stages"]:
+            qb, pv = qualify_full(conn, src, lts, T, RK, sp["veto"])
+            if props: qb = {b: r for b, r in qb.items() if b[1] in props}
+            cands = []
+            for b, L in by.items():
+                r = qb.get(b)
+                if r:
+                    for i, c in enumerate(L[:r]): cands.append(dict(c, rl=i + 1, pv=pv.get((b, min(i + 1, r)), pv.get((b, r), .5))))
+            if sp.get("over_drop"): cands = [c for c in cands if c["side"] != "Over"]
+            n0 = len(cands)
+            if app == "prizepicks":  # HYGIENE 4: regular line_type AND standard in PrizePicks' own newest board
+                kp = []
+                for c in cands:
+                    k = pp_kind(ppr, names.get(c["pid"]), c["prop"], c["line"]) if ppr else "no_pp_board"
+                    if c["lt"] == "regular" and k == "standard": kp.append(c)
+                    else: st[f"{name}_pp_{k}_dropped"] += 1; log(f"FINAL|{d}|{name}|DROP pp {k} lt={c['lt']}|{names.get(c['pid'])} {c['prop']} {c['side']} {c['line']}")
+                cands = kp
+            if app != src:  # derived: legs must exist on the app's own board, at the app's own line
+                ab = board_legs(conn, d, app, lts); own = {(c["pid"], c["prop"], c["side"]): c for L in ab.values() for c in L}
+                cands = [dict(c, line=own[(c["pid"], c["prop"], c["side"])]["line"], mult=None, factor=own[(c["pid"], c["prop"], c["side"])]["factor"],
+                              lt=own[(c["pid"], c["prop"], c["side"])]["lt"]) for c in cands if (c["pid"], c["prop"], c["side"]) in own]
+            if key == "ph":  # roi r7 hier:p calibrated key
+                if hm is None:
+                    try: hm = hier_model(conn, d)
+                    except Exception as e: hm = False; print(f"WARNING: hier model failed: {e}")
+                if not hm: st[f"{name}_hier_unavailable"] += 1; continue
+                for c in cands: c["ph"] = hm(c["prop"], c["side"], c["lt"], c["line"], c["hre"])
+            for c in cands:  # event / game key before building (game cap), enrich again after
+                enrich(c, app, d, names, ev, ppr); c["game"] = c.get("event_id") or f"{d}-{team.get(c['pid'])}"
+            cs = fill(cands, key)
+            slips = build_with_prior(cs, size, ns, team, prior + mine, sp["caps"])
+            mine += slips
+            sk = f"{PAY[(app, size)][0]}{size}"
+            log(f"FINAL|{d}|{name}|{sk}|T={T} RK={RK} key={key}|qualified_buckets={len(qb)}|cands_pre_hygiene={n0}|cands={len(cands)}|slips={len(slips)}")
+            for i, legs in enumerate(slips, 1):
+                for l in legs: enrich(l, app, d, names, ev, ppr)
+                desc = (f"{name} set={size}x{ns}@T{T:g}/RK{RK} key={key} lt={'+'.join(lts) if lts else 'all'} qual_veto={'season' if sp['veto'] else 'none'} caps=P{sp['caps'][0]}L{sp['caps'][1]}G{sp['caps'][2]}"
+                        + (f" props={','.join(props)}" if props else "") + (" over_drop" if sp.get("over_drop") else "") + (f" prior={'+'.join(sp['prior'])}" if sp["prior"] else ""))
+                note = f"{sp['role']}/" + ("UNCONFIRMED Flex pricing (PP table proxy) " if app in UNCONF else f"{PAY[(app, size)][0]} pool ") + desc
+                out.append((name, app, f"{name}_{sk}_{i}" if multi else f"{name}_{i}", sk, legs, note, sp["stake"]))
+        made[name] = mine
+    st["avail_vetoed_unique_legs"] = len(veto_seen)
     return out, st
 
 
