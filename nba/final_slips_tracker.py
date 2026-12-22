@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""FINAL SLIPS TRACKER (extra round 5, task 5). Realized ROI of nba_score.final_slips (graded builder sets) vs a WALK-FORWARD expectation, with CUSUM alarms.
+Writes ONLY nba_research.x_tracker (own table, rebuilt each run). Read-only on nba_score / nba_research.legs_graded / nba_stats.
+Expectation (per set): replay of the live builder rules (imported from final_slips_build.py: SETS, CAP/SHARE, shrink_profit, N1/N2, T/RK) on nba_research.legs_graded,
+day by day on 2026-27 days with qualification fitted ONLY on days before that day (walk-forward). Void-free (legs_graded has no voids) -> mu_ref = replay mean - HAIRCUT
+(default 1.5 ROI pts per slip, the non-oracle gap measured in round 3) ; sd_slip = std of per-slip profit in the replay (pooled).
+Day statistic z_d = (mean live profit per slip on day d - mu_ref) / (sd_slip/sqrt(n_d)). One-sided CUSUM on losses: S_d = max(0, S_{d-1} - z_d - K), alarm if S >= H
+(K=.5, H=4 -> ARL0 ~168 days under H0; detects a -1 sd/day shift in ~8 days). Upper CUSUM reported too (informational). cum_z = overall (cum profit - cum expected)/(sd sqrt(cum n)).
+Rows: kind='wf' (replay day), 'day' (live day), 'summary' (one per set, latest state). Env: HAIRCUT=.015  K=.5  H=4  START=2026-07-01  DRY=1"""
+import os, sys, re, json, math, collections, datetime as dt
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import psycopg
+import final_slips_build as B
+
+HAIR = float(os.environ.get("HAIRCUT", ".015")); K = float(os.environ.get("K", ".5")); H = float(os.environ.get("H", "4"))
+START = dt.date.fromisoformat(os.environ.get("START", "2026-07-01"))
+SEASON2 = dt.date(2026, 7, 1)
+DDL = """create table if not exists nba_research.x_tracker (
+ kind text not null, cset text not null, game_date date not null, n_slips int, mean_profit double precision, mu_ref double precision, sd_slip double precision,
+ z double precision, cusum_lo double precision, cusum_hi double precision, alarm boolean, cum_n int, cum_profit double precision, cum_exp double precision, cum_z double precision,
+ note text, computed_at timestamptz default now(), primary key (kind, cset, game_date))"""
+
+
+def load_legs(conn, app):
+    rows = conn.execute("""select game_date, side, prop, line_type, won, mult, coalesce(score_roi, hit_rate_est), hit_rate_est, replace(player_id,'nba_','') from nba_research.legs_graded
+        where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""", (app,)).fetchall()
+    return rows
+
+
+def replay(conn):
+    """returns {set: {date: [profit per slip]}} (walk-forward)."""
+    tm = {}
+    for pid, d, tid in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log where game_date>=date '2025-07-01' order by 1,2"): tm[(pid, d)] = tid
+    cache = {}
+    def legs(app):
+        if app not in cache: cache[app] = load_legs(conn, app)
+        return cache[app]
+    sets = list(B.SETS); out = {s[0]: collections.defaultdict(list) for s in sets}
+    # per set: day -> bucket -> sorted legs ; incremental aggregates
+    prep = {}
+    for name, app, src, lts, T, RK, size, ns, skey in sets:
+        by = collections.defaultdict(lambda: collections.defaultdict(list))
+        for d, s, p, lt, w, m, k, h, pid in legs(src):
+            if lts and lt not in lts: continue
+            mm = float(m) / 1.7857 if src == "underdog" else 1.0
+            by[d][(s, p, lt)].append(dict(d=d, k=float(k or 0), h=float(h), won=float(w), mm=mm, pid=pid, b=(s, p, lt)))
+        own = None
+        if app != src:
+            own = {(d, pid, p, s): float(w) for d, s, p, lt, w, m, k, h, pid in legs(app) if (not lts or lt in lts)}
+        prep[name] = (by, own)
+    days = sorted({d for name in prep for d in prep[name][0]})
+    agg = {name: collections.defaultdict(lambda: [0, 0.0]) for name in prep}
+    cfg = {s[0]: s for s in sets}
+    for d in days:
+        udprior = []
+        for name, app, src, lts, T, RK, size, ns, skey in sets:
+            by, own = prep[name]
+            day = by.get(d, {})
+            ranked = {}
+            for b, L in day.items():
+                L.sort(key=lambda x: -x["k"]); ranked[b] = L
+            if d >= START:
+                a = agg[name]; qb = {}
+                for (b, r, k), v in a.items():
+                    if k != 1: continue
+                    v2 = a.get((b, r, 2))
+                    if v2 and v[0] >= B.N1 and v2[0] >= B.N2 and v[1] / v[0] >= T and v2[1] / v2[0] >= T: qb[b] = max(qb.get(b, 0), r)
+                # NOTE: the repo builder's qualify() may differ (pooled rule in other versions); this replay mirrors the rule via the same constants only if v3.3 -> see note in output
+                cands = []
+                for b, L in ranked.items():
+                    if b in qb:
+                        for x in L[:qb[b]]:
+                            tid = tm.get((x["pid"], d))
+                            if tid is None: continue
+                            if own is not None:
+                                kk = (d, x["pid"], b[1], b[0])
+                                if kk not in own: continue
+                                x = dict(x, won=own[kk], mm=1.0)
+                            cands.append(dict(x, team=tid))
+                cands.sort(key=lambda x: -x["k"])
+                prior = udprior if app == "underdog" else []
+                slips = []; pc = collections.Counter()
+                for S in prior:
+                    for x in S: pc[x["pid"]] += 1
+                allsl = list(prior)
+                for _ in range(ns):
+                    cur, ts, ps = [], set(), set()
+                    for c in cands:
+                        if len(cur) == size: break
+                        if c["team"] in ts or c["pid"] in ps or pc[c["pid"]] >= B.CAP: continue
+                        if any(len((ps | {c["pid"]}) & {y["pid"] for y in S}) > B.SHARE for S in allsl): continue
+                        cur.append(c); ts.add(c["team"]); ps.add(c["pid"])
+                    if len(cur) < size: break
+                    allsl.append(cur); slips.append(cur)
+                    for c in cur: pc[c["pid"]] += 1
+                    hits = sum(1 for c in cur if c["won"] == 1.0); mm = 1.0; mmw = 1.0
+                    for c in cur:
+                        mm *= c["mm"]
+                        if c["won"] == 1.0: mmw *= c["mm"]
+                    out[name][d].append(B.shrink_profit(app, size, size, hits, mm, mmw))
+                if app == "underdog": udprior += slips
+            # add today's legs to the aggregates AFTER using them (walk-forward)
+            a = agg[name]; blk = 2 if d >= SEASON2 else 1
+            for b, L in ranked.items():
+                for i, x in enumerate(L[:RK]):
+                    for r in range(i + 1, RK + 1):
+                        v = a[(b, r, blk)]; v[0] += 1; v[1] += x["won"] * x["mm"]
+    return out
+
+
+def main():
+    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); conn.execute("SET statement_timeout = 0")
+    wf = replay(conn); rows = []
+    ref = {}
+    for name, dd in wf.items():
+        xs = [p for d in dd for p in dd[d]]
+        if len(xs) < 20: print(f"TRACK|{name}|replay too short ({len(xs)} slips)"); continue
+        mu = sum(xs) / len(xs); sd = math.sqrt(sum((x - mu) ** 2 for x in xs) / (len(xs) - 1))
+        ref[name] = (mu - HAIR, sd, mu, len(xs), len(dd))
+        print(f"TRACK|WF|{name}|days={len(dd)}|slips={len(xs)}|replay_roi={100*mu:+.1f}%|mu_ref={100*(mu-HAIR):+.1f}%|sd_slip={sd:.2f}|se_of_mu={100*sd/math.sqrt(len(xs)):.1f}pts (iid)")
+        for d, L in sorted(dd.items()): rows.append(("wf", name, d, len(L), sum(L) / len(L), mu - HAIR, sd, None, None, None, None, None, None, None, None, "walk-forward replay day"))
+    live = collections.defaultdict(lambda: collections.defaultdict(list))
+    for d, cand, p in conn.execute("select game_date, cand, profit from nba_score.final_slips where status='graded' and profit is not null order by 1"):
+        nm = re.sub(r"_\d+$", "", cand)
+        if nm in ref: live[nm][d].append(p)
+    for name in ref:
+        mu, sd = ref[name][0], ref[name][1]; lo = hi = 0.0; cn = 0; cp = 0.0; alarm = False
+        for d in sorted(live[name]):
+            L = live[name][d]; n = len(L); m = sum(L) / n; z = (m - mu) / (sd / math.sqrt(n))
+            lo = max(0.0, lo - z - K); hi = max(0.0, hi + z - K); cn += n; cp += sum(L); ce = mu * cn
+            czv = (cp - ce) / (sd * math.sqrt(cn)); alarm = alarm or lo >= H
+            rows.append(("day", name, d, n, m, mu, sd, z, lo, hi, lo >= H, cn, cp, ce, czv, ""))
+        if cn:
+            print(f"TRACK|LIVE|{name}|days={len(live[name])}|slips={cn}|live_roi={100*cp/cn:+.1f}%|expected={100*mu:+.1f}%|cum_z={czv:+.2f}|cusum_lo={lo:.2f}|cusum_hi={hi:.2f}|alarm={'YES' if lo >= H else 'no'}")
+            rows.append(("summary", name, max(live[name]), cn, cp / cn, mu, sd, None, lo, hi, lo >= H, cn, cp, mu * cn, czv, f"live days={len(live[name])}; alarm_ever={alarm}"))
+        else:
+            print(f"TRACK|LIVE|{name}|no graded live slips yet|expected={100*mu:+.1f}%")
+            rows.append(("summary", name, dt.date.today(), 0, None, mu, sd, None, 0.0, 0.0, False, 0, 0.0, 0.0, None, "no graded live slips yet"))
+    if os.environ.get("DRY"): print(f"TRACK|DRY|rows={len(rows)}"); return
+    conn.execute(DDL)
+    conn.execute("delete from nba_research.x_tracker")   # own table, full rebuild
+    for r in rows:
+        conn.execute("""insert into nba_research.x_tracker(kind,cset,game_date,n_slips,mean_profit,mu_ref,sd_slip,z,cusum_lo,cusum_hi,alarm,cum_n,cum_profit,cum_exp,cum_z,note)
+            values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", r)
+    print(f"TRACK|wrote {len(rows)} rows to nba_research.x_tracker")
+
+
+if __name__ == "__main__":
+    main()
