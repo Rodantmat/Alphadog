@@ -203,7 +203,7 @@ def guards(conn, d, bt, today):
         if bpt != d: why.append(f"board built on PT date {bpt} != target {d}")
         lag = float(os.environ.get("INJLAGH", "3"))
         n = conn.execute("""select count(*), max(snapshot_ts) from nba_daily.injury_report_snapshots where game_date=%s
-            and snapshot_ts<=%s and snapshot_ts>=%s - make_interval(hours => %s)""", (d, bt, bt, lag)).fetchone()
+            and snapshot_ts<=%s and snapshot_ts>=%s - %s * interval '1 hour'""", (d, bt, bt, lag)).fetchone()
         if not n[0]: why.append(f"no injury snapshot for {d} within {lag:g}h before board_built_at {bt}")
     return why
 
