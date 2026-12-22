@@ -618,7 +618,37 @@ def mode_bands():
             tee(f"R10PLB|{an}|bands positive in both seasons observed={ob[0]} of {ob[1]}|permutation mean={np.mean(pls):.1f} sd={np.std(pls):.1f}|excess={ob[0] - np.mean(pls):+.1f} ({(ob[0] - np.mean(pls)) / max(np.std(pls), 1e-9):+.1f} sd)")
 
 
-def main(): {"feat": mode_feat, "run": mode_run, "agg": mode_agg, "bands": mode_bands}[MODE10]()
+
+# ====================================================================================== derived Sleeper / Fliff sets (26/27 only, PP-Flex proxy payouts; donor NONE = rank by the key, no qualification)
+def mode_sx10():
+    TS, RKS, _, _ = R7.grid_env(); ncell = len(TS) * len(RKS)
+    for tgt in os.environ.get("TARGETS", "sleeper,fliff").split(","):
+        conn, df0, _ = R8.R3.load(tgt, "PP", ["regular"])
+        df = R8.R3.add_live(conn, df0, tgt).reset_index(drop=True); mcol = "mult_x" if "mult_x" in df else "mult"
+        df = R8.refact(df[(df[mcol].astype(float) - 1.7857).abs() < .15]); df["hdx"] = np.where(np.isfinite(df.hd.values), df.hd.values, df.hre.values); df["po"] = 0; df["oid"] = np.arange(len(df))
+        tb = R6.Bundle(df, True, None); tb.XK = {}; tb.MASK = {}
+        nm_of = {pid: R5.norm(nm) for pid, nm in conn.execute("select replace(player_id,'nba_',''), full_name from nba_ref.players")}
+        pm, bk, dist = mkt_feats(conn, tb.df.reset_index(drop=True), nm_of); hd = tb.hd; hp = np.isfinite(pm)
+        tb.RANKK["Kmk"] = np.where(hp, hd + .5 * (np.where(hp, pm, hd) - hd), hd); tb.MASK["mveto3"] = ~(hp & (pm < hd - .03)); tb.MASK["mveto6"] = ~(hp & (pm < hd - .06))
+        tb.RANKK["Kmkpl"] = np.where(hp, hd + .5 * (np.random.RandomState(5).permutation(np.where(hp, pm, hd)) - hd), hd)
+        tee(f"R10SX|{tgt}|standard-odds legs={len(df)}|days={df.d.nunique()}|consensus coverage={hp.mean():.3f}|AUC hd={R5.legauc(tb.E.won.astype(float)[hp], hd[hp]):.4f} AUC pm={R5.legauc(tb.E.won.astype(float)[hp], pm[hp]):.4f}")
+        c = Ctx10(tb); E = tb.E; days = E.days[E.days >= R5.EVD0]; RP.PRICE = "PP"
+        for st in (tgt[:2].upper() + "5", tgt[:2].upper() + "4"):
+            size, flex, ns = R6.ST[st]; res = {}
+            for lab, rn, mname in (("hd", "hd", "ov0"), ("Kmk blend .5", "Kmk", "ov0"), ("Kmk placebo", "Kmkpl", "ov0"), ("hd + mveto3", "hd", "mveto3"), ("hd + mveto6", "hd", "mveto6")):
+                cells = []
+                for T in TS:
+                    for RK in RKS:
+                        P2 = c.P2(rn, mname, tb.MASK.get(mname)); qb = np.zeros((E.nm, E.nb), int); qb[:, :] = RK; keep = tb.keep & (tb.MASK[mname] if mname in tb.MASK else True)
+                        R6.DETG[0] = c.cx.det; sl = R5.fill(E, P2, qb, tb.RANKK[rn], c.cx.det, size, ns, RK, keep); XV, X0, C = R5.settle_exact(E, sl, flex); cells.append((XV, X0, C))
+                XVp, Cp = R6.plateau_line(f"R10SX|{tgt}|{st}|{lab}", E, cells); res[lab] = (XVp, Cp)
+            bx, bc = res["hd"]
+            for lab, (xv, cc) in res.items():
+                d_ = R6.pdiff((xv, cc), (bx, bc)) if lab != "hd" else (0, 0, 0, .5)
+                tee(f"R10SXR|{tgt}|{st}|{lab}|26/27 only (PP-Flex proxy payout)|ROI={100 * xv.sum() / max(cc.sum(), 1e-9):+.1f}|slips/day={cc.sum() / ncell / len(days):.2f}|dROI vs hd rank={100 * xv.sum() / max(cc.sum(), 1e-9) - 100 * bx.sum() / max(bc.sum(), 1e-9):+.1f} [{d_[1]:+.1f},{d_[2]:+.1f}] P>0={d_[3]:.2f}")
+
+
+def main(): {"feat": mode_feat, "run": mode_run, "agg": mode_agg, "bands": mode_bands, "sx": mode_sx10}[MODE10]()
 
 
 if __name__ == "__main__": main()
