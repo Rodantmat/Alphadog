@@ -128,3 +128,44 @@ Rule per leg: key = lower(letters of last_name||first_name) from nba_ref.players
 Replacement: for each flagged leg, take next qualified leg from the set's candidate list (same qualify() bucket result, sorted by hre desc, same side/prop bucket first, then any qualified bucket) that satisfies: distinct player and team inside the slip (team from team_map, excluding the replaced leg's team slot), player cap CAP=2 per day across all slips of the set after the swap, any two slips of the same app share <= SHARE=1 players (UD2/UD4 share the rule across both), leg not itself OUT/Doubtful, line_type allowed by the set, line/mult read from the CURRENT board_roi row (new line, not the old one). If no replacement exists keep the slip with the OUT leg and mark void_risk (grade will shrink it). Do not reshuffle other legs. Write: UPDATE nba_score.final_slips SET legs=<new json>, recheck_log=... (add column recheck jsonb via ALTER TABLE ... ADD COLUMN IF NOT EXISTS, additive): log per run: ts, T-offset, old_pid, new_pid, status, reason. Keep original snapshot in legs_orig jsonb (additive column, first write only) so grading can compare. Never delete rows.
 Grading change (needed): replace the current "any void -> void_review" with real rules: voids = legs without game-log row (plus min=0); UD: hits among remaining k legs, k-pick flex table (4F: 4=7.2x, 3=1.5x; k=3: 3x/1x? use confirmed UD table 3F 3x, 1 loss 1.09; k=2 -> 2-pick Standard 3.5x all hit else 0) ; k<2 or one-team remainder refund (profit 0). PP/SL/FL: k-pick flex tier down (5F->4F: 4=6x,3=1.5x; 4F->3F: 3=3x, 2=1x; 3F->2 Power 3x; k<2 refund) - PP numbers from its own payout table, verify before coding.
 Report: add to MODE=recheck (env RECHECK_T=120|60|30), print RECHECK lines, no other workflow touched.
+
+## ROUND 4 - 2026-12-22 (late re-check implemented; Q-policy; UD line pulling)
+### T1 BUILT: nba/final_slips_recheck.py + .github/workflows/nba-final-recheck.yml (dispatch only, NO cron)
+Additive: ALTER TABLE nba_score.final_slips ADD COLUMN IF NOT EXISTS legs_orig jsonb, recheck jsonb (only in non-DRY); UPDATE legs/legs_orig(first write only)/recheck for pending rows; never deletes; does not import/edit final_slips_build.py (qualify()/board_legs() copied). Env: RECHECK_T=120|60|30 DATE ASOF=ts (replay) DRY=1 ANYSTATUS=1 ALLCANDS=1 (non-builder cands reported FLAG_ONLY) FORCEOUT=pid,pid (DRY test hook).
+Status: injury_report_snapshots latest per player_name with snapshot_ts<=ASOF (NOT_YET_SUBMITTED ignored), name key = letters-only unaccented lower(last||first) (also first||last) against nba_ref.players; unmatched names logged (first version lost accents: Demin, Krejci, Lopez, Matkovic; fixed with NFKD, then 0 unmatched on 12-21).
+Rule: Out/Doubtful -> replace; Q: T=120 info only, T=60 replace only if a non-Q candidate within .01 hre exists, T=30 keep. Replacement: next of the same qualified pool (sorted sr, hre, pid) with distinct player/team in slip, cap 2 per app/day, <=1 shared player with other slips of that app, not Out/Doubtful, current board line/mult. No replacement -> leg kept with void_risk flag.
+Dry runs on DATE=2026-12-21 (22 rows incl. non-builder cands):
+| run | out flagged | Q legs | legs changed |
+|---|---|---|---|
+| T=60 ASOF 12-21 23:00Z | 0 | 2 (SL5_1/FL5_1 Q player 1630191, no within-.01 replacement -> kept) | 0 |
+| T=120 ASOF 12-21 21:00Z | 0 | 2 | 0 |
+| T=30 final report, ALLCANDS | 2 (U4_x/BT4 Sharpe 1630549, flag-only) | 0 | 0 builder |
+| FORCEOUT test 1628436+1626171 (synthetic) | 9 | - | 7 changed, 1 NO_REPLACEMENT (SL5_1: derived pool empty), constraints held |
+Builder sets on 12-21: 0 real Out legs -> real run is a no-op write-wise (adds the columns). Replacement quality in the synthetic test: hre .537->.510, .548->.529 (delta .02-.03).
+### T2 Questionable-at-T-120 policy (UD4 flex model, void shrink 4F 7.2/1.5 -> 3F 3.25/1.09 -> 2 std 3.5 -> refund; p=.56 per leg, others void 1.1%; Q void 42% at T-120 / 22% if still Q at T-60 (round 3 T1b))
+| policy | slip EV (u) with 1 Q leg | vs no-Q slip +.165 |
+|---|---|---|
+| keep Q | T-120 +.107 ; (still-Q at T-60) +.136 | -.058 / -.029 |
+| replace at T-120, repl delta hre 0 / .02 / .04 / .06 | +.165 / +.133 / +.102 / +.070 | gain vs keep +.058 / +.026 / -.005 / -.037 |
+| replace at T-60 (still-Q only), delta 0 / .02 / .04 | +.165 / +.133 / +.102 | gain vs keep(T-60) +.030 / -.002 / -.034 |
+Break-even replacement-quality loss: .04 hre at T-120, .02 at T-60. Observed replacement delta in the synthetic test .02-.03 => replace-at-T-120 is roughly neutral to slightly positive (+.01..+.03 u per affected slip), replace-at-T-60 for remaining Q is ~0 or negative. Q share is small: 1 of 44 builder legs on 12-21 (UD board Q 179/3910 = 4.6% of hre>=.535 legs, PP 4.3%), so total effect <= ~0.3-1 pt ROI. Model, not backtest (no 26/27 Q-at-pick pool backtest exists with real shrink). Plus: Q players who play have no resid penalty (round 2), so replacement only buys void protection.
+### T3 are UD lines pulled when a player is ruled Out?
+board_roi keeps ONE build per date (many built_at stamps inside one build, not snapshots), so a later pull cannot be seen directly. Static test, boards 12-17..21 (any hre), status = latest report snapshot <= build, rotation = avg min >=20 last 10 games:
+| status at build | rotation players | on UD board | on PP board |
+|---|---|---|---|
+| Available | 20 | 18 (90%) | 18 |
+| Probable | 3 | 3 | 3 |
+| Questionable | 31 | 23 (74%) | 24 |
+| Doubtful | 5 | 2 | 0 |
+| Out | 139 | 1 (0.7%) | 1 |
+=> both apps do not post (or have pulled) lines for players already ruled Out at build; Out players essentially never reach the board. Residual void exposure is therefore Questionable (UD 74% still listed) and late scratches (~1%), as in round 3. Whether UD pulls a line AFTER the build (late Out) is untestable until board snapshots are kept hourly (idea: snapshot UD board at T-120/T-60 into x_ table).
+### Verdict
+| item | verdict |
+|---|---|
+| nba/final_slips_recheck.py + workflow | ADOPT (shadow-run T=60 and T=30 before enabling cron) |
+| Out/Doubtful replace | ADOPT |
+| Q at T-120 | keep (or replace only if replacement delta hre <= .03); neutral |
+| Q still at T-60 | keep unless a within-.01 candidate exists (as built) |
+| lines pulled for Out | YES at build (0.7%); post-build pull untestable |
+### Next
+1. Keep hourly UD/PP board snapshots (x_ table) to measure post-build pulls. 2. Backtest Q-policy on 12-17.. real boards once >=30 final_slips days. 3. Grade path: update final_slips grading (void shrink) already in builder; verify it uses legs after recheck. 4. Cron for recheck at T-120/T-60/T-30 after one more dry week.
