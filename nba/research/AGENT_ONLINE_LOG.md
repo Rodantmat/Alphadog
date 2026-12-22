@@ -178,3 +178,69 @@ Table nba_research.x_online_status (id, snapshot_ts, source, kind, game_date, ev
 3. Re-run the pool evaluator with push handling per app rules (UD push -> mm 1.0 leg, PP push -> n-1) separate from DNP to see if pushes explain the SL5 gap.
 4. Day-block bootstrap CIs on the 4 candidate sets themselves (the NON-ORACLE gaps show +-4 pt noise on ROI).
 5. Sleeper/Fliff real board DNP/void behaviour (only 2 months in legs_graded) before trusting the SL5/FL5 proxy.
+
+## 2026-12-22 entry 5 - round 4: continuous status feed, online research (new data), minutes-projection model (scripts nba/research_online4.py, nba/research_online_status.py; workflow .github/workflows/nba-online-status.yml; results table nba_research.x_online4_out tags r4b, r4c)
+### 1. Status feed is now continuous (new workflow nba-online-status.yml, writes ONLY nba_research.x_online_status)
+Cron (UTC): evening 21:35, 22:05, 22:35, 23:35 daily (first tips 23:00-00:30 UTC; 22:05 sits before the 22:20 final-slips build) + weekend afternoon 15:20/16:20/17:20 (Sat/Sun) + Dec 25 / Jan 1 / Jan 18 afternoons; manual dispatch defaults FORCE=1. The script gates itself (GATE=150: writes only if a not-yet-started game tips within 0..150 min, else exits in ~10 s before any DB/pip work; psycopg installed lazily only when writing). A meta row (kind=meta, status=min_to_first_tip, detail=minutes) is written per snapshot so each snapshot is classifiable as T-120/-60/-30. Verified: forced run 51163883205 succeeded (3 lines + 115 injuries, table 235 rows/2 snapshots, job ~15 s).
+Cost estimate: <= ~4 runs/day evening + ~3 weekend afternoon = ~150 runs/month, each ~1 billed Linux minute (checkout sparse + setup-python + 1 HTTP call; non-game-day / out-of-window runs exit in ~10 s but bill 1 min) = ~150-200 min/month, ~5-7% of the 3,000 min included in the $4 plan; DB growth ~115 injury rows x ~4 writing runs/day = ~14k small rows/month. Not touched: any other workflow or production table. Known limits: ESPN has no starters/minutes and a single book; a game that tips >150 min after a cron slot is simply not snapshotted at that slot (the next slot catches it).
+### 2. Online research: what public modelers use that we lack (WebSearch/WebFetch; Parallel search had no credit)
+Sources read: RotoGrinders "Key inputs in an NBA projection system" and "Accurately predicting minutes", OddsShopper "make your own NBA projections", OddsIndex injury guide, arXiv "Who fills the gap? role similarity and teammates' minutes when NBA players are ruled out" (2611.34688), Stokastic minutes/usage/pace page, deucescracked/Action Network (rounds 2).
+- Minutes is the master variable (OddsShopper: +2 min moves a rebounds projection 5.5 -> 6.6). Baseline = 0.65-0.75 x season minutes + 0.25-0.35 x last-5; then adjust for (i) injuries/teammates out (largest factor), (ii) role change from last-5 usage/minutes (ignoring blowout-inflated bench spikes), (iii) blowout: from |spread| 7 each extra point cuts projected minutes ~1.5% (RotoGrinders rule of thumb), (iv) matchup by eye.
+- Usage: turnover-adjusted usage x minutes (RotoGrinders weights FPPG 50-55%, minutes 20-25%, usage 15-20%, team total 10-14%, DvP 5-10%, pace 5-10%). Market blend (model/market 50/50 or 75/25) is the standard sharp step.
+- arXiv: teammates absorb more minutes if more similar in 3PA/AST/REB rates (~1.1 min per SD of similarity) but similarity does not detectably improve minutes forecasts (partial R2 0.45% vs 3.4% for reference minutes and headroom): the allocation of vacated minutes is hard to forecast, consistent with our result below.
+- Timing: books move within minutes of confirmed news; most adjustment in first 15-30 min; late-tip status 60-90 min pre-tip. NBA injury report due 5 PM ET prior day, updates through ~90 min pre-tip.
+Availability in our DB (checked): minutes/rest/schedule/spread/total: yes both seasons. Usage % (nba_stats.player_game_log_usage): yes, history complete. Teammate-out: redistribution_factors / availability_training / injury_asof_pick exist ONLY to 2026-04-14 (25/26 + 24/25), nothing for 26/27 pre-game; realized absences from player_game_log (post-game = oracle upper bound). Shot quality, tracking, on/off asof tables start 2026-09/10 (26/27 only) so cannot satisfy the two-season rule. Market-move: nba_score.ud_leg_clv ends 2026-04-12 and 26/27 board_snapshots has morning (~16:10 UTC), window (~19:38 UTC), close (~19:40 UTC) i.e. window-close only 2 min apart.
+### 3. Leg-level residual screen (inside qualified UD pool, T.535 RK<=5: 3,436 legs = 844 Over / 2,592 Under, 212 days; plus WIDE pool T.50: 17,979 legs)
+Residual = won - hre centred per (side, prop, line_type, season). 90% day-block bootstrap CI (1000). PASS = n>=100/50 per season, same sign and >=1 pt both seasons, CI excludes 0. NULL CALIBRATION: random 3-bin features pass 6/60 = 10% of cells, so ~10% passes is chance.
+Real pass counts: qualified pool 3 of 41 cells (7%), WIDE pool 5 of 46 (11%) => the feature set as a whole is indistinguishable from noise. Pooled effect in pts of hit rate (flagged minus rest of the same side); n25/26 | n26/27 effects in brackets:
+| Feature (side, bin) | Qualified pool | Wide pool | Reading |
+|---|---|---|---|
+| usg shift L5/L20 down (Under) | -4.9 [-8.9,-0.9] (-5.1 | -4.3) PASS | -1.3 [-3.4,+1.0] | shrinks in wide pool; sign consistent, selection fragile |
+| usg shift up (Over) | -5.5 [-12.9,+2.1] (-8.4 | +6.3) | -0.5 | no |
+| teammates out realized (oracle) big (Under) | +2.5 [-0.8,+5.9] | -2.1 [-3.7,-0.5] PASS | sign flips between pools: no |
+| star (28+ min) teammate out (Over) | -3.8 [-9.9,+2.4] | -0.8 | no |
+| teammates out AS-OF status, big (Under) | +5.2 [+1.4,+9.2] 25/26 only | -0.0 | only one season, vanishes in wide pool |
+| rest differential / opp b2b / home-stand / road-trip depth | all |eff|<=3.6, CI spans 0 except away-early Over -6.2 (-3.6 | -15.0) / wide -3.0 (-2.9 | -3.7) | = plain away-game Over penalty, known from rounds 1-2 |
+| market move pick->close against (Under) | -0.9 | -3.8 [-6.0,-1.5] 25/26 only (n=2,221), placebo p=0.00 | strongest single leg-level hit but one season (feed ends 2026-04) |
+| minutes model dm_pre <= -12% (Over) | -6.0 [-14.9,+2.8] (n=84) | -5.5 [-10.0,-0.7] (-5.1 | -9.9) PASS | adverse sign as theory says |
+| minutes model dm_pre >= +12% (Under) | +8.5 [+1.0,+16.0] (+10.5 | +3.5) | +4.5 [+1.1,+8.2] (+4.6 | +4.1) PASS | OPPOSITE of theory: Under legs the model expects to play MORE win more (not a veto, possibly a boost) |
+### 4. Minutes-projection model (non-oracle, walk-forward)
+Ridge (numpy) refit monthly on all earlier player-games from 2024-10; features: L10/L5/L3/L30 minutes, L10 sd, rest gap/b2b, team games missed, home, morning spread |s|, blowout excess over 7, favourite, total, interactions m10 x blowout/|s|, starter flag; spread missing before 2025-10-21 (indicator). Test: 32,940 player-games 2025-11..2026-12.
+| MAE minutes | all | bench <20 | rot 20-28 | starter 28+ | 25/26 | 26/27 |
+|---|---|---|---|---|---|---|
+| L10 mean | 5.10 | 5.81 | 5.14 | 4.21 | 5.09 | 5.11 |
+| 0.75xL30+0.25xL5 (public rule) | 5.18 | | | | | |
+| ridge PRE (usable at lock) | 4.88 (-4.3%) | 5.49 | 4.91 | 4.15 | 4.90 | 4.83 |
+| ridge TM (+realized teammate vacated minutes = oracle) | 4.94 | 5.27 | 5.04 | 4.44 | 4.96 | 4.87 |
+The model improves L10 by ~0.2 min MAE (consistent in both seasons); the oracle teammate-out information does NOT help overall (helps bench -0.5, hurts starters +0.3): vacated-minute allocation is not forecastable with these features, matching the arXiv result.
+Slip-level paired tests (qualified buckets as ADD72, swap = veto, demote = move to the end; units = sum of changed-day unit differences; CI 90% day bootstrap; placebo = 30 random flags with the same prevalence among the eligible legs):
+| Rule | Set | flagged legs | ROI (base) | 25/26 | 26/27 | dUnits [90% CI] | placebo mean / p90 | verdict |
+|---|---|---|---|---|---|---|---|---|
+| both sides adverse dm_pre>5/8/12% veto | UD2 | 531/324/172 | +9.6/+10.5/+11.7 (+17.8) | +4.0 / +5.4 / +4.7 | +29.7 / +28.8 / +36.3 | -52 / -46 / -39 (CIs exclude 0 on the negative side) | -32/-24/-18 | REJECT (Under legs with higher projected minutes are winners) |
+| same, UD4 | UD4 | 707/424/224 | +24.6/+25.7/+22.4 (+19.4) | +10.3/+14.4/+12.4 | +90.7/+73.8/+64.2 | +4 / +42 / +25 [-90,+93 ... -51,+132] | -49/-20/-4 ; p90 -3/+51/+43 | noise (slips drop to 887-1,065) |
+| Over-only dm_pre <= -5% veto | UD4 | 310 | +23.7 (+19.4) | +16.5 (+11.7) | +53.3 (+50.5) | +30.4 [-22,+79] | -17.0 / +15.5 | SHADOW |
+| Over-only dm_pre <= -8% veto | UD4 | 182 | +23.2 | +15.7 | +53.3 | +34.3 [-10,+76] | -18.6 / +15.6 | SHADOW |
+| Over-only dm_pre <= -12% veto | UD4 | 84 | +22.5 | +15.4 | +51.2 | +31.5 [-2.9,+69.6] | -15.7 / +3.3 | SHADOW (best vs placebo; sign positive in both seasons; lose days 57%, run 7 vs 6, DD 31.7 vs 31.1) |
+| Over-only dm_pre <= -5/-8/-12% | UD2 | 183/112/49 | +17.8..+18.0 | +11.1 | +41.3..+42.4 | +0.9 / 0 / 0 | | no effect (0-3 slips touched) |
+| Over-only dm_tm (oracle teammates) <= -5/-8/-12% | UD4 | 421/291/163 | +18.9/+17.0/+19.6 | | | -27 / -40 / -4 | | REJECT (oracle info worse than PRE) |
+| usg shift down Over veto | UD2 / UD4 | 109 / 205 | +18.0 / +16.3 | | | +1.0 / -43 | | REJECT |
+| opp b2b Under veto | UD2 / UD4 | 438 / 495 | +15.6 / +15.1 | | | -14 / -73 | | REJECT |
+Base rows reproduce ADD72 exactly (UD2 631 slips +17.8, UD4 1,108 slips +19.4).
+Caveats: the Over-only rule touches 84-310 legs (~8% of UD4 slips), CI at 90% includes 0 for -5% and -8% variants, only ~50 days of 26/27, qualification is in-sample for base and variant alike (so the pair is clean), the minutes model itself is walk-forward (no outcome leakage), spread data for the model starts 2025-10-21.
+### Verdicts (round 4)
+| Idea | Numbers | Verdict |
+|---|---|---|
+| Continuous x_online_status feed | workflow verified, ~150-200 min/month | ADOPT |
+| Usage-rate shift (L5/L20) | qualified Under down -4.9 pass, wide -1.3 CI spans 0; slip veto UD4 -43 | REJECT |
+| Teammate-out minutes (oracle, realized) | no effect on MAE overall, leg effects sign flips by pool, Over-only veto UD4 -4..-40 units | REJECT (and as-of version has no 26/27 data) |
+| Schedule spots (rest diff, opp b2b, road trip, home stand) | all within noise except away-game Over penalty (known) | REJECT |
+| Market move pick->close (UD) | Under against -3.8 [-6.0,-1.5] 25/26 only; no 26/27 feed | NEEDS FEED (retest after ~40 slates with lock-time snapshots) |
+| Minutes model, both-side veto | UD2 -39..-52 units | REJECT |
+| Minutes model, Over-only veto dm_pre<=-5..-12% | UD4 +30..+34 units vs placebo p90 +3..+16; both seasons up; UD2 0 | SHADOW (candidate for adoption at ~100 more days) |
+| Minutes model as ranker boost for Unders (dm_pre>=+12%) | leg +4.5 [+1.1,+8.2] both seasons, but slip effect not yet tested | NEXT |
+## Next 5 ideas
+1. Test Under boost/priority for dm_pre >= +8/+12% (rank bump among qualified Unders) and Over veto jointly, walk-forward, UD2/UD4, with placebo.
+2. Backfill timestamped injury status for 26/27 from NBA official injury-report PDFs (reachable from Actions) so teammate-out can be tested as-of in both seasons; keep adding live from x_online_status.
+3. Rebuild ud_leg_clv for 26/27 and store pick-time vs lock-time UD lines (add a UD line snapshot to the T-60 slot); then test the move-against veto (Under -3.8 pts in 25/26).
+4. Add a quantile/count-model minutes (starter indicator from player_game_starter_status now complete: 108k rows) and per-player minute-variance (sd10) to flag fragile Overs.
+5. Replace hre with a model-vs-market blend test (50/50 and 75/25 per OddsShopper) using market_consensus p_over per player/line.
