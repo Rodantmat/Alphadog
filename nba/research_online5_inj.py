@@ -22,25 +22,24 @@ def fetch(d):
         except Exception: continue
     return None, b""
 ST = r"(Out|Questionable|Doubtful|Probable|Available)"
+TNS = {t.replace(" ", ""): t for t in TEAMS}
 def parse(b, d):
     rows = []; gdate = None; mu = None; team = None; tm_time = None
     with pdfplumber.open(io.BytesIO(b)) as pdf:
         for pg in pdf.pages:
             for ln in (pg.extract_text() or "").splitlines():
                 s = ln.strip()
-                m = re.match(r"^(\d\d/\d\d/\d{4})\s+", s)
+                m = re.match(r"^(\d\d/\d\d/\d{4})\s*", s)
                 if m: gdate = dt.datetime.strptime(m.group(1), "%m/%d/%Y").date(); s = s[m.end():]
-                m = re.match(r"^(\d\d:\d\d) \(ET\)\s+", s)
+                m = re.match(r"^(\d\d:\d\d)\s*\(ET\)\s*", s)
                 if m: tm_time = m.group(1); s = s[m.end():]
-                m = re.match(r"^([A-Z]{2,3}@[A-Z]{2,3})\s+", s)
+                m = re.match(r"^([A-Z]{2,3}@[A-Z]{2,3})\s*", s)
                 if m: mu = m.group(1); s = s[m.end():]
-                for t in TEAMS:
-                    if s.startswith(t): team = t; s = s[len(t):].strip(); break
-                m = re.match(r"^(?P<n>[A-Za-z0-9'.\- ]+, [A-Za-z0-9'.\-]+(?: [A-Za-z0-9'.\-]+)?)\s+" + ST + r"\s*(?P<r>.*)$", s)
+                for k, t in TNS.items():
+                    if s.startswith(k): team = t; s = s[len(k):].strip(); break
+                m = re.match(r"^(?P<n>[^\s,]+,\s?[^\s,]+)\s+" + ST + r"\s*(?P<r>.*)$", s)
                 if m and team and gdate:
-                    n = m.group("n")
-                    # the optional 3rd token may be reason's first word; names are "Last[ Suffix], First"; trim to 2 tokens after comma if status inside
-                    rows.append((gdate, tm_time, mu, team, n, m.group(2), m.group("r")[:200]))
+                    rows.append((gdate, tm_time, mu, team, m.group("n").replace(" ", ""), m.group(2), m.group("r")[:200]))
     return rows
 def main():
     days = [START + dt.timedelta(i) for i in range((END - START).days + 1)]
