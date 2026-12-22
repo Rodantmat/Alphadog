@@ -16,6 +16,10 @@ CANDS=[
  ("P1","prizepicks",[("Over","oreb",2)],"PPW2"),("P2","prizepicks",[("Over","oreb",3)],"PPW3"),
  ("SL2","underdog",[UR,OP],"SLP2"),("SL3","underdog",[UR,OP,ORA],"SLP3"),("SL4","underdog",[UR,OP,OR,ORA],"SLP4"),
  ("FL2","underdog",[UR,OP],"FLP2"),("FL3","underdog",[UR,OP,ORA],"FLP3"),("FL4","underdog",[UR,OP,OR,ORA],"FLP4"),
+ ("SO2","sleeper",[UR,OP],"SLP2"),("SO3","sleeper",[UR,OP,ORA],"SLP3"),("SO4","sleeper",[UR,OP,OR,ORA],"SLP4"),
+ ("FO2","fliff",[UR,OP],"FLP2"),("FO3","fliff",[UR,OP,ORA],"FLP3"),("FO4","fliff",[UR,OP,OR,ORA],"FLP4"),
+ ("PA2","prizepicks",[UR,OP],"PPW2"),("PA3","prizepicks",[UR,OP,ORA],"PPF3"),("PA4","prizepicks",[UR,OP,OR,ORA],"PPF4"),("PA4w","prizepicks",[UR,OP,OR,ORA],"PPW4"),
+ ("PO3f","prizepicks",[("Over","oreb",3)],"PPF3"),
  ("BT2","underdog",[UR,OP],"BTP2"),("BT3","underdog",[UR,OP,ORA],"BTP3"),("BT4","underdog",[UR,OP,OR,ORA],"BTP4"),
 ]
 CP=1.788; SLB={2:1.0,3:1.0797,4:1.102}; BETR={2:3.0,3:6.0,4:10.0}
@@ -29,6 +33,9 @@ def pay(st,legs,won,MM):
         return 0.0
     if st=="PPW2": return 3.0 if h==2 else 0.0
     if st=="PPW3": return 6.0 if h==3 else 0.0
+    if st=="PPW4": return 10.0 if h==4 else 0.0
+    if st=="PPF3": return 3.0 if h==3 else (1.0 if h==2 else 0.0)
+    if st=="PPF4": return 6.0 if h==4 else (1.5 if h==3 else 0.0)
     M=n
     if st.startswith("SLP"): v=CP**M*SLB[M]
     elif st.startswith("FLP"): v=CP**M
