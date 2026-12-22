@@ -41,14 +41,21 @@ while d <= last_day:
     d += datetime.timedelta(days=1)
 print(f"AUDIT|{REPO}|{month}|runs enumerated={len(runs)} through {last_day}")
 
-by = collections.defaultdict(lambda: dict(runs=0, cancelled=0, failed=0, est=0, ids=[]))
+try:
+    rep = api("").get("private") if False else json.load(urllib.request.urlopen(urllib.request.Request(f"https://api.github.com/repos/{REPO}", headers={"Authorization": f"Bearer {TOK}", "Accept": "application/vnd.github+json"}), timeout=60))
+    print(f"AUDIT|repo private={rep.get('private')} visibility={rep.get('visibility')} owner_type={rep.get('owner', {}).get('type')}")
+except Exception as e:
+    print("AUDIT|repo info unavailable", type(e).__name__)
+by = collections.defaultdict(lambda: dict(runs=0, cancelled=0, failed=0, est=0, lo=0, ids=[]))
 for r in runs.values():
     w = by[r["name"] or "?"]; w["runs"] += 1
     if r["conclusion"] == "cancelled": w["cancelled"] += 1
     if r["conclusion"] == "failure": w["failed"] += 1
     a, b = ts(r.get("run_started_at")), ts(r.get("updated_at"))
     if r["status"] == "completed" and a and b and b >= a:
-        w["est"] += max(1, math.ceil((b - a).total_seconds() / 60)); w["ids"].append(r["id"])
+        m = max(1, math.ceil((b - a).total_seconds() / 60)); w["est"] += m; w["ids"].append(r["id"])
+        # lower bound: a run cancelled within 30 s most probably never got a runner (concurrency cancel of a queued run) -> 0 billed
+        if not (r["conclusion"] == "cancelled" and (b - a).total_seconds() < 30): w["lo"] += m
 for name, w in by.items():
     ids = w["ids"][-SAMPLE:]; real = est = 0
     for i in ids:
