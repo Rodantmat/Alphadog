@@ -116,7 +116,8 @@ def cands(d, nm, upto, A, ws):
     qb = qualify(upto, sd["T"], sd["RK"], sd.get("reg", False))
     c = [l for l in L if l["b"] in qb and l["rk"] <= qb[l["b"]] + EXT]
     if "board" in sd and d in BDAYS[sd["board"]]: c = [l for l in c if (d, l["pid"], l["b"][1], l["b"][0]) in BOARD[sd["board"]]]
-    return sorted(c, key=lambda x: -x["hre"] * math.exp(A * (x["bl_" + ws] - .5)))
+    Aa = A.get(nm, 0.0) if isinstance(A, dict) else A
+    return sorted(c, key=lambda x: -x["hre"] * math.exp(Aa * (x["bl_" + ws] - .5)))
 def sim_day(d, names, upto, A, ws):
     st = {}; res = {}
     for nm in names:
@@ -212,6 +213,7 @@ def main():
                     stats(f"T3WF|{nm}|{ws}|A={A}", wf_run([nm], A, ws, WARM)[nm])
                     rows = [(d, sim_day(d, [nm], D("2100-01-01"), A, ws)[nm]) for d in sorted(BYDAY) if d >= D("2025-10-01")]
                     stats(f"T3FIX|{nm}|{ws}|A={A}", rows)
+    if "5" in TASKS: task5()
     if "4" in TASKS:
         for scen in (["UD2", "UD4"], ["UD2", "UD4", "ADD2"], ["UD2", "UD4", "ADD4"], ["UD2", "UD4", "ADD2", "ADD4"]):
             for A in (0.0, 5.0):
@@ -227,4 +229,26 @@ def main():
                     rows["ALL"].append((d, [y for nm in scen for y in x[nm]]))
                 for nm in scen: stats(f"T4FIX|{tag}|A={A}|{nm}", rows[nm])
                 stats(f"T4FIX|{tag}|A={A}|COMBINED", rows["ALL"])
+def fixrows(order, Ad, ws):
+    out = []
+    for d in sorted(BYDAY):
+        if d < D("2025-10-01"): continue
+        r = sim_day(d, order, D("2100-01-01"), Ad, ws); out.append((d, [y for nm in order for y in r[nm]]))
+    return out
+def task5():
+    order_opts = (["UD2", "UD4"], ["UD4", "UD2"])
+    for ws in WSCH:
+        for order in order_opts:
+            tag = ">".join(order)
+            base = wf_run(order, {}, ws, WARM)["ALL"]; stats(f"T5WF|{tag}|{ws}|live(A=0)", base)
+            fx0 = None
+            for A in (2.0, 5.0, 10.0):
+                for cfg in ("UD2only", "UD4only", "both"):
+                    Ad = {"UD2": A if cfg != "UD4only" else 0.0, "UD4": A if cfg != "UD2only" else 0.0}
+                    r = wf_run(order, Ad, ws, WARM)
+                    stats(f"T5WF|{tag}|{ws}|A={A}|{cfg}|COMB", r["ALL"]); pair(f"{tag}|{ws}|A={A}|{cfg}_vs_live", r["ALL"], base)
+                    rows = fixrows(order, Ad, ws)
+                    stats(f"T5FIX|{tag}|{ws}|A={A}|{cfg}|COMB", rows)
+            rows = fixrows(order, {}, ws)
+            stats(f"T5FIX|{tag}|{ws}|live(A=0)|COMB", rows)
 if __name__ == "__main__": main()
