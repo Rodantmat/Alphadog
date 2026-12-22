@@ -471,6 +471,14 @@ def mode_m5():
                         pl.append(tot / len(CELLS))
                     pl = np.array(pl)
                     tee(f"{MODE}|STAKE key {k} feat {fn} g={g} lo={lo} cap1.5| flat ROI {froi:+.1f} stake-weighted ROI {wroi:+.1f} | extra u/day at equal mean stake {dd.mean():+.3f} CI90 [{np.percentile(bs,5):+.3f},{np.percentile(bs,95):+.3f}] P(<=0) {(bs<=0).mean():.3f} | H1 {dd[~h2].mean():+.3f} H2 {dd[h2].mean():+.3f} | placebo mean {pl.mean():+.3f} max {pl.max():+.3f} beats {int((pl<dd.mean()).sum())}/100")
+    # scaled-series metrics for the recommended cell and pooled (stake normalised to mean 1 over bet days; cap 1.5 before normalisation)
+    for k in KEYS:
+        for fn in ("mh", "pevh", "ms", "pev"):
+            for g, lo in ((0.5, 0.5), (1.0, 0.5)):
+                for ci, c in enumerate(CELLS):
+                    if c["name"] not in ("2Px2+4Fx1|T0.550|rk0", "4Fx3|T0.550|rk0"): continue
+                    P, Sl, ex = res[(ci, k, None)]; bet = Sl > 0; sv = stake_vec(ex[fn], bet, g, lo); sn = sv / sv[bet].mean()
+                    tee(f"{MODE}|SCALED {c['name']}|{k}|feat {fn} g={g} lo={lo}| flat: {R4.fm(R4.met(P, Sl, S.GDAYS))} || scaled: {R4.fm(R4.met(sn * P, sn * Sl, S.GDAYS))} | max/mean stake {sn.max():.2f}")
     # skip-weak-days for reference (bottom 20% by feature, as-of)
     for fn in ("pev", "mh"):
         dif = []
