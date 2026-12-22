@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       env:
-        description: "env pairs (MODE=morning|evening DATE=YYYY-MM-DD DRY=1 TOOL=tracker)"
+        description: "env pairs (MODE=morning|evening DATE=YYYY-MM-DD DRY=1 TOOL=tracker|drift)"
         default: ""
         required: false
 
@@ -49,4 +49,4 @@ jobs:
           done
           if [ "$SCHED" = "50 15 * * *" ]; then export MODE=morning; fi
           if [ "$SCHED" = "20 23 * * *" ]; then export MODE=evening; fi
-          if [ "${TOOL:-}" = "tracker" ]; then python -u nba/final_slips_tracker.py; else python -u nba/research_x_health.py; fi
+          case "${TOOL:-}" in tracker) python -u nba/final_slips_tracker.py;; drift) python -u nba/research_x_drift.py;; *) python -u nba/research_x_health.py;; esac
