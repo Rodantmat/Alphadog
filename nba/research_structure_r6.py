@@ -111,7 +111,7 @@ def finalize(legs):
 def build_datasets(rmodes, voids, teamfb=True):
     for rm in rmodes:
         for vd in voids:
-            DS[(rm, vd)] = finalize(make_legs(RAW, rm, vd == "real", teamfb))
+            DS[(rm, vd)] = finalize(make_legs(RAW, rm, vd == "real", teamfb and not vd.endswith("_nofb")))
     global GDAYS
     GDAYS = sorted(set(d for A in DS.values() for d in A["byday"] if WF0 <= d <= DEND))
 
@@ -187,7 +187,7 @@ def build_set(C, size, n, excl_p, pc, sets):
 def eval_cfg(cfg):
     """cfg: name, rmode, void(real|iid|none), mode(indep|chain|disjoint), sets=[dict(size,kind,n,T,RK,veto,excl,key,tier)]
     returns dict(P[nset x nd], S[nset x nd], stats)"""
-    dk = (cfg["rmode"], "real" if cfg["void"] == "real" else "graded"); sets = cfg["sets"]; nd = len(GDAYS); ix = {d: i for i, d in enumerate(GDAYS)}
+    vm = cfg["void"].split("_")[0]; dk = (cfg["rmode"], "real" if vm == "real" else ("graded_nofb" if cfg["void"].endswith("_nofb") else "graded")); sets = cfg["sets"]; nd = len(GDAYS); ix = {d: i for i, d in enumerate(GDAYS)}
     pools = [pool(dk, s["T"], s["RK"], s["veto"], s["excl"]) for s in sets]
     P = np.zeros((len(sets), nd)); S = np.zeros((len(sets), nd)); st = np.zeros((len(sets), 4)); rng = np.random.default_rng(12345)
     for d in GDAYS:
@@ -202,10 +202,10 @@ def eval_cfg(cfg):
             else: pc, ss, ex = {}, [], set()
             for cur in build_set(Cs, s["size"], s["n"], ex, pc, ss):
                 size = s["size"]; kind = s["kind"]
-                if cfg["void"] == "real":
+                if vm == "real":
                     al = [not l["void"] for l in cur]; pr = (R.pay("UD", size, kind, cur) if all(al) else R.pay_void("UD", size, kind, cur, al)) - 1.0
                     st[si, 2] += size; st[si, 3] += size - sum(al); st[si, 0] += 1; st[si, 1] += (not all(al))
-                elif cfg["void"] == "iid":
+                elif vm == "iid":
                     a = rng.random((NP, size)) >= VOID; pr = float(np.mean([R.pay_void("UD", size, kind, cur, a[j]) - 1.0 for j in range(NP)])); st[si, 0] += 1
                 else: pr = R.pay("UD", size, kind, cur) - 1.0; st[si, 0] += 1
                 P[si, ix[d]] += pr; S[si, ix[d]] += 1
@@ -561,12 +561,32 @@ def stage_V():
     tee("R6|VOIDMONTH " + ", ".join(f"{k[0]}-{k[1]:02d}:{100*v[1]/v[0]:.1f}%" for k, v in sorted(mo.items())))
 
 
+# ------------------------------------------------------------------ DEC: why does the realistic evaluator differ from r5?
+def stage_DEC():
+    rms = os.environ.get("RM", "r5hre,builder,clean_d,clean_e").split(","); build_datasets(rms, ["real", "graded", "graded_nofb"]); cfgs = []
+    base = {"d1 2Px3+4Fx3 chain T.55 sr RK5": ("chain", [S_(2, "P", 3, .55, 5, "sr"), S_(4, "F", 3, .55, 5, "sr")]),
+            "d2 4Fx1+2Px2 chain T.55 sr RK3": ("chain", [S_(4, "F", 1, .55, 3, "sr"), S_(2, "P", 2, .55, 3, "sr")]),
+            "d3 2Px2+4Fx1 indep T.55 sr reg+lo": ("indep", [S_(2, "P", 2, .55, 5, "sr", "none", "hi"), S_(4, "F", 1, .55, 3, "sr", "none", "hi")]),
+            "d4 4Fx3 T.55 sr RK3": ("indep", [S_(4, "F", 3, .55, 3, "sr")]),
+            "d5 4Fx3 T.545 RK4 ev b2 (v35)": ("indep", [S_(4, "F", 3, .545, 4, "ev", "b2")]),
+            "d6 4Fx3 T.55 RK3 ev": ("indep", [S_(4, "F", 3, .55, 3, "ev")]),
+            "d7 2Px3 T.55 RK5 sr": ("indep", [S_(2, "P", 3, .55, 5, "sr")])}
+    for rm in rms:
+        for lab, (mode, sets) in base.items():
+            for vd in ("none", "iid", "real", "none_nofb", "iid_nofb"): cfgs.append(mk(f"{lab}|{rm}|{vd}", rm, vd, mode, sets))
+    res = par(cfgs); acc = collections.defaultdict(list)
+    for c, r in sorted(res, key=lambda t: t[0]["name"]):
+        p, s = tot(r); lab, rm, vd = c["name"].split("|"); v = line("DEC", c["name"], p, s)
+        if v: acc[(rm, vd)].append(v["roi"])
+    for k, L in sorted(acc.items()): tee(f"R6|DECMEAN rank-mode {k[0]} universe {k[1]}: mean ROI over 7 reference sets {np.mean(L):+.1f} (n={len(L)})")
+
+
 def main():
     global RAW
     t0 = time.time(); conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     ex, per = load_team(conn); TEAM["ex"], TEAM["per"] = ex, per
     RAW, nv = load_raw(conn); tee(f"R6|{STAGE} loaded raw {len(RAW)} legs of which {nv} void (board legs, same line, no graded row, no game-log row) in {time.time()-t0:.0f}s DEND {DEND}")
-    {"SANITY": stage_sanity, "G": stage_G, "X": stage_X, "T": stage_T, "M": stage_M, "V": stage_V}[STAGE]()
+    {"SANITY": stage_sanity, "G": stage_G, "X": stage_X, "T": stage_T, "M": stage_M, "V": stage_V, "DEC": stage_DEC}[STAGE]()
     tee(f"R6|DONE {STAGE} {time.time()-t0:.0f}s")
 
 
