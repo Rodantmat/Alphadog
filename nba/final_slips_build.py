@@ -80,7 +80,7 @@ def snapshot(conn):
         legs = pick(ud, bks, team)
         if legs: out.append(("underdog", cand, st, legs, "UD real modifier at placement")); break
     # UD volume tier (approximates research WF .58 N6): hit_rate_est >= VTHR, Flex 4, <=VN slips, slips share <=1 player, player cap 2
-    vthr = float(os.environ.get("VTHR", "0.58")); vn = int(os.environ.get("VN", "6"))
+    vthr = float(os.environ.get("VTHR", "0.54")); vn = int(os.environ.get("VN", "6"))
     vrows = conn.execute("""select replace(player_id,'nba_',''), prop, side, line, mult, hit_rate_est from nba_score.board_roi
         where game_date=%s and app='underdog' and line_type='regular' and prop = ANY(%s) and hit_rate_est>=%s
         order by hit_rate_est desc""", (d, ["points","rebounds","assists","threes_made","pra","pts_reb","pts_ast","reb_ast","stocks"], vthr)).fetchall()
@@ -97,7 +97,7 @@ def snapshot(conn):
         if len(cur) < 4: break
         used.append(ps)
         for c in cur: pc[c["pid"]] = pc.get(c["pid"], 0) + 1
-        out.append(("underdog", f"UV{k}", "F4", cur, f"volume tier thr>={vthr}; walk-forward ROI about +19%"))
+        out.append(("underdog", f"UV{k}", "F4", cur, f"volume tier raw thr>={vthr} (approximation of research WF .54 N20 about +19%); TRACK-ONLY until 20 graded days"))
     pp = board(conn, d, "prizepicks", ["oreb"])
     legs = pick(pp, ["Over.oreb"], team, k=3)
     if legs: out.append(("prizepicks", "P2", "P3", legs, "PP published Power 3 = 6x; P1/PO3f dropped (share legs)"))
