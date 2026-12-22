@@ -29,18 +29,31 @@ import os, re, sys, json, datetime, unicodedata, collections
 import psycopg
 
 MODE = os.environ.get("MODE", "both")
-SETS = [  # name, app, pool source app, line types, T, RK, size, nslips
-    # walk-forward honest set (structure r3 / ranking agents, 2026-12-22): payout-aware fill key sr=score_roi for UD
-    ("UD4", "underdog", "underdog", None, .545, 4, 4, 3, "sr"),   # PRIMARY UD set (composition r4: UD4x3 alone is the honest edge)
-    ("UD2", "underdog", "underdog", None, .54, 5, 2, 3, "sr"),     # SHADOW: separate pool, no overlap constraint with UD4 (stacking it first drops UD4 to ~-4%)
-    ("PP5", "prizepicks", "prizepicks", ["regular"], .55, 5, 5, 3, "sr"),   # SHADOW: no honest PP edge yet
-    ("SL5", "sleeper", "underdog", ["regular"], .55, 5, 5, 3, "sr"),         # SHADOW: proxy payouts unconfirmed
-    ("FL5", "fliff", "underdog", ["regular"], .55, 5, 5, 3, "sr"),           # SHADOW: proxy payouts unconfirmed
+RL = ["regular", "lower_payout"]
+# v3.7 specs. stages = (size, n slips, T, RK, fill key). caps = (player, leg(player,prop,side), game) per day inside the chain incl. 'prior' sets.
+# 'prior' = sets whose slips count for caps and for the <=1 shared player rule (primary chain UDBR -> UDHR; UD4X2 chained after UDBR like the engine). veto = season veto in qualify().
+# Research engine (research_structure_r8/r9/r10): UDBR/UDHR = udb_sets(.55, key) = [2P x2 T.55 RK5, 4F x1 T.55 RK3], excl higher_payout, veto none, placeable-rank universe, P3L2G6.
+SPECS = [
+    dict(name="UDBR", app="underdog", src="underdog", lts=RL, role="PRIMARY", stake=0.3, veto=False, caps=(2, 2, 6), prior=[], stages=[(2, 2, .55, 5, "sr"), (4, 1, .55, 3, "sr")]),
+    dict(name="UDHR", app="underdog", src="underdog", lts=RL, role="PRIMARY", stake=0.3, veto=False, caps=(3, 2, 6), prior=["UDBR"], stages=[(2, 2, .55, 5, "rav_hand_shr"), (4, 1, .55, 3, "rav_hand_shr")]),
+    dict(name="UD4", app="underdog", src="underdog", lts=None, role="SHADOW", stake=0.2, veto=True, caps=(2, 99, 99), prior=[], stages=[(4, 3, .545, 3, "sr")]),   # old primary, composition r7: T.545 RK3
+    dict(name="UD2", app="underdog", src="underdog", lts=None, role="SHADOW", stake=0.3, veto=True, caps=(2, 99, 99), prior=[], stages=[(2, 3, .54, 5, "sr")]),     # kept: separate pool
+    dict(name="UD4X2", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.2, veto=False, caps=(2, 2, 6), prior=["UDBR"], stages=[(4, 2, .54, 3, "sr")]),  # structure r10: 4Fx2 T.54 RK3 after UDBR
+    dict(name="UD2X6", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.2, veto=True, caps=(2, 99, 99), prior=[], stages=[(2, 6, .545, 5, "sr")]),       # composition r7: UD2x6 Standard T.545 RK5
+    dict(name="UDTH", app="underdog", src="underdog", lts=RL, props=["threes_made"], role="SHADOW", stake=0.1, veto=False, caps=(2, 2, 6), prior=[], stages=[(2, 2, .55, 5, "sr")]),  # structure r10: threes 2Px2 T.55
+    dict(name="SHXH", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.1, veto=False, caps=(2, 2, 6), prior=[], stages=[(2, 2, .55, 5, "ph"), (4, 1, .55, 3, "ph")]),  # roi r7: hier:p fill
+    dict(name="SHXN", app="underdog", src="underdog", lts=RL, over_drop=True, role="SHADOW", stake=0.1, veto=False, caps=(2, 2, 6), prior=[], stages=[(2, 2, .55, 5, "ph"), (4, 1, .55, 3, "ph")]),  # roi r7: hier:p + Over drop
+    dict(name="PP5", app="prizepicks", src="prizepicks", lts=["regular"], role="SHADOW", stake=0.4, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .54, 4, "sr")]),   # composition r7: T.54 RK4
+    dict(name="PP4F57", app="prizepicks", src="prizepicks", lts=["regular"], role="SHADOW", stake=0.1, veto=True, caps=(2, 99, 99), prior=[], stages=[(4, 3, .57, 5, "sr")]),  # structure r10
+    dict(name="PP5F57", app="prizepicks", src="prizepicks", lts=["regular"], role="SHADOW", stake=0.1, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .57, 5, "sr")]),  # structure r10
+    dict(name="SL5", app="sleeper", src="underdog", lts=["regular"], role="SHADOW", stake=0.0, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .55, 5, "sr")]),   # tracked only: payouts unconfirmed
+    dict(name="FL5", app="fliff", src="underdog", lts=["regular"], role="SHADOW", stake=0.0, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .55, 5, "sr")]),     # tracked only: payouts unconfirmed
 ]
 PAY = {("underdog", 2): ("S", {2: 3.5}), ("underdog", 4): ("F", {4: 7.2, 3: 1.5}),
+       ("prizepicks", 4): ("F", {4: 6.0, 3: 1.5}),
        ("prizepicks", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4}), ("sleeper", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4}),
        ("fliff", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4})}
-STAKE = {"UD2": 0.3, "UD4": 0.4, "PP5": 0.4, "SL5": 0.6, "FL5": 0.6}  # units/slip: structure r4 stake plan (bootstrap p95 DD ~20u)
+STAKE = {sp["name"]: sp["stake"] for sp in SPECS}  # units/slip (structure r10 final stake table; shadow 0.1-0.4, derived Sleeper/Fliff 0)
 UNCONF = {"sleeper", "fliff"}
 CAP, SHARE, N1, N2 = 2, 1, 60, 15
 
