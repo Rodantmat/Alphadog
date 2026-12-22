@@ -272,4 +272,14 @@ elif MODE == "t4":
             if st:
                 for nm_ in sorted({s["name"] for s in sl}):
                     sub = [s for s in sl if s["name"] == nm_]; store_daily(f"c|{pm}|{lab}|{nm_}", *agg(sub, p_det)); store_daily(f"cV|{pm}|{lab}|{nm_}", *agg(sub, lambda s: p_exp(s, VP)))
+elif MODE == "t6":
+    # order of sets inside the shared UD overlap rule (deployed cells), void MC, daily series
+    for pm in PMS:
+        for lab, comps in [("UD4>UD2", [("UD4x3", .54, 3), ("UD2x3", .54, 5)]), ("UD2>UD4", [("UD2x3", .54, 5), ("UD4x3", .54, 3)]), ("UD4x6>UD2", [("UD4x6", .54, 3), ("UD2x3", .54, 5)]),
+                           ("UD4>UD2 T.55", [("UD4x3", .55, 4), ("UD2x3", .55, 5)]), ("UD4>UD2 T.535", [("UD4x3", .535, 4), ("UD2x3", .535, 5)])]:
+            sl = build_multi([cfg_of(n, "sr", t, r, pm) for n, t, r in comps]); st = stats(*agg(sl, p_det))
+            emit("t6", pm, comps[0][1], comps[0][2], lab, "order", st, None, {"mc": mc_stats(sl, 30)} if st else None)
+            for nm_ in sorted({s["name"] for s in sl}):
+                sub = [s for s in sl if s["name"] == nm_]; st2 = stats(*agg(sub, p_det)); emit("t6", pm, comps[0][1], comps[0][2], lab + "|" + nm_, "component", st2)
+                if lab in ("UD4>UD2", "UD4x6>UD2"): store_daily(f"o|{pm}|{lab}|{nm_}", *agg(sub, p_det)); store_daily(f"oV|{pm}|{lab}|{nm_}", *agg(sub, lambda s: p_exp(s, VP)))
 print("DONE", MODE, flush=True)
