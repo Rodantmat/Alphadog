@@ -90,7 +90,7 @@ function poolEdge(l){const e=Number(l&&l.edge_0_100);return Number.isFinite(e)?e
 //   DROP   - do not play the slip at all: S9, S11 (Sleeper 2-pick Max), F10 (Fliff 2-pick Max)
 //   SUB    - every other strategy: the next leg of its own ranked list (P1 / P4 / U11 / U2: the app's main list), then the shared pool
 const LEG_GONE_RULE={S7:'shrink',S8:'shrink',F6:'shrink',F7:'shrink',S9:'drop',S11:'drop',F10:'drop',NU6:'shrink',NF1:'shrink',NF2:'shrink',NF3:'shrink',NF4:'shrink',NF5:'shrink',NF6:'shrink',NF7:'shrink',NF8:'shrink',NF9:'shrink'};
-function legGoneRule(slip){const m=/^H_([A-Z]+\d+)_/.exec(String(slip&&slip.strategy||''));return m&&LEG_GONE_RULE[m[1]]||'sub'}
+function legGoneRule(slip){if(slip&&slip.final_slip)return 'drop';const m=/^H_([A-Z]+\d+)_/.exec(String(slip&&slip.strategy||''));return m&&LEG_GONE_RULE[m[1]]||'sub'}
 function takeBestPoolLeg(keptLegs,slip,removed){
   {const rule=legGoneRule(slip);
    if(rule==='drop'){slip._legGoneDrop=true;return null}
@@ -244,6 +244,7 @@ async function saveSelectedSlips(){
   const selected=Array.from(boxes).map(b=>{
     const slipIdx=Number(b.dataset.slipIdx);
     const orig=lastRawSlips[slipIdx];if(!orig)return null;
+    if(orig.final_slip&&orig.final_slip.role==='SHADOW')return null;   // tracked-only final slips are never saved
     const keepBoxes=document.querySelectorAll('.legKeepBox[data-slip-idx="'+slipIdx+'"]');
     const keptLegs=Array.from(keepBoxes).filter(cb=>cb.checked).map(cb=>orig.legs[Number(cb.dataset.legIdx)]).filter(Boolean);
     if(keptLegs.length<2)return null; // no app allows a 1-leg slip
@@ -586,13 +587,15 @@ async function setStakeUnit(){
     highHitSlips();
   }catch(e){if(msg)msg.textContent='not saved: '+(e.message||e)}
 }
+// FINAL SLIPS flag: the page URL's ?src=final (and ?date=) are passed to the API; without the flag the request is exactly as before
+function finalSrcQuery(){try{const p=new URLSearchParams(location.search);return p.get('src')==='final'?'?src=final'+(p.get('date')?'&date='+encodeURIComponent(p.get('date')):''):''}catch(_e){return ''}}
 async function highHitSlips(){
   const results=$('autoCreateResults');
   if(results&&!results._stakeUnitBound){results._stakeUnitBound=true;results.addEventListener('click',e=>{if(e.target&&e.target.id==='stakeUnitBtn')setStakeUnit();if(e.target&&e.target.id==='stakeAutoBtn')setStakeAuto()})}
   if(!document.getElementById('liveSpinCss')){const st=document.createElement('style');st.id='liveSpinCss';st.textContent='@keyframes liveSpin{to{transform:rotate(360deg)}}.liveSpin{display:inline-block;width:22px;height:22px;border:3px solid rgba(255,255,255,0.25);border-top-color:#7ee787;border-radius:50%;animation:liveSpin .8s linear infinite;vertical-align:middle;margin-right:10px}';document.head.appendChild(st)}
   results.innerHTML='<div class="empty" style="padding:28px 0;text-align:center"><span class="liveSpin"></span>Checking every leg on each app&#39;s own board...</div>';
   try{
-    const j=await (await fetch('/api/slips/high-hit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({})})).json();
+    const j=await (await fetch('/api/slips/high-hit'+finalSrcQuery(),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({})})).json();
     if(!j.ok){results.innerHTML='<div class="empty err">Build failed: '+esc(j.error||'unknown')+'</div>';return}
     NBA_PRICING=j.pricing||NBA_PRICING;NBA_MAX_PER_GAME=j.max_per_game||NBA_MAX_PER_GAME;
     {const pl=j.pp_live;
@@ -681,3 +684,4 @@ async function copyScreenClick(){
   setTimeout(()=>{b.textContent=old},2500);
 }
 {const cb=$('copyScreenBtn');if(cb&&!cb._bound){cb._bound=true;cb.onclick=copyScreenClick}}
+
