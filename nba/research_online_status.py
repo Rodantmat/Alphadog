@@ -45,7 +45,11 @@ def main():
     mins = min(((r[11] - ts).total_seconds() / 60 for r in pre), default=None)
     if gate and not os.environ.get("FORCE") and (mins is None or not (0 < mins <= gate)):
         print(f"SKIP|no scheduled tip within {gate} min (min_to_first_tip={mins})", flush=True); return
+    trig = os.environ.get("TRIGGER", "") or "unknown"   # round 6: which trigger fired this run (schedule slot / workflow_run name / dispatch)
+    if os.environ.get("GITHUB_OUTPUT"):                 # lets the next workflow step (official injury report) run only when a snapshot is written
+        with open(os.environ["GITHUB_OUTPUT"], "a") as fo: fo.write("wrote=1\n")
     rows.append((ts, "espn_scoreboard", "meta", None, None, None, None, "min_to_first_tip", None if mins is None else f"{mins:.0f}", None, None, None, None))
+    rows.append((ts, "espn_scoreboard", "meta", None, None, None, None, "trigger", trig[:200], None, None, None, None))
     print(f"SNAP|ts={ts.isoformat()}|lines={sum(1 for r in rows if r[2]=='line')}|injuries={sum(1 for r in rows if r[2]=='injury')}", flush=True)
     for r in rows[:6]: print("SAMPLE|", r[1:9], r[9:12])
     if os.environ.get("DRY"): return
