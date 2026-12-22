@@ -68,8 +68,7 @@ for d, p, bm, l, pr, h in conn.execute("""select game_date, player, base_market,
 def flagof(l):
     bm = PROP2MKT.get(l["prop"]); nm = names.get(l["pid"])
     if not bm or nm is None or l["line"] is None: return None
-    f = FLAGS.get((l["d"], norm(nm), bm, round(l["line"], 2)))
-    return None if f is None else bool(f[0] or f[1])
+    return FLAGS.get((l["d"], norm(nm), bm, round(l["line"], 2)))
 
 RAWC = {}
 def raw(app):
@@ -122,7 +121,8 @@ def getlegs(app, rkey):
         for i, r in enumerate(L[:7]):
             l = dict(r); l["b"] = (s, p, lt); setkeys(l); l["rk"] = i + 1
             tg = tmm.get((l["pid"], d)); l["team"] = tg[0] if tg else None; l["game"] = tg[1] if tg else None
-            l["flag"] = flagof(l) if app == "UD" else None
+            fl = flagof(l) if app == "UD" else None
+            l["flag"] = None if fl is None else bool(fl[0] or fl[1]); l["fpred"] = bool(fl and fl[0]); l["fhide"] = bool(fl and fl[1])
             legs.append(l)
     LEGC[k] = legs; return legs
 
@@ -191,7 +191,9 @@ def pool(app, rkey, T, RK, lts=None, excl=True):
         for l in ls:
             if l["team"] is None or l["b"] not in q or l["rk"] > q[l["b"]]: continue
             if lts and l["lt"] not in lts: continue
-            if excl and l["flag"]: continue
+            if excl is True and l["flag"]: continue
+            if excl == "pred" and l["fpred"]: continue
+            if excl == "hide" and l["fhide"]: continue
             day[l["d"]].append(l)
     POOLC[key] = day; return day
 
@@ -632,8 +634,62 @@ def t5():
     for lab, R in (("nested key+layer", nested), ("fixed evtr5 (same days)", fixed), ("ev live key (same days)", evm)): agg_line(f"T5NEST|{lab}|4 cells from 2026-03", R)
     pooled_pair("T5NEST|nested vs fixed evtr5", nested, fixed); pooled_pair("T5NEST|nested vs ev", nested, evm)
 
+# ====================================================== T6 (follow-up: RK x T grid, exclusion decomposition, final sets, ladders, portfolios)
+def merge(*Rs):
+    out = {}
+    for R in Rs:
+        for d, (u, n) in R.items():
+            a = out.get(d, (0.0, 0)); out[d] = (a[0] + u, a[1] + n)
+    return out
+def t6():
+    getlegs("UD", "ev")
+    Ts = (.535, .54, .545, .55, .555); RKs = (2, 3, 4, 5); G = [("UD4", T, RK, None) for T in Ts for RK in RKs]
+    E0 = run_cells(G, "ev"); E5 = run_cells(G, "evtr5")
+    byrk = lambda R, rk: [r for c, r in zip(G, R) if c[2] == rk]
+    for rk in RKs:
+        agg_line(f"T6grid|UD4x3 ev RK{rk}|5 T", byrk(E0, rk)); agg_line(f"T6grid|UD4x3 evtr5 RK{rk}|5 T", byrk(E5, rk))
+    for a, b in ((3, 4), (2, 3), (4, 5)):
+        pooled_pair(f"T6grid|ev RK{a} vs RK{b}|5 T", byrk(E0, a), byrk(E0, b)); pooled_pair(f"T6grid|evtr5 RK{a} vs RK{b}|5 T", byrk(E5, a), byrk(E5, b))
+    pooled_pair("T6grid|evtr5 RK3 vs ev RK4 (live)|5 T", byrk(E5, 3), byrk(E0, 4)); pooled_pair("T6grid|evtr5 RK4 vs ev RK4 (live)|5 T", byrk(E5, 4), byrk(E0, 4)); pooled_pair("T6grid|evtr5 vs ev|all 20 cells", E5, E0)
+    # exclusion decomposition
+    C6 = UD_CELLS[:3] + UD_CELLS[3:]
+    for ex in (True, "pred", "hide", False):
+        for k in ("ev", "evtr5"):
+            R = run_cells(C6, k, excl=ex); agg_line(f"T6excl|excl={ex}|{k}|5 cells", R)
+            for c, r in zip(C6[:3], R[:3]): emit(f"T6excl|excl={ex}|{k}|{clabel(c)}", r)
+    for ex in ("pred", "hide", False):
+        pooled_pair(f"T6excl|ev excl={ex} vs ev excl=True|5 cells", run_cells(C6, "ev", excl=ex), run_cells(C6, "ev", excl=True))
+    # final sets, single-cell pairs
+    FIN = [("UD4", .545, 4, None), ("UD4", .545, 3, None), ("UD2", .54, 5, None)]
+    for c in FIN:
+        a = run_cells([c], "ev"); b = run_cells([c], "evtr5"); emit(f"T6fin|ev|{clabel(c)}", a[0]); emit(f"T6fin|evtr5|{clabel(c)}", b[0]); pooled_pair(f"T6fin|evtr5 vs ev|{clabel(c)}", b, a)
+    for T, RK in ((.55, 5), (.55, 4), (.54, 5)):
+        r = run_cfg(pool("PP", "ev", T, RK, None, False), 5, 3, "PP", False, "ev"); emit(f"T6fin|PP5x3 ev|T{T} RK{RK}", r)
+    # ladders (volume)
+    for nm, T, RK, ns_list in (("UD4", .545, 4, (3, 4, 6, 8)), ("UD4", .545, 3, (3, 4, 6, 8)), ("UD2", .54, 5, (3, 4, 6, 8))):
+        size, _, price, power = cfg_of(nm)
+        for k in ("ev", "evtr5"):
+            for ns in ns_list: emit(f"T6lad|{nm} T{T} RK{RK} x{ns}|{k}", run_cfg(pool("UD", "ev", T, RK, None, True), size, ns, price, power, k))
+    for ns in (3, 4, 6, 10): emit(f"T6lad|PP5 T.55 RK5 x{ns}|ev", run_cfg(pool("PP", "ev", .55, 5, None, False), 5, ns, "PP", False, "ev"))
+    # portfolios (independent pools; UD4 / UD2 / PP5 as in the builder)
+    pp3 = run_cfg(pool("PP", "ev", .55, 5, None, False), 5, 3, "PP", False, "ev"); pp4 = run_cfg(pool("PP", "ev", .55, 5, None, False), 5, 4, "PP", False, "ev")
+    def ud(nm, T, RK, k, ns=3): size, _, price, power = cfg_of(nm); return run_cfg(pool("UD", "ev", T, RK, None, True), size, ns, price, power, k)
+    P0 = merge(ud("UD4", .545, 4, "ev"), ud("UD2", .54, 5, "ev"), pp3)
+    P1 = merge(ud("UD4", .545, 4, "evtr5"), ud("UD2", .54, 5, "evtr5"), pp3)
+    P2 = merge(ud("UD4", .545, 3, "evtr5"), ud("UD2", .54, 5, "evtr5"), pp3)
+    P3 = merge(ud("UD4", .545, 3, "evtr5", 4), ud("UD2", .54, 5, "evtr5", 6), pp4)
+    P4 = merge(ud("UD4", .545, 4, "evtr5"), ud("UD2", .54, 5, "evtr5"))
+    P5 = merge(ud("UD4", .545, 4, "ev"), ud("UD2", .54, 5, "ev"))
+    for lab, R in (("PORT live ev: UD4 RK4 + UD2 + PP5x3", P0), ("PORT evtr5: UD4 RK4 + UD2 + PP5x3", P1), ("PORT evtr5: UD4 RK3 + UD2 + PP5x3", P2), ("PORT evtr5: UD4 RK3 x4 + UD2 x6 + PP5 x4", P3), ("PORT UD only evtr5: UD4 RK4 + UD2", P4), ("PORT UD only ev: UD4 RK4 + UD2", P5)): emit(f"T6{lab}", R)
+    pooled_pair("T6PORT evtr5 RK4 set vs live ev set", [P1], [P0]); pooled_pair("T6PORT evtr5 RK3 set vs live ev set", [P2], [P0]); pooled_pair("T6PORT UD-only evtr5 vs ev", [P4], [P5])
+    # monthly consistency of evtr5 - ev
+    for c in FIN:
+        a = run_cells([c], "ev")[0]; b = run_cells([c], "evtr5")[0]; mon = collections.defaultdict(float)
+        for d in set(a) | set(b): mon[(d.year, d.month)] += b.get(d, (0, 0))[0] - a.get(d, (0, 0))[0]
+        P(f"T6mon|{clabel(c)}|evtr5-ev units by month: " + " ".join(f"{y}-{m:02d}:{v:+.1f}" for (y, m), v in sorted(mon.items())) + f"|positive months {sum(1 for v in mon.values() if v>0)}/{len(mon)}")
+
 if __name__ == "__main__":
     for md in MODES:
         P(f"=== MODE {md} ===")
-        {"t1": t1, "t3": t3, "t4": t4, "t5": t5}[md]()
+        {"t1": t1, "t3": t3, "t4": t4, "t5": t5, "t6": t6}[md]()
     P("DONE")
