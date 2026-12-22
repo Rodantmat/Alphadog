@@ -100,7 +100,14 @@ def finish_prep(): R7.set_days(); R10.make_masks()
 
 
 # ------------------------------------------------------------------ listing maps
-UDK = {}; HRE_U = {}; PPK = {}; HRE_P = {}; OWN = {"SL": set(), "FL": set()}
+UDK = {}; HRE_U = {}; PPK = {}; HRE_P = {}; OWN = {"SL": set(), "FL": set()}; NMAP = {"PP": {}, "SL": {}, "FL": {}}
+
+
+def add_n(app, raw):
+    """own-line map: (day, player, prop, side) -> [(line, won, void, hit_rate_est, own mult ratio)] of the app's OWN graded legs (regular lines)"""
+    for (d, s, p, lt, w, m, h, hd, pid, rf, sr, isv, ln, cert) in raw:
+        if lt != "regular": continue
+        NMAP[app].setdefault((d, pid, p, s), []).append((ln, 0.0 if w is None else float(w), bool(isv), h, m / 1.7857))
 
 
 def build_maps(rawu, rawp):
@@ -122,8 +129,17 @@ def keys_of(rr, d): return [(d, l[0], l[1], l[2], l[3]) for l in rr[9]]
 
 
 def ctx_for(app, rr, d):
-    """None = not listed on that app at the same player/prop/side/line; else per-app context (own multiplier ratios for UD/SL)"""
+    """None = not listed on that app at the same player/prop/side/line; else per-app context (own multiplier ratios for UD/SL).
+    apps ending in n = own-line mode: same player/prop/side listed on the app at ITS OWN regular line (nearest to the UD line), graded on that line (outcome, void, hit-rate, multiplier all the app's own)"""
     ks = keys_of(rr, d)
+    if app.endswith("n"):
+        a2 = app[:2]; won = []; void = []; hs = []; mm = []; same = 0
+        for k, l in zip(ks, rr[9]):
+            L = NMAP[a2].get((k[0], k[1], k[2], k[3]))
+            if not L: return None
+            e = min(L, key=lambda x: (abs(x[0] - k[4]), x[0]))
+            won.append(e[1]); void.append(e[2]); hs.append(e[3]); mm.append(e[4]); same += int(abs(e[0] - k[4]) < 1e-9)
+        return (tuple(won), tuple(void), tuple(hs), tuple(mm), same)
     if app == "UD": return ()
     if app == "PP": return () if all(k in PPK for k in ks) else None
     if app == "UDm":
@@ -134,21 +150,30 @@ def ctx_for(app, rr, d):
     return tuple(ex[k] / 1.7857 for k in ks)
 
 
-def price12(app, rr, ctx, sc=1.0):
-    if app == "UD" or app == "PP": return R8.rec_pr(app, rr)
-    if app == "UDm": return R8.rec_pr("UD", rr[:6] + (ctx,) + rr[7:])
-    na = sum(1 for v in rr[5] if not v)
-    x = R8.rec_pr("PP", rr) if app == "FL" else R9.sl_net(rr[3], rr[2], rr[4], rr[5], ctx, False)
+def price12(app, rr, ctx, sc=1.0, won=None, void=None):
+    if app.endswith("n"):
+        w = ctx[0] if won is None else won; v = ctx[1] if void is None else void; rr2 = rr[:4] + (w, v) + rr[6:]
+        if app == "PPn": return R8.rec_pr("PP", rr2)
+        na = sum(1 for x in v if not x)
+        x = R8.rec_pr("PP", rr2) if app == "FLn" else R9.sl_net(rr[3], rr[2], w, v, ctx[3], False)
+        if na >= 2: x = (x + 1.0) * sc - 1.0
+        return x
+    w = rr[4] if won is None else won; v = rr[5] if void is None else void; rr2 = rr[:4] + (w, v) + rr[6:]
+    if app == "UD" or app == "PP": return R8.rec_pr(app, rr2)
+    if app == "UDm": return R8.rec_pr("UD", rr2[:6] + (ctx,) + rr2[7:])
+    na = sum(1 for x in v if not x)
+    x = R8.rec_pr("PP", rr2) if app == "FL" else R9.sl_net(rr[3], rr[2], w, v, ctx, False)
     if na >= 2: x = (x + 1.0) * sc - 1.0
     return x
 
 
 def ev12(app, rr, ctx, hs, sc=1.0):
     n = len(rr[4]); tot = 0.0; nv = (False,) * n
+    if app.endswith("n"): hs = ctx[2]
     for wt in itertools.product((0.0, 1.0), repeat=n):
         pw = 1.0
         for w, h in zip(wt, hs): pw *= h if w else (1.0 - h)
-        tot += pw * price12(app, rr[:4] + (wt, nv) + rr[6:] if app != "UDm" else rr[:4] + (wt, nv) + rr[6:], ctx, sc)
+        tot += pw * price12(app, rr, ctx, sc, won=wt, void=nv)
     return tot
 
 
@@ -207,60 +232,63 @@ def mirror_items(prim, app, sc=1.0, aprio=1):
 # ------------------------------------------------------------------ XAPP: tasks 1 and 2
 def stage_XAPP():
     rawu, rawp = prep(True, True); finish_prep(); build_maps(rawu, rawp); G = R6.GDAYS
-    tee("R12|PREREG XAPP: primary = UDBR+UDHR (R10/R11 sets) at caps P3L2G6 (3.5/day) and P4L3G8 (4.8/day). MIRROR = the same slip legs (same player/prop/side/line, identical outcomes) priced on another app where ALL legs are listed: PP regular (PP Power/Flex tables, regular-line listing at identical number), Sleeper/Fliff (own multiplier table, own-board days >= 2026-10-20 only, payout scale .8/.9/1.0). Line shopping = per slip choose the app with the best ex-ante EV (hit_rate_est independent legs, exact enumeration, no voids assumed) with switch margins 0/.02/.05; placebo = random assignment among listed apps (200 draws). Cross-app exposure caps shared by all apps (priority UD>PP>SL>FL).")
-    tee(f"R12|XAPP days {len(G)} regular {int(M['nonpo'].sum())} H1 {int(M['H1'].sum())} H2 {int(M['H2'].sum())} HO {int(M['HO'].sum())}; own-board days SL {int(own_mask('SL').sum())} FL {int(own_mask('FL').sum())}")
+    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); rs, _ = R8.load_raw8(conn, "sleeper", None); rfl, _ = R8.load_raw8(conn, "fliff", None); conn.close()
+    add_n("PP", rawp); add_n("SL", rs); add_n("FL", rfl)
+    tee("R12|PREREG XAPP: primary = UDBR+UDHR (R10/R11 sets) at caps P3L2G6 (3.5/day) and P4L3G8 (4.8/day). EXACT mirror = the same slip legs (same player/prop/side/line, identical outcomes) priced on another app where ALL legs are listed at the same number (PP regular; Sleeper/Fliff own-board days >= 2026-10-20, payout scale .8/.9/1.0). OWN-LINE mirror (PPn/SLn/FLn) = same player/prop/side listed on that app at ITS OWN regular line nearest to the UD line, graded on that line with the app's own outcome/void/hit-rate/multiplier (partly independent outcomes). Line shopping = per slip choose the app with the best ex-ante EV (own hit_rate_est, independent legs, exact enumeration, no voids assumed) with switch margins 0/.02/.05; placebo = random assignment among listed apps (200 draws). Cross-app exposure caps shared by all apps (priority UD>PP>SL>FL).")
+    tee(f"R12|XAPP days {len(G)} regular {int(M['nonpo'].sum())} H1 {int(M['H1'].sum())} H2 {int(M['H2'].sum())} HO {int(M['HO'].sum())}; own-board days SL {int(own_mask('SL').sum())} FL {int(own_mask('FL').sum())}; own-line maps PP {len(NMAP['PP'])} SL {len(NMAP['SL'])} FL {len(NMAP['FL'])}")
     C, _ = R11.sources(); names = ["UDBR", "UDHR"]; Cx = {k: C[k] for k in names}
     res = R8.par8([mk8(k, Cx[k][0], Cx[k][1], Cx[k][2]) for k in names]); byn = {c["name"]: r for c, r in res}
     slips = collect12(byn, Cx, names)
     tee(f"R12|XAPP built {len(slips)} raw slips")
     nonpo = M["nonpo"]
     for capn, cap in (("P3L2G6", (3, 2, 6)), ("P4L3G8", (4, 3, 8))):
-        prim = cap_select(slips, {"UDBR", "UDHR"}, cap); p0, s0 = arr_from(prim)
+        prim = [k_ for k_ in cap_select(slips, {"UDBR", "UDHR"}, cap) if nonpo[k_["di"]]]; p0, s0 = arr_from(prim)
         r0 = full(p0, s0, f"UD primary {capn}", "XAPP"); tee("R12|XAPP " + line(r0, f"UD primary {capn}"))
         books = {"UD": (p0, s0)}; items_by = {"UD": prim}
-        for app, scs in (("PP", (1.0,)), ("SL", (.8, .9, 1.0)), ("FL", (.8, .9, 1.0))):
+        for app, scs in (("PP", (1.0,)), ("PPn", (1.0,)), ("SL", (.8, .9, 1.0)), ("SLn", (.8, .9, 1.0)), ("FL", (.8, .9, 1.0)), ("FLn", (.8, .9, 1.0))):
             for sc in scs:
-                it = mirror_items(prim, app, sc); nm = f"{app} mirror x{sc}" if app in ("SL", "FL") else "PP mirror"
+                it = mirror_items(prim, app, sc); nm = f"{app} mirror x{sc}" if app[:2] in ("SL", "FL") else f"{app} mirror"
                 if not it: tee(f"R12|XAPP {capn} {nm}: no slip fully listed"); continue
                 p, s = arr_from(it); listed = len(it) / max(1, len(prim))
                 r = full(p, s, f"{nm} {capn}", "XAPP", extra=f"listed {listed:.2f}")
-                tee(f"R12|XAPP {capn} {nm}: listed {100*listed:.0f}% of primary slips | " + line(r, nm))
-                # same slips on UD for the paired comparison
+                sameln = (np.mean([k_["ctx"][4] / len(k_["legs"]) for k_ in it]) * 100) if app.endswith("n") else 100.0
+                tee(f"R12|XAPP {capn} {nm}: listed {100*listed:.0f}% of primary slips (legs on identical line {sameln:.0f}%) | " + line(r, nm))
                 keep_ids = set(id(k_["rec"]) for k_ in it); pu = np.zeros(len(G)); su = np.zeros(len(G))
                 for k_ in prim:
                     if id(k_["rec"]) in keep_ids: pu[k_["di"]] += k_["pr"]; su[k_["di"]] += 1
-                tee("R12|XAPP " + pair_line(f"{capn} {nm} vs the same slips on UD", pu, su, p, s) + f" | daily-PnL corr with UD book {corr(p0, p, nonpo):+.2f}")
-                if app == "PP" or sc == 1.0: books[app if sc == 1.0 else f"{app}{sc}"] = (p, s); items_by[app] = it
-                if sc in (1.0, .9) and app in ("SL", "FL"): books[f"{app}{sc}"] = (p, s)
-                R11.dd_table(f"{capn} {nm}", p, s) if app == "PP" else None
+                ru = quick(pu, su)
+                tee("R12|XAPP " + pair_line(f"{capn} {nm} vs the same slips on UD (UD ROI on them {ru['roi']:+.1f})", pu, su, p, s) + f" | daily-PnL corr with UD book {corr(p0, p, nonpo):+.2f}")
+                key = app if app in ("PP", "PPn") else f"{app}{sc}"; books[key] = (p, s)
+                if app in ("PP", "PPn") or sc == .9: items_by[app] = it
+                if app in ("PP", "PPn"): R11.dd_table(f"{capn} {nm}", p, s)
         # combined multi-app books under shared exposure caps
-        pp_it = items_by.get("PP", []); sl_it = mirror_items(prim, "SL", .9, 2); fl_it = mirror_items(prim, "FL", .9, 3)
-        for lab, itl in (("UD+PP", prim + pp_it), ("UD+PP+SL+FL (SL/FL x0.9)", prim + pp_it + sl_it + fl_it)):
+        for lab, itl in (("UD+PP exact", prim + items_by.get("PP", [])), ("UD+PPn own-line", prim + items_by.get("PPn", [])),
+                         ("UD+PPn+SLn+FLn (SL/FL x0.9)", prim + items_by.get("PPn", []) + items_by.get("SLn", []) + items_by.get("FLn", []))):
             for lc in (2, 3, 4):
                 kept = cap_cross(itl, (max(cap[0], lc + 1), lc, cap[2] * 2)); p, s = arr_from(kept)
                 if s.sum() < 5: continue
                 r = full(p, s, f"{lab} leg-cap {lc} {capn}", "XAPP"); em, ex_, e3 = exposure(kept)
                 per = collections.Counter(k_["app"] for k_ in kept)
                 tee(f"R12|XAPP COMB {capn} {lab} cross-app leg cap {lc}: " + line(r, "book") + f" | slips by app {dict(per)} | exposure per leg mean {em:.2f} max {ex_} legs>=3 slips {e3:.0f}% | " + pair_line("vs UD primary", p0, s0, p, s))
-                if lc == 4 and lab == "UD+PP": R11.dd_table(f"{capn} {lab} cap{lc}", p, s)
-        # per-app series vs correlation matrix on days that all are active
-        for a, b in (("UD", "PP"), ("UD", "SL0.9"), ("UD", "FL0.9"), ("PP", "SL0.9")):
+                if lc == 4 and lab != "UD+PP exact": R11.dd_table(f"{capn} {lab} cap{lc}", p, s)
+        for a, b in (("UD", "PP"), ("UD", "PPn"), ("UD", "SLn0.9"), ("UD", "FLn0.9"), ("PPn", "SLn0.9"), ("PP", "SL0.9")):
             if a in books and b in books:
-                tee(f"R12|XAPP {capn} daily-PnL correlation {a} vs {b}: {corr(books[a][0], books[b][0], nonpo):+.2f}; own-board days only SL/FL: {corr(books[a][0], books[b][0], nonpo & (own_mask('SL') if 'SL' in b else nonpo)):+.2f}")
+                om = own_mask(b[:2]) if b[:2] in ("SL", "FL") else nonpo
+                tee(f"R12|XAPP {capn} daily-PnL correlation {a} vs {b}: all days {corr(books[a][0], books[b][0], nonpo):+.2f}; own-board days {corr(books[a][0], books[b][0], om):+.2f}")
         # ---------------- line shopping (task 2)
         shop = []
         for k_ in prim:
             rr = k_["rec"]; d = k_["dd"]; hs = [HRE_U.get(kk) for kk in keys_of(rr, d)]
             if any(h is None for h in hs): continue
             opts = {}
-            for app in ("UD", "PP", "SL", "FL"):
-                if app in ("SL", "FL") and d not in OWN[app]: continue
+            for app in ("UD", "PP", "PPn", "SL", "FL", "SLn", "FLn"):
+                if app[:2] in OWN and d not in OWN[app[:2]]: continue
                 ctx = ctx_for(app, rr, d)
                 if ctx is None: continue
-                sc = .9 if app in ("SL", "FL") else 1.0
+                sc = .9 if app[:2] in ("SL", "FL") else 1.0
                 opts[app] = (ev12(app, rr, ctx, hs, sc), price12(app, rr, ctx, sc))
             shop.append((k_, opts))
-        for apps, lab in ((("UD", "PP"), "UD/PP"), (("UD", "PP", "SL", "FL"), "UD/PP/SL/FL (SL,FL x0.9; own-board days only for those)")):
+        for apps, lab in ((("UD", "PP"), "UD/PP exact"), (("UD", "PPn"), "UD/PPn own-line"), (("UD", "PPn", "SLn", "FLn"), "UD/PPn/SLn/FLn own-line (SL,FL x0.9)")):
             for delta in (0.0, .02, .05):
                 P = np.zeros(len(G)); S = np.zeros(len(G)); mv = collections.Counter(); evg = 0.0
                 for k_, opts in shop:
@@ -271,8 +299,7 @@ def stage_XAPP():
                 for k_, opts in shop: pb0[k_["di"]] += opts["UD"][1]; sb0[k_["di"]] += 1
                 r = full(P, S, f"shop {lab} d{delta} {capn}", "XAPP")
                 tee(f"R12|XAPP SHOP {capn} {lab} margin {delta}: slips moved {dict(mv)} mean ex-ante EV gain {100*evg/max(1,len(shop)):+.1f} pts/slip | " + line(r, "assigned book") + " | " + pair_line("vs fixed UD", pb0, sb0, P, S))
-                if apps == ("UD", "PP") and delta == 0.0 and capn == "P3L2G6": R11.dd_table("shop UD/PP d0", P, S); save_series("XAPP_shop_UDPP", P, S)
-            # placebo: random assignment among listed apps
+                if lab == "UD/PPn own-line" and delta == 0.0 and capn == "P3L2G6": R11.dd_table("shop UD/PPn d0", P, S); save_series("XAPP_shop_UDPPn", P, S)
             rng = np.random.default_rng(11); rois = []
             for _ in range(200):
                 P = np.zeros(len(G)); S = np.zeros(len(G))
@@ -284,8 +311,7 @@ def stage_XAPP():
                 av = {a: v for a, v in opts.items() if a in apps}; best = max(av, key=lambda a: av[a][0]); P[k_["di"]] += av[best][1]; S[k_["di"]] += 1
             real = 100 * P.sum() / max(1, S.sum())
             tee(f"R12|XAPP SHOPPLACEBO {capn} {lab}: EV-choice ROI {real:+.1f} vs random listed-app assignment mean {np.mean(rois):+.1f} sd {np.std(rois):.1f} max {np.max(rois):+.1f}; EV choice above {100*np.mean([real > x for x in rois]):.0f}% of random assignments")
-        # EV calibration
-        for app in ("UD", "PP"):
+        for app in ("UD", "PP", "PPn"):
             e = [o[app][0] for _, o in shop if app in o]; rl = [o[app][1] for _, o in shop if app in o]
             tee(f"R12|XAPP EVCAL {capn} {app}: slips {len(e)} mean ex-ante EV {100*np.mean(e):+.1f} vs realised {100*np.mean(rl):+.1f}")
     # ---------------- reverse: PP-native sets mirrored to UD at UD's listed multiplier
@@ -309,6 +335,79 @@ def stage_XAPP():
         r1 = full(pu, su, f"{k} mirrored to UD", "REV"); r2 = full(P, S, f"{k} shop PP/UD", "REV")
         tee(f"R12|REV {k}: listed on UD {int(su.sum())} of {int(s0.sum())} slips | " + line(r1, "UD mirror (same legs)") + " | " + pair_line("UD mirror vs same slips on PP", pn, sn, pu, su))
         tee(f"R12|REV {k} shop (EV): {mv} of {int(S.sum())} moved to UD | " + line(r2, "assigned") + " | " + pair_line("vs fixed PP", pn, sn, P, S))
+
+
+# ------------------------------------------------------------------ IND: independent per-app books (native sets) + portfolio diversification + Sleeper/Fliff native
+def sl_pnl(recs, nsets, sc):
+    nd = len(R6.GDAYS); P = np.zeros((nsets, nd)); S = np.zeros((nsets, nd))
+    for r in recs:
+        x = R9.sl_net(r[3], r[2], r[4], r[5], r[6], False); na = sum(1 for v in r[5] if not v)
+        if na >= 2: x = (x + 1.0) * sc - 1.0
+        P[r[1], r[0]] += x; S[r[1], r[0]] += 1
+    return P, S
+
+
+def fl_pnl(recs, nsets, sc):
+    nd = len(R6.GDAYS); P = np.zeros((nsets, nd)); S = np.zeros((nsets, nd))
+    for r in recs:
+        x = R8.rec_pr("PP", r); na = sum(1 for v in r[5] if not v)
+        if na >= 2: x = (x + 1.0) * sc - 1.0
+        P[r[1], r[0]] += x; S[r[1], r[0]] += 1
+    return P, S
+
+
+def stage_IND():
+    rawu, rawp = prep(True, False)
+    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); rs, _ = R8.load_raw8(conn, "sleeper", ["regular"]); rfl, _ = R8.load_raw8(conn, "fliff", ["regular"]); conn.close()
+    R8.build_ds8("sl_nat", rs, "r5hre", True, "none"); R8.build_ds8("fl_nat", rfl, "r5hre", True, "none"); finish_prep(); G = R6.GDAYS; nonpo = M["nonpo"]
+    tee("R12|PREREG IND: independent per-app books = each app's own qualified sets on its own board/lines: UD primary UDBR+UDHR P3L2G6; PP native PP4Fx3-T57, PP5Fx3-T57, PP6Fx3-T57 (lottery), PP5Fx3-T55, PP3Px3-T57; Sleeper/Fliff native (own graded legs since 2026-10-20, walk-forward qualification on their own history, 2P/3P/4P/3F/4F/5F, T .53/.55/.57, RK5, x1/x2; Sleeper table = support-page table LOW confidence, Fliff = PP Flex proxy; payout scale .8/.9/1.0): exploratory, 26/27 only. Portfolio = sum of the app books at equal stake per slip (and UD + w x PP); metrics incl. daily-PnL correlations and DD p95 at .1/.2/.3u.")
+    C, _ = R11.sources(); Cx = {k: C[k] for k in ("UDBR", "UDHR")}
+    PPS = collections.OrderedDict([("PP4Fx3-T57", (4, "F", 3, .57)), ("PP5Fx3-T57", (5, "F", 3, .57)), ("PP6Fx3-T57", (6, "F", 3, .57)), ("PP5Fx3-T55", (5, "F", 3, .55)), ("PP3Px3-T57", (3, "P", 3, .57)), ("PP4Fx3-T59", (4, "F", 3, .59))])
+    cfg = [mk8(k, Cx[k][0], Cx[k][1], Cx[k][2]) for k in Cx] + [mk8(k, "pp_excl", [S_(v[0], v[1], v[2], v[3], 5, "hre", "b2", "none")], "indep") for k, v in PPS.items()]
+    nat = []
+    for app, ds in (("SL", "sl_nat"), ("FL", "fl_nat")):
+        for size, kind in ((2, "P"), (3, "P"), (4, "P"), (3, "F"), (4, "F"), (5, "F")):
+            for n in (1, 2):
+                for T in (.53, .55, .57): nat.append(mk8(f"{app}|{size}{kind}x{n}|T{T}", ds, [S_(size, kind, n, T, 5, "hre", "b2", "none")], "indep"))
+    if LIMIT: nat = nat[::max(1, len(nat) // LIMIT)][:LIMIT]
+    res = R8.par8(cfg + nat); byn = {c["name"]: r for c, r in res}
+    slips = collect12(byn, {k: Cx[k] for k in Cx}, list(Cx)); prim = [k_ for k_ in cap_select(slips, {"UDBR", "UDHR"}, (3, 2, 6)) if nonpo[k_["di"]]]; pu, su = arr_from(prim)
+    B = collections.OrderedDict(); B["UD primary P3L2G6"] = (pu, su)
+    for k in PPS:
+        if k in byn:
+            P, S = pnl(byn[k]["recs"], 1, "PP"); B[k] = (P.sum(0), S.sum(0))
+    for nm, (p, s) in B.items():
+        r = full(p, s, nm, "IND"); tee("R12|IND " + line(r, nm))
+    names = list(B)
+    tee("R12|INDCORR daily-PnL correlation matrix (regular days with a bet in either book): " + " ; ".join(f"{a} vs {b} {corr(B[a][0], B[b][0], nonpo):+.2f}" for i, a in enumerate(names) for b in names[i + 1:]))
+    # portfolios at equal stake per slip
+    pf = [("UD + PP4F", ["UD primary P3L2G6", "PP4Fx3-T57"]), ("UD + PP4F + PP5F", ["UD primary P3L2G6", "PP4Fx3-T57", "PP5Fx3-T57"]), ("UD + PP4F + PP5F + PP3P", ["UD primary P3L2G6", "PP4Fx3-T57", "PP5Fx3-T57", "PP3Px3-T57"]),
+          ("UD + PP4F(T59)", ["UD primary P3L2G6", "PP4Fx3-T59"])]
+    for lab, parts in pf:
+        if not all(x in B for x in parts): continue
+        for ws in ((1, 1, 1, 1), (1, .5, .5, .5), (1, .25, .25, .25)):
+            p = sum(B[x][0] * ws[i] for i, x in enumerate(parts)); s = sum(B[x][1] * ws[i] for i, x in enumerate(parts))
+            wl = "/".join(f"{w:g}" for w in ws[:len(parts)]); r = full(p, s, f"{lab} w {wl}", "IND")
+            if r: tee("R12|INDPF " + line(r, f"{lab} stake weights {wl}") + " | " + pair_line("vs UD primary alone", pu, su, p, s)); R11.dd_table(f"{lab} w {wl}", p, s)
+    # Sleeper / Fliff native (exploratory)
+    for app in ("SL", "FL"):
+        rows = []
+        for c in nat:
+            if not c["name"].startswith(app) or c["name"] not in byn: continue
+            for sc in (.8, .9, 1.0):
+                P, S = (sl_pnl if app == "SL" else fl_pnl)(byn[c["name"]]["recs"], 1, sc); p, s = P.sum(0), S.sum(0); n = int((s * nonpo).sum())
+                if n >= 20: rows.append((c["name"], sc, n, 100 * float((p * nonpo).sum()) / n, p, s))
+        for st in ("2Px1", "3Px1", "4Px1", "3Fx1", "4Fx1", "5Fx1", "2Px2", "3Px2", "4Px2", "3Fx2", "4Fx2", "5Fx2"):
+            L = [x for x in rows if f"|{st}|" in x[0]]
+            if not L: continue
+            parts = []
+            for sc in (.8, .9, 1.0):
+                Ls = [x for x in L if x[1] == sc]
+                if Ls: parts.append(f"x{sc}: cells {len(Ls)} slips {np.mean([x[2] for x in Ls]):.0f} mean ROI {np.mean([x[3] for x in Ls]):+.1f} pos {sum(1 for x in Ls if x[3] > 0)}/{len(Ls)}")
+            tee(f"R12|INDNAT {app} {st}: " + " | ".join(parts))
+        top = sorted([x for x in rows if x[1] == .9], key=lambda x: -x[3])[:3]
+        for nm, sc, n, roi, p, s in top:
+            ho = R10.segroi(p, s, M["HO"]); tee(f"R12|INDNATTOP {nm} x{sc}: slips {n} ROI {roi:+.1f} HO {fx(ho[0])} (n {ho[1]}) lose {100*np.mean(p[(s>0)&nonpo] < 0):.0f}% (26/27 only, table unconfirmed)")
 
 
 # ------------------------------------------------------------------ ALT: task 3
@@ -520,7 +619,7 @@ def stage_SAFE():
     for n, (d_, p, s) in sorted(rows.items(), key=lambda kv: -kv[1][0]["pre"] if kv[1][0]["pre"] == kv[1][0]["pre"] else 1e9)[:0]: pass
 
 
-STAGES = {"XAPP": stage_XAPP, "ALT": stage_ALT, "RCK": stage_RCK, "SAFE": stage_SAFE}
+STAGES = {"XAPP": stage_XAPP, "IND": stage_IND, "ALT": stage_ALT, "RCK": stage_RCK, "SAFE": stage_SAFE}
 if __name__ == "__main__":
     t0 = time.time(); tee(f"R12|START stage {STG12} run {RUN12} DEND {R6.DEND} procs {R8.PROCS} limit {LIMIT} npb {NPB}")
     STAGES[STG12](); tee(f"R12|DONE stage {STG12} in {time.time()-t0:.0f}s")
