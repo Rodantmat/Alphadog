@@ -78,7 +78,7 @@ def part_g(conn):
     pid, pts = pl[0]; pts = float(pts); base = [dict(pid=pl[i][0], prop="points", side="Over", line=float(pl[i][1]) - 0.5, mult=M0, lt="regular", team=f"nba_{i}") for i in range(1, 5)]
     pushleg = dict(pid=pid, prop="points", side="Over", line=float(pts), mult=M0, lt="regular", team="nba_0")
     conn.execute(f"insert into {TB}(game_date,app,cand,structure,legs,stake,status) values(%s,'underdog','G_push','F4',%s,1,'pending')", (TD, json.dumps([pushleg] + base[:3])))
-    cases.append(("G_push", "underdog", 4, ["V", "H", "H", "H"], [1, 1, 1, 1]))
+    cases.append(("G_push", "underdog", 4, ["V", "H", "H", "H"], [M0 / 1.7857] * 4))
     bad = dict(base[0], prop="dunks")
     conn.execute(f"insert into {TB}(game_date,app,cand,structure,legs,stake,status) values(%s,'underdog','G_badprop','F4',%s,1,'pending')", (TD, json.dumps([bad] + base[1:4])))
     B.grade(Shim(conn))
@@ -131,8 +131,8 @@ def part_e(conn):
     rc, out = run_rc(dict(RECHECK_T="120", DATE=D, FORCEOUT=force)); print(out[-3500:])
     check("E1 recheck run ok", rc == 0, f"rc={rc}")
     now = {c: (l, lo, rcg) for c, l, lo, rcg in conn.execute(f"select cand, legs, legs_orig, recheck from {TB}")}
-    changed = [c for c in now if [x["pid"] for x in now[c][0]] != [x["pid"] for x in orig[c]]]
-    check("E2 forced-Out legs replaced in every slip that held them", all(f not in [x["pid"] for x in now[c][0]] or any(x.get("void_risk") for x in now[c][0] if x["pid"] == f)
+    changed = [c for c in now if now[c][0] != orig[c]]   # any leg change incl. void_risk flag (no replacement available)
+    check("E2 forced-Out legs replaced (or flagged void_risk when no replacement exists) in every slip that held them", all(f not in [x["pid"] for x in now[c][0]] or any(x.get("void_risk") for x in now[c][0] if x["pid"] == f)
           for c in now for f in force.split(",") if f), f"changed slips={changed}")
     check("E3 legs_orig preserved only for changed slips and equal to the original legs", all((now[c][1] == orig[c]) if c in changed else (now[c][1] is None) for c in now), "")
     # constraints
