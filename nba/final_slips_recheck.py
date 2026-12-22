@@ -4,7 +4,7 @@ final_slips_build.py (read-only import: no side effects) so the pool always matc
 Source of status: nba_daily.injury_report_snapshots (latest snapshot <= ASOF per player-name key), joined by name to nba_ref.players.
 Env: RECHECK_T=120|60|30 (manual mode)  DATE=YYYY-MM-DD  DRY=1 (print only)  ASOF=ISO ts (replay)  ANYSTATUS=1 (DRY only)  ALLCANDS=1 (flag-only for non-builder cands)
      AUTO=1 (scheduled mode): for every pending slate date, compute each slip's first tip (min tip of the games of its legs, nba_calendar.games),
-        mins = tip - now; T label = 120 if 95<=mins<=150, 60 if 45<=mins<95, 30 if 8<=mins<45, else NO-OP (not yet / too late to act).
+        mins = tip - now; T label = 120 if 75<=mins<=150, 60 if 45<=mins<75, 30 if 8<=mins<45, else NO-OP (not yet / too late to act).
         A slip is processed once per label (recheck log has an entry with the same T -> skipped), so late cron firings and double firings are safe.
      NOW=ISO ts (AUTO replay clock)   TBL=nba_research.x_final_slips_test (test table; default nba_score.final_slips)   FORCEOUT=pid,pid (test hook; DRY or test table only)
      TRACKER=1 -> exit immediately (the tracker step of the workflow runs instead)
@@ -35,7 +35,7 @@ def key(s): return re.sub(r"[^a-z]", "", unicodedata.normalize("NFKD", s or "").
 def label_for(mins):
     """T label for a slip whose first tip is `mins` minutes away; None = no-op."""
     if mins is None or mins < 8 or mins > 150: return None
-    return 120 if mins >= 95 else (60 if mins >= 45 else 30)
+    return 120 if mins >= 75 else (60 if mins >= 45 else 30)
 
 
 def pool(conn, d, name):
