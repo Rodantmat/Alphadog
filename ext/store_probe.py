@@ -12,8 +12,18 @@ try: r.read()
 except Exception: pass
 out = {"sitemap": sm, "pages": 0}
 def get(u):
-    time.sleep(1.0)
-    return requests.get(u, headers=H, timeout=30)
+    from urllib.parse import urljoin
+    for _ in range(5):
+        time.sleep(1.0)
+        try:
+            x = requests.get(u, headers=H, timeout=30, allow_redirects=False)
+        except Exception as e:
+            class _R: status_code = 0; text = ""; ok = False
+            print("ERR", u, type(e).__name__, str(e)[:120]); return _R()
+        if x.status_code in (301, 302, 307, 308) and x.headers.get("Location"):
+            u = urljoin(u, x.headers["Location"]); continue
+        return x
+    return x
 x = get(sm); out["sitemap_http"] = x.status_code
 urls = re.findall(r"<loc>([^<]+)</loc>", x.text) if x.ok else []
 subs = [u for u in urls if u.endswith(".xml")]
