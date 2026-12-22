@@ -28,7 +28,7 @@ for app in {a for a, _, _ in S}:
     # keep only lines from the newest pull cluster per app: those with ts >= last - 30 min
     ix2 = collections.defaultdict(dict)
     for p, mk, sd, ln, ts in rows:
-        if last and (last - ts).total_seconds() <= 1800: ix2[(nz(p), mk.replace("_alternate", ""), sd)][float(ln)] = ts
+        if last and (last - ts).total_seconds() <= (14400 if app == 'prizepicks' else 1800): ix2[(nz(p), mk.replace("_alternate", ""), sd)][float(ln)] = ts
     snap[app] = (ix2, last, len(rows))
 out = []; cnt = collections.Counter()
 for app, cand, legs in S:
