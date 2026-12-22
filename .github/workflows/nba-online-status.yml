@@ -1,24 +1,33 @@
-name: NBA Online Status Snapshot (ESPN injuries + lines)
+name: NBA Online Status Snapshot (ESPN injuries + lines + official injury report)
 
-# Continuous timestamped feed -> nba_research.x_online_status ONLY (insert-only). The script gates itself: it writes only when a
-# not-yet-started game tips within 150 min, otherwise it exits in ~10 s without touching the DB or installing anything.
-# Cost: ~4 evening runs/day + 3 weekend/holiday afternoon runs, about 150 runs/month x ~1 billed minute = ~150-200 min/month.
+# Continuous timestamped feed -> nba_research.x_online_status (ESPN) and nba_research.x_online_inj_live / x_online_inj_t (official report), insert-only.
+# Round 6 (2026-12-22): GitHub cron on this repo is 2-4 h late or dropped (P3 header; the 22:05Z slot of this workflow never fired), so the PRIMARY triggers are now
+# EVENT-driven: workflow_run on P3, on the builder workflow and on its adaptive / re-check siblings (each completion fires one gated snapshot), and the cron slots
+# (moved to :07/:37, 23:07 slot added) are the secondary trigger. The script gates itself (GATE=150: writes only if a not-yet-started game tips within 150 min, else
+# exits in ~10 s) and refuses a second snapshot within SPACING=12 min. Cost: ~1 billed min per run, ~8-12 runs/day => ~300 min/month worst case.
 on:
   schedule:
-    - cron: '5 22 * * *'     # evening slate (first tip 23:00-00:30 UTC): ~T-120/-85
-    - cron: '35 21 * * *'
-    - cron: '35 22 * * *'
-    - cron: '35 23 * * *'
-    - cron: '20 15 * * 0,6'  # weekend afternoon slates
-    - cron: '20 16 * * 0,6'
-    - cron: '20 17 * * 0,6'
-    - cron: '20 15,16,17 25 12 *'   # Christmas
-    - cron: '20 15,16,17 1 1 *'
-    - cron: '20 15,16,17 18 1 *'    # MLK day 2027
+    - cron: '37 21 * * *'
+    - cron: '7 22 * * *'
+    - cron: '37 22 * * *'
+    - cron: '7 23 * * *'
+    - cron: '37 23 * * *'
+    - cron: '7 0 * * *'
+    - cron: '17 15,16,17 * * 0,6'  # weekend afternoon slates
+    - cron: '17 15,16,17 25 12 *'   # Christmas
+    - cron: '17 15,16,17 1 1 *'
+    - cron: '17 15,16,17 18 1 *'    # MLK day 2027
+  workflow_run:
+    workflows:
+      - "NBA P3 Afternoon Light"
+      - "NBA Final Slips (owner-elected 2026-12-22)"
+      - "NBA Final Slips Adaptive (event trigger after P3, early-tip slates)"
+      - "NBA Final Re-check (additive late re-check + board snapshot + tracker)"
+    types: [completed]
   workflow_dispatch:
     inputs:
       env:
-        description: "optional env pairs (FORCE=1 DRY=1 GATE=150)"
+        description: "optional env pairs (FORCE=1 DRY=1 GATE=150 SPACING=0)"
         default: "FORCE=1"
         required: false
 
@@ -32,20 +41,24 @@ concurrency:
 jobs:
   snap:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-          sparse-checkout: nba/research_online_status.py
+          sparse-checkout: |
+            nba/research_online_status.py
+            nba/research_online6_inj_live.py
           sparse-checkout-cone-mode: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Snapshot
+      - name: Snapshot (ESPN)
+        id: snap
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           EXTRA_ENV: ${{ github.event.inputs.env }}
+          TRIGGER: ${{ github.event_name }}:${{ github.event.schedule || github.event.workflow_run.name || 'manual' }}
         run: |
           set -euo pipefail
           export GATE=150
@@ -54,3 +67,17 @@ jobs:
             export "$kv"
           done
           python -u nba/research_online_status.py
+      - name: Official injury report (latest PDF) + derived T-120/60/30 anchors
+        if: steps.snap.outputs.wrote == '1'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+          TRIGGER: ${{ github.event_name }}:${{ github.event.schedule || github.event.workflow_run.name || 'manual' }}
+          MODE: both
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/research_online6_inj_live.py
