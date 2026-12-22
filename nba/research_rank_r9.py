@@ -293,7 +293,7 @@ def mode_run():
     sets = os.environ.get("SETS", "UD2,UD4").split(","); TS, RKS, _, LTS = R7.grid_env(); E = c9.E; days = E.days[E.days >= R5.EVD0]; ncell = len(TS) * len(RKS)
     specs = specs_for(grp)
     only = os.environ.get("ONLY")
-    if only: specs = [s for s in specs if re.search(only, s["label"])]
+    if only: specs = [s for s in specs if s["role"] in ("refB",) or re.search(only, s["label"])]
     for st in sets:
         size, flex, ns = R6.ST[st]
         for sp in specs:
