@@ -784,6 +784,7 @@ async function buildHighHit(sql, cfg, url, version) {
       app_link: LINK_APPS.includes(s.app) ? { app: s.app } : null,
       stake_label: stakeAdvice(s, bt).label,
       streak_note: s.streak_note || null,
+      ...(s.final ? { final_slip: { role: s.role, cand: s.cand, stake_units: Number(s.stake || 0) } } : {}),
       unit_usd: s.unit_usd != null && s.unit_usd !== "" ? Number(s.unit_usd) : null,
       play_usd: stakeAdvice(s, bt).play_usd,
       backtest_hit_probability_0_100: legs.length && legs.every(l => l.cell_backtest_hit_0_100 != null) ? r1(legs.reduce((a, l) => a + Number(l.cell_backtest_hit_0_100), 0) / legs.length) : null,
