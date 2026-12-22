@@ -209,6 +209,7 @@ def calibrate(X, app, wt, train, k1=150.0, k2=150.0, lt=0, iso=1):
 
 
 _QC = {}
+QDEF = {"m": "cell", "wt": 0}
 
 
 def cell_qual(X, app, wt, train, T, vm=1.0, RKM=7, nmin=60, lt_any=True):
@@ -237,6 +238,7 @@ def cell_qual(X, app, wt, train, T, vm=1.0, RKM=7, nmin=60, lt_any=True):
 def day_pool(X, d, app, p, el, T, RK, side, lt=0, vmin=None, rankkey=None, rankby=None, qa=None):
     """qualified legs for the day: list of dict(i, p, pid, gid)"""
     s, e = X.dslice[d]; idx = np.arange(s, e); idx = idx[(X.A[idx] == app) & np.isin(X.LT[idx], (0, 3) if (app == 0 and lt == 0) else (lt,)) & (p[idx] == p[idx])]
+    if qa is None and QDEF["m"] == "cell" and vmin is None and rankkey is None and lt == 0: qa = cell_qual(X, app, QDEF["wt"], "own" if app < 2 else "donor", T)
     if qa is None: idx = idx[el[idx]]
     if side == "U": idx = idx[X.SD[idx] == 1]
     elif side == "O": idx = idx[X.SD[idx] == 0]
@@ -293,7 +295,7 @@ def eval_day(X, L, slips, price, k, kind):
 
 
 # ================================================================== run a set over days
-def run_set(X, app, struct, T, RK, n, cap, side="U", wt=0, train="own", share=1, lt=0, vmin_fn=None, rankkey=None, p=None, el=None, gcap=2, poolmod=None, days=None, iso=1, rankby=None, qm=None, wtq=None, vm=1.0, sharecfg=None):
+def run_set(X, app, struct, T, RK, n, cap, side="U", wt=0, train="own", share=1, lt=0, vmin_fn=None, rankkey=None, p=None, el=None, gcap=2, poolmod=None, days=None, iso=1, rankby=None, qm="cell", wtq=None, vm=1.0, sharecfg=None):
     price, k, kind = parse_struct(struct)
     if p is None: p, el = calibrate(X, app, wt, train, lt=lt, iso=iso)
     ED = days or X.eval_days; P = np.zeros(len(ED)); Sl = np.zeros(len(ED)); LS = np.zeros(len(ED)); qa = None
@@ -361,7 +363,7 @@ def placebo(X, app, struct, T, RK, n, cap, side, wt, train, reps=20, seed=11, lt
     ED = X.eval_days
     real = {}
     for d in ED:
-        if d in X.dslice: real[d] = len(day_pool(X, d, app, p, el, T, RK, side, lt=lt))
+        if d in X.dslice: real[d] = len(day_pool(X, d, app, p, el, T, RK, side, lt=lt, qa=(cell_qual(X, app, wt, train, T) if lt == 0 else None)))
     for r in range(reps):
         P = np.zeros(len(ED)); Sl = np.zeros(len(ED))
         for ii, d in enumerate(ED):
@@ -485,7 +487,7 @@ def mode_t3(X):
     for app in range(4):
         tr = "own" if app < 2 else "donor"
         for wt in (0, 1):
-            p, el = calibrate(X, app, wt, tr)
+            p, el = calibrate(X, app, wt, tr); QDEF["wt"] = wt
             for nm, a, b in (("IS26 Oct20-Nov15", D("2026-10-20"), D("2026-11-15")), ("Nov16-Dec12", D("2026-11-16"), D("2026-12-12")), ("HO Dec13-21", D("2026-12-13"), DEND)):
                 tot = 0; hit = 0; ps = 0; hr = 0; nn = 0
                 for d in X.eval_days:
@@ -496,7 +498,7 @@ def mode_t3(X):
                         if w != w: continue
                         nn += 1; hit += w; ps += c["p"]; hr += X.H[c["i"]]
                 tee(f"T3|DIAG {ANAME[app]} wt{wt} {nm}: qualified Under legs {nn} hit {hit/max(nn,1):.3f} p_cal {ps/max(nn,1):.3f} raw hre {hr/max(nn,1):.3f} gap(hit-p) {100*(hit-ps)/max(nn,1):+.1f} pts")
-    res = {}
+    res = {}; QDEF["wt"] = 0
     for app in range(4):
         tr = "own" if app < 2 else "donor"; pre = "UD" if app == 0 else "PP"
         for sk in ("2P", "3F", "4F", "5F", "6F"):
@@ -579,7 +581,7 @@ def mode_t4(X):
                     for k in (2, 3, 4, 5, 6):
                         for RK in (3, 5):
                             st = f"GD{k}P"
-                            P, Sl, LS = run_set(X, 1, st, None, RK, 10, 5, sd, 0, "own", lt=lt, vmin_fn=lambda d, th=theta: 1 + th, rankkey=vh, p=pp_, el=ee_)
+                            P, Sl, LS = run_set(X, 1, st, None, RK, 10, 5, sd, 0, "own", lt=lt, vmin_fn=lambda d, th=theta: 1 + th, rankkey=vh, p=pp_, el=ee_, qm=None)
                             is_ = gm(X)[0]; a = summ(P, Sl, is_)
                             if a is None or a["n"] < 40: continue
                             tee(line(X, f"T4|SET {LTS[lt]} {'Under' if sd=='U' else 'Over'} Power-{k} theta{theta:.2f} RK{RK} n10 {wt_}", P, Sl))
@@ -689,8 +691,181 @@ def mode_t2(X):
             tee(line(X, f"T2|SLIPS derived Under pool {trn} V1 T.545 {ANAME[app]} {pre} n10 c5 (evaluable 26/27 only)", P, Sl, ci=False))
 
 
+
+# ================================================================== REFERENCE-STACK MODES (exact builder replica, UD only): R1 depth, R3 weighting
+WTM = [0]; _PW = {}
+
+
+def seg_code(d):
+    s_ = 0 if d < SPLIT else 1; n7 = D("2025-11-07") if s_ == 0 else D("2026-11-07"); return 2 * s_ + (1 if d >= n7 else 0)
+
+
+def wvec_for(pk):
+    si = 0 if pk < SPLIT else 1; w = []
+    for g in range(4):
+        gs, post = g // 2, g % 2; w.append((1.0 if post else .25) if gs == si else (.25 if gs == si - 1 else .1))
+    return w
+
+
+def install_weights(S):
+    def finalize_w(legs):
+        legs = sorted(legs, key=lambda l: l["d"]); pk = lambda d: dt.date(d.year, d.month, 1)
+        starts = sorted(set(pk(l["d"]) for l in legs if l["d"] >= S.WF0)); snaps = {}; cur = collections.defaultdict(lambda: [0, 0.0]); i = 0
+        for s_ in starts:
+            while i < len(legs) and legs[i]["d"] < s_:
+                l = legs[i]; i += 1
+                if l["void"] or l["rk"] > S.RKMAX: continue
+                v = l["won"] * l["mm"]; g = seg_code(l["d"])
+                for r in range(l["rk"], S.RKMAX + 1):
+                    a = cur[(l["b"], r, g)]; a[0] += 1; a[1] += v
+            snaps[s_] = {k: list(v) for k, v in cur.items()}
+        byday = collections.defaultdict(list)
+        for l in legs: byday[l["d"]].append(l)
+        return dict(legs=legs, snaps=snaps, byday=byday, pk=pk)
+
+    def qualify_w(snap, T, RK, excl, wvec, nmin=60):
+        P = collections.defaultdict(lambda: [0, 0.0, 0.0]); ex = S.EXCL[excl]
+        for (b, r, g), a in snap.items():
+            if r > RK or ex(b): continue
+            w = 1.0 if wvec is None else wvec[g]; p = P[(b, r)]; p[0] += a[0]; p[1] += w * a[1]; p[2] += w * a[0]
+        qb = {}; pv = {}
+        for (b, r), (n, sw, nw) in P.items():
+            if n < nmin or nw <= 0 or sw / nw < T: continue
+            if r > qb.get(b, 0): qb[b] = r
+            pv[(b, r)] = sw / nw
+        return qb, pv
+
+    def pool_w(dk, T, RK, veto, excl):
+        key = (dk, T, RK, veto, excl, WTM[0])
+        if key in _PW: return _PW[key]
+        A = S.DS[dk]; day = collections.defaultdict(list); qc = {}
+        for d in S.GDAYS:
+            L = A["byday"].get(d)
+            if not L: continue
+            pk = A["pk"](d)
+            if pk not in qc: qc[pk] = qualify_w(A["snaps"][pk], T, RK, excl, wvec_for(pk) if WTM[0] else None)
+            qb, pv = qc[pk]
+            for l in L:
+                r = qb.get(l["b"], 0)
+                if r and l["rl"] <= r: day[d].append(dict(l, pv=pv.get((l["b"], min(l["rl"], r)), pv.get((l["b"], r), .5))))
+        if len(_PW) > 60: _PW.clear()
+        _PW[key] = day; return day
+    S.finalize = finalize_w; S.pool = pool_w
+
+
+def ref_setup():
+    import research_roi_r9 as R9
+    for m in (R9, R9.R8, R9.R7, R9.R6, R9.S): m.tee = tee
+    R9.R8.MODE = MODE; install_weights(R9.S)
+    R9.R8.CAPS8.update({"o3": (3, 1, 2, {}), "o10": (10, 1, 2, {}), "o5": (5, 1, 2, {})})
+    conn = R9.R8.setup(); return R9
+
+
+def mode_r3():
+    R9 = ref_setup(); S = R9.S; R8 = R9.R8; R7 = R9.R7; G = S.GDAYS; is_, ho, h1, h2, m3 = R9.gmasks()
+    tee("R3|PRE-REG: builder replica (exact r9 stack, hier k150 + as-of side drop S:A:r0, c5), qualification statistic = flat (builder) vs owner weights W_POST/W_PRE/W_LAST/W_OLD 1/.25/.25/.1 (segments season x before/after Nov 7; weights relative to the snapshot month's season; n>=60 raw); grid UD2/UD3F/UD4/UD5F/UD6F x T{.545,.55} x RK{3,5} x n{3,6,10}; calibration p_hier unweighted in both arms.")
+    SN = ["UD2", "UD3F", "UD4", "UD5F", "UD6F"]; jobs = [(sn, T, RK, "p_hier", "c5", "", "S:A:r0") for sn in SN for T in (.545, .55) for RK in (3, 5)]
+    out = {}
+    for wt in (0, 1):
+        WTM[0] = wt; out[wt] = R8.erun(jobs)
+        pl = S.pool(R7.SRCDK["UD"], .545, 3, "none", "hi"); nU = []; hit = collections.defaultdict(lambda: [0, 0.0, 0.0])
+        for d in G:
+            C = pl.get(d) or []; nU.append(sum(1 for c in C if c["sd"] == 1 and not c["void"]))
+            for c in C:
+                if c["sd"] == 1 and not c["void"]:
+                    w = "HO" if d >= R9.HOLD0 else ("Nov16-Dec12" if d >= D("2026-11-16") else ("Oct20-Nov15" if d >= D("2026-10-20") else "pre"))
+                    hit[w][0] += 1; hit[w][1] += c["won"]; hit[w][2] += c.get("p_hier", 0.0)
+        nU = np.array(nU, float)
+        tee(f"R3|DEPTH wt{wt} T.545 RK3 qualified Under legs/day: IS mean {nU[is_].mean():.2f}, 26/27 IS days {nU[is_ & h2].mean():.2f}, HO {nU[ho].mean():.2f}")
+        for w, v in sorted(hit.items()): tee(f"R3|CALGAP wt{wt} qualified Under legs {w}: n {v[0]} hit {v[1]/max(v[0],1):.3f} p_hier {v[2]/max(v[0],1):.3f} gap {100*(v[1]-v[2])/max(v[0],1):+.1f} pts")
+    for sn in SN:
+        for n in (3, 6, 10):
+            for T in (.545, .55):
+                for RK in (3, 5):
+                    t = (sn, T, RK, "p_hier", "c5", "", "S:A:r0")
+                    if t not in out[0] or t not in out[1]: continue
+                    Pa, Sa = out[0][t][n]; Pb, Sb = out[1][t][n]
+                    tee(f"R3|CELL {sn} T{T} RK{RK} n{n} flat: {R9.season_line(Pa, Sa)}"); tee(f"R3|CELL {sn} T{T} RK{RK} n{n} W   : {R9.season_line(Pb, Sb)}")
+                    tee(f"R3|CELLPAIR {sn} T{T} RK{RK} n{n} W-flat IS: {R9.pf(R9.pair_days(Pa, Sa, Pb, Sb, is_ & ((Sa > 0) | (Sb > 0))))}")
+    for n in (3, 6, 10):
+        for sn in SN:
+            rr = {0: [], 1: []}; Pp = {0: 0, 1: 0}; Sp = {0: 0, 1: 0}
+            for wt in (0, 1):
+                for T in (.545, .55):
+                    for RK in (3, 5):
+                        t = (sn, T, RK, "p_hier", "c5", "", "S:A:r0")
+                        if t not in out[wt]: continue
+                        P, Sl = out[wt][t][n]; Pp[wt] = Pp[wt] + P; Sp[wt] = Sp[wt] + Sl
+                        a = R9.summ(P, Sl, is_); b = R9.summ(P, Sl, is_ & h1); c = R9.summ(P, Sl, is_ & h2); h = R9.summ(P, Sl, ho); rr[wt].append((a["roi"] if a else np.nan, b["roi"] if b else np.nan, c["roi"] if c else np.nan, h["roi"] if h else np.nan, a["spd"] if a else 0))
+            for wt in (0, 1):
+                if rr[wt]:
+                    z = np.array(rr[wt]); tee(f"R3|STRUCT n{n} {sn} {'W   ' if wt else 'flat'}: mean IS {np.nanmean(z[:,0]):+.1f} (25/26 {np.nanmean(z[:,1]):+.1f}, 26/27 {np.nanmean(z[:,2]):+.1f}) HO mean {np.nanmean(z[:,3]):+.1f} spd {np.nanmean(z[:,4]):.1f} both-seasons-positive cells {int(np.sum((z[:,1]>0)&(z[:,2]>0)))}/{len(z)}")
+            if not np.isscalar(Pp[0]) and not np.isscalar(Pp[1]):
+                tee(f"R3|STRUCTPAIR n{n} {sn} W-flat pooled 4 cells IS: {R9.pf(R9.pair_days(Pp[0], Sp[0], Pp[1], Sp[1], is_ & ((Sp[0] > 0) | (Sp[1] > 0))))}")
+    tee("R3|DONE")
+
+
+def mode_r1():
+    R9 = ref_setup(); S = R9.S; R8 = R9.R8; R7 = R9.R7; G = S.GDAYS; is_, ho, h1, h2, m3 = R9.gmasks(); WTM[0] = 0
+    per = [("Oct20-Nov15", D("2026-10-20"), D("2026-11-15")), ("Nov16-Dec12", D("2026-11-16"), D("2026-12-12")), ("Dec13-21", D("2026-12-13"), DEND), ("Jan-Mar26", D("2026-01-01"), D("2026-03-31"))]
+    pm = {nm: np.array([a <= d <= b for d in G]) for nm, a, b in per}
+    tee("R1|PRE-REG: builder replica pools (hier + as-of side drop, c5/o10 owner share<=1), periods " + ", ".join(f"{n} ({int(m.sum())} days)" for n, m in pm.items()))
+    for (T, RK) in ((.545, 3), (.545, 5), (.535, 5), (.52, 5)):
+        pl = S.pool(R7.SRCDK["UD"], T, RK, "none", "hi")
+        for nm, m in pm.items():
+            allc = []; und = []; reg = []; low = []
+            for d, mk in zip(G, m):
+                if not mk: continue
+                C = [c for c in (pl.get(d) or []) if not c["void"]]; allc.append(len(C)); U = [c for c in C if c["sd"] == 1]; und.append(len(U)); reg.append(sum(1 for c in U if c["b"][2] == "regular")); low.append(sum(1 for c in U if c["b"][2] == "lower_payout"))
+            if allc: tee(f"R1|POOL T{T} RK{RK} {nm}: pool legs/day {np.mean(allc):.1f}, Under legs/day {np.mean(und):.1f} (regular {np.mean(reg):.1f}, lower_payout {np.mean(low):.1f}), days with Under pool <6: {sum(1 for z in und if z < 6)}/{len(und)}, <4: {sum(1 for z in und if z < 4)}")
+    SN = ["UD2", "UD3F", "UD4", "UD5F", "UD6F"]; NL = tuple(range(1, 31)); jobs = [(sn, T, RK, "p_hier", cap, "", "S:A:r0", NL) for sn in SN for (T, RK) in ((.545, 3), (.545, 5), (.535, 5)) for cap in ("c5", "o10", "o3")]
+    er = R8.erun(jobs)
+    for (T, RK) in ((.545, 3), (.545, 5), (.535, 5)):
+        for cap in ("c5", "o10", "o3"):
+            for sn in SN:
+                t = (sn, T, RK, "p_hier", cap, "", "S:A:r0", NL)
+                if t not in er: continue
+                P, Sl = er[t][30]; row = []
+                for nm, m in pm.items(): row.append(f"{nm} {Sl[m].mean():.1f}")
+                tee(f"R1|MAXSPD {sn} T{T} RK{RK} {cap} n=30 slips/day (mean over all game days): " + " | ".join(row))
+    # pool-aware rules (UD2 n0=10, UD4 n0=6; caps c5 and o10)
+    for sn, n0, k in (("UD2", 10, 2), ("UD4", 6, 4)):
+        for cap, pcap in (("c5", 10), ("o10", 10)):
+            t = (sn, .545, 3, "p_hier", cap, "", "S:A:r0", NL)
+            if t not in er: continue
+            dd = R9.day_arrays(.545, 3); L = np.array(dd["nU"], float); base = er[t][n0]
+            tee(R9.season_line(*base).replace("IS ", f"R1|AWARE {sn} {cap} A fixed n{n0} IS ", 1))
+            def pick(nfun, tag):
+                P = np.zeros(len(G)); Sl = np.zeros(len(G))
+                for i in range(len(G)):
+                    nn = int(nfun(L[i]))
+                    if nn <= 0: continue
+                    nn = min(nn, 30); P[i] = er[t][nn][0][i]; Sl[i] = er[t][nn][1][i]
+                tee(R9.season_line(P, Sl).replace("IS ", f"R1|AWARE {sn} {cap} {tag} IS ", 1)); tee(f"R1|AWAREPAIR {sn} {cap} {tag} vs A: {R9.pf(R9.pair_days(base[0], base[1], P, Sl, is_ & ((Sl > 0) | (base[1] > 0))))}")
+            pick(lambda l_: min(n0, round(.8 * pcap * l_ / k)), "B n=min(n0,.8*cap*L/k)"); pick(lambda l_: min(n0, round(.5 * pcap * l_ / k)), "C n=min(n0,.5*cap*L/k)")
+            pick(lambda l_: 0 if l_ < k + 2 else n0, "D skip if L<k+2"); pick(lambda l_: 0 if l_ < 8 else n0, "E skip if L<8"); pick(lambda l_: min(n0, max(0, int(l_ - 1))), "G n=min(n0,L-1)")
+            for lo_, hi_ in ((0, 3), (4, 6), (7, 9), (10, 13), (14, 99)):
+                mk = is_ & (L >= lo_) & (L <= hi_) & (base[1] > 0)
+                tee(f"R1|AWARE {sn} {cap} A by Under pool size {lo_}-{hi_}: days {int(mk.sum())} slips {base[1][mk].sum():.0f} ROI {100*base[0][mk].sum()/max(base[1][mk].sum(),1):+.1f}")
+    # relax T when pool thin (as-of: uses today's own pool size only)
+    for sn, n0 in (("UD2", 10), ("UD4", 6)):
+        Ts = [.545, .54, .535, .53, .525, .52]; jobsT = [(sn, T, 3, "p_hier", "c5", "", "S:A:r0", (n0,)) for T in Ts]; erT = R8.erun(jobsT); P = np.zeros(len(G)); Sl = np.zeros(len(G)); used = []
+        Ls = {T: np.array(R9.day_arrays(T, 3)["nU"], float) for T in Ts}
+        for i in range(len(G)):
+            ch = Ts[-1]
+            for T in Ts:
+                if Ls[T][i] >= 8: ch = T; break
+            used.append(ch); r = erT[(sn, ch, 3, "p_hier", "c5", "", "S:A:r0", (n0,))][n0]; P[i] = r[0][i]; Sl[i] = r[1][i]
+        base = erT[(sn, .545, 3, "p_hier", "c5", "", "S:A:r0", (n0,))][n0]
+        tee(R9.season_line(P, Sl).replace("IS ", f"R1|AWARE {sn} c5 F relax T to .52 until Under pool>=8 (mean T {np.mean(used):.3f}) IS ", 1)); tee(f"R1|AWAREPAIR {sn} c5 F vs A: {R9.pf(R9.pair_days(base[0], base[1], P, Sl, is_ & ((Sl > 0) | (base[1] > 0))))}")
+    tee("R1|DONE")
+
+
+
 def main():
     t0 = time.time(); conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    if MODE == "R3": mode_r3(); tee(f"{MODE}|DONE {time.time()-t0:.0f}s"); return
+    if MODE == "R1": mode_r1(); tee(f"{MODE}|DONE {time.time()-t0:.0f}s"); return
     X = load(conn, gd=(MODE == "T4"))
     {"CHK": lambda: mode_chk(X), "T1": lambda: mode_t1(X, conn), "T2": lambda: mode_t2(X), "T3": lambda: mode_t3(X), "T4": lambda: mode_t4(X)}[MODE]()
     tee(f"{MODE}|DONE {time.time()-t0:.0f}s")
