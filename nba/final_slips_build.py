@@ -102,18 +102,22 @@ def qualify_full(conn, app, lts, T, RK, veto=True):
             where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null
               and not coalesce(voided, false) and not coalesce(is_playoff, false) and not coalesce(is_playin, false)
         ) u order by game_date, app, player_id, prop, line, side, line_type, pri) d""", (app, app)).fetchall()
-    by = collections.defaultdict(list)
-    for d, s, p, lt, w, m, h in rows:
-        if lts and lt not in lts: continue
-        mm_ = float(m) / 1.7857 if app == "underdog" else 1.0
-        by[(d, s, p, lt)].append((float(h or 0) * mm_, float(w), mm_))  # rank key K = hit_rate x MM (UD) / hit_rate (others)
-    agg = collections.defaultdict(lambda: [0, 0.0])
-    for (d, s, p, lt), L in by.items():
-        L.sort(key=lambda x: -x[0]); blk = 2 if d >= __import__("datetime").date(2026, 7, 1) else 1
-        for i, (h, w, mm) in enumerate(L[:RK]):
-            for r in range(i + 1, RK + 1):
-                a = agg[((s, p, lt), r, blk)]; a[0] += 1; a[1] += w * mm
-    qb = {}
+    rows = _QC[app]
+    ck = (app, tuple(lts) if lts else None, RK); agg = _QC.get(ck)
+    if agg is None:
+        by = collections.defaultdict(list)
+        for d, s, p, lt, w, m, h in rows:
+            if lts and lt not in lts: continue
+            mm_ = float(m) / 1.7857 if app == "underdog" else 1.0
+            by[(d, s, p, lt)].append((float(h or 0) * mm_, float(w), mm_))  # rank key K = hit_rate x MM (UD) / hit_rate (others)
+        agg = collections.defaultdict(lambda: [0, 0.0])
+        for (d, s, p, lt), L in by.items():
+            L.sort(key=lambda x: -x[0]); blk = 2 if d >= __import__("datetime").date(2026, 7, 1) else 1
+            for i, (h, w, mm) in enumerate(L[:RK]):
+                for r in range(i + 1, RK + 1):
+                    a = agg[((s, p, lt), r, blk)]; a[0] += 1; a[1] += w * mm
+        _QC[ck] = agg
+    qb = {}; pv = {}
     for (b, r, k), a in agg.items():
         if k != 1: continue
         a2 = agg.get((b, r, 2)) or [0, 0.0]
