@@ -19,6 +19,19 @@ B60 = R3.RULES["B60"]; EVD0 = R5.EVD0; SPLN = R5.SPLN; PO0, PO1 = R5.PO0, R5.PO1
 NBOOT = int(os.environ.get("NB", "3000"))
 ST = {"UD2": (2, False, 3), "UD4": (4, True, 3), "PP5": (5, True, 3), "PP4": (4, True, 3), "SL5": (5, True, 3)}
 DETG = [None]
+REQ1 = int(os.environ.get("REQ1", "0"))   # 0 = r5 engine rule (pooled n>=60, v>=T, veto); 1 = builder v3.6 rule (also needs >=1 leg in 2025-26, i.e. 26/27-only props never qualify); 2 = strict owner rule (n1>=30 & v1>=T & n2>=15 & v2>=T & pooled)
+
+
+def qual_req(E, P, T, RK, mode):
+    qb = np.zeros((E.nm, E.nb), int); rr = np.arange(R3.RKM + 1); mx = np.maximum
+    for m in range(E.nm):
+        c1, c2 = P["cc"][:, :, 0, m], P["cc"][:, :, 1, m]; s1, s2 = P["ss"][:, :, 0, m], P["ss"][:, :, 1, m]; c = c1 + c2; sv = s1 + s2
+        ok = (c >= 60) & (sv >= T * mx(c, 1)) & ((c2 < 15) | (s2 >= T * mx(c2, 1)))
+        if mode == 1: ok &= (c1 >= 1)
+        else: ok = ok & (c1 >= 30) & (s1 >= T * mx(c1, 1)) & (c2 >= 15) & (s2 >= T * mx(c2, 1))
+        ok[:, 0] = False; ok[:, RK + 1:] = False
+        qb[m] = (ok * rr[None, :]).max(1)
+    return qb
 
 
 # ------------------------------------------------------------------ stable, builder-expressible rank-average (ties -> det order = (-hd, pid))
@@ -117,7 +130,7 @@ def resolve(b, name, rank_name, Pst, rk_sel, qb):
 def run(b, rank_name, fill_name, T, RK, size, ns, flex, pre=False, legmask=None):
     E = b.E; cx = b.cx; rkey = b.RANKK[rank_name]; DETG[0] = cx.det
     Pst = b.stats_P("R_" + rank_name, rkey)
-    qb = E.qual(Pst, B60, T, RK)
+    qb = E.qual(Pst, B60, T, RK) if REQ1 == 0 else qual_req(E, Pst, T, RK, REQ1)
     P2 = Pst
     if pre and b.drop.any():
         rk2 = np.where(b.drop, -1e9, rkey); Pp = cx.P("Rpl_" + rank_name, rk2, "det", cx.det); P2 = dict(Pst, rk=Pp["rk"])
@@ -320,7 +333,7 @@ def mode_der():
             for T in (.54, .55, .56):
                 for RK in (3, 4, 5):
                     rkey = b.RANKK[rkn]; DETG[0] = cx.det
-                    Pst = b.stats_P("R_" + rkn, rkey); qb = E.qual(Pst, B60, T, RK)
+                    Pst = b.stats_P("R_" + rkn, rkey); qb = E.qual(Pst, B60, T, RK) if REQ1 == 0 else qual_req(E, Pst, T, RK, REQ1)
                     P2 = dict(Pst, rk=cx.P("Rpl_" + rkn, np.where(b.drop, -1e9, rkey), "det", cx.det)["rk"])
                     sk = resolve(b, fl, rkn, Pst, P2["rk"], qb)
                     sl = R5.fill(E, P2, qb, sk, cx.det, size, 3, RK, b.keep & rl_reg & have)
@@ -351,7 +364,10 @@ class QS:
         for (bk, r), a in s.agg.items():
             if r > RK: continue
             n1, s1, n2, s2 = a; n = n1 + n2
-            if n >= 60 and (s1 + s2) / n >= T and not (n2 >= 15 and s2 / n2 < T): out[bk] = max(out.get(bk, 0), r)
+            ok = n >= 60 and (s1 + s2) / n >= T and not (n2 >= 15 and s2 / n2 < T)
+            if REQ1 == 1: ok = ok and n1 >= 1
+            elif REQ1 == 2: ok = ok and n1 >= 30 and s1 / n1 >= T and n2 >= 15 and s2 / n2 >= T
+            if ok: out[bk] = max(out.get(bk, 0), r)
         return out
     def pv(s, bk, r):
         a = s.agg.get((bk, r)); n = (a[0] + a[2]) if a else 0
