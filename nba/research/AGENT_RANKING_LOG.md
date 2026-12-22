@@ -365,3 +365,8 @@ About 4,900 cells loaded in this round, but cells are almost one factor (effecti
 - T .55, RK 4 (plateau .54-.56, RK 3-5), tie-break (-K,-hre,pid) kept; independent pools; 3 slips/set.
 - UD2 x3 primary at 0.3u; UD4 x3 co-primary at 0.3u-0.5u (not 0.7u; P(loss) 2.3% either way, DD scales). UD2 is the lower-variance leg (DD 12, lose 44%). Shadow: structure B (hre:sr, not live-reproducible), trailing gl_win10 variants, evtr (reject).
 - Reject: evtr key, all-line-type sets, UD4 .545 RK4 all-lt.
+
+## Pointers to later round entries
+- ENTRY6: nba/research/AGENT_RANKING_LOG_ENTRY6.md (rav_hand_shr fill, strict owner rule rejected, playoff handling).
+- ENTRY7: nba/research/AGENT_RANKING_LOG_ENTRY7.md (shrunk per-season rule, Kpl3 lower-bound tilt, PP/SL/FL priors).
+- ENTRY8: nba/research/AGENT_RANKING_LOG_ENTRY8.md (extended-history replication, per-line bands, derived SL/FL/Betr, new keys; engine nba/research_rank_r8.py; pre-registration AGENT_RANKING_LOG_ENTRY8_PREREG.md).
