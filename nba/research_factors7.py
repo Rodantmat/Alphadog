@@ -324,7 +324,7 @@ def mode_adj(legs, Cs, rng):
     rids = [x for x in os.environ.get("RULES", "").split(",") if x]; fams = [x for x in os.environ.get("FAMS", "").split(",") if x]
     sel = [r for r in RULES if (not fams or r[1] in fams) and (not rids or r[0] in rids)]
     if SMOKE: sel = sel[:1]
-    names = [n for n in Cs if n in ("UD4x3", "UD2x3", "PP5x6T55")] or list(Cs)[:1]
+    names = list(Cs) if os.environ.get("ADJ_ALL", "0") == "1" else ([n for n in Cs if n in ("UD4x3", "UD2x3", "PP5x6T55")] or list(Cs)[:1])
     def adj_run(C, fl, sgn, hre0=None):
         for l in C.legs: l["evb"] = (min(max(l["hre"] + sgn * 0.02, .02), .98) if fl[id(l)] else l["hre"]) * l["mm"]
         b2, qbm = f3.wf_qual(C.legs, C.cfg[:6], "evb"); return f4.run2(b2, C.cfg, qbm, "evb")
@@ -418,6 +418,43 @@ def mode_layer(legs, Cs, rng):
                 x, y = res.get(f"{a}->{b}"), res.get(f"{b}->{a}")
                 if x is not None and y is not None: P(f"ORDER7|{APP}|{name}|F={fid}|{a}->{b} {x:+.1f} vs {b}->{a} {y:+.1f}|ordering effect {x-y:+.1f}", flush=True)
 
+
+# ------------------------------------------------------------------ MODE leguni: leg-level evidence in the whole top-15 universe (not only qualified pool)
+def mode_leguni(legs, rng):
+    fams = [x for x in os.environ.get("FAMS", "").split(",") if x]; rids = [x for x in os.environ.get("RULES", "").split(",") if x]
+    sel = [r for r in RULES if (not fams or r[1] in fams) and (not rids or r[0] in rids)]
+    base = [l for l in legs if l["team"] is not None and l.get("x7")]
+    days = sorted({l["d"] for l in base}); di = {d: i for i, d in enumerate(days)}; nd = len(days)
+    didx = np.array([di[l["d"]] for l in base]); blkarr = np.array([l["blk"] for l in base]); res = np.array([l["won"] - l["hre"] for l in base]); val = np.array([l["won"] * l["mm"] - l["ev"] for l in base])
+    won = np.array([l["won"] for l in base], float); hre = np.array([l["hre"] for l in base])
+    grp = np.array([hash((l["side"], fam(l["prop"]), 0 if l["rk"] <= 3 else 1 if l["rk"] <= 8 else 2, l["blk"], l["b"][2])) for l in base], dtype=np.int64)
+    side = np.array([l["side"] == "Over" for l in base]); rr = np.random.default_rng(77)
+    for rid, famly, text, action, flag, elig in sel:
+        el = np.array([bool(elig(l)) for l in base]); fl = np.array([bool(flag(l)) if e else False for l, e in zip(base, el)])
+        ctrl = el & ~fl
+        gm = {}; gv = {}
+        for g in np.unique(grp[ctrl]): m = ctrl & (grp == g); gm[g] = res[m].mean(); gv[g] = val[m].mean()
+        a = np.array([res[i] - gm.get(grp[i], 0.0) for i in range(len(base))]); av = np.array([val[i] - gv.get(grp[i], 0.0) for i in range(len(base))])
+        out = []
+        for sname, sm in (("25/26", 1), ("26/27", 2), ("all", 0)):
+            msk = fl & ((blkarr == sm) if sm else True); n = int(msk.sum())
+            if n < 20: out.append(f"{sname}: nflag {n}"); continue
+            d_ = a[msk].mean(); dv_ = av[msk].mean(); s_ = np.bincount(didx[msk], weights=a[msk], minlength=nd); c_ = np.bincount(didx[msk], minlength=nd).astype(float); ix_ = np.where(c_ > 0)[0]; bt = []
+            for _ in range(500):
+                w = np.bincount(rr.integers(0, len(ix_), len(ix_)), minlength=len(ix_)); bt.append((w @ s_[ix_]) / max(w @ c_[ix_], 1))
+            lo, hi = np.percentile(bt, [5, 95])
+            # placebo: random flags with same per-side prevalence among eligible, same season
+            pl = []
+            for _ in range(200):
+                pm_ = np.zeros(len(base), bool)
+                for sd_ in (True, False):
+                    e2 = el & (side == sd_); pv = fl[e2].mean() if e2.sum() else 0.0; pm_ |= e2 & (rr.random(len(base)) < pv)
+                mm_ = pm_ & ((blkarr == sm) if sm else True)
+                if mm_.sum() >= 20: pl.append(a[mm_].mean())
+            pct = 100 * (np.array(pl) < d_).mean() if pl else float("nan")
+            out.append(f"{sname}: nflag {n} hit {100*won[msk].mean():.1f}% (hre {100*hre[msk].mean():.1f}%) dRes-vs-stratified-control {100*d_:+.2f}pt [{100*lo:+.2f},{100*hi:+.2f}] dLegValue {100*dv_:+.2f} placebo-pctile {pct:.0f}")
+        P(f"LEGUNI7|{APP}|{rid}|{famly}|{action}|eligible {int(el.sum())} flagged {int(fl.sum())}|" + " || ".join(out), flush=True)
+
 def main():
     conn, G, TG, TL, TLD, TOT, WIN, legs = prep7(); add7(legs, G, TG, TL, TLD, TOT, WIN, conn)
     rng = np.random.default_rng(707); Cs = {n: f4.Cfg(legs, n) for n in CFG_NAMES}
@@ -425,6 +462,7 @@ def main():
     if MODE == "rules": mode_rules(legs, Cs, rng)
     elif MODE == "adj": mode_adj(legs, Cs, rng)
     elif MODE == "layer": mode_layer(legs, Cs, rng)
+    elif MODE == "leguni": mode_leguni(legs, rng)
     import psycopg
     f2.save(psycopg.connect(os.environ["DATABASE_URL"]))
 
