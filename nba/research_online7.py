@@ -134,6 +134,12 @@ SHADOW = {  # round-6 in-sample shadow ideas (Over veto): name -> (pred, elig)
  "S7 4-in-6 Over veto": (lambda f: f.get("g6", 0) >= 4, lambda f: "g6" in f),
 }
 ALLF = dict(TRAV); ALLF.update(SHADOW)
+NONPTS = ("rebounds", "assists", "threes_made", "steals", "blocks", "reb_ast", "stocks", "turnovers", "oreb")
+REFF = {  # side-specific crew flags (c-level lambdas); 26/27 only data -> shadow forward tracking
+ "R1 crew pf HI, Under non-pts": (lambda c: c["f"].get("crewpf", 0) >= .35, lambda c: c["side"] == UN and c["prop"] in NONPTS and "crewpf" in c["f"]),
+ "R2 crew pf LO, Over non-pts": (lambda c: c["f"].get("crewpf", 0) <= -.35, lambda c: c["side"] == OV and c["prop"] in NONPTS and "crewpf" in c["f"]),
+ "R3 crew pf HI, Over non-pts": (lambda c: c["f"].get("crewpf", 0) >= .35, lambda c: c["side"] == OV and c["prop"] in NONPTS and "crewpf" in c["f"]),
+}
 
 def wf_state(allc, fl, el, minn=30):
     by = collections.defaultdict(list)
@@ -204,6 +210,48 @@ def ref_mode(conn, tmm, Rw, x):
                 a = [c for c in allc if c["side"] == side and key in c["f"] and sg * c["f"][key] >= abs(th)]; z = [c for c in allc if c["side"] == side and key in c["f"] and not sg * c["f"][key] >= abs(th)]
                 if len(a) >= 5 and z: P7(f"REFPOOL|{nm}|{tag}|{side}|n={len(a)} wr={np.mean([c['won'] for c in a]):.3f} v={np.mean([c['won']*c['mm'] for c in a]):.3f} | rest n={len(z)} wr={np.mean([c['won'] for c in z]):.3f} v={np.mean([c['won']*c['mm'] for c in z]):.3f}")
 
+def wide_mode(conn, tmm, Rw, x):
+    """leg-level residual test (won - hre) on ALL regular UD + PP legs, both seasons, playoffs removed, 90% day-block CI, null calibration with random flags of equal prevalence."""
+    rng = np.random.default_rng(3); fc = {}
+    rows = []
+    for app, key in (("underdog", "UD"), ("prizepicks", "PP")):
+        for d, s_, p, lt, w, m, h, hd, pid, ln in Rw[app]:
+            if lt != "regular" or d < D("2025-10-15") or not inplay(d): continue
+            k = (pid, d, p)
+            if k not in fc: fc[k] = feats(x, pid, d, p)
+            f = fc[k]
+            rows.append((key, d, s_, p, float(w) - float(h), f))
+    P7(f"WIDE legs={len(rows)}")
+    fl_all = dict(ALLF)
+    for grp in ("ALL", "UD", "PP"):
+        sub = [r for r in rows if grp == "ALL" or r[0] == grp]
+        for fn, (pr, el) in fl_all.items():
+            for side in (OV, UN):
+                L = [r for r in sub if r[2] == side and el(r[5])]
+                if len(L) < 100: P7(f"WIDE|{grp}|{fn}|{side}|eligible n={len(L)}"); continue
+                fl = np.array([bool(pr(r[5])) for r in L]); res = np.array([r[4] for r in L]); ds = [r[1] for r in L]; se = np.array([R5.blk(d) for d in ds])
+                di = {d: i for i, d in enumerate(sorted(set(ds)))}; didx = np.array([di[d] for d in ds]); nd = len(di)
+                def eff(msk_f, mask=None):
+                    a = res[msk_f]; z = res[~msk_f]
+                    return (a.mean() - z.mean()) * 100 if len(a) and len(z) else float("nan")
+                n1 = int((fl & (se == 1)).sum()); n2 = int((fl & (se == 2)).sum())
+                e1 = (res[fl & (se == 1)].mean() - res[~fl & (se == 1)].mean()) * 100 if n1 and (~fl & (se == 1)).any() else float("nan")
+                e2 = (res[fl & (se == 2)].mean() - res[~fl & (se == 2)].mean()) * 100 if n2 and (~fl & (se == 2)).any() else float("nan")
+                ep = eff(fl)
+                sF = np.bincount(didx, weights=res * fl, minlength=nd); nF = np.bincount(didx, weights=fl.astype(float), minlength=nd)
+                sR = np.bincount(didx, weights=res * ~fl, minlength=nd); nR = np.bincount(didx, weights=(~fl).astype(float), minlength=nd)
+                bs = []
+                for _ in range(600):
+                    ii = rng.integers(0, nd, nd); a_, b_, c_, d_ = nF[ii].sum(), sF[ii].sum(), nR[ii].sum(), sR[ii].sum()
+                    if a_ > 0 and c_ > 0: bs.append(100 * (b_ / a_ - d_ / c_))
+                lo, hi = np.percentile(bs, 5), np.percentile(bs, 95)
+                prev = fl.mean(); cnt = 0; NP = 40
+                for _ in range(NP):
+                    rf = rng.random(len(fl)) < prev
+                    if rf.any() and (~rf).any() and abs(eff(rf)) >= abs(ep): cnt += 1
+                sign_ok = (e1 == e1 and e2 == e2 and np.sign(e1) == np.sign(e2) and abs(e1) >= 1 and abs(e2) >= 1)
+                P7(f"WIDE|{grp}|{fn}|{side}|elig={len(L)} flagged={int(fl.sum())} (25/26 {n1}, 26/27 {n2})|effect pts pooled {ep:+.2f} [90% {lo:+.2f},{hi:+.2f}] | 25/26 {e1:+.2f} 26/27 {e2:+.2f} | both-season same sign>=1pt: {sign_ok} | CI excl 0: {lo>0 or hi<0} | placebo |eff|>=actual {cnt}/{NP}")
+
 # ---------------- eval mode ----------------
 def stat_of(x, pid, d, prop):
     gl = x.G.get(pid)
@@ -246,8 +294,10 @@ def eval_mode(conn, tmm, Rw, x):
         slips.append((d, app, cand, stc, sl))
     P7(f"EVAL final_slips legs={len(legs)} graded={sum(1 for c in legs.values() if c['g'] in (0,1))} void={sum(1 for c in legs.values() if c['g']=='void')} pending={sum(1 for c in legs.values() if c['g'] is None)} slips={len(slips)} xflag rows={len(xf)}")
     # flag membership per leg
-    names = list(ALLF) + XN
+    names = list(ALLF) + list(REFF) + XN
     def member(c, nme):
+        if nme in REFF:
+            pr, el = REFF[nme]; return el(c), (el(c) and pr(c))
         if nme in ALLF:
             pr, el = ALLF[nme]; return (c["side"] == OV and el(c["f"])), (c["side"] == OV and el(c["f"]) and pr(c["f"]))
         return (nme in c["x"]), (c["x"].get(nme) is True)
@@ -322,10 +372,10 @@ def eval_mode(conn, tmm, Rw, x):
 def main():
     conn, tmm, Rw, LN = R5.load(); conn.execute("SET statement_timeout = 0")
     conn.execute("create table if not exists nba_research.x_online7_out(tag text, ts timestamptz default now(), line text)")
-    conn.execute("insert into nba_research.x_online7_out(tag,line) values (%s,%s)", ("prereg_r7", PREREG)); conn.commit()
+    if MODE != "eval": conn.execute("insert into nba_research.x_online7_out(tag,line) values (%s,%s)", ("prereg_r7", PREREG)); conn.commit()
     P7(f"MODE={MODE}")
     x = load_ctx(conn)
-    {"trav": trav_mode, "ref": ref_mode, "eval": eval_mode}[MODE](conn, tmm, Rw, x)
+    {"trav": trav_mode, "ref": ref_mode, "eval": eval_mode, "wide": wide_mode}[MODE](conn, tmm, Rw, x)
     with conn.cursor() as c: c.executemany("insert into nba_research.x_online7_out(tag,line) values (%s,%s)", [(TAGN, l[:3000]) for l in OUT7 + R5.OUT])
     conn.commit(); print("SAVED", len(OUT7))
 if __name__ == "__main__": main()
