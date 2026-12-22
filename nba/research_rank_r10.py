@@ -180,14 +180,14 @@ def opp_feats(df, gg, opp_arr, K0=200.0):
     return idx
 
 
-def xapp_feats(conn, df, app_name):
+def xapp_feats(conn, df, app_name, mult):
     rows = conn.execute("""select game_date, app, replace(player_id,'nba_',''), prop, side, line::float, mult::float from nba_research.x_rank_r8_legs
         where game_date>=date '2025-07-01' and line_type='regular' and line is not null and mult is not null""").fetchall()
     X = collections.defaultdict(list)
     for d, ap, pid, prop, side, ln, mu in rows: X[(d, pid, prop, side)].append((ap, ln, mu))
     n = len(df); gap = np.full(n, np.nan); dmu = np.full(n, np.nan); nap = np.zeros(n)
     own = {"UD": "underdog", "PP": "prizepicks", "SL": "sleeper", "FL": "fliff"}[app_name]
-    for i, (d, pid, prop, side, ln, mu) in enumerate(zip(df.d.values, df.pid.values, df.prop.values, df.side.values, df.line.values, df.mult.values)):
+    for i, (d, pid, prop, side, ln, mu) in enumerate(zip(df.d.values, df.pid.values, df.prop.values, df.side.values, df.line.values, mult)):
         o = [(l, m) for ap, l, m in X.get((d, pid, prop, side), ()) if ap != own]
         if not o: continue
         ol = float(np.mean([l for l, m in o])); om = float(np.mean([m for l, m in o]))
@@ -249,7 +249,7 @@ def build_features(conn, b, app):
     g = load_gl(conn); tee(f"R10GL|game-log rows={len(g)}|players={g.pid.nunique()}")
     A, gg = minutes_feats(df, g); F["m5"], F["m10"], F["m20"] = A.m5.values, A.m10.values, A.m20.values
     F["mratio"] = np.where(np.isfinite(F["m5"]) & np.isfinite(F["m20"]) & (F["m20"] > 5), F["m5"] / F["m20"], np.nan)
-    for step, fn in (("mkt", lambda: mkt_feats(conn, df, nm_of)), ("game", lambda: game_feats(df, A, gg)), ("inj", lambda: injury_feats(conn, df, A, gg, nm2pid)), ("xapp", lambda: xapp_feats(conn, df, app[:2]))):
+    for step, fn in (("mkt", lambda: mkt_feats(conn, df, nm_of)), ("game", lambda: game_feats(df, A, gg)), ("inj", lambda: injury_feats(conn, df, A, gg, nm2pid)), ("xapp", lambda: xapp_feats(conn, df, app[:2], np.asarray(b.mult, float)))):
         try:
             r = fn()
             if step == "mkt": F["pm"], F["bk"], F["pmdist"] = r
@@ -411,6 +411,17 @@ def mode_feat():
     def boot_mean(v, m, nb=2000):
         s = np.bincount(di[m], weights=v[m], minlength=len(days)); n = np.bincount(di[m], minlength=len(days)).astype(float); ib = R7.boot_idx(len(days), nb); r = s[ib].sum(1) / np.maximum(n[ib].sum(1), 1e-9)
         return r.mean(), np.percentile(r, 5), np.percentile(r, 95)
+    if "pm" in F:
+        pmv = F["pm"]
+        for lbl, mk in (("25/26", ~sea), ("26/27", sea)):
+            m = top & mk & np.isfinite(pmv)
+            if m.sum() > 200:
+                tee(f"R10MKTCAL|{APP}|{lbl}|K-top5 eval legs with consensus n={int(m.sum())}|mean won={won[m].mean():.4f} mean hd={hd[m].mean():.4f} mean pm={pmv[m].mean():.4f}|AUC hd={R5.legauc(won[m], hd[m]):.4f} AUC pm={R5.legauc(won[m], pmv[m]):.4f} AUC avg={R5.legauc(won[m], .5 * (pmv[m] + hd[m])):.4f}|corr(pm,hd)={np.corrcoef(pmv[m], hd[m])[0, 1]:.3f}|books>=2 share={np.mean(F['bk'][m] >= 2):.2f}")
+                m2 = m & (F["bk"] >= 2)
+                if m2.sum() > 200: tee(f"R10MKTCAL|{APP}|{lbl}|books>=2 only n={int(m2.sum())}|mean won={won[m2].mean():.4f} mean hd={hd[m2].mean():.4f} mean pm={pmv[m2].mean():.4f}|AUC hd={R5.legauc(won[m2], hd[m2]):.4f} AUC pm={R5.legauc(won[m2], pmv[m2]):.4f}")
+        # all legs (not only K-top5): is the market informative where hd is not selected on?
+        al = np.isfinite(pmv) & (b.df.dn.values >= R5.EVD0) & b.keep
+        tee(f"R10MKTCAL|{APP}|ALL eval legs n={int(al.sum())}|AUC hd={R5.legauc(won[al], hd[al]):.4f} AUC pm={R5.legauc(won[al], pmv[al]):.4f}")
     base_ll = ll(won, P["p0"])
     for nm in ["p0"] + list(S):
         parts = []
