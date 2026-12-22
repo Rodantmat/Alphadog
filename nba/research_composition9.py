@@ -477,6 +477,18 @@ def pb(hs):
     return dist
 def grossk(size, power, h):
     return (PPP[size] if h == size else 0.0) if power else PPF[size].get(int(h), 0.0)
+import builtins
+_P0 = builtins.print; _RUNTAG = os.environ.get("TAG", "x") + "_" + MODE; _wcx = [None]; _seq = [0]
+def print(*a, **k):
+    _P0(*a, **k)
+    try:
+        s_ = " ".join(str(x) for x in a)
+        if s_.startswith("R9|"):
+            if _wcx[0] is None:
+                _wcx[0] = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+                _wcx[0].execute("create table if not exists nba_research.x_comp9_lines (run text, seq int, line text, ts timestamptz default now())")
+            _seq[0] += 1; _wcx[0].execute("insert into nba_research.x_comp9_lines(run,seq,line) values (%s,%s,%s)", (_RUNTAG, _seq[0], s_))
+    except Exception as e_: _P0("dbfail", e_)
 # ======================= ROUND 9 (composition researcher): nested PP selection, hold-out, payouts, new props, portfolios =======================
 # MODE nest (task 1 nested selection + frozen hold-out + payout-table sensitivity), newp (task 3), port (task 4), r9all = all three.
 # PRE-REGISTRATION (written before any run): PP regular only (placeable), void 3.5%/leg exact expectation, playoffs skipped (04-13..09-30), 1u/slip, qualification = monthly WFA (r4-r8 pool()),
