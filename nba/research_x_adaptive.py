@@ -42,6 +42,9 @@ def decide(c, d, now):
     p3 = c.execute("select status, finished_at from nba_control.pipeline_runs where pipeline='P3' and run_key=%s order by claimed_at desc limit 1", (d,)).fetchone()
     r["p3"] = p3[0] if p3 else None
     if p3 and p3[0] == "claimed": r["reason"] = "P3 still claimed (running)"; return r
+    slot0 = datetime.datetime.combine(d, datetime.time(22, 20), tzinfo=datetime.timezone.utc)
+    # r7: a FAILED/CANCELLED P3 may have left a partial board_roi: do not build early from it, leave it to the 22:20Z cron (old behaviour)
+    if p3 and p3[0] in ("failure", "cancelled") and now < slot0 and not TEST: r["reason"] = f"P3 status {p3[0]}: partial board possible, leave to the 22:20Z cron"; return r
     if age < SETTLE_S: r["reason"] = f"board too fresh age_s={age:.0f}"; return r
     n = c.execute("""select count(*) from nba_daily.injury_report_snapshots where game_date=%s and snapshot_ts<=%s and snapshot_ts>=%s - %s * interval '1 hour'""",
                   (d, bt, bt, INJLAGH)).fetchone()[0]
