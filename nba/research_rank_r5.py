@@ -21,7 +21,8 @@ EVD0 = D("2025-12-01").toordinal(); SPLN = R3.SPL.toordinal(); VOID = 0.035
 NSEED = int(os.environ.get("NSEED", "3"))
 B60 = R3.RULES["B60"]
 FLAGS_FROM = D("2026-10-20")
-ST = {"UD2": (2, False, 3), "UD4": (4, True, 3)}
+ST = {"UD2": (2, False, 3), "UD4": (4, True, 3), "UD2n2": (2, False, 2), "UD4n1": (4, True, 1)}
+PO0, PO1 = D("2026-04-14"), D("2026-06-30"); PSM = os.environ.get("PSM", "pa")
 PROP2MKT = {"points": "player_points", "rebounds": "player_rebounds", "assists": "player_assists", "threes_made": "player_threes",
             "steals": "player_steals", "blocks": "player_blocks", "stocks": "player_blocks_steals", "pra": "player_points_rebounds_assists",
             "pts_reb": "player_points_rebounds", "pts_ast": "player_points_assists", "reb_ast": "player_rebounds_assists",
@@ -98,9 +99,21 @@ class Ctx:
         return s.cache[k]
 
 
+def rav_sort_key(E, ix, a, b, ev):
+    """structure r6 rank-average: per day, rank (desc) of a and b among the day's candidates; kv = -(ra+rb) + 1e-6*ev."""
+    kv = np.zeros(E.n); dn = E.dn[ix]; o = np.argsort(dn, kind="stable"); ixs = ix[o]; dns = dn[o]
+    cuts = np.r_[0, np.where(dns[1:] != dns[:-1])[0] + 1, len(ixs)]
+    for u, v in zip(cuts[:-1], cuts[1:]):
+        g = ixs[u:v]; ra = np.argsort(np.argsort(-a[g])); rb = np.argsort(np.argsort(-b[g]))
+        kv[g] = -(ra + rb) + 1e-6 * ev[g]
+    return kv
+
+
 def fill(E, P, qb, sk, tbs, size, ns, RK, keep, CAP=2, SHARE=1):
     sel = (P["rk"] <= qb[E.mi, E.b]) & (P["rk"] <= RK) & E.team & (E.dn >= EVD0) & keep
-    ix = np.where(sel)[0]; sk = np.where(np.isfinite(sk), sk, -1e9)
+    ix = np.where(sel)[0]
+    if isinstance(sk, tuple): sk = rav_sort_key(E, ix, sk[1], sk[2], sk[3])
+    sk = np.where(np.isfinite(sk), sk, -1e9)
     o = np.lexsort((tbs[ix], -sk[ix])); ix = ix[o]
     byday = collections.defaultdict(list)
     for i in ix: byday[E.dn[i]].append(i)
@@ -120,6 +133,18 @@ def fill(E, P, qb, sk, tbs, size, ns, RK, keep, CAP=2, SHARE=1):
             for i in cur: pc[E.pc[i]] = pc.get(E.pc[i], 0) + 1
         res[dn] = slips
     return res
+
+
+def resolve_skey(cx, spec, P, qb):
+    """spec: array | ('rav', a, b) with a/b array or 'shr' (bucket-shrunk pooled value of the qualifying cell, structure r6: .4*pv+.3+1e-4*ev)."""
+    if isinstance(spec, np.ndarray): return spec
+    E = cx.E; ev = cx.df.hre.values * E.mm
+    def one(x):
+        if not isinstance(x, str): return x
+        r = np.minimum(P["rk"], np.maximum(qb[E.mi, E.b], 1)); r = np.clip(r, 1, 7)
+        c = P["cc"][E.b, r, 0, E.mi] + P["cc"][E.b, r, 1, E.mi]; sm = P["ss"][E.b, r, 0, E.mi] + P["ss"][E.b, r, 1, E.mi]
+        pv = np.where(c > 0, sm / np.maximum(c, 1), 0.5); return .4 * pv + .3 + 1e-4 * ev
+    return ("rav", one(spec[1]), one(spec[2]), ev)
 
 
 def settle_exact(E, slips, flex):
@@ -145,7 +170,8 @@ def run_cell(cx, rkey, skey, T, RK, size, ns, flex, keep, tie="det", rname="K"):
     for tid, tbk in ties:
         P = cx.P(rname, rkey, tid, tbk)
         qb = E.qual(P, B60, T, RK)
-        sl = fill(E, P, qb, skey, tbk, size, ns, RK, keep)
+        sk = resolve_skey(cx, skey, P, qb)
+        sl = fill(E, P, qb, sk, tbk, size, ns, RK, keep)
         XV, X0, C = settle_exact(E, sl, flex); XVs.append(XV); X0s.append(X0); Cs.append(C)
     return np.mean(XVs, 0), np.mean(X0s, 0), np.mean(Cs, 0)
 
@@ -179,15 +205,46 @@ def store(cell, meta, E, XV, X0, C):
 
 
 def keys_for(cx, kind):
-    df = cx.df; K = df.hdx.values * cx.E.mm
-    if kind == "live": return K, K
-    if kind == "evtr": ev = K * np.exp(5.0 * (cx.bl10 - .5)); return ev, ev
-    if kind == "evtr_fill": return K, K * np.exp(5.0 * (cx.bl10 - .5))
-    raise ValueError(kind)
+    """kind: live | evtr | evtr_fill | 'rankkey' | 'rankkey:fillkey'. returns (rname, rank key array, fill spec)."""
+    df = cx.df; E = cx.E; mm = E.mm; hd = df.hdx.values; hre = df.hre.values
+    K = hd * mm
+    ev1 = K * np.exp(5.0 * (cx.bl10 - .5))
+    RK_ = {"live": K, "evtr": ev1, "hre": hre, "hremm": hre * mm, "hd": hd}
+    sr = np.where(np.isfinite(df.sroi.values), df.sroi.values, hre)
+    roi = hd * mm * 1.7857 - 1.0; fl = roi - mm * 1.7857 * 0.0162
+    hand = np.clip(.55 * np.nan_to_num(df.cert.values, nan=hd * 100) + .45 * np.clip(60 + 300 * (.7 * roi + .3 * fl), 0, 100), 0, 100)
+    FK_ = {"sr": sr, "hand": hand, "ev": hre * mm, "rav_sr_shr": ("rav", sr, "shr"), "rav_hand_shr": ("rav", hand, "shr"), "rav_ev_shr": ("rav", hre * mm, "shr")}
+    if kind == "live": return "K", K, K
+    if kind == "evtr": return "EVTR", ev1, ev1
+    if kind == "evtr_fill": return "K", K, ev1
+    rk, _, fk = kind.partition(":")
+    rkey = RK_[rk]
+    if not fk: return "R_" + rk, rkey, rkey
+    return "R_" + rk, rkey, FK_[fk]
+
+
+def team_fallback(conn, df):
+    per = collections.defaultdict(list)
+    for p_, g_, t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log where game_date>=date '2025-06-01' order by 1,2"):
+        per[p_].append((g_, t_))
+    import bisect
+    ds = {p: [x[0] for x in L] for p, L in per.items()}; tm = {p: [x[1] for x in L] for p, L in per.items()}
+    t = df.team.values.copy(); n = 0
+    for i in [i for i, x in enumerate(t) if x is None or (isinstance(x, float) and np.isnan(x))]:
+        p = df.pid.values[i]
+        if p not in ds: continue
+        j = bisect.bisect_right(ds[p], df.d.values[i]) - 1
+        if j >= 0: t[i] = tm[p][j]; n += 1
+    df = df.copy(); df["team"] = t
+    return df, n
 
 
 def prep_common():
     conn, df = load_ud()
+    po = (df.d.values >= PO0) & (df.d.values <= PO1)
+    tee(f"R5PS|mode={PSM}|legs={len(df)}|postseason-window legs={int(po.sum())}|of which with exact team={int(po[[x is not None for x in df.team.values]].sum())}")
+    if PSM == "ps": df = df[~po].reset_index(drop=True)
+    elif PSM == "pf": df, nfb = team_fallback(conn, df); tee(f"R5PS|team fallback applied to {nfb} legs")
     drop, unver, inwin = flag_mask(conn, df)
     cx = Ctx(df); E = cx.E
     cx.bl10, cx.n10 = trail_bl(df, np.ones(10))
@@ -215,14 +272,13 @@ def grid():
     for st in SETSV:
         size, flex, ns = ST[st]
         for kn in KEYS:
-            rkey, skey = keys_for(cx, kn)
+            rname, rkey, skey = keys_for(cx, kn)
             for ltn in LTSV:
                 for T in TS:
                     for RK in RKS:
-                        rname = "K" if kn in ("live", "evtr_fill") else "EVTR"
                         XV, X0, C = run_cell(cx, rkey, skey, T, RK, size, ns, flex, cx.keep_lt[ltn], tie, rname)
-                        s = stats(E, XV, C); cell = f"{st}|{kn}|{ltn}|T{T}|RK{RK}|{tie}"
-                        store(cell, dict(set=st, key=kn, lt=ltn, T=T, RK=RK, tie=tie), E, XV, X0, C)
+                        s = stats(E, XV, C); cell = f"{st}|{kn}|{ltn}|T{T}|RK{RK}|{tie}" + ("" if PSM == "pa" else f"|ps={PSM}")
+                        store(cell, dict(set=st, key=kn, lt=ltn, T=T, RK=RK, tie=tie, ps=PSM), E, XV, X0, C)
                         tee(f"R5CELL|{cell}|{line_of(s)}|noVoidROI={100 * X0.sum() / max(C.sum(), 1e-9):+.1f}")
 
 
