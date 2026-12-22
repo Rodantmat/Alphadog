@@ -26,7 +26,7 @@ def wf_flags(side, fam, res, od, M, months, minn=250, thr=-0.015):
 
 def od_dates(od): return od
 
-def fit_wf(legs_ord, month_ord, side, fam, res, M, months, minn=250, thr=-0.015):
+def fit_wf(legs_ord, month_ord, side, fam, res, M, months, minn=250, thr=-0.015, need=1):
     N, K = M.shape; valid = M >= 0; Mc = np.where(valid, M, 0)
     cell = ((side[:, None] * len(FAMS) + fam[:, None]) * K + np.arange(K)[None, :]) * NB + Mc; ncell = 2 * len(FAMS) * K * NB
     resb = np.broadcast_to(res[:, None], M.shape); flags = np.zeros(N, bool)
@@ -35,13 +35,15 @@ def fit_wf(legs_ord, month_ord, side, fam, res, M, months, minn=250, thr=-0.015)
         n = np.bincount(cell[pm], minlength=ncell); s = np.bincount(cell[pm], weights=resb[pm], minlength=ncell)
         fl = (n >= minn) & (s / np.maximum(n, 1) <= thr)
         idx = np.where(month_ord == mso)[0]
-        if len(idx): flags[idx] = (fl[cell[idx]] & valid[idx]).any(1)
+        if len(idx): flags[idx] = (fl[cell[idx]] & valid[idx]).sum(1) >= need
     return flags
 
 def mode_t3(legs, conn, m):
     rng = np.random.default_rng(77)
     from research_factors3 import months_of
     months = months_of(legs)
+    FT = float(os.environ.get("FTHR", "-0.015")); FM = int(os.environ.get("FMINN", "250")); FN = int(os.environ.get("FNEED", "1"))
+    P(f"INFO4|WF fit params thr={FT} minn={FM} need>={FN} cells", flush=True)
     side = np.array([0 if l["side"] == "Over" else 1 for l in legs]); fam = np.array([FAMS.index(m.FAM(l["prop"])) for l in legs])
     res = np.array([l["res"] for l in legs]); lo = np.array([l["d"].toordinal() for l in legs]); mo = np.array([l["d"].replace(day=1).toordinal() for l in legs])
     test = lo >= f3.TEST_FROM.toordinal()
@@ -51,12 +53,23 @@ def mode_t3(legs, conn, m):
     for grp, feats in (("A_ideas", GA), ("B_refs", GB)):
         M, vocab = build_mat(legs, feats); valid = M >= 0
         P(f"INFO4|{grp}|features={len(feats)}|coverage=" + ",".join(f"{f}:{valid[:, j].mean():.2f}" for j, f in enumerate(feats)), flush=True)
-        fr = fit_wf(lo, mo, side, fam, res, M, months); FL[(grp, "real")] = fr
+        fr = fit_wf(lo, mo, side, fam, res, M, months, FM, FT, FN); FL[(grp, "real")] = fr
+        K_ = M.shape[1]; Mc = np.where(valid, M, 0); cellx = ((side[:, None] * len(FAMS) + fam[:, None]) * K_ + np.arange(K_)[None, :]) * NB + Mc; nc = 2 * len(FAMS) * K_ * NB
+        seas = np.array([blk(l["d"]) for l in legs]); rb = np.broadcast_to(res[:, None], M.shape)
+        def cs(mask):
+            mm_ = mask[:, None] & valid; return np.bincount(cellx[mm_], minlength=nc), np.bincount(cellx[mm_], weights=rb[mm_], minlength=nc)
+        nA, sA = cs(np.ones(len(legs), bool)); n1, s1_ = cs(seas == 1); n2, s2_ = cs(seas == 2)
+        inv = [{v: k for k, v in vc.items()} for vc in vocab]; rows_ = []
+        for c in np.where((nA >= FM) & (sA / np.maximum(nA, 1) <= FT))[0]:
+            bn = c % NB; r_ = c // NB; j = r_ % K_; r_ //= K_; fm_ = r_ % len(FAMS); sd_ = r_ // len(FAMS)
+            rows_.append((nA[c], f"{'Over' if sd_ == 0 else 'Under'}|{FAMS[fm_]}|{feats[j]}={inv[j].get(bn)}|n={nA[c]} res={100*sA[c]/nA[c]:+.2f}pt|25/26 n={n1[c]} {100*s1_[c]/max(1,n1[c]):+.2f}|26/27 n={n2[c]} {100*s2_[c]/max(1,n2[c]):+.2f}"))
+        P(f"CELLS4|{grp}|cells flagged on all data (descriptive, in-sample): {len(rows_)}", flush=True)
+        for _, t in sorted(rows_, reverse=True)[:int(os.environ.get('NCELL', '25'))]: P(f"CELL4|{grp}|{t}", flush=True)
         stat = lambda fl: (res[fl & test].mean() * 100 if (fl & test).sum() else 0.0, (fl & test).sum())
         sr = stat(fr); sp = []
         for s in range(NPLAC):
             r2 = np.random.default_rng(900 + s); R = r2.integers(0, 3, M.shape); R[~valid] = -1
-            fp = fit_wf(lo, mo, side, fam, res, R, months); FL[(grp, s)] = fp; sp.append(stat(fp))
+            fp = fit_wf(lo, mo, side, fam, res, R, months, FM, FT, FN); FL[(grp, s)] = fp; sp.append(stat(fp))
         spa = np.array(sp)
         P(f"LEGWF4|{grp}|flagged test legs n={sr[1]} ({100*sr[1]/test.sum():.1f}%) mean centred resid {sr[0]:+.2f}pt|placebo mean resid {spa[:,0].mean():+.2f} (p10 {np.percentile(spa[:,0],10):+.2f}) n mean {spa[:,1].mean():.0f}|real below {100*(spa[:,0] > sr[0]).mean():.0f}% of placebos", flush=True)
         for nm, C in cfgs.items():
