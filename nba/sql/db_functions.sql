@@ -1,4 +1,4 @@
--- DUMP OF THE NBA DATABASE FUNCTIONS (2026-12-15, nba/dump_db_sql.py). The database is the running copy; this file is the
+-- DUMP OF THE NBA DATABASE FUNCTIONS (2026-12-22, nba/dump_db_sql.py). The database is the running copy; this file is the
 -- record (round-2 P3#16: critical-path SQL must be certifiable from source and recoverable from git).
 -- Do not hand-edit: change the database (or the hand-maintained source files in this folder), then re-dump.
 
@@ -388,6 +388,34 @@ CREATE OR REPLACE FUNCTION nba_market.pp_grid_down(x double precision)
 AS $function$
   SELECT CASE WHEN x < 3 THEN floor(x / 0.1 + 1e-9) * 0.1 ELSE floor(x / 0.25 + 1e-9) * 0.25 END
 $function$;
+
+CREATE OR REPLACE FUNCTION nba_market.pp_hp_factor(p_prop text, p_hp double precision)
+ RETURNS double precision
+ LANGUAGE sql
+ STABLE
+AS $function$ SELECT CASE WHEN p_hp IS NULL THEN NULL ELSE GREATEST(0.6333, 0.5 / GREATEST(0.072, LEAST(0.99, f.a + f.b * p_hp))) END FROM nba_market.pp_hp_price_fit f WHERE f.prop = p_prop $function$;
+
+CREATE OR REPLACE FUNCTION nba_market.pp_hp_price_refit()
+ RETURNS integer
+ LANGUAGE plpgsql
+AS $function$
+DECLARE n integer;
+BEGIN
+  WITH sm(pp_stat, prop) AS (VALUES ('Quarters with 3+ Points','quarters_3p_points'),('Quarters with 5+ Points','quarters_5p_points'),('Triple-Double','triple_double'),('Double-Double','double_double'),('Two Pointers Made','two_pointers_made'),('Two Pointers Attempted','two_pointers_attempted'),('Dunks','dunks'),('Free Throws Made','ftm'),('Turnovers','turnovers'),('Personal Fouls','personal_fouls'),('Defensive Rebounds','dreb'),
+     ('Steals','steals'),('Blocked Shots','blocks'),('Blks+Stls','stocks'),('Fantasy Score','fantasy_score'),('FG Attempted','fga'),('FG Made','fgm'),('Offensive Rebounds','oreb'),('3-PT Attempted','fg3a'),('Free Throws Attempted','fta'),
+     ('Points','points'),('Pts+Rebs+Asts','pra'),('Pts+Rebs','pts_reb'),('Pts+Asts','pts_ast'),('Rebs+Asts','reb_ast'),('Rebounds','rebounds'),('Assists','assists'),('3-PT Made','threes_made')),
+  j AS (SELECT sm.prop, m.implied_p_mined pm, m.factor_mined f, b.final_hp hp
+        FROM nba_market.pp_mined_leg m JOIN sm ON sm.pp_stat = m.pp_stat
+        JOIN nba_score.board_scored b ON b.player = m.player AND b.game_date = (m.quoted_at AT TIME ZONE 'America/Los_Angeles')::date AND b.app = 'prizepicks' AND b.side = 'Over' AND b.line = m.line AND b.prop = sm.prop
+        WHERE m.side = 'Over' AND m.implied_p_mined IS NOT NULL AND b.final_hp IS NOT NULL),
+  f AS (SELECT prop, regr_intercept(pm,hp) a, regr_slope(pm,hp) b, count(*)::int n, corr(pm,hp) r FROM j GROUP BY prop HAVING count(*) >= 20 AND regr_slope(pm,hp) IS NOT NULL),
+  ins AS (INSERT INTO nba_market.pp_hp_price_fit (prop,a,b,n,rmse_p,mape_factor,source)
+    SELECT f.prop, f.a, f.b, f.n, sqrt(avg(power(j.pm-(f.a+f.b*j.hp),2))), avg(abs(j.f/(0.5/greatest(0.072,f.a+f.b*j.hp))-1)), 'pp_mined_leg OLS (r='||round(f.r::numeric,3)||'): PP implied_p on our final_hp, same line, quote day; auto refit'
+    FROM j JOIN f USING (prop) GROUP BY f.prop,f.a,f.b,f.n,f.r
+    ON CONFLICT (prop) DO UPDATE SET a=EXCLUDED.a,b=EXCLUDED.b,n=EXCLUDED.n,rmse_p=EXCLUDED.rmse_p,mape_factor=EXCLUDED.mape_factor,source=EXCLUDED.source,fitted_at=now() RETURNING 1)
+  SELECT count(*) INTO n FROM ins;
+  RETURN n;
+END $function$;
 
 CREATE OR REPLACE FUNCTION nba_market.pp_norm_cdf(x double precision)
  RETURNS double precision

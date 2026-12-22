@@ -1,4 +1,4 @@
--- DUMP OF THE NBA DATABASE VIEWS (2026-12-15, nba/dump_db_sql.py). The database is the running copy; this file is the
+-- DUMP OF THE NBA DATABASE VIEWS (2026-12-22, nba/dump_db_sql.py). The database is the running copy; this file is the
 -- record (round-2 P3#16: critical-path SQL must be certifiable from source and recoverable from git).
 -- Do not hand-edit: change the database (or the hand-maintained source files in this folder), then re-dump.
 
@@ -240,6 +240,7 @@ CREATE OR REPLACE VIEW nba_score.final_hp_all AS
     f.n_uncertain,
     f.built_at,
     f.edge,
+    f.cal_chain,
     NULL::text AS derivation,
     NULL::numeric AS p_tie
    FROM nba_score.final_hp f
@@ -268,6 +269,7 @@ UNION ALL
     d.n_uncertain,
     d.built_at,
     d.edge,
+    d.cal_chain,
     d.derivation,
     d.p_tie
    FROM nba_score.final_hp_derived d;
@@ -300,7 +302,7 @@ CREATE OR REPLACE VIEW nba_score.final_hp_all_v2 AS
     f.cal_chain,
     NULL::text AS derivation,
     NULL::numeric AS p_tie
-   FROM nba_score.final_hp_v2 f
+   FROM nba_score.final_hp f
 UNION ALL
  SELECT d.season,
     d.game_date,
@@ -329,7 +331,7 @@ UNION ALL
     d.cal_chain,
     d.derivation,
     d.p_tie
-   FROM nba_score.final_hp_derived_v2 d;
+   FROM nba_score.final_hp_derived d;
 
 CREATE OR REPLACE VIEW nba_score.paper_results AS
  WITH s AS (
