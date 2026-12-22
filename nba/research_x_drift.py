@@ -6,14 +6,14 @@ SQL = """
 with pool as (
   select game_date d, replace(player_id,'nba_','') pid, prop, side, line, line_type lt, mult, won, hit_rate_est h,
     row_number() over (partition by game_date, side, prop, line_type order by hit_rate_est*mult desc) rk
-  from nba_research.legs_graded where app='underdog' and game_date between date %(a)s and date %(b)s and hit_rate_est is not null and won is not null and mult is not null
+  from nba_research.legs_graded where app='underdog' and game_date between %(a)s::date and %(b)s::date and hit_rate_est is not null and won is not null and mult is not null
     and prop in ('points','rebounds','assists','threes_made','pra','pts_reb','pts_ast','reb_ast')),
 p5 as (select pool.*, regexp_replace(lower(pl.full_name),'[^a-z]','','g') nm,
    case prop when 'points' then 'player_points' when 'rebounds' then 'player_rebounds' when 'assists' then 'player_assists' when 'threes_made' then 'player_threes'
      when 'pra' then 'player_points_rebounds_assists' when 'pts_reb' then 'player_points_rebounds' when 'pts_ast' then 'player_points_assists' else 'player_rebounds_assists' end mk
   from pool join nba_ref.players pl on replace(pl.player_id,'nba_','')=pool.pid where rk<=5),
 snap as (select game_date d, snapshot_label lab, regexp_replace(lower(player),'[^a-z]','','g') nm, replace(market_key,'_alternate','') mk, side, line, price, snapshot_ts
-  from nba_market.board_snapshots where bookmaker='underdog' and snapshot_label in ('window','close') and game_date between date %(a)s and date %(b)s),
+  from nba_market.board_snapshots where bookmaker='underdog' and snapshot_label in ('window','close') and game_date between %(a)s::date and %(b)s::date),
 w as (select distinct on (d,nm,mk,side,line) * from snap where lab='window' order by d,nm,mk,side,line,snapshot_ts desc),
 cl as (select distinct on (d,nm,mk,side,line) * from snap where lab='close' order by d,nm,mk,side,line,snapshot_ts desc),
 j as (select p5.*, w.price p0, c.price p1,
