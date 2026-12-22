@@ -137,7 +137,7 @@ def centre(legs):
 
 def screen_cell(legs, name, key, bins, results):
     """legs with leg['f'][key] set; per side per bin: effect flagged-vs-rest within side"""
-    for side in ("higher", "lower"):
+    for side in ("Over", "Under"):
         L0 = [l for l in legs if l["side"] == side and key in l["f"]]
         if len(L0) < 300: continue
         for bn in bins:
@@ -163,7 +163,7 @@ def screen_cell(legs, name, key, bins, results):
 def print_results(results):
     P("CELL| feature | side | bin | n | n25/26,eff | n26/27,eff | pooled eff pts [90% CI] | placebo p | PASS")
     for (name, side, bn, n, p1, p2, eff, lo, hi, pp, passed) in results:
-        P(f"CELL|{name}|{'Over' if side=='higher' else 'Under'}|{bn}|{n}|{p1[0]},{p1[1]:+.1f}|{p2[0]},{p2[1]:+.1f}|{eff:+.1f} [{lo:+.1f},{hi:+.1f}]|{pp:.2f}|{'PASS' if passed else ''}")
+        P(f"CELL|{name}|{side}|{bn}|{n}|{p1[0]},{p1[1]:+.1f}|{p2[0]},{p2[1]:+.1f}|{eff:+.1f} [{lo:+.1f},{hi:+.1f}]|{pp:.2f}|{'PASS' if passed else ''}")
 
 def main():
     conn, tmm, rows, G, TG = load()
@@ -266,53 +266,56 @@ def main():
 
     # ---------- legs ----------
     day5, legs5 = pool_legs(rows, tmm, .535, 5)
-    P(f"POOL|T.535 RK5 legs={len(legs5)} days={len(day5)} Over={sum(1 for l in legs5 if l['side']=='higher')} Under={sum(1 for l in legs5 if l['side']=='lower')}")
+    P(f"POOL|T.535 RK5 legs={len(legs5)} days={len(day5)} Over={sum(1 for l in legs5 if l['side']=='Over')} Under={sum(1 for l in legs5 if l['side']=='Under')}")
     centre(legs5)
     P("BASE|pooled hit rate pool legs %.3f, mean hre %.3f" % (np.mean([l["won"] for l in legs5]), np.mean([l["hre"] for l in legs5])))
-    for l in legs5:
-        l["f"] = {}; pid = l["pid"]; d = l["d"]; gl = G.get(pid)
-        if not gl: continue
-        i = bisect.bisect_left(GD[pid], d)
-        if i >= len(gl) or gl[i][0] != d: continue
-        cur = gl[i]; ab = cur[3]; opp = cur[4]; home = cur[5]; gid = cur[6]; f = l["f"]
-        # usage shift
-        us = [usg.get((pid, x[6])) for x in gl[max(0, i - 20):i]]; us = [u for u in us if u is not None]
-        if len(us) >= 12:
-            r_ = np.mean(us[-5:]) / max(np.mean(us), 1e-6); f["usg_shift"] = "up" if r_ >= 1.10 else ("down" if r_ <= .90 else "flat")
-        # realized teammates out
-        v = VAC.get((ab, gid))
-        if v:
-            f["tm_real"] = "none" if v[0] < 8 else ("some" if v[0] < 30 else "big")
-            f["star_out_real"] = "star" if v[1] >= 28 else "no"
-        # as-of teammates out (25/26)
-        if d < S2 and d <= D("2026-04-14"):
-            a_ = ASOF.get((d, ABB.get(ab, ab)), 0.0)
-            f["tm_asof"] = "none" if a_ < 8 else ("some" if a_ < 30 else "big")
-        # schedule spots
-        tl = TL.get(ab, []); tld = TLD.get(ab, []); ti = bisect.bisect_left(tld, d); ol = TL.get(opp, []); old = TLD.get(opp, []); oi = bisect.bisect_left(old, d)
-        if ti > 0 and oi > 0 and ti < len(tl) and tl[ti][0] == d:
-            rt = (d - tl[ti - 1][0]).days; ro = (d - ol[oi - 1][0]).days
-            diff = min(rt, 5) - min(ro, 5)
-            f["rest_diff"] = "team_less" if diff <= -1 else ("team_more" if diff >= 1 else "equal")
-            f["opp_b2b"] = "opp_b2b" if ro <= 1 else "no"
-            k = 0; j = ti - 1
-            while j >= 0 and not tl[j][2]: k += 1; j -= 1
-            f["road_depth"] = "trip4+" if (not home and k >= 3) else ("early" if not home else "home")
-            k = 0; j = ti - 1
-            while j >= 0 and tl[j][2]: k += 1; j -= 1
-            f["home_stand"] = "hs4+" if (home and k >= 3) else "other"
-        # clv move
-        cv = CLV.get((d, pid, l["prop"]))
-        if cv:
-            mv = float(np.mean(cv)) * (1 if l["side"] == "higher" else -1)
-            f["mkt_move"] = "against" if mv <= -.02 else ("favor" if mv >= .02 else "flat")
-        # minutes model
-        j = IDX.get((pid, d))
-        if j is not None and not np.isnan(PRE[j]):
-            m10 = B10[j]
-            l["dm_pre"] = (PRE[j] - m10) / m10; l["dm_tm"] = (TM[j] - m10) / m10; l["m10"] = m10
-            for nm, dmv in (("dm_pre", l["dm_pre"]), ("dm_tm", l["dm_tm"])):
-                f[nm] = "<=-12%" if dmv <= -.12 else ("-12..-5" if dmv <= -.05 else ("-5..+5" if dmv < .05 else ("+5..+12" if dmv < .12 else ">=+12%")))
+    def attach(legs):
+        for l in legs:
+            l["f"] = {}; pid = l["pid"]; d = l["d"]; gl = G.get(pid)
+            if not gl: continue
+            i = bisect.bisect_left(GD[pid], d)
+            if i >= len(gl) or gl[i][0] != d: continue
+            cur = gl[i]; ab = cur[3]; opp = cur[4]; home = cur[5]; gid = cur[6]; f = l["f"]
+            # usage shift
+            us = [usg.get((pid, x[6])) for x in gl[max(0, i - 20):i]]; us = [u for u in us if u is not None]
+            if len(us) >= 12:
+                r_ = np.mean(us[-5:]) / max(np.mean(us), 1e-6); f["usg_shift"] = "up" if r_ >= 1.10 else ("down" if r_ <= .90 else "flat")
+            # realized teammates out
+            v = VAC.get((ab, gid))
+            if v:
+                f["tm_real"] = "none" if v[0] < 8 else ("some" if v[0] < 30 else "big")
+                f["star_out_real"] = "star" if v[1] >= 28 else "no"
+            # as-of teammates out (25/26)
+            if d < S2 and d <= D("2026-04-14"):
+                a_ = ASOF.get((d, ABB.get(ab, ab)), 0.0)
+                f["tm_asof"] = "none" if a_ < 8 else ("some" if a_ < 30 else "big")
+            # schedule spots
+            tl = TL.get(ab, []); tld = TLD.get(ab, []); ti = bisect.bisect_left(tld, d); ol = TL.get(opp, []); old = TLD.get(opp, []); oi = bisect.bisect_left(old, d)
+            if ti > 0 and oi > 0 and ti < len(tl) and tl[ti][0] == d:
+                rt = (d - tl[ti - 1][0]).days; ro = (d - ol[oi - 1][0]).days
+                diff = min(rt, 5) - min(ro, 5)
+                f["rest_diff"] = "team_less" if diff <= -1 else ("team_more" if diff >= 1 else "equal")
+                f["opp_b2b"] = "opp_b2b" if ro <= 1 else "no"
+                k = 0; j = ti - 1
+                while j >= 0 and not tl[j][2]: k += 1; j -= 1
+                f["road_depth"] = "trip4+" if (not home and k >= 3) else ("early" if not home else "home")
+                k = 0; j = ti - 1
+                while j >= 0 and tl[j][2]: k += 1; j -= 1
+                f["home_stand"] = "hs4+" if (home and k >= 3) else "other"
+            # clv move
+            cv = CLV.get((d, pid, l["prop"]))
+            if cv:
+                mv = float(np.mean(cv)) * (1 if l["side"] == "Over" else -1)
+                f["mkt_move"] = "against" if mv <= -.02 else ("favor" if mv >= .02 else "flat")
+            # minutes model
+            j = IDX.get((pid, d))
+            if j is not None and not np.isnan(PRE[j]):
+                m10 = B10[j]
+                l["dm_pre"] = (PRE[j] - m10) / m10; l["dm_tm"] = (TM[j] - m10) / m10; l["m10"] = m10
+                for nm, dmv in (("dm_pre", l["dm_pre"]), ("dm_tm", l["dm_tm"])):
+                    f[nm] = "<=-12%" if dmv <= -.12 else ("-12..-5" if dmv <= -.05 else ("-5..+5" if dmv < .05 else ("+5..+12" if dmv < .12 else ">=+12%")))
+
+    attach(legs5)
     # coverage
     cov = collections.Counter(k for l in legs5 for k in l["f"])
     P("COVER|" + " ".join(f"{k}={v}" for k, v in sorted(cov.items())))
@@ -322,6 +325,14 @@ def main():
                       ("dm_pre", ["<=-12%", "-12..-5", "+5..+12", ">=+12%"]), ("dm_tm", ["<=-12%", "-12..-5", "+5..+12", ">=+12%"])):
         screen_cell(legs5, key, key, bins, results)
     print_results(results)
+    dayw, legsW = pool_legs(rows, tmm, .50, 5); centre(legsW); attach(legsW)
+    P(f"WIDE|T.50 RK5 legs={len(legsW)} Over={sum(1 for l in legsW if l['side']=='Over')} Under={sum(1 for l in legsW if l['side']=='Under')}")
+    resW = []
+    for key, bins in (("usg_shift", ["up", "down"]), ("tm_real", ["some", "big"]), ("star_out_real", ["star"]), ("tm_asof", ["some", "big"]), ("rest_diff", ["team_less", "team_more"]),
+                      ("opp_b2b", ["opp_b2b"]), ("road_depth", ["trip4+", "early"]), ("home_stand", ["hs4+"]), ("mkt_move", ["against", "favor"]),
+                      ("dm_pre", ["<=-12%", "-12..-5", "+5..+12", ">=+12%"]), ("dm_tm", ["<=-12%", "-12..-5", "+5..+12", ">=+12%"])):
+        screen_cell(legsW, "W:" + key, key, bins, resW)
+    print_results(resW)
     # placebo features through the same screen (pass-rate calibration)
     prs = 0; ptot = 0
     for rep in range(15):
@@ -341,9 +352,9 @@ def main():
         variants = []
         for src in ("dm_pre", "dm_tm"):
             for th in (.05, .08, .12):
-                variants.append((f"{src}>{int(th*100)}% adverse", (lambda s_, t_: (lambda c: c[s_] is not None and ((c["side"] == "higher" and c[s_] <= -t_) or (c["side"] == "lower" and c[s_] >= t_))))(src, th)))
-        variants.append(("usg_shift down Over", lambda c: c["side"] == "higher" and c["f"].get("usg_shift") == "down"))
-        variants.append(("opp_b2b Under", lambda c: c["side"] == "lower" and c["f"].get("opp_b2b") == "opp_b2b"))
+                variants.append((f"{src}>{int(th*100)}% adverse", (lambda s_, t_: (lambda c: c[s_] is not None and ((c["side"] == "Over" and c[s_] <= -t_) or (c["side"] == "Under" and c[s_] >= t_))))(src, th)))
+        variants.append(("usg_shift down Over", lambda c: c["side"] == "Over" and c["f"].get("usg_shift") == "down"))
+        variants.append(("opp_b2b Under", lambda c: c["side"] == "Under" and c["f"].get("opp_b2b") == "opp_b2b"))
         for vn, fl in variants:
             tot = sum(1 for c in (c for L in day.values() for c in L)); nfl = sum(1 for c in (c for L in day.values() for c in L) if fl(c))
             for mode in ("veto", "demote"):
