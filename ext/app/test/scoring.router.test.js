@@ -23,7 +23,7 @@ describe("scoring router", () => {
     unregisterScorer("care");
     expect(scoreProduct({ name: "Shampoo" }, "personal_care").version).toMatch(/^score_care/);
   });
-  it("tobacco and pets are never scored", () => {
+  it("tobacco is never scored; pet food without ingredients has no score", () => {
     expect(scoreProduct(water, "tobacco").score).toBeNull();
     const pet = scoreProduct({ name: "Dog chow" }, "pet");
     expect(pet.score).toBeNull(); expect(pet.available).toBe(false);
