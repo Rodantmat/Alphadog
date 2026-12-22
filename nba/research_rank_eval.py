@@ -156,6 +156,16 @@ def main():
     S["ens_hre+hp+sroi"] = P0["hre"] + P0["hit_prob"] + P0["score_roi"]; S["ens_hre+trWinW+gap10"] = P0["hre"] + P0["trWinW"] + P0["gap10"]
     S["ens_hre+tr20+gap20"] = P0["hre"] + P0["tr20"] + P0["gap20"]; S["ens_2hre+trEW+gap10"] = 2 * P0["hre"] + P0["trEW"] + P0["gap10"]
     S["ens_hre+hp+trEW+rfl"] = P0["hre"] + P0["hit_prob"] + P0["trEW"] + P0["roi_floor"]
+    if APP == "underdog":
+        P0["hre*mm"] = pct(S["hre*mm"]); P0["blendEW0.2*mm"] = pct(S["blendEW0.2*mm"])
+        S["ens_sroi+hremm"] = P0["score_roi"] + P0["hre*mm"]; S["ens_sroi+blendmm"] = P0["score_roi"] + P0["blendEW0.2*mm"]
+        S["ens_sroi+rfl+blendmm"] = P0["score_roi"] + P0["roi_floor"] + P0["blendEW0.2*mm"]
+        S["ens_sroi+rfl"] = P0["score_roi"] + P0["roi_floor"]
+        S["ens_sroi+trEW"] = P0["score_roi"] + P0["trEW"]; S["ens_sroi+gap20"] = P0["score_roi"] + P0["gap20"]
+        S["sroi+0.1*trEW"] = S["score_roi"] + 10 * (Fi[:, 3] - hre)
+    else:
+        for a in (.7, 1.0): S[f"blend_hre_trWinW_{a}"] = (1 - a) * hre + a * Fi[:, 5]
+        S["ens_hre+trWinW"] = P0["hre"] + P0["trWinW"]; S["ens_trWinW+gap20"] = P0["trWinW"] + P0["gap20"]; S["ens_sroi+trWinW"] = P0["score_roi"] + P0["trWinW"]
     # ---- walk-forward logistic (monthly expanding refit)
     if DOLR:
         X = np.column_stack([lg(hre), lg(hp), df.rfl.values, Fi[:, 1], Fi[:, 3], Fi[:, 4], Fi[:, 5], np.tanh(Fi[:, 6]), np.tanh(Fi[:, 7])])
