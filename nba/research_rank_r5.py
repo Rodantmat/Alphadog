@@ -22,7 +22,7 @@ NSEED = int(os.environ.get("NSEED", "3"))
 B60 = R3.RULES["B60"]
 FLAGS_FROM = D("2026-10-20")
 ST = {"UD2": (2, False, 3), "UD4": (4, True, 3), "UD2n2": (2, False, 2), "UD4n1": (4, True, 1)}
-PO0, PO1 = D("2026-04-14"), D("2026-06-30"); PSM = os.environ.get("PSM", "pa")
+PO0, PO1 = D("2026-04-14"), D("2026-06-30"); PSM = os.environ.get("PSM", "pa"); NOFLAG = os.environ.get("NOFLAG") == "1"
 PROP2MKT = {"points": "player_points", "rebounds": "player_rebounds", "assists": "player_assists", "threes_made": "player_threes",
             "steals": "player_steals", "blocks": "player_blocks", "stocks": "player_blocks_steals", "pra": "player_points_rebounds_assists",
             "pts_reb": "player_points_rebounds", "pts_ast": "player_points_assists", "reb_ast": "player_rebounds_assists",
@@ -246,6 +246,7 @@ def prep_common():
     if PSM == "ps": df = df[~po].reset_index(drop=True)
     elif PSM == "pf": df, nfb = team_fallback(conn, df); tee(f"R5PS|team fallback applied to {nfb} legs")
     drop, unver, inwin = flag_mask(conn, df)
+    if NOFLAG: drop = np.zeros(len(df), bool)
     cx = Ctx(df); E = cx.E
     cx.bl10, cx.n10 = trail_bl(df, np.ones(10))
     cx.drop = drop; cx.conn = conn
@@ -277,7 +278,7 @@ def grid():
                 for T in TS:
                     for RK in RKS:
                         XV, X0, C = run_cell(cx, rkey, skey, T, RK, size, ns, flex, cx.keep_lt[ltn], tie, rname)
-                        s = stats(E, XV, C); cell = f"{st}|{kn}|{ltn}|T{T}|RK{RK}|{tie}" + ("" if PSM == "pa" else f"|ps={PSM}")
+                        s = stats(E, XV, C); cell = f"{st}|{kn}|{ltn}|T{T}|RK{RK}|{tie}" + ("" if PSM == "pa" else f"|ps={PSM}") + ("|nf" if NOFLAG else "")
                         store(cell, dict(set=st, key=kn, lt=ltn, T=T, RK=RK, tie=tie, ps=PSM), E, XV, X0, C)
                         tee(f"R5CELL|{cell}|{line_of(s)}|noVoidROI={100 * X0.sum() / max(C.sum(), 1e-9):+.1f}")
 
