@@ -567,11 +567,22 @@ def selfcheck(conn):
     # dry run of the builder output
     rows, st = plan(conn, d, bt, log=lambda s: None)
     print(f"SELFCHECK|dry run slips={len(rows)}|hygiene counters={dict(st)}")
+    av = avail_veto(conn, d)
+    print(f"SELFCHECK|availability layer players={len(set(av.values())) if av else 0} keys={len(av)} unique vetoed legs={st.get('avail_vetoed_unique_legs', 0)}")
+    cnt = collections.Counter(); grp = collections.defaultdict(list)
     for name, app, cand, struct, legs, note, stake in rows:
-        v = _rule_violations(app, cand, d, legs, flags, ppr if app == "prizepicks" else None, names)
+        v = _rule_violations(app, cand, d, legs, flags, ppr if app == "prizepicks" else None, names, av=av, struct=struct)
         if app in UNCONF:  # derived pools come from UD: re-check at the UD line is done in plan(); here only structure/field rules
             pass
         for x in v: bad += 1; print(f"SELFCHECK|VIOLATION dry {app} {cand}: {x}")
+        cnt[(name, "PRIMARY" if note.startswith("PRIMARY") else "SHADOW", app)] += 1
+        if app == "underdog": grp["PRIMARY" if note.startswith("PRIMARY") else name].append((cand, {l["pid"] for l in legs}))
+    for g, L in grp.items():  # <=1 shared player between UD slips of one pool (primary = UDBR + UDHR together; every shadow set is its own pool)
+        for i in range(len(L)):
+            for j in range(i + 1, len(L)):
+                sh = L[i][1] & L[j][1]
+                if len(sh) > 1: bad += 1; print(f"SELFCHECK|VIOLATION UD pool {g}: {L[i][0]} and {L[j][0]} share {len(sh)} players {sorted(sh)}")
+    for (name, role, app), n in sorted(cnt.items()): print(f"SELFCHECK|PERSET {name} {role} {app} slips={n}")
     print(f"SELFCHECK|dry run builder violations total={bad}")
     # read-only audit of what is already in nba_score.final_slips
     tot = collections.Counter(); shown = 0
