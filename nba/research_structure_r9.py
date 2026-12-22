@@ -347,6 +347,8 @@ def stage_STK():
             for z, lab in enumerate(("low", "mid", "high")):
                 mz = ok.copy(); mz[ok] = (q == z)
                 if s[mz].sum() > 0: tee(f"R9|STKTERC {nm} {k} wf-tercile {lab}: days {int(mz.sum())}, slips {int(s[mz].sum())}, ROI {100*p[mz].sum()/s[mz].sum():+.1f}")
+        mo_ = np.array([d.year * 100 + d.month for d in R6.GDAYS])
+        tee(f"R9|STKMONTH {nm}: " + " | ".join(f"{m_}: bet {int((bet&(mo_==m_)).sum())}d depth {dep[bet&(mo_==m_)].mean():.1f} ROI {100*p[bet&(mo_==m_)].sum()/max(s[bet&(mo_==m_)].sum(),1):+.0f}" for m_ in np.unique(mo_[bet])))
         # staking rules
         def eval_stake(label, st):
             st = np.where(bet, st, 0.0); pd_ = st * p; sd = st * s; avg = sd.sum() / max(s[bet].sum(), 1); roi = 100 * pd_.sum() / max(sd.sum(), 1e-9)
@@ -372,6 +374,15 @@ def stage_STK():
             scale = base_s / max(s[keep].sum(), 1); sk_p = p * keep * scale
             tot_, dd_, dr_ = series_stats(sk_p, bet); btot, bdd, bdr = series_stats(p * bet, bet)
             diff, lo, hi, pp = boot_diff(sk_p, p * bet, bet)
+            months = np.array([d.year * 100 + d.month for d in R6.GDAYS]); rngp = np.random.default_rng(7); vals = []
+            for _ in range(2000):
+                kp = np.zeros(len(p), bool)
+                for mo in np.unique(months[bet]):
+                    ii = np.where(bet & (months == mo))[0]; nk = int((keep & (months == mo)).sum())
+                    if nk: kp[rngp.choice(ii, nk, replace=False)] = True
+                vals.append(100 * p[kp].sum() / max(s[kp].sum(), 1))
+            realk = 100 * p[keep].sum() / s[keep].sum()
+            tee(f"R9|STKSKIPPB {nm} q{int(100*q_)}: kept ROI {realk:+.1f} vs random same-month-count day selection mean {np.mean(vals):+.1f} sd {np.std(vals):.1f} p95 {np.percentile(vals,95):+.1f} | real percentile {100*np.mean([v <= realk for v in vals]):.0f}% | kept days by month " + " ".join(f"{mo}:{int((keep&(months==mo)).sum())}/{int((bet&(months==mo)).sum())}" for mo in np.unique(months[bet])))
             tee(f"R9|STKSKIP {nm} skip depth<{int(100*q_)}th wf-pct: skipped days {int(skip.sum())}/{int(bet.sum())} ({100*s[skip].sum()/max(base_s,1):.0f}% of slips) | ROI kept {100*p[keep].sum()/s[keep].sum():+.1f} vs all {100*base_tot/base_s:+.1f} | skipped-days ROI {100*p[skip].sum()/max(s[skip].sum(),1):+.1f} | stake-matched profit {tot_:+.1f}u vs {btot:+.1f}u diff {diff:+.1f}u boot90 [{lo:+.1f},{hi:+.1f}] P>0 {pp:.2f} | DD {dd_:.1f} vs {bdd:.1f}u")
 
 
