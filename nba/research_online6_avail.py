@@ -34,6 +34,7 @@ def avail_asof(conn, d, asof):
     H = collections.defaultdict(list)    # norm -> [(snapshot_ts, status, team, name, reason_class)]
     for ts, team, nm, st, rc in conn.execute("""select snapshot_ts, team, player_name, status, reason_class from nba_daily.injury_report_snapshots
             where game_date=%s and snapshot_ts<=%s order by snapshot_ts""", (d, asof)):
+        if not nm: continue          # team-level placeholder rows (NOT_YET_SUBMITTED) carry no player: see unsubmitted_teams()
         H[norm(flip(nm))].append((ts, st, team, flip(nm), rc))
     for ts, team, nm, st in conn.execute("select snapshot_ts, team, player, status from nba_research.x_online_inj_live where game_date=%s and snapshot_ts<=%s order by snapshot_ts", (d, asof)):
         k = norm(flip(nm)); 
@@ -55,6 +56,12 @@ def avail_asof(conn, d, asof):
                       first_seen_ts=L[0][0], n_changes=ch, prev_status=prev, espn_status=e[0] if e else None, espn_ts=e[1] if e else None)
     return out
 
+def unsubmitted_teams(conn, d, asof):
+    """teams whose injury report was still NOT_YET_SUBMITTED in the latest report at asof: their availability is UNKNOWN, a builder must not treat 'unlisted' as available for them."""
+    r = conn.execute("select max(snapshot_ts) from nba_daily.injury_report_snapshots where game_date=%s and snapshot_ts<=%s", (d, asof)).fetchone()[0]
+    if r is None: return set()
+    return {t for (t,) in conn.execute("select distinct team from nba_daily.injury_report_snapshots where game_date=%s and snapshot_ts=%s and status='NOT_YET_SUBMITTED'", (d, r))}
+
 def materialize(conn):
     d = dt.date.fromisoformat(os.environ["DATE"]) if os.environ.get("DATE") else conn.execute("select (now() at time zone 'America/Los_Angeles')::date").fetchone()[0]
     asof = dt.datetime.fromisoformat(os.environ["ASOF"]) if os.environ.get("ASOF") else None
@@ -72,6 +79,7 @@ def materialize(conn):
             values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", rows)
     conn.commit()
     c = collections.Counter(r["status"] for r in A.values())
+    P(f"MATERIALIZE|{d}|asof={asof.isoformat()}|teams NOT_YET_SUBMITTED at asof={sorted(unsubmitted_teams(conn, d, asof))}")
     P(f"MATERIALIZE|{d}|asof={asof.isoformat()}|players={len(A)}|{dict(c)}|max_snapshot={max((r['snapshot_ts'] for r in A.values()), default=None)}")
 
 def evaluate(conn):
