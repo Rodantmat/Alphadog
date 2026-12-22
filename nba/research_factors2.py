@@ -153,6 +153,10 @@ def build(tmm, rows, G, TG, refgames):
         for l in legs:
             if "_rv" in l:
                 x, y = l.pop("_rv"); l["fe"]["refpf"] = "lowpf" if x < a1 else ("highpf" if x > b1 else "midpf"); l["fe"]["reffta"] = "lowfta" if y < a2 else ("highfta" if y > b2 else "midfta")
+    # centre residuals per (side,prop,line_type,rank,season): removes the top-of-bucket winner's-curse offset so cells measure RELATIVE effects
+    cm = collections.defaultdict(lambda: [0, 0.0])
+    for l in legs: a = cm[(l["b"], l["rk"], l["blk"])]; a[0] += 1; a[1] += l["res"]
+    for l in legs: a = cm[(l["b"], l["rk"], l["blk"])]; l["res"] = l["res"] - a[1] / a[0]
     print(f"INFO|app={APP}|legs={len(legs)}|nofeat={nofeat}|cov=" + ",".join(f"{f}:{sum(1 for l in legs if f in l['fe'])/len(legs):.2f}" for f in FEATS), flush=True)
     return legs
 CFGS_UD = [("UD2x3", .54, 5, 2, 3, False), ("UD4x6", .535, 4, 4, 6, True)]; CFGS_PP = [("PP5x6", .54, 5, 5, 6, True)]
