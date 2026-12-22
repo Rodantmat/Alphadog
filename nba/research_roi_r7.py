@@ -347,6 +347,17 @@ def slip_profit(src, size, kind, cur):
     al = [not l["void"] for l in cur]; return (R.pay(price, size, kind, cur) if all(al) else R.pay_void(price, size, kind, cur, al)) - 1.0
 
 
+FILT = E("FILT", "none")
+
+
+def keep_leg(c):
+    side, prop = c["b"][0], c["b"][1]; f = FAM.get(prop, "oth")
+    if "noover" in FILT and side == "Over": return False
+    if "nopts" in FILT and f == "pts": return False
+    if "nocombo" in FILT and f == "combo": return False
+    return True
+
+
 def eval_struct(sname, T, RK, key, cap, seed=None, nl=None):
     """returns {n: (P[nd], S[nd])} (prefix property of the greedy builder: n slips = first n of the NMAX build)."""
     pcap, share, gcap = CAPS[cap]; nd = len(S.GDAYS); ix = {d: i for i, d in enumerate(S.GDAYS)}; nl = nl or NS
@@ -357,6 +368,8 @@ def eval_struct(sname, T, RK, key, cap, seed=None, nl=None):
         di = ix[d]
         for (src, size, kind, frac), pl in zip(parts, pools):
             C = pl.get(d)
+            if not C: continue
+            if FILT != "none": C = [c for c in C if keep_leg(c)]
             if not C: continue
             if seed is None: Cs = sorted(C, key=lambda c: (-c[key], -c["hre"], c["pid"]))
             else:
@@ -431,6 +444,20 @@ def mode_f(conn, raw):
             if ok:
                 ok.sort(key=lambda x: -x[0]); sp, t, n, v = ok[0]; tee(f"{MODE}|MAXSPD {sn} {key}: largest slips/day with ROI>0 in both seasons = {sp:.1f} (T{t[1]:.3f} RK{t[2]} {t[4]} n{n}): {R4.fm(v)}")
             else: tee(f"{MODE}|MAXSPD {sn} {key}: no config positive in both seasons")
+    # nested walk-forward choice of (T, RK, cap) per (struct, key, n): choose on days before each month, evaluate next month (first 45 days = warm-up)
+    for sn in structs:
+        for key in keys:
+            cfgs = [t for t in res if t[0] == sn and t[3] == key]
+            if not cfgs: continue
+            for n in (3, 6, 10, 15, 30):
+                Pm = np.array([res[t][n][0] for t in cfgs]); Sm = np.array([res[t][n][1] for t in cfgs]); ci = list(range(len(cfgs)))
+                for crit, k in (("roi", 1), ("roi", 5), ("tstat", 5)):
+                    prof, sl, ev, picks, rho = R4.nested(Pm, Sm, days, ci, crit, k)
+                    if ev.sum() < 20: continue
+                    e = np.where(ev)[0]; v = R4.met(prof[e], sl[e], [days[i] for i in e]); m = sl[e] > 0
+                    lo, hi, dd = S.boot_ci(prof[e][m], sl[e][m]) if m.sum() > 10 else (float("nan"),) * 3
+                    s_ = Sm[:, ev].sum(1); p_ = Pm[:, ev].sum(1); ok = s_ >= 30; mr = float((100 * p_[ok] / s_[ok]).mean()) if ok.any() else float("nan")
+                    tee(f"{MODE}|NEST {sn} {key} filt {FILT} n{n} crit {crit} k{k}: {R4.fm(v)} | boot90 ROI [{lo:+.1f},{hi:+.1f}] | mean cfg ROI same window {mr:+.1f} | rank-corr {rho:+.2f} | eval days {int(ev.sum())}")
     # candidates: per (struct,key,n in {3,6,10,15,30}) top-3 by ROI among both>0 -> bootstrap CI, paired vs control, 20 random-fill placebos
     cand = []
     for (sn, key, n), L in gmap.items():
@@ -522,15 +549,26 @@ def mkdrop(base, kind, val):
     return f
 
 
+def mkdropm(base, items):
+    b = mkkey7(*base)
+    def f(a, perm=None):
+        sc = np.array(b(a, perm), float); m = np.zeros(len(sc), bool)
+        for kind, val in items: m |= ((a["fam"] == val) if kind == "fam" else (a["sd"] == val))
+        return np.where(m, -1e9, sc)
+    return f
+
+
 def mode_fam():
     prim = build_cells(); add_fs(CELLS)
-    bases = {"sr": ("sr", "p"), "cal": ("cal", "p"), "hier": ("hier", "b50")}
+    bases = {"sr": ("sr", "p"), "cal": ("cal", "p"), "hier": ("hier", "b50"), "hierp": ("hier", "p")}
     for bn, b in bases.items():
         KEYS[bn] = mkkey7(*b)
         for thr in (.48, .50, .52): KEYS[f"{bn}|excl{thr}"] = mkfs(b, "excl", thr)
         for lam in (5.0, 15.0): KEYS[f"{bn}|wt{int(lam)}"] = mkfs(b, "wt", lam)
         for fi, f in enumerate(FAMS[:6]): KEYS[f"{bn}|only_{f}"] = mkonly(b, "fam", fi); KEYS[f"{bn}|drop_{f}"] = mkdrop(b, "fam", fi)
         for sd, nm in ((0, "Over"), (1, "Under")): KEYS[f"{bn}|only_{nm}"] = mkonly(b, "side", sd); KEYS[f"{bn}|drop_{nm}"] = mkdrop(b, "side", sd)
+    for bn in ("sr", "hierp"):
+        b = bases[bn]; KEYS[f"{bn}|drop_Over_pts"] = mkdropm(b, [("side", 0), ("fam", 0)]); KEYS[f"{bn}|drop_Over_combo"] = mkdropm(b, [("side", 0), ("fam", 4)]); KEYS[f"{bn}|drop_Over_pts_combo"] = mkdropm(b, [("side", 0), ("fam", 0), ("fam", 4)])
     kl = list(KEYS); res = run_all([(ci, k, None) for ci in range(len(CELLS)) for k in kl]); PB = {k: pooled(res, k)[0] for k in kl}; SB = {k: pooled(res, k)[1] for k in kl}
     # leg-level family x side table in qualified pools (all cells pooled, dedup by (d,pid,prop,side))
     seen = set(); tab = collections.defaultdict(lambda: [0, 0.0, 0.0, 0, 0.0, 0])
@@ -550,6 +588,9 @@ def mode_fam():
     for bn in bases:
         for k in kl:
             if k.startswith(bn + "|"): pline("PAIR", f"{k} minus {bn}", pair_stat(PB[bn], PB[k]))
+    for k in kl:
+        if k.startswith("hierp|"): pline("PAIRsr", f"{k} minus sr", pair_stat(PB["sr"], PB[k]))
+
     pk = [k for k in kl if ("|excl" in k or "|wt" in k)]
     pres = run_all([(ci, k, s) for ci in range(len(CELLS)) for k in pk for s in range(1, NPLC + 1)])
     for k in pk:
