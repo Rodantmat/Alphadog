@@ -10,8 +10,9 @@ import psycopg
 
 MODE = os.environ.get("MODE", "evening")
 DRY = bool(os.environ.get("DRY"))
-CAND_RE = r"^(UD2|UD4|PP5|SL5|FL5)_[0-9]+$"
-EXPECT = {"UD4": 3, "UD2": 3, "PP5": 3, "SL5": 1, "FL5": 1}   # slips per set the builder normally yields (SL5/FL5 may be fewer: derived pools)
+CAND_RE = r"^(UDBR|UDHR|UD4X2|UD4|UD2X6|UD2|UDTH|SHXH|SHXN|PP5F57|PP4F57|PP5|SL5|FL5)(_(S2|F4|F5))?_[0-9]+$"   # r9: all v3.7 sets (was the 5 legacy sets only -> primary UDBR/UDHR were invisible to every check)
+EXPECT = {"UDBR": 3, "UDHR": 3, "UD2": 3, "PP5": 3}   # slips per set the builder normally yields (r9: v3.7 primary sets + kept shadows; fewer = WARN, pool-limited days exist)
+def set_of(cand): return cand.split("_")[0]
 APPS = ("underdog", "prizepicks", "sleeper", "fliff")
 MIN_BOARD_ROWS = {"underdog": 500, "prizepicks": 500, "sleeper": 300, "fliff": 300}
 RES = {}
@@ -75,7 +76,7 @@ def c_stale(c, d):
 def c_builder(c, d):
     S = slips(c, d)
     if not S: return "FAIL", "no builder rows for the slate"
-    cnt = collections.Counter(cand.rsplit("_", 1)[0] for _, cand, *_ in S)
+    cnt = collections.Counter(set_of(cand) for _, cand, *_ in S)
     low = {k: (cnt.get(k, 0), v) for k, v in EXPECT.items() if cnt.get(k, 0) < v}
     txt = ", ".join(f"{k}={cnt.get(k, 0)}" for k in EXPECT)
     return ("WARN", f"fewer slips than normal {low}: {txt}") if low else ("OK", txt)
@@ -94,24 +95,10 @@ def c_timing(c, d):
 
 
 def c_dups(c, d):
-    S = slips(c, d); bad = []
-    byapp = collections.defaultdict(list)
-    for app, cand, legs, *_ in S:
-        pids = [l["pid"] for l in legs]; teams = [l.get("team") for l in legs]
-        if len(set(pids)) != len(pids): bad.append(f"{cand}: duplicate player in slip")
-        if len(set(teams)) != len(teams): bad.append(f"{cand}: duplicate team in slip")
-        byapp[app].append((cand, set(pids)))
-    for app, L in byapp.items():
-        cnt = collections.Counter(p for _, s in L for p in s)
-        for p, n in cnt.items():
-            if n > 2: bad.append(f"{app}: player {p} in {n} slips (cap 2)")
-        for i in range(len(L)):
-            for j in range(i + 1, len(L)):
-                if len(L[i][1] & L[j][1]) > 1: bad.append(f"{app}: {L[i][0]} and {L[j][0]} share {len(L[i][1] & L[j][1])} players")
-    allp = collections.Counter(l["pid"] for _, _, legs, *_ in S for l in legs)
-    top = allp.most_common(1)
-    exp = f"max exposure: player {top[0][0]} in {top[0][1]} slips across apps (informational)" if top else "no legs"
-    return ("FAIL", "; ".join(bad[:5])) if bad else ("OK", "no in-slip/in-app duplicate violations; " + exp)
+    """r9: chain-aware (v3.7 SPECS caps / shared<=1 inside each chain; v3.6 = per-app cap 2 + share<=1). The old per-app cap-2 test false-FAILed once UDBR+UDHR+shadow sets coexist."""
+    import research_extra_verify as V
+    S = V.load(c, d); prof = "v37" if d >= V.V37_START else "v36"
+    return V.b_caps(c, d, S, prof, datetime.datetime.now(datetime.timezone.utc))
 
 
 def c_fields(c, d):
@@ -207,3 +194,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
