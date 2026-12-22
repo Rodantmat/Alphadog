@@ -60,6 +60,14 @@ def main():
             except Exception as e: out("PARSEFAIL", d, t, str(e)[:80]); continue
             rr = [r for r in rows if r[0] == d]
             out("DAY", d, t, "rows", len(rows), "same-date", len(rr), "Out", sum(1 for r in rr if r[5] == "Out"), "Q", sum(1 for r in rr if r[5] in ("Questionable", "Doubtful", "Probable")))
+            if DRY and not rr:
+                with pdfplumber.open(io.BytesIO(b)) as pdf:
+                    pg = pdf.pages[0]; tx = (pg.extract_text() or "").splitlines()
+                    for l in tx[:40]: out("  TXT|" + l)
+                    tb = pg.extract_tables()
+                    out("  NTABLES", len(tb))
+                    for tbl in tb[:1]:
+                        for rw in tbl[:15]: out("  TBL|" + repr(rw))
             if DRY and rr:
                 for r in rr[:25]: out("  ROW", r)
             if conn and rr:
