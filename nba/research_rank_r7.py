@@ -109,6 +109,7 @@ class QS:
         return pr
 
     def values(s, wt, k, der):
+        der = 1 if der == 1 else 0
         key = (wt, k, der)
         if key in s.cache: return s.cache[key]
         Cw = np.einsum("gi,gbri->bri", s.Wm[wt], s.C); Sw = np.einsum("gi,gbri->bri", s.Wm[wt], s.S)
@@ -122,7 +123,11 @@ class QS:
         Vw, Vc, Vl = s.values(wt, k, der)
         first = (s.si == 1)[None, None, :]; lastreq = (s.si >= 2)[None, None, :]
         ok = (Vw >= T) & (s.Cp >= 30)
-        if seas:
+        if seas and der == 2:        # DER=2: missing last season = no evidence against; prop must then stand on its own current-season evidence (n_cur>=NM, V_cur>=T-DEL)
+            miss = lastreq & (s.Cl < nm_)
+            cur = np.where(first | miss, (Vc >= T - dl) & (s.Cc >= nm_), (s.Cc < 15) | (Vc >= T - dl))
+            last = np.where(lastreq & ~miss, Vl >= T - dl, True)
+        elif seas:
             cur = np.where(first, (Vc >= T - dl) & ((s.Cc >= nm_) | bool(der)), (s.Cc < 15) | (Vc >= T - dl))
             last = np.where(lastreq, (Vl >= T - dl) & ((s.Cl >= nm_) | bool(der)), True)
         else:
@@ -147,7 +152,7 @@ def parse_rule(name):
 
 def all_rules():
     out = ["BLD", "BLD0", "STR"]
-    for wt, k, nm_, dl, der in itertools.product((0, 1), (40, 120), (12, 30), (.01, .03), (0, 1)):
+    for wt, k, nm_, dl, der in itertools.product((0, 1), (40, 120), (12, 30), (.01, .03), (0, 1, 2)):
         out.append(f"W{wt}k{k}n{nm_}d{dl:g}D{der}s1")
     for wt, k in itertools.product((0, 1), (40, 120)):
         out.append(f"W{wt}k{k}n30d0.01D0s0")
@@ -204,7 +209,7 @@ def resolve7(b, name, rname, Pst, rk_sel, qb, qs, pr):
     if name in ("rav_hand_shr", "rav_hand_shv"):
         r = np.clip(np.minimum(rk_sel, np.maximum(qb[E.mi, E.b], 1)), 1, 7)
         if name.endswith("shv") and qs is not None and pr["kind"] == "eb":
-            pv = qs.vw_at(pr["wt"], pr["k"], pr["der"], E.b, r, E.mi)
+            pv = qs.vw_at(pr["wt"], pr["k"], 1 if pr["der"] == 1 else 0, E.b, r, E.mi)
         else:
             c = Pst["cc"][E.b, r, 0, E.mi] + Pst["cc"][E.b, r, 1, E.mi]; sm = Pst["ss"][E.b, r, 0, E.mi] + Pst["ss"][E.b, r, 1, E.mi]
             pv = np.where(c > 0, sm / np.maximum(c, 1), 0.5)
