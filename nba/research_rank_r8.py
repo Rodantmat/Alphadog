@@ -118,11 +118,11 @@ def pstats(days, XV, C, ncell):
 def mode_agg():
     conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     sets = os.environ.get("SETS", "UD2,UD4").split(","); fills = os.environ.get("FILLS", "base,rav_hand_shr").split(","); ncell = int(os.environ.get("NCELL", "9"))
-    ref_rule, ref_key = os.environ.get("AREF", "BLD"), os.environ.get("AKEY", "K")
+    ref_rule, ref_key = os.environ.get("AREF", "BLD"), os.environ.get("AKEY", "K"); AAPP = os.environ.get("AAPP", "UD")
     verdict = collections.defaultdict(dict)
     for st in sets:
         for fl in fills:
-            A = load_pool(conn, f"R8P|UD|{st}|rank=%|fill={fl}|lt=rl|rule=%")
+            A = load_pool(conn, f"R8P|{AAPP}|{st}|rank=%|fill={fl}|lt=rl|rule=%")
             parse = lambda k: (k.split("rank=")[1].split("|")[0], k.split("rule=")[1])
             ar = os.environ.get("ARANKS"); au = os.environ.get("ARULES")
             A = {k: v for k, v in A.items() if (not ar or parse(k)[0] in ar.split(",")) and (not au or parse(k)[1] in au.split(","))}
@@ -151,7 +151,7 @@ def mode_agg():
     # placebo summary: ROI of placebo keys vs the real key under the same rule/fill
     for st in sets:
         for fl in fills:
-            A = load_pool(conn, f"R8P|UD|{st}|rank=%|fill={fl}|lt=rl|rule=%")
+            A = load_pool(conn, f"R8P|{AAPP}|{st}|rank=%|fill={fl}|lt=rl|rule=%")
             for k, (days, xv, c) in sorted(A.items()):
                 kk = k.split("rank=")[1].split("|")[0]
                 if kk.startswith(("Kpl3pl", "Krand")): tee(f"R8PLACEBO|{st}|{fl}|key={kk}|rule={k.split('rule=')[1]}|ROI={100 * xv.sum() / c.sum():+.1f}|holdout={roi_m(xv, c, days >= HO0):+.1f}")
@@ -566,8 +566,16 @@ def mode_diag():
         tee(f"R8DIAG|day {D.fromordinal(int(d))}|legs={int(m.sum())}|p_lcb finite={np.isfinite(pl[m]).mean():.3f}|team known={E.team[m].mean():.3f}|hd finite={np.isfinite(b.hd[m]).mean():.3f}|mean hd={np.nanmean(b.hd[m]):.3f} mean p_lcb={np.nanmean(pl[m]):.3f}")
 
 
+def mode_pp():
+    conn, df = R6.prep_df("prizepicks", "ps"); df = df.reset_index(drop=True)
+    tee(f"R8LOAD|PP legs={len(df)}|last date={df.d.max()}")
+    b = R6.Bundle(df, True, None); c7 = R7.Ctx7(b)
+    sets = os.environ.get("SETS", "PP5,PP4").split(","); rules = R7.sel_rules()
+    matrix8(c7, "PP", sets, rules, ("hd",), pre=False)
+
+
 def main():
-    {"ext": mode_ext, "agg": mode_agg, "bands": mode_bands, "sx": mode_sx, "rk": mode_rk, "diag": mode_diag}[MODE8]()
+    {"ext": mode_ext, "agg": mode_agg, "bands": mode_bands, "sx": mode_sx, "rk": mode_rk, "diag": mode_diag, "pp": mode_pp}[MODE8]()
 
 
 if __name__ == "__main__":
