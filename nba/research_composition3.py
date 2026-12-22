@@ -136,15 +136,24 @@ def stats(res):
         run = run + 1 if v < 0 else 0; bst = max(bst, run)
     return dict(days=len(ds), spd=n.mean(), roi=roi(np.ones(len(ds), bool)), r26=roi(m26), r27=roi(m27), lose=100 * (x < 0).mean(), run=bst, dd=mdd, drought=bd, worst=float(x.min()), units=x.sum(), ds=ds, x=x, n=n, nsl=n.sum())
 RNG = np.random.default_rng(7)
+CTX = {}; RUNID = os.environ.get("RUNID", "c3")
+conn.execute("""create table if not exists nba_research.x_composition_res (run text, pm text, t double precision, rk int, nm text, rule text, spd double precision, nsl int, days int, roi double precision, roi_lo double precision, roi_hi double precision,
+  r26 double precision, r27 double precision, lose double precision, runlen int, dd double precision, drought int, worst double precision, units double precision, du double precision, du_lo double precision, du_hi double precision, ts timestamptz default now())""")
+conn.commit()
 def show(tag, st, base=None):
     if not st: print(f"RES|{tag}|too few", flush=True); return
     x, n = st["x"], st["n"]; k = len(x); idx = RNG.integers(0, k, (1500, k)); r = 100 * x[idx].sum(1) / n[idx].sum(1); lo, hi = np.percentile(r, [5, 95])
-    ex = ""
+    ex = ""; du = dlo = dhi = None
     if base is not None and base is not st:
         dm = dict(zip(base["ds"], base["x"])); dr = dict(zip(st["ds"], st["x"])); al = sorted(set(dm) | set(dr))
         diff = np.array([dr.get(d, 0.0) - dm.get(d, 0.0) for d in al]); i2 = RNG.integers(0, len(diff), (1500, len(diff))); m = diff[i2].mean(1)
-        p = np.percentile(m, [5, 95]); ex = f"|dU/day={diff.mean():+.2f}[{p[0]:+.2f},{p[1]:+.2f}]"
+        p = np.percentile(m, [5, 95]); ex = f"|dU/day={diff.mean():+.2f}[{p[0]:+.2f},{p[1]:+.2f}]"; du, dlo, dhi = float(diff.mean()), float(p[0]), float(p[1])
     print(f"RES|{tag}|nsl={st['nsl']}|d={st['days']}|spd={st['spd']:.1f}|ROI={st['roi']:+.1f}[{lo:+.0f},{hi:+.0f}]|r26={st['r26']:+.1f}|r27={st['r27']:+.1f}|lose%={st['lose']:.0f}|run={st['run']}|DD={st['dd']:.1f}|dr={st['drought']}|w={st['worst']:.0f}|U={st['units']:+.0f}{ex}", flush=True)
+    if CTX:
+        try:
+            conn.execute("insert into nba_research.x_composition_res (run,pm,t,rk,nm,rule,spd,nsl,days,roi,roi_lo,roi_hi,r26,r27,lose,runlen,dd,drought,worst,units,du,du_lo,du_hi) values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+              (RUNID, CTX["pm"], CTX["T"], CTX["RK"], CTX["nm"], CTX["rule"], float(st["spd"]), int(st["nsl"]), int(st["days"]), float(st["roi"]), float(lo), float(hi), float(st["r26"]), float(st["r27"]), float(st["lose"]), int(st["run"]), float(st["dd"]), int(st["drought"]), float(st["worst"]), float(st["units"]), du, dlo, dhi)); conn.commit()
+        except Exception as e: print("INSERT_ERR", e, flush=True); conn.rollback()
 def one(app, price, T, RK, pm, size, ns, R): 
     day, nq = pool(app, T, RK, pm); return stats(build(day, [(price, size, ns, R)])), nq
 A, B2, SX = "underdog", "prizepicks", "slx"
@@ -153,6 +162,7 @@ STR = {"UD2x3": (A, "UD", 2, 3, {}), "UD4x3": (A, "UD", 4, 3, {}), "UD4x6": (A, 
        "SX3Px3": (SX, "PP", 3, 3, {"power": 1}), "SX5Fx3": (SX, "PP", 5, 3, {}), "SX4Fx4": (SX, "PP", 4, 4, {})}
 def run(nm, T, RK, pm, R=None, base=None, tag=""):
     app, price, size, ns, R0 = STR[nm]; R2 = dict(R0); R2.update(R or {})
+    CTX.update(pm=pm, T=T, RK=RK, nm=nm, rule=str(R or {}))
     day, nq = pool(app, T, RK, pm); st = stats(build(day, [(price, size, ns, R2)]))
     show(f"{tag}{pm}|T{T}RK{RK}|{nm}|{R or {}}", st, base); return st
 MODE = os.environ.get("MODE", "sort"); STRS = os.environ.get("STRS", "UD2x3,UD4x3,UD4x6").split(",")
