@@ -142,3 +142,90 @@ Verdict: no side-mix or prop-diversity pattern is robust. Side balance is not a 
 | side mix / prop diversity | REJECT / neutral |
 ### Next
 1. Out-of-sample check of UD2x3 on a rolling basis (roll pool) and by prop bucket - it is the only structure with positive wf1; 2. why base UD4 collapses in roll pool (+0..+2%) - bucket qualification drift: try shrinkage / minimum N higher / requiring both-seasons only after 26/27 has 60 days; 3. cap on exposure via hard dgame=4 on UD2/UD4 with wf1+roll; 4. hit_rate_est leakage audit (is it computed only from data before the game date?); 5. re-qualify PP on regular lines with side-split (Under only) in roll pool.
+
+
+## 2026-12-22 (Bogota) - entry 3: composition round 3 (payout-aware fill sort in the roll pool, exposure caps, composition rules, live caps per app)
+Engine: nba/research_composition3.py (= composition2 + fill sort key sk in {hre, ev=hre*MM, sr=score_roi, rf=roi_floor}, power-2 handling, drought metric, multi-config shared portfolios). Results are written to nba_research.x_composition_res (columns run, pm, t, rk, nm, rule, spd, roi, roi_lo/hi, r26, r27, lose, runlen, dd, drought, worst, units, du, du_lo, du_hi); runs: sortUDroll, sortUDws, sortPP, sortSX, capUD2/43/46, compUD2/43/46, liveUD, livePP, liveSX. Qualification is unchanged from round 2 (bucket = side/prop/line_type, rank-in-bucket by hre <= RK, avg v >= T); ONLY the order in which the qualified pool is consumed to fill slips changes. Protocol identical: roll = expanding window, buckets re-qualified each month on data BEFORE that month, tested 2026-01..2026-12-16 (~148 days, truly out-of-sample for the qualification; r26 = 2026-01..06, r27 = 2026-07..12). Sort grid: T .52/.535/.54/.55/.56 x RK 3/4/5/6/7 = 25 cells per structure (UD2 Power x3, UD4 Flex x3, UD4 Flex x6). 90% day-bootstrap CIs. Same caveats as round 2: score_roi / roi_floor / hit_rate_est are stored legs_graded values (not re-checked for look-ahead); PP = regular lines only; Sleeper/Fliff = PROXY (UD regular legs priced with the PP table, payouts unconfirmed), Betr has no legs_graded data.
+
+### 1. Hypothesis CONFIRMED: hre-sorted fill is what collapses out-of-sample; payout-aware fill survives roll
+Average over the 25 roll cells per structure (dROI = gain vs hre sort in the same cell; "pos" = cells with ROI>0; "both" = cells positive in BOTH 2026-H1 and 2026-H2; dU/day>0 and CI>0 counts are vs hre sort)
+| structure | sort | avg ROI | dROI vs hre | cells ROI>0 | both halves >0 | avg DD u | losing days % | dU/day>0 cells | dU/day CI>0 cells |
+|---|---|---|---|---|---|---|---|---|---|
+| UD2 Power x3 | hre (current) | -1.8 | - | 10/25 | 6 | 50 | 50 | - | - |
+| UD2 Power x3 | ev | +9.4 | +11.3 | 23/25 | 10 | 44 | 46 | 25/25 | 5 |
+| UD2 Power x3 | rf | +8.7 | +10.5 | 24/25 | 10 | 48 | 46 | 24/25 | 7 |
+| UD2 Power x3 | **sr** | **+10.8** | **+12.6** | 23/25 | **14** | **35** | **42** | 23/25 | 7 |
+| UD4 Flex x3 | hre | +2.5 | - | 18/25 | 7 | 42 | 64 | - | - |
+| UD4 Flex x3 | ev | +11.3 | +8.8 | 25/25 | 14 | 43 | 61 | 22/25 | 5 |
+| UD4 Flex x3 | rf | +13.9 | +11.4 | 25/25 | 17 | 38 | 60 | 25/25 | 6 |
+| UD4 Flex x3 | **sr** | **+14.3** | **+11.7** | 25/25 | 13 | **34** | 57 | 24/25 | 7 |
+| UD4 Flex x6 | hre | +0.2 | - | 14/25 | 7 | 71 | 61 | - | - |
+| UD4 Flex x6 | ev | +6.0 | +5.8 | 20/25 | 13 | 69 | 58 | 23/25 | 6 |
+| UD4 Flex x6 | rf | +7.6 | +7.4 | 22/25 | 18 | 62 | 58 | 23/25 | 11 |
+| UD4 Flex x6 | **sr** | **+9.3** | **+9.1** | 22/25 | 13 | **52** | 57 | 24/25 | 10 |
+Same hypothesis in the other pools (avg over 15-16 cells, T .52-.56 / RK 3-7 subsets): wf1 (qualify 25/26, test 26/27) dROI vs hre: UD2 sr +9.9 (ev/rf -0.6), UD4x3 sr +17.4 (ev +6.5, rf +6.4), UD4x6 sr +6.7 (ev +4.2, rf +4.8). std (in-sample, both seasons): sort barely matters (dROI -0.2..+4.0) - this is exactly why the effect was invisible in rounds 1-2: in std the bucket qualification already used the same outcomes, so hre order looks fine; out-of-sample it ignores MM and loses. Plausible mechanism (not separately verified): hre-order favours lower_payout lines (avg MM .95, 65% of UD legs) over higher_payout (avg MM 1.28), so Flex/Power payout multiples shrink; sr/rf/ev add that back.
+Verdict: score_roi (sr) is the best fill sort for UD (lowest DD and losing days in all 3 structures, best "both halves positive" for UD2; rf close on UD4); ev third. Per-cell significance is modest (CIs on dU/day exclude 0 in 5-11 of 25 cells) but the sign is positive in 22-25 of 25 cells for every structure and sort, so the direction is robust even though a single cell is noise (+-16pt ROI SE on 148 days).
+PP (MM=1 so ev == hre; only sr/rf can differ; roll, 16 cells): PP5x3 hre/ev +4.5 -> rf +6.8 / sr +7.6 (both halves >0: 11/16 for sr vs 7/16); PP5x6 +3.1 -> rf +4.5 / sr +5.7 (DD 94 -> 74); PP4x4 +0.3 -> sr +4.9 (DD 93 -> 62, both halves 10/16 vs 2/16). Directionally same (sr helps, du>0 in 11-12/16) but no cell CI>0 for PP5.
+Sleeper/Fliff PROXY roll: SX5Fx3 hre -6.4 -> sr +2.5 (both halves 4/16), SX4Fx4 -4.9 -> -2.3, SX3Px3 -9.7 -> -8.3 (H2 negative in nearly all cells). Not tradeable even with sr until real payouts exist.
+
+### 2. Hard exposure caps on the surviving sort (sr), roll pool, 6 cells (T .535/.55 x RK 3/4/5); values = avg over cells; base = sr, no cap
+| struct | rule | spd | ROI (base) | DD (base) | lose% | run (base) | drought d (base) | dU/day | cells dU>0 / CI>0 / CI<0 | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| UD2x3 | dgame 3 | 3.0 | 13.7 (12.2) | 31 (33) | 41 | 7 (7) | 52 (62) | +0.05 | 6/1/0 | tiny help, noise |
+| UD2x3 | dgame 4/5/6, dteam 3/4, gamecap 2 | 3.0 | = base | = | = | = | = | 0.00 | caps never bind (2-leg slips) | inert |
+| UD2x3 | dteam 2 (also dgame4+dteam2) | 3.0 | 8.0 (12.2) | 39 (33) | 44 | 7 | 80 (62) | -0.12 | 0/0/3 | REJECT (loses units, T.55 RK5 CI [-0.21,-0.05]) |
+| UD4x3 | dgame 3/4/5/6, dteam 3/4 | 2.9 | 18.1-18.8 (18.6) | 24-25 (24) | 56-57 | 6 | 50-57 (56) | -0.02..0 | 0-3/0/0 | inert/neutral |
+| UD4x3 | dteam 2, dgame4+dteam2 | 2.9 | 13.2 (18.6) | 31 (24) | 59 | 7.2 (6) | 69 (56) | -0.17 | 0/0/1 | REJECT |
+| UD4x6 | dgame 3 | 4.7 | 17.2 (12.7) | 31 (41) | 56.8 (56) | 7.5 (6.3) | 38 (63) | +0.08 [CI spans 0] | 5/0/0 | SHADOW (DD -24%, drought -40%) |
+| UD4x6 | dgame 4 / 5 / 6 | 5.2 / 5.4 / 5.5 | 12.8 / 13.4 / 12.6 | 38 / 40 / 44 | 55 / 54 / 55 | 5.5 | 61 / 72 / 78 | -0.06 / 0.00 / -0.03 | 2-3/0/0 | neutral |
+| UD4x6 | dteam 2 / 3 / 4, teamcap 2 | 4.8-5.7 | 11.7-12.4 | 43-47 | 55-57 | 6-6.7 | 64-72 | -0.13..-0.03 | 2-3/0/0-1 | REJECT (DD worse) |
+At the single T.55 RK4 cell (liveUD): UD4x6 dgame 6 / 5 / 4 / 3 -> ROI +20.0 / +21.0 / +19.0 / +23.6 vs +16.2 base, DD 28 / 23 / 26 / 24 vs 29, dU/day +0.18 [+0.01,+0.37] / +0.22 [-0.01,+0.45] / +0.06 / +0.15 (dgame 6 CI > 0 but 1 cell of 6 - post-hoc).
+Verdict: for UD the sr sort already diversifies enough that hard caps rarely bind; only UD4x6 benefits (dgame<=5 or 3). Team-exposure cap 2 per day hurts everywhere. Do NOT use dteam<=2 for UD.
+
+### 3. Composition rules on sr (roll, 6 cells, avg; base ROI / DD in the dROI cols)
+| struct | rule | spd | ROI (base) | H1 / H2 | DD (base) | lose% | dU/day | dU>0 / CI>0 / CI<0 | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| UD4x6 | pdist 4 (all props distinct) | 5.6 | 15.9 (12.7) | 15.4 / 16.2 | 33 (41) | 52 | +0.13 | 4/0/0 | SHADOW (best of the lot, no cell CI>0) |
+| UD4x6 | pdist 3 / pdist 3 + dgame4 | 5.7 / 5.2 | 13.3 / 13.4 | 10.2 / 19.6 ; 10.2 / 20.8 | 42 / 33 (41) | 56 | +0.02 / -0.04 | 4/0/0 | neutral |
+| UD4x3 | pdist 4 / 3 / 2 | 2.9 | 21.7 / 18.5 / 19.4 (18.6) | 15.6 / 9.2 / 13.5 | 23 / 29 / 24 (24) | 55-56 | +0.05 / -0.02 / +0.02 | 4/0/0 ; 1/0/0 ; 3/1/0 | neutral |
+| UD2x3 | pdist 2 | 3.0 | 8.1 (12.2) | 2.8 / 17.7 | 33 | 42.6 | -0.12 | 0/0/0 | REJECT |
+| UD4 x3/x6 | max 2 under + 2 over (2U2O) | 2.7 / 5.1 | 0.0 / -2.8 (18.6 / 12.7) | -3.9 / -4.1 | 47 / 66 | 63 / 62 | -0.56 / -0.86 | 0/0/3 ; 0/0/4 | REJECT (confirms round 2, now on sr) |
+| UD4 x3/x6 | max 1 under (>=3 overs) | 2.8 / 5.1 | -6.8 / -7.3 | | 73 / 111 | 66 / 65 | -0.73 / -1.05 | 0/0/4 | REJECT |
+| UD4 x3/x6 | max 2 under / max 3 under | | +1.6 / -1.2 ; +13.8 / +12.3 | | 47 / 67 ; 20 / 32 | 62 ; 59 / 56 | -0.52 / -0.78 ; -0.17 / -0.08 | | REJECT / neutral |
+| UD4 x3/x6 | no overs (maxo 0) / maxo 1 / maxo 2-3 | | 15.9 / 14.7 / 17.7-18.0 ; 11.8 / 12.3 / 11.8 | | 22-28 ; 40-42 | | -0.12..-0.02 ; -0.09..-0.04 | 0/0/0-2 | neutral (side limits only shrink the pool) |
+| UD2x3 | maxo 0 / maxo 1 / maxu 1 | 3.0 | 6.6 / 10.0 / 9.7 (12.2) | | 35-37 (33) | 42-45 | -0.17 / -0.07 / -0.08 | 0-2/0/0-1 | REJECT |
+Verdict: any rule that forces a side mix is negative out-of-sample (re-confirmed on the better sort). Prop diversity pdist4 on UD4 Flex is the only mildly positive composition rule (ROI +3.2pt on x6 and +3.1pt on x3, DD -8u on x6 / -1u on x3, losing days -4pt on x6) but with dU/day CIs spanning 0 in all 6 cells: shadow only, not adopt.
+
+### 4. Live exposure caps per app, honest roll numbers (sr sort; T/RK shown; ~145 days; units = 1u per slip; "drought" = longest stretch of days without a new equity high; "worst day" in u)
+Honest = the roll grid average (all T/RK cells, nothing picked); "cell" = the specific cell used for the cap analysis (T.55 RK4/5 - picked AFTER seeing roll results, so treat as optimistic by ~+5-8pt).
+| app | structure + cap | slips/day | ROI [90% CI] | H1 / H2 2026 | lose% days | longest losing run | max DD u | drought d | worst day u | grid-avg ROI (honest) | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| UD | UD4 Flex x3, sr, T.55 RK4, no cap | 2.9 | +24.7 [+6,+45] | +26.5 / +21.0 | 53 | 5 | 18 | 21 | -3 | +14.3 | ADOPT as primary UD structure |
+| UD | UD4 Flex x3, sr, T.55 RK5 | 2.9 | +18.6 [-1,+38] | +19.0 / +17.7 | 56 | 6 | 18 | 25 | -3 | | same, neighbour cell |
+| UD | UD2 Power x3, sr, T.55 RK5 / RK4 | 3.0 | +18.9 [+2,+37] / +14.8 [-2,+31] | +14.4 / +27.0 ; +4.7 / +32.9 | 41 / 43 | 7 / 7 | 27 / 27 | 29 / 67 | -3 | +10.8 | ADOPT (lowest frustration: 41-43% losing days) |
+| UD | UD4 Flex x6, sr, T.55 RK4, dgame<=5 | 5.4 | +21.0 [+5,+37] | +25.4 / +10.6 | 51 | 5 | 23 | 29 | -6 | +9.3 (no cap) | SHADOW (cap helps in 1 cell set; base +16.2 [+1,+33], DD 29, 52%) |
+| UD | UD2x3 > UD4x3 shared (<=1 shared player, player cap 2) | 5.7 | +15.1 [+2,+30] | +13.3 / +18.6 | 53 | 6 | 29 | 50 | -6 | | SHADOW (more units, +128u, but ROI/slip lower than UD4x3 alone) |
+| UD | UD2x3 > UD4x6 shared | 8.0 | +15.3 [+3,+28] | +15.3 / +15.4 | 49 | 6 | 54 | 78 | -9 | | SHADOW (units +183 but DD 54; every dgame cap lowers units: -0.19..-0.56 u/day) |
+| UD | any app-wide dteam <= 2 | | -4..-6pt ROI | | | | | | | | REJECT |
+| PP (regular lines) | PP5 Flex x3, sr, T.54 RK4 / T.55 RK4, no cap | 3.0 / 2.9 | +21.5 [-1,+47] / +18.8 [-3,+42] | +19.3 / +26.2 ; +14.8 / +27.2 | 75 / 73 | 9 / 16 | 41 / 36 | 66 / 64 | -3 | +7.6 | SHADOW (positive both halves but 73-75% losing days, CI spans 0) |
+| PP | PP5 Flex x6, sr, T.55 RK4 | 5.7 | +16.3 [-2,+35] | +12.7 / +23.8 | 63 | 7 | 60 | 95 | -6 | +5.7 | SHADOW; caps do not help (dgame 3-6 -> -0.07..-0.55 u/day) |
+| PP | PP4 Flex x4, sr, T.55 RK4 no cap / dgame4+dteam3 | 3.9 / 3.7 | +10.7 [-7,+27] / +14.3 [-1,+29] | +3.1 / +25.0 ; +6.1 / +30.4 | 61 / 58 | 7 / 10 | 65 / 40 | 120 / 99 | -4 | +4.9 | SHADOW only the capped version (DD -38%, dU/day +0.12 [-0.10,+0.35]) |
+| SL / FL (PROXY) | SX5 Flex x3, sr, T.55 RK4 | 2.7 | +3.8 [-15,+25] | +13.2 / -25.2 | 75 | 11 | 31 | 93 | -3 | +2.5 | REJECT (H2 negative) |
+| SL / FL (PROXY) | SX4 Flex x4 / SX3 Power x3, sr, T.55 RK4 (dteam3 / dgame3 caps lift ROI to +6.1 / +7.7 but H2 stays -16..-18) | 3.7 / 3.0 | +1.8 / +3.8 | +9.7 / -18.8 ; +13.7 / -16.8 | 65 / 61 | 11 / 6 | 47 / 41 | 104 / 57 | -4 / -3 | -2.3 / -8.3 | REJECT until real payouts are confirmed |
+| Betr | - | - | no legs_graded data | | | | | | | | no result |
+Recommended live exposure rules per app (all honest, roll-validated):
+- UD: fill order = score_roi (sr), NOT hit_rate_est. Keep existing: 1 leg per team per slip, player cap 2/day, <=1 shared player between slips. Add NO team-exposure cap (dteam<=2 costs units). Optional DD cap only on 4-pick x6: <=5 slips touching the same game/day (shadow). UD2x3 and UD4x3 need no daily game cap (it never binds). Side-mix and prop-mix rules: do not use (pdist4 on 4-pick is shadow only).
+- PP: sr order, regular lines only; PP5x3 is the only roll-positive-in-both-halves shape but at 73-75% losing days it is a volume/EV play, not a low-frustration one; if used, cap total game exposure at <=4 slips/game for PP4x4 (shadow); do not add team caps to PP5x6.
+- SL/FL: keep OFF until payout table is confirmed (proxy H2 is negative). Betr: nothing to test.
+
+### Overall verdicts (roll honest numbers first)
+| idea | roll (honest) result | verdict |
+|---|---|---|
+| fill sort hre -> sr (UD2x3 / UD4x3 / UD4x6) | avg ROI +10.8 / +14.3 / +9.3 vs -1.8 / +2.5 / +0.2; DD -30 / -19 / -27%; positive dU/day in 22-25 of 25 cells | ADOPT sr (rf second, ev third) |
+| fill sort for PP5x3 / PP5x6 / PP4x4 | +7.6 / +5.7 / +4.9 vs +4.5 / +3.1 / +0.3, DD -18..-33% | SHADOW |
+| fill sort for Sleeper/Fliff proxy | -2.3..+2.5 vs -4.9..-9.7, H2 negative | REJECT |
+| hard dgame/dteam caps on UD sr | inert on UD2/UD4x3; UD4x6 dgame<=3-5: DD -24%, drought -40%, ROI +4pt (CI spans 0); dteam<=2 negative | SHADOW dgame cap on UD4x6 only |
+| side-mix rules (2U2O, max under, no overs) | -14..-20pt ROI, DD up to 2.7x | REJECT |
+| pdist 4 on UD4 Flex | ROI +3pt, DD -8u (x6), CIs span 0 | SHADOW (low priority) |
+### Next
+1. Re-run qualification itself with the payout-aware rank (rank-within-bucket by sr/ev instead of hre, and a T on v already covers MM) - the fill-sort gain suggests the bucket rank cut (RK) is also mis-ordered. 2. hit_rate_est / score_roi look-ahead audit (stored values) - blocks calling any roll number final. 3. UD4x3 sr with the structure agent's ev + tertile stake in the roll pool. 4. dgame cap for UD4x6 as a rank penalty on sr (soft) rather than hard. 5. Re-run the sort comparison for Sleeper/Fliff once real multipliers are mapped.
