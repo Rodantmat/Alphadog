@@ -24,6 +24,7 @@ def norm(n):
     n = re.sub(r"\b(jr|sr|ii|iii|iv|v)\b\.?", " ", n)
     return re.sub(r"[^a-z0-9]", "", n)
 def flip(pl):   # "Brown,Jaylen" / "Brown, Jaylen" -> "Jaylen Brown"
+    if not pl: return ""
     if "," in pl: a, b = pl.split(",", 1); return b.strip() + " " + a.strip()
     return pl
 RANK = {"Out": 0, "Doubtful": 1, "Questionable": 2, "Probable": 3, "Available": 4}
