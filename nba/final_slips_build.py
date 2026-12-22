@@ -128,7 +128,7 @@ def qualify_full(conn, app, lts, T, RK, veto=True):
 
 
 def board_legs(conn, d, app, lts, keep=None):
-    rows = conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line, mult, hit_rate_est, score_roi from nba_score.board_roi
+    rows = conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line, mult, hit_rate_est, score_roi, hit_rate_d, score_certified from nba_score.board_roi
         where game_date=%s and app=%s and hit_rate_est is not null""", (d, app)).fetchall()
     by = collections.defaultdict(list)
     for pid, prop, side, lt, line, mult, h, sr in rows:  # rank AND sort key K = hre x MM (UD) / hre (others); live score_roi is the unfitted hand blend, not used
