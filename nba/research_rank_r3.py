@@ -275,6 +275,58 @@ def shrink():
         break_ = None
 
 
+def add_live(conn, df, app):
+    rows = conn.execute("""select game_date, replace(player_id,'nba_',''), prop, side, line, line_type, hit_rate_d, score_certified, mult from nba_research.legs_graded
+        where app=%s and game_date>=date '2025-07-01' and hit_rate_est is not null and won is not null and mult is not null""", (app,)).fetchall()
+    x = pd.DataFrame(rows, columns=["d", "pid", "prop", "side", "line", "ltp", "hd", "cert", "mult"])
+    for c in ("line", "hd", "cert", "mult"): x[c] = x[c].astype(float)
+    x = x.drop_duplicates(["d", "pid", "prop", "side", "line", "ltp"])
+    m = df.merge(x, on=["d", "pid", "prop", "side", "line", "ltp"], how="left")
+    assert len(m) == len(df)
+    return m.reset_index(drop=True)
+
+
+def live():
+    """what the LIVE builder really sees: live worker has ROI_SCORE_FIT/ROI_F_FIT off -> score_roi = hand blend, hit_rate_est = layer D (no F map).
+    History in legs_graded = replay with both fits ON. Emulate live ranking on history and evaluate (a) research-consistent fitted sr, (b) live hand blend, (c) mismatch = qualify on fitted cells, rank/sort by hand."""
+    for name, app, price, lts, size, flex, Ts, RK, ns in (("UD4F", "underdog", "UD", None, 4, True, [.535], 4, 3), ("UD2P", "underdog", "UD", None, 2, False, [.54], 5, 3), ("PP5F", "prizepicks", "PP", ["regular"], 5, True, [.54, .55], 5, 3), ("UD4F_ns6", "underdog", "UD", None, 4, True, [.535], 4, 6)):
+        conn, df0, _ = load(app, price, lts)
+        df = add_live(conn, df0, app); E = Eng(df, df.team.values); KEYS = keyset(E, ["hre", "sr", "rf", "ev"])
+        hd = np.where(np.isfinite(df.hd.values), df.hd.values, df.hre.values); mult = df.mult_x.values if "mult_x" in df else df.mult.values
+        roi = hd * mult - 1.0; fl = roi - mult * 0.0162
+        hand = np.clip(.55 * np.nan_to_num(df.cert.values, nan=hd * 100) + .45 * np.clip(60 + 300 * (.7 * roi + .3 * fl), 0, 100), 0, 100)
+        livedays = (df.d >= D("2026-12-16")).values
+        hand = np.where(livedays & np.isfinite(df.sroi.values), df.sroi.values, hand)       # on real live days the stored value IS the live hand blend
+        KEYS["hand"] = hand; KEYS["hd"] = hd; KEYS["hd_ev"] = hd * E.mm; KEYS["hd_roi"] = roi
+        tee(f"R3LIVE|{name}|legs={len(df)}|corr(hand_emul, fitted sr)={np.corrcoef(hand[np.isfinite(KEYS['sr'])], KEYS['sr'][np.isfinite(KEYS['sr'])])[0,1]:.3f}|corr(hd,hre)={np.corrcoef(hd, E.hre)[0,1]:.4f}")
+        # validate emulation on real live days: hand_emul vs stored
+        ld = livedays & np.isfinite(df.sroi.values)
+        if ld.any():
+            hv = np.clip(.55 * np.nan_to_num(df.cert.values, nan=0) + .45 * np.clip(60 + 300 * (.7 * (E.hre * mult - 1) + .3 * ((E.hre * mult - 1) - mult * 0.0162)), 0, 100), 0, 100)
+            tee(f"R3LIVE|{name}|emulation check on live days (stored hand vs emulated w/ floor const): mean|diff|={np.mean(np.abs(hv[ld] - df.sroi.values[ld])):.2f}")
+        cache = {}; evd0 = D("2025-12-01").toordinal()
+        for T in Ts:
+            for rname in ("B60", "R30"):
+                rule = RULES[rname]; res = {}
+                for vn, (rs, sk) in {"fit_sr_RSSK": ("sr", "sr"), "hand_RSSK": ("hand", "hand"), "hd_hre_base": ("hd", "hd"), "hd_ev_RSSK": ("hd_ev", "hd_ev"), "fit_hre_base": ("hre", "hre")}.items():
+                    X, C, XV = run(E, rs, sk, rule, T, RK, size, ns, flex, evd0, KEYS, P_cache=cache); res[vn] = (X, C, XV)
+                    tee(f"R3LIVE|{name}|T={T}|ns={ns}|rule={rname}|{vn}|v0 {fmt(summ(E, X, C, evd0))}|v35={summ(E, XV, C, evd0)['roi']:+.1f}")
+                # mismatch: qualify on fitted-sr cells, rank by hand, sort by hand
+                Xs = []; Cs = []; XVs = []
+                for sd in range(NSEED):
+                    tbk = np.random.RandomState(100 + sd).rand(E.n); Pf = cache[("sr", sd)]
+                    Ph = cache.get(("hand", sd)) or E.prep(KEYS["hand"], tbk)
+                    qb = E.qual(Pf, rule, T, RK); P2 = dict(Pf, rk=Ph["rk"])
+                    sl = E.fill(P2, qb, KEYS["hand"], tbk, size, ns, evd0, RK); X, C, XV = E.settle(sl, evd0, flex, True); Xs.append(X); Cs.append(C); XVs.append(XV)
+                X, C, XV = np.mean(Xs, 0), np.mean(Cs, 0), np.mean(XVs, 0); res["MISMATCH(qual fitted, rank+sort hand)"] = (X, C, XV)
+                tee(f"R3LIVE|{name}|T={T}|ns={ns}|rule={rname}|MISMATCH qual-fitted rank-hand|v0 {fmt(summ(E, X, C, evd0))}|v35={summ(E, XV, C, evd0)['roi']:+.1f}")
+                X0, C0, XV0 = res["fit_sr_RSSK"]
+                for vn, (X, C, XV) in res.items():
+                    if vn == "fit_sr_RSSK": continue
+                    (lo, hi), (dlo, dhi), pg = RP.boot(XV, C, XV0, C0, BOOT)
+                    tee(f"R3LIVE|PAIR|{name}|T={T}|rule={rname}|{vn} vs fit_sr_RSSK v35: dROI CI [{dlo:+.0f},{dhi:+.0f}] P(>0)={pg:.2f}")
+
+
 def leak():
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     def coefs(table, cols, asof, key):
@@ -375,4 +427,4 @@ def leg5():
 
 
 if __name__ == "__main__":
-    {"recon": recon, "smooth": smooth, "shrink": shrink, "leak": leak, "leg5": leg5}[MODE]()
+    {"recon": recon, "smooth": smooth, "shrink": shrink, "leak": leak, "leg5": leg5, "live": live}[MODE]()
