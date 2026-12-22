@@ -10,7 +10,7 @@ D = dt.date.fromisoformat
 START = D(os.environ.get("START", "2025-10-21")); END = D(os.environ.get("END", "2026-12-22")); DRY = os.environ.get("DRY") == "1"; W = int(os.environ.get("WORKERS", "8"))
 TEAMS = ["Atlanta Hawks", "Boston Celtics", "Brooklyn Nets", "Charlotte Hornets", "Chicago Bulls", "Cleveland Cavaliers", "Dallas Mavericks", "Denver Nuggets", "Detroit Pistons", "Golden State Warriors", "Houston Rockets", "Indiana Pacers", "LA Clippers", "Los Angeles Clippers", "Los Angeles Lakers", "Memphis Grizzlies", "Miami Heat", "Milwaukee Bucks", "Minnesota Timberwolves", "New Orleans Pelicans", "New York Knicks", "Oklahoma City Thunder", "Orlando Magic", "Philadelphia 76ers", "Phoenix Suns", "Portland Trail Blazers", "Sacramento Kings", "San Antonio Spurs", "Toronto Raptors", "Utah Jazz", "Washington Wizards"]
 B = "https://ak-static.cms.nba.com/referee/injury/Injury-Report_%s_%s.pdf"
-CANDS = ["05_15PM", "05PM", "04_45PM", "04_30PM", "04_15PM", "04PM", "03_45PM", "03_30PM", "03_15PM", "03PM", "02_45PM", "02_30PM", "02_15PM", "02PM", "01_45PM", "01_30PM", "01_15PM", "01PM"]
+CANDS = ["05_15PM", "04_45PM", "04_30PM", "04_15PM", "04PM", "03_45PM", "03_30PM", "03_15PM", "03PM", "02_45PM", "02_30PM", "02_15PM", "02PM", "01_45PM", "01_30PM", "01_15PM", "01PM"]
 OUT = []
 def out(*a):
     t = " ".join(str(x) for x in a); print(t, flush=True); OUT.append(t)
