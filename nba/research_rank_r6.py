@@ -104,7 +104,9 @@ def resolve(b, name, rank_name, Pst, rk_sel, qb):
     if name == "base": return b.RANKK[rank_name]
     if name == "hand": return b.hand
     if name == "sr": return b.sr
-    a = {"rav_hand_shr": b.hand, "rav_sr_shr": b.sr, "rav_hd_shr": b.hd, "rav_k_shr": b.K}[name]
+    if name.startswith("rav_hand_n"):   # robustness: rav_hand_n01s1 = hand + N(0, .1) seed 1 ; n10 = sd 1.0
+        sd = int(name[10:12]) / 10.0; seed = int(name.split("s")[-1]); a = b.hand + np.random.RandomState(seed).normal(0, sd, E.n)
+    else: a = {"rav_hand_shr": b.hand, "rav_sr_shr": b.sr, "rav_hd_shr": b.hd, "rav_k_shr": b.K}[name]
     r = np.clip(np.minimum(rk_sel, np.maximum(qb[E.mi, E.b], 1)), 1, 7)
     c = Pst["cc"][E.b, r, 0, E.mi] + Pst["cc"][E.b, r, 1, E.mi]; sm = Pst["ss"][E.b, r, 0, E.mi] + Pst["ss"][E.b, r, 1, E.mi]
     pv = np.where(c > 0, sm / np.maximum(c, 1), 0.5)
@@ -179,6 +181,9 @@ def mode_matrix(app):
         drop, unver, inwin = R5.flag_mask(conn, df); df["drop"] = drop
     else:
         drop = np.zeros(len(df), bool)
+    UNIV = os.environ.get("UNIV", "all")
+    STDP = {"points", "rebounds", "assists", "threes_made", "steals", "blocks", "stocks", "pra", "pts_reb", "pts_ast", "reb_ast"}
+    GLP = STDP | {"double_double", "triple_double", "fantasy_score"}
     bundles = {}; daily_b = None
     for v in VARS:
         if v == "F0": bundles[v] = Bundle(df, False, drop)
@@ -198,7 +203,7 @@ def mode_matrix(app):
                     pre = (v == "F2")
                     for T in TS:
                         for RK in RKS:
-                            XV, X0, C, sl = run(b, rk, fl, T, RK, size, ns, flex, pre=pre)
+                            XV, X0, C, sl = run(b, rk, fl, T, RK, size, ns, flex, pre=pre, legmask=(None if UNIV == "all" else np.isin(b.df.prop.values, list(GLP if UNIV == "gl" else STDP))))
                             res[(st, rk, fl, v, T, RK)] = (XV, X0, C)
                             if T == .55 and RK == 4: slp[(st, rk, fl, v)] = (sl, b.oid)
                             if T == .55 and RK == 4 or os.environ.get("ALLCELLS"):
@@ -216,6 +221,17 @@ def mode_matrix(app):
                     if other in ("rav_hand_shr",) or (st, rk, other, v, TS[0], RKS[0]) not in res: continue
                     d = pdiff(P("rav_hand_shr"), P(other))
                     tee(f"R6PAIR|{app[:2].upper()}|{st}|rank={rk}|var={v}|rav_hand_shr minus {other}: dROI={d[0]:+.1f} [{d[1]:+.1f},{d[2]:+.1f}] P(>0)={d[3]:.2f}")
+    # prop mix of chosen legs (primary cell, F2/F1) and leg-level v by prop
+    for (st, rk, fl, v), (sl, oid) in slp.items():
+        if v not in ("F2", "F1") or rk != "K" or fl not in ("base", "rav_hand_shr", "rav_k_shr", "rav_hd_shr"): continue
+        b = bundles[v]; E = b.E; cnt = collections.Counter(); sv = collections.defaultdict(float); sw = collections.defaultdict(float)
+        for dn_, L in sl.items():
+            for s_ in L:
+                for i in s_:
+                    p_ = b.df.prop.values[i]; cnt[p_] += 1; sv[p_] += E.won[i] * E.mm[i]; sw[p_] += E.won[i]
+        tot_ = sum(cnt.values())
+        exo = sum(c for p_, c in cnt.items() if p_ not in STDP)
+        tee(f"R6MIX|{app[:2].upper()}|{st}|fill={fl}|var={v}|UNIV={UNIV}|T.55 RK4 legs={tot_}|non-standard-prop share={100 * exo / max(tot_, 1):.1f}%|" + "|".join(f"{p_}:{c}({100 * c / tot_:.0f}%,hit {100 * sw[p_] / c:.0f}%,v {sv[p_] / c:.3f})" for p_, c in cnt.most_common(12)))
     # cross-variant overlap on the primary cell
     for st in SETS:
         for rk in RANKS:
@@ -414,7 +430,10 @@ def mode_live_hist():
 # ------------------------------------------------------------------ MODE live: board_roi live rows, forward test vs actual grades
 PROPS_OK = {"points": lambda r: r[0], "rebounds": lambda r: r[1], "assists": lambda r: r[2], "reb_ast": lambda r: (r[1] or 0) + (r[2] or 0), "oreb": lambda r: r[3],
             "threes_made": lambda r: r[4], "pra": lambda r: (r[0] or 0) + (r[1] or 0) + (r[2] or 0), "pts_reb": lambda r: (r[0] or 0) + (r[1] or 0), "pts_ast": lambda r: (r[0] or 0) + (r[2] or 0),
-            "stocks": lambda r: (r[5] or 0) + (r[6] or 0), "steals": lambda r: r[5], "blocks": lambda r: r[6], "turnovers": lambda r: r[7]}
+            "stocks": lambda r: (r[5] or 0) + (r[6] or 0), "steals": lambda r: r[5], "blocks": lambda r: r[6], "turnovers": lambda r: r[7],
+            "double_double": lambda r: r[9], "triple_double": lambda r: r[10], "fantasy_score": lambda r: r[11]}
+STDP_L = {"points", "rebounds", "assists", "threes_made", "steals", "blocks", "stocks", "pra", "pts_reb", "pts_ast", "reb_ast"}
+GLP_L = STDP_L | {"double_double", "triple_double", "fantasy_score"}
 UDF = {3: {3: 3.25, 2: 1.09}, 4: {4: 7.2, 3: 1.5}}
 
 
@@ -450,7 +469,7 @@ PROP2 = R5.PROP2MKT
 
 def grade_legs(conn, d, legs):
     gl = {}
-    for r in conn.execute("""select replace(player_id,'nba_',''), pts, reb, ast, oreb, fg3m, stl, blk, tov, min from nba_stats.player_game_log where game_date=%s and coalesce(min,0)>0""", (d,)):
+    for r in conn.execute("""select replace(player_id,'nba_',''), pts, reb, ast, oreb, fg3m, stl, blk, tov, min, dd2, td3, nba_fantasy_pts from nba_stats.player_game_log where game_date=%s and coalesce(min,0)>0""", (d,)):
         gl[r[0]] = r[1:]
     for l in legs:
         f = PROPS_OK.get(l["prop"])
@@ -510,46 +529,61 @@ def mode_live():
         if graded:
             graded_live[d] = [(l["bkey"], l["K"], l["hd"], l["pid"], (1.0 if l["res"] == "W" else 0.0) * l["mm"]) for l in legs if l["res"] in ("W", "L")]
         for qn, qs in (("stale", qs_stale), ("fresh", qs_fresh)):
-            for st, size, flex, ns, T, RK in SPECS:
-                for fill, hf in FILLS:
-                    if qn == "fresh" and (fill, hf) not in (("rav_hand_shr", "hand"), ("base", "hand")): continue
-                    L2 = [dict(l, hand=(l["hand"] if hf == "hand" else l["hand_e"]), sr=l["hand"] if l["hand"] is not None else l["hand_e"]) for l in rl]
-                    for l in L2:
-                        if l["hand"] is None: l["hand"] = l["hand_e"]
-                    sl = pick_day(L2, qs, T, RK, size, ns, fill)
-                    picks_store[(d, qn, st, fill, hf)] = sl
-                    res = []
-                    for k, s_ in enumerate(sl, 1):
-                        pr = slip_profit(size, s_) if graded else None
-                        res.append(pr)
-                        if qn == "stale" and fill in ("rav_hand_shr", "base") and hf == "hand":
-                            tee(f"R6LIVE|{d}|{st}|{fill}|slip{k}|" + ",".join(f"{l['side'][0]}.{l['prop']}.{l['lt'][0]}:{names.get(l['pid'])}@{l['line']}:{l.get('res', '?')}" for l in s_) + f"|profit={pr if pr is None else round(pr, 2)}")
-                    t = tot[(st, fill, hf, qn)]; t[3] += 1
-                    t[0] += len(sl)
-                    if graded: t[1] += sum(x for x in res if x is not None); t[2] += 1
+            for un in ("all", "gl", "std"):
+                pool = rl if un == "all" else [l for l in rl if l["prop"] in (GLP_L if un == "gl" else STDP_L)]
+                for st, size, flex, ns, T, RK in SPECS:
+                    for fill, hf in FILLS:
+                        if qn == "fresh" and (fill, hf) not in (("rav_hand_shr", "hand"), ("base", "hand")): continue
+                        L2 = [dict(l, hand=(l["hand"] if hf == "hand" else l["hand_e"]), sr=l["hand"] if l["hand"] is not None else l["hand_e"]) for l in pool]
+                        for l in L2:
+                            if l["hand"] is None: l["hand"] = l["hand_e"]
+                        sl = pick_day(L2, qs, T, RK, size, ns, fill)
+                        picks_store[(d, qn, un, st, fill, hf)] = sl
+                        res = []
+                        for k, s_ in enumerate(sl, 1):
+                            pr = slip_profit(size, s_) if graded else None
+                            res.append(pr)
+                            if qn == "stale" and fill in ("rav_hand_shr", "base") and hf == "hand":
+                                tee(f"R6LIVE|{d}|{un}|{st}|{fill}|slip{k}|" + ",".join(f"{l['side'][0]}.{l['prop']}.{l['lt'][0]}:{names.get(l['pid'])}@{l['line']}:{l.get('res', '?')}" for l in s_) + f"|profit={pr if pr is None else round(pr, 2)}")
+                        t = tot[(un, st, fill, hf, qn)]; t[3] += 1
+                        t[0] += len(sl)
+                        if graded:
+                            okp = [x for x in res if x is not None]; t[1] += sum(okp); t[2] += len(okp)
     # totals
-    for (st, fill, hf, qn), t in sorted(tot.items()):
-        tee(f"R6LIVETOT|{st}|fill={fill}|hand={hf}|qual={qn}|days={t[3]}|slips={t[0]}|graded days={t[2]}|units={t[1]:+.2f}|ROI={100 * t[1] / max(t[0], 1):+.1f}% (1u/slip; tiny sample)")
+    for (un, st, fill, hf, qn), t in sorted(tot.items()):
+        tee(f"R6LIVETOT|univ={un}|{st}|fill={fill}|hand={hf}|qual={qn}|days={t[3]}|slips built={t[0]}|slips gradable={t[2]}|units={t[1]:+.2f}|ROI={100 * t[1] / max(t[2], 1):+.1f}% (1u/slip over gradable slips; tiny sample)")
     # overlaps
     def legset(sl): return {(l["pid"], l["prop"], l["side"]) for s_ in sl for l in s_}
     for st, size, flex, ns, T, RK in SPECS:
         for (fa, ha), (fb, hb), lab in ((("rav_hand_shr", "hand"), ("rav_hand_shr", "hand_e"), "stored hand vs emulated hand"), (("rav_hand_shr", "hand"), ("base", "hand"), "rav_hand_shr vs base K"), (("rav_hand_shr", "hand"), ("rav_hd_shr", "hand"), "rav_hand_shr vs rav_hd_shr (no score)")):
             js = []; ids = 0; nn = 0
             for d in live_days:
-                a = picks_store.get((d, "stale", st, fa, ha)); b_ = picks_store.get((d, "stale", st, fb, hb))
+                a = picks_store.get((d, "stale", "all", st, fa, ha)); b_ = picks_store.get((d, "stale", "all", st, fb, hb))
                 if a is None or b_ is None: continue
                 A, B = legset(a), legset(b_)
                 if A or B: js.append(len(A & B) / max(len(A | B), 1))
                 ids += sorted(map(lambda s_: tuple(sorted(l["pid"] for l in s_)), a)) == sorted(map(lambda s_: tuple(sorted(l["pid"] for l in s_)), b_)); nn += 1
             tee(f"R6LIVEOVL|{st}|{lab}|mean leg Jaccard over days={np.mean(js) if js else float('nan'):.3f}|identical-slip days={ids}/{nn}")
         for d in live_days:
-            a = picks_store.get((d, "stale", st, "rav_hand_shr", "hand")); c = picks_store.get((d, "fresh", st, "rav_hand_shr", "hand"))
+            a = picks_store.get((d, "stale", "all", st, "rav_hand_shr", "hand")); c = picks_store.get((d, "fresh", "all", st, "rav_hand_shr", "hand"))
             if a is not None and c is not None:
                 A, B = legset(a), legset(c); tee(f"R6LIVEOVL|{st}|{d}|stale-vs-fresh qualification (rav_hand_shr)|Jaccard={len(A & B) / max(len(A | B), 1):.3f}|legs {len(A)} / {len(B)}")
-    # actual v3.6 final_slips for the same days
-    for r in conn.execute("""select game_date, cand, structure, status, hits, voids, profit, stake, legs from nba_score.final_slips where app='underdog' and game_date>=date '2026-12-16' order by 1,2"""):
-        legsj = r[8] if isinstance(r[8], list) else json.loads(r[8])
-        tee(f"R6FINAL|{r[0]}|{r[1]}|{r[2]}|status={r[3]}|hits={r[4]}|voids={r[5]}|profit={r[6]}|stake={r[7]}|legs=" + ",".join(f"{l.get('side', '?')[:1]}.{l.get('prop')}:{l.get('player')}@{l.get('line')}" for l in legsj))
+    # actual v3.6 final_slips for the same days, graded here with the same grader (their own status stays 'pending' in the table)
+    fs = collections.defaultdict(list)
+    for r in conn.execute("""select game_date, cand, structure, status, profit, stake, legs from nba_score.final_slips where app='underdog' and game_date>=date '2026-12-16' order by 1,2"""):
+        legsj = r[6] if isinstance(r[6], list) else json.loads(r[6])
+        fs[r[0]].append((r[1], r[2], r[3], r[4], r[5], legsj))
+    glmax = conn.execute("select max(game_date) from nba_stats.player_game_log").fetchone()[0]; agg = collections.defaultdict(lambda: [0, 0, 0.0])
+    for d, L in fs.items():
+        for cand, struct, status, prof, stake, legsj in L:
+            ll = [dict(pid=x["pid"], prop=x["prop"], side=x["side"], line=float(x["line"]), mm=(float(x["mult"]) / 1.7857 if x.get("mult") else float(x.get("factor") or 1.7857) / 1.7857)) for x in legsj]
+            if d <= glmax: grade_legs(conn, d, ll)
+            size = len(ll); pr = slip_profit(size, ll) if d <= glmax else None
+            key = ("2" if size == 2 else "4")
+            a = agg[key]; a[0] += 1
+            if pr is not None: a[1] += 1; a[2] += pr
+            tee(f"R6FINAL|{d}|{cand}|{struct}|table status={status}|table profit={prof}|stake={stake}|our grade: " + ",".join(f"{x['side'][0]}.{x['prop']}@{x['line']}:{x.get('res', '?')}" for x in ll) + f"|profit={pr if pr is None else round(pr, 2)}")
+    for k, a in agg.items(): tee(f"R6FINALTOT|actual v3.6 {k}-pick slips 12-16..12-21: slips={a[0]} gradable={a[1]} units={a[2]:+.2f} ROI={100 * a[2] / max(a[1], 1):+.1f}%")
 
 
 def main():
