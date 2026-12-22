@@ -1,6 +1,7 @@
 // NBA MAIN UI - slips: the builder (/api/slips/generate), the Slips screen (/api/slips/high-hit = today's engine slips, or the
 // certified backtest's slips for a replayed slate), saving (/api/slips/save) and the saved list (/api/slips/recent).
 import { q, pgArr, num, r1, parseLegId, legId, sideIn, sideOut, propLabel, appLabel, resolveSlate, normName } from "./common.js";
+import { finalSlipRows, withFinalRows, finalAdvice, finalFingerprint } from "./final_slips.js";
 import { loadLegs } from "./board.js";
 import { nbaEv, nbaBreakeven, nbaModes, nbaTiers, nbaModeLabel } from "./pricing.js";
 import { overlayLive } from "./livecheck.js";
