@@ -654,6 +654,10 @@ async function buildHighHit(sql, cfg, url, version) {
   const pricing = pricingFrom(cfg);
   const boardSlate = slate;
   let eng = await engineSlips(sql, cfg, boardSlate);
+  // flag ?src=final: the slate's final_slips rows are appended (display-only, SHADOW / FINAL PRIMARY labels); without the flag this never runs
+  if (url && url.searchParams && url.searchParams.get("src") === "final") {
+    try { const fr = await finalSlipRows(sql, boardSlate); if (fr && fr.length) eng = withFinalRows(eng, fr); } catch (_e) { /* the normal screen stays */ }
+  }
   let fallbackNote = null;
   if (!eng.pp.length && !eng.ud.length && !(eng.sl || []).length && !(eng.fl || []).length && !(eng.bt || []).length) {
     // first choice: the live engine's own slips for a past slate (production-configuration season replay)
