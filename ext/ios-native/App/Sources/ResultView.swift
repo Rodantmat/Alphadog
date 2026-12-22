@@ -164,6 +164,9 @@ struct ResultView: View {
         let band = per.hardFail ? "noapto" : gBand
         header(p)
         if cached { note("wifi.slash", tr("result.offline"), Theme.infoBg) }
+        if !p.dqMissing.isEmpty && L10n.shared.current.hasPrefix("es") {
+            note("exclamationmark.circle", "Faltan datos de este producto: " + p.dqMissing.joined(separator: ", ") + ". Toma una foto de la etiqueta con el botón de reportar y mejoramos el resultado.", Theme.infoBg)
+        }
         ForEach(p.alerts.filter { !$0.learnMoreOnly && $0.severity == "recall" }, id: \.title) { a in invima(a) }
         verdict(p, per, band, gBand)
         alertsCard(p, per)
