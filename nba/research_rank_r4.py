@@ -119,7 +119,7 @@ def sweep():
     app, price, lts, size, flex, ns = ST[STRUCT]
     conn, df = load4(STRUCT, extra=False); E = mkE(df); C_ = Ctx(E, mkK(E))
     tee(f"R4SWEEP|{STRUCT}|legs={E.n}|days={len(E.days)}")
-    Ts = [.535, .54, .545, .55, .555, .56]; res = {}; bT, bRK = BASE[STRUCT]
+    bT, bRK = BASE[STRUCT]; Ts = sorted(set([float(x) for x in os.environ["TS"].split(",")] + [bT])) if os.environ.get("TS") else [.535, .54, .545, .55, .555, .56]; res = {}
     for T in Ts:
         for RK in (3, 4, 5):
             for mode in ("det", "rand"):
@@ -146,9 +146,9 @@ def sweep():
             m = q == ym
             if C[m].sum(): parts.append(f"{ym}:{100 * XV[m].sum() / C[m].sum():+.0f}({int(C[m].sum())})")
         tee(f"R4SWEEP|{STRUCT}|MONTHLY|T={T}|RK={RK}|" + " ".join(parts))
-    if STRUCT == "UD2":  # combined UD2 then UD4 with the shared-player rule across both (builder)
+    if STRUCT == "UD2" and not os.environ.get("TS"):  # combined UD2 then UD4 with the shared-player rule across both (builder)
         conn2, df2 = load4("UD4", extra=False); E2 = mkE(df2); C2 = Ctx(E2, mkK(E2))
-        for (T2, R2, T4, R4) in ((.54, 5, .545, 4), (.55, 5, .55, 4), (.545, 5, .545, 4), (.55, 4, .55, 4), (.545, 4, .55, 4), (.55, 5, .545, 4), (.54, 5, .55, 4), (.55, 5, .55, 3)):
+        for (T2, R2, T4, R4) in ([tuple(float(y) if "." in y else int(y) for y in c.split(":")) for c in os.environ["COMBOS"].split(",")] if os.environ.get("COMBOS") else ((.54, 5, .545, 4), (.55, 5, .55, 4), (.545, 5, .545, 4), (.55, 4, .55, 4), (.545, 4, .55, 4), (.55, 5, .545, 4), (.54, 5, .55, 4), (.55, 5, .55, 3))):
             allr = list(C2.rnd); outs = []
             for lab, ties in (("det", [("det", C2.det)]),) + tuple(("r%d" % i, [allr[i]]) for i in range(NSEED)):
                 saved = C2.rnd; C2.rnd = ties
