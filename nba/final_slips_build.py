@@ -123,8 +123,8 @@ def qualify_full(conn, app, lts, T, RK, veto=True):
         a2 = agg.get((b, r, 2)) or [0, 0.0]
         n = a[0] + a2[0]; tot = a[1] + a2[1]
         # ranking-agent spec: pooled n>=60 and v>=T, veto when 2026-27 has n>=15 and v2<T
-        if n >= N1 and tot / n >= T and not (a2[0] >= N2 and a2[1] / a2[0] < T): qb[b] = max(qb.get(b, 0), r)
-    return qb
+        if n >= N1 and tot / n >= T and not (veto and a2[0] >= N2 and a2[1] / a2[0] < T): qb[b] = max(qb.get(b, 0), r); pv[(b, r)] = tot / n
+    return qb, pv
 
 
 def board_legs(conn, d, app, lts, keep=None):
