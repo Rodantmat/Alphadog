@@ -101,7 +101,7 @@ def derive():
         tms = [r[0] for r in cn.execute("select distinct game_time from nba_daily.injury_report_snapshots where game_date=%s and game_time ~ '^[0-9]+:[0-9]+$'", (d,))]
         ft = min(et_to_utc(d, x) for x in tms)
         build = dt.datetime.fromisoformat(os.environ["BUILD_TS"]) if os.environ.get("BUILD_TS") else dt.datetime(d.year, d.month, d.day, 22, 20, tzinfo=UTC)
-        anchors = {"T120": ft - dt.timedelta(minutes=120), "T60": ft - dt.timedelta(minutes=60), "T30": ft - dt.timedelta(minutes=30), "BUILD": build}
+        anchors = {"T120": ft - dt.timedelta(minutes=120), "T60": ft - dt.timedelta(minutes=60), "T30": ft - dt.timedelta(minutes=30), "BUILD": build, "P3": dt.datetime(d.year, d.month, d.day, 21, 20, tzinfo=UTC)}
         have = {r[0] for r in cn.execute("select distinct anchor from nba_research.x_online_inj_t where game_date=%s", (d,))}
         for a, asof in anchors.items():
             if a in have: continue
