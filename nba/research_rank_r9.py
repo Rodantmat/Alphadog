@@ -187,7 +187,7 @@ def S(label, q, r, fill, rule="BLD", m="ov0", role="cand"): return dict(label=la
 def specs_for(grp):
     out = []
     # references / comparators common to every group
-    out += [S("K|K|base|BLD", "K", "K", "base", role="refB"), S("K|K|rav|BLD", "K", "K", "rav_hand_shr", role="refR")]
+    out += [S("K|K|base|BLD", "K", "K", "base", role="refB"), S("K|K|rav|BLD", "K", "K", "rav_hand_shr", role="refR" if grp != "t1k" else "cand")]
     if grp == "t1":
         for fl in ("base", "rav_hand_shr"):
             f = "base" if fl == "base" else "rav"
@@ -198,6 +198,10 @@ def specs_for(grp):
             for pk in ("Kpl3pl1", "Kpl3pl2", "Kpl3pl3", "Krand1", "Krand2"):
                 out.append(S(f"qK|r{pk}|{f}|BLD", "K", pk, fl, "BLD", role="placebo"))
             out.append(S(f"qKpl3|rKpl3|{f}|BLD", "Kpl3", "Kpl3", fl, "BLD", role="comp"))      # r8 starvation reference (recomputed)
+    elif grp == "t1k":      # POST-HOC re-roling of the K-rank rule/fill variants (all already stored by t1) as one candidate family, for an honest multiplicity count (7 candidates vs live builder-base)
+        for f, fl in (("base", "base"), ("rav", "rav_hand_shr")):
+            for rule in (R2N, R1N, "BLD0"):
+                out.append(S(f"K|K|{f}|{rule}", "K", "K", fl, rule, role="cand"))
     elif grp == "t2":
         for mk in ("ov0", "ovA", "ovS"):
             tg = "" if mk == "ov0" else "|" + mk
@@ -235,6 +239,9 @@ def pairs_for(grp):
                   (f"qK|rKpl3|{f}|R2", f"K|K|{f}|{R2N}", "Kpl3 rank vs K rank, rule R2"), (f"qK|rKpl3|{f}|R1", f"K|K|{f}|{R1N}", "Kpl3 rank vs K rank, rule R1"),
                   (f"qK|rKpl3|{f}|BLD0", f"K|K|{f}|BLD0", "Kpl3 rank vs K rank, rule BLD0"), (f"qK|rKpl3|{f}|R2", "EXT:R2+Kpl3|" + f, "qualify-on-K vs r8 R2+Kpl3 (q=r=Kpl3)"),
                   (f"qK|rKpl3|{f}|BLD", f"K|K|{f}|{R2N}", "BLD+Kpl3 rank vs R2 K")]
+    elif grp == "t1k":
+        P += [(f"K|K|rav|{R2N}", "K|K|rav|BLD", "R2 vs BLD, rav fill (same fill)"), (f"K|K|rav|{R1N}", "K|K|rav|BLD", "R1 vs BLD, rav fill"), (f"K|K|rav|BLD0", "K|K|rav|BLD", "BLD0 vs BLD, rav fill"),
+              (f"K|K|base|{R2N}", "K|K|base|BLD", "R2 vs BLD, base fill"), (f"K|K|base|{R1N}", "K|K|base|BLD", "R1 vs BLD, base fill"), (f"K|K|rav|{R2N}", f"K|K|base|{R2N}", "rav vs base fill under R2")]
     elif grp == "t2":
         for mk in ("ov0", "ovA", "ovS"):
             tg = "" if mk == "ov0" else "|" + mk
@@ -319,7 +326,7 @@ def mode_agg():
     conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     sets = os.environ.get("SETS", "UD2,UD4").split(","); ncell = int(os.environ.get("NCELL", "9")); specs = specs_for(GRP)
     role = {s["label"]: s["role"] for s in specs}; verd = collections.defaultdict(dict)
-    refB = [s["label"] for s in specs if s["role"] == "refB"][0]; refR = [s["label"] for s in specs if s["role"] == "refR"][0]
+    refB = [s["label"] for s in specs if s["role"] == "refB"][0]; refR = next((s["label"] for s in specs if s["role"] == "refR"), "NONE")
     for st in sets:
         A = load9(conn, st, [s["label"] for s in specs])
         if refB not in A: tee(f"R9AGG|{GRP} {st}|no reference"); continue
