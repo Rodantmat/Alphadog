@@ -116,7 +116,11 @@ def main():
     for app, SL in by_app.items():
         cap = collections.Counter(L["pid"] for s in SL for L in s["legs"])
         for s in SL:
-            if s["set"] not in SETS: continue
+            if s["set"] not in SETS:  # non-builder cand: report only
+                for i, L in enumerate(s["legs"]):
+                    stl = (status(L["pid"]) or "").lower()
+                    if stl in OUTS: nflag += 1; print(f"RECHECK|{d}|{s['cand']}|leg{i}|{L['pid']}|status={stl}|FLAG_ONLY (non-builder cand)")
+                continue
             size = len(s["legs"]); newlegs = list(s["legs"]); log = []
             for i, L in enumerate(s["legs"]):
                 st = status(L["pid"]); stl = (st or "").lower()
