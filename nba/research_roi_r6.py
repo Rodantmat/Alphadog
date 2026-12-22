@@ -435,7 +435,7 @@ def stake_vec(feat, bet, g, lo, hi=1.5, warm=30):
 
 
 def mode_m5():
-    KEYS.update({"sr": mkkey("sr"), "ev+bl10": mkkey("ev", "bl10")})
+    KEYS.update({"sr": mkkey("sr"), "ev": mkkey("ev"), "hre": mkkey("hre"), "sr+bl10": mkkey("sr", "bl10"), "ev+bl10": mkkey("ev", "bl10")})
     tasks = [(ci, k, None, True) for ci in range(len(CELLS)) for k in KEYS]; res = run_all(tasks); h2 = masks(); rng = np.random.default_rng(77)
     for k in KEYS:
         for ci, c in enumerate(CELLS):
