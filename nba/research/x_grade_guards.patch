@@ -1,0 +1,31 @@
+--- a/nba/final_slips_build.py
++++ b/nba/final_slips_build.py
+@@ -402,14 +402,25 @@
+ 
+ 
+ def grade(conn):
+-    pend = conn.execute("""select game_date, app, cand, structure, legs from nba_score.final_slips where status='pending'
++    pend = conn.execute("""select game_date, app, cand, structure, legs, (now() at time zone 'America/Los_Angeles')::date - game_date
++        from nba_score.final_slips where status='pending'
+         and game_date < (now() at time zone 'America/Los_Angeles')::date order by 1""").fetchall()
+-    for d, app, cand, st, legs in pend:
++    logteams = {}
++    for d, app, cand, st, legs, age in pend:
++        # GUARD 1 (incomplete game log): a leg whose team has fewer than 5 player_game_log rows that day is NOT a void yet - the log may not be loaded.
++        # Defer the whole slip (stays pending) for up to 2 days, after that the team is treated as not played (postponed game) -> void.
++        if d not in logteams:
++            logteams[d] = {t: n for t, n in conn.execute("select team_id, count(*) from nba_stats.player_game_log where game_date=%s group by 1", (d,)).fetchall()}
++        lt = logteams[d]
++        missing = sorted({str(lg["team"]) for lg in legs if lg.get("team") is not None and lt.get(str(lg["team"]), 0) < 5})
++        if missing and age < 2:
++            print(f"FINAL|grade|{d}|{app}|{cand}|DEFER game log not loaded for teams {missing} (age {age} d)"); continue
+         size = len(legs); hits = voids = 0; ok = True; mm = 1.0; mmw = 1.0
+         for lg in legs:
+             r = conn.execute("""select pts,reb,ast,oreb,fg3m,stl,blk,tov,min from nba_stats.player_game_log
+                 where replace(player_id,'nba_','')=%s and game_date=%s""", (lg["pid"], d)).fetchone()
+-            if r is None: voids += 1; continue
++            # GUARD 2 (min=0 / null minutes = DNP): void like a missing row (PP rule 0:00 = DNP void; UD void on DNP)
++            if r is None or r[8] is None or float(r[8]) <= 0: voids += 1; continue
+             v = {"points": r[0], "rebounds": r[1], "assists": r[2], "reb_ast": (r[1] or 0) + (r[2] or 0), "oreb": r[3], "threes_made": r[4],
+                  "pra": (r[0] or 0) + (r[1] or 0) + (r[2] or 0), "pts_reb": (r[0] or 0) + (r[1] or 0), "pts_ast": (r[0] or 0) + (r[2] or 0),
+                  "stocks": (r[5] or 0) + (r[6] or 0), "steals": r[5], "blocks": r[6], "turnovers": r[7]}.get(lg["prop"])
