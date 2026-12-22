@@ -194,6 +194,15 @@ def months_list(dates):
 
 def wf_predict(XB, XF, XO, y, ok, sidearr, dates, mstart, strat, mode, rng=None):
     """mode: 'm0' (BASE only), 'm1' (BASE+FACTOR), 'm1p' (placebo: m1 with labels permuted within strata), 'm2' (m1 + XO). returns p array (nan where no model)."""
+    if mode == "pair":
+        n = len(y); pa = np.full(n, np.nan); pb_ = np.full(n, np.nan); months = months_list(dates); X1 = np.hstack([XB, XF]); pen1 = np.zeros(X1.shape[1]); pen1[XB.shape[1]:] = LAM
+        for m in months:
+            for sd_ in ("Over", "Under"):
+                tr = np.where(ok & (dates < m) & (sidearr == sd_))[0]; te = np.where(ok & (mstart == m) & (sidearr == sd_))[0]
+                if len(tr) < MINTR or not len(te): continue
+                ytr = y[tr].copy(); g = strat[tr]; o1 = np.argsort(g, kind="stable"); o2 = np.lexsort((rng.random(len(tr)), g)); yp = np.empty_like(ytr); yp[o1] = ytr[o2]
+                pa[te] = pred_lr(fit_lr(X1[tr], yp, pen1), X1[te]); pb_[te] = pred_lr(fit_lr(XB[tr], yp, np.zeros(XB.shape[1])), XB[te])
+        return pa, pb_
     n = len(y); p = np.full(n, np.nan); months = months_list(dates)
     if mode == "m0": X = XB
     elif mode == "m2": X = np.hstack([XB, XF, XO])
@@ -244,7 +253,7 @@ def ll_report(legs, y, ok, dates, preds, pools, rng):
                 if m.sum() < 400: continue
                 dl = (L0 - L1)[m]; lo, hi = boot_mean(dl[:, None].ravel(), dayidx[m], nd, rng, 400) if True else (0, 0)
                 pl = [float((L0 - lp)[m].mean()) for lp in LP]
-                line = f"LL6|{APP}|{uname}|{sname}|{fname}|n={int(m.sum())}|LL hre {Lh[m].mean():.5f} M0 {L0[m].mean():.5f} M1 {L1[m].mean():.5f}|dLL(M0-M1) {1e4*dl.mean():+.1f}e-4 [{1e4*lo:+.1f},{1e4*hi:+.1f}]|dLL(hre-M0) {1e4*(Lh-L0)[m].mean():+.1f}e-4|dBrier(M0-M1) {1e4*(B0-B1)[m].mean():+.1f}e-4|placebo dLL mean {1e4*np.mean(pl):+.1f} min {1e4*np.min(pl):+.1f} max {1e4*np.max(pl):+.1f}e-4|real>placebo-max {dl.mean() > np.max(pl)}"
+                line = f"LL6|{APP}|{uname}|{sname}|{fname}|n={int(m.sum())}|LL hre {Lh[m].mean():.5f} M0 {L0[m].mean():.5f} M1 {L1[m].mean():.5f}|dLL(M0-M1) {1e4*dl.mean():+.1f}e-4 [{1e4*lo:+.1f},{1e4*hi:+.1f}]|dLL(hre-M0) {1e4*(Lh-L0)[m].mean():+.1f}e-4 [{1e4*boot_mean((Lh-L0)[m], dayidx[m], nd, rng, 400)[0]:+.1f},{1e4*boot_mean((Lh-L0)[m], dayidx[m], nd, rng, 400)[1]:+.1f}]|dBrier(M0-M1) {1e4*(B0-B1)[m].mean():+.1f}e-4|placebo dLL mean {1e4*np.mean(pl):+.1f} min {1e4*np.min(pl):+.1f} max {1e4*np.max(pl):+.1f}e-4|real>placebo-max {dl.mean() > np.max(pl)}"
                 if L2 is not None: line += f"|dLL(M1-M2 official-inj) {1e4*(L1 - L2)[m].mean():+.1f}e-4"
                 P(line, flush=True)
 
@@ -271,19 +280,59 @@ def day_flags(C, key, frac=.10):
         for j, l in enumerate(srt): fl[id(l)] = j < k
     return fl
 
-def layer_runs(C, pmk, rng_dummy=None):
+def layer_runs(C, pmk, only=None):
     """returns dict layer -> (dd, cnt) for the model probabilities stored in leg key pmk."""
     res = {}
     for nm, w in (("R1 blend.25 requal", .25), ("R2 blend.5 requal", .5), ("R3 model requal", 1.0)):
+        if only is not None and nm not in only: continue
         for l in C.legs: l["evb"] = ((1 - w) * l["hre"] + w * l[pmk]) * l["mm"]
         b2, qbm = f3.wf_qual(C.legs, C.cfg[:6], "evb"); res[nm] = f4.run2(b2, C.cfg, qbm, "evb")
     for l in C.legs: l["evb"] = l[pmk] * l["mm"]
     res["R4 FQ rerank pm"] = C.run(adj=lambda l: l["ev"] - l["evb"])
     for l in C.legs: l["evb"] = (.5 * l["hre"] + .5 * l[pmk]) * l["mm"]
     res["R5 FQ rerank blend.5"] = C.run(adj=lambda l: l["ev"] - l["evb"])
+    if only is not None: return res, None, None
     fl6 = day_flags(C, lambda l: l[pmk]); res["R6 veto bottom10% pm"] = C.run(veto=lambda l: fl6.get(id(l), False))
     fl7 = day_flags(C, lambda l: l[pmk] - l["hre"]); res["R7 veto bottom10% pm-hre"] = C.run(veto=lambda l: fl7.get(id(l), False))
     return res, fl6, fl7
+
+def vs_plc(C, dda, plc_runs, rng):
+    days = sorted(set(C.ddb) | set(dda) | set().union(*[set(p[0]) for p in plc_runs])); nb = max(1, sum(C.cntb.values()))
+    xa = np.array([dda.get(d, 0.0) for d in days]); xp = np.mean([[p[0].get(d, 0.0) for d in days] for p in plc_runs], axis=0); dx = xa - xp
+    pt = 100 * dx.sum() / nb; bb = []
+    for _ in range(BB): ix = rng.integers(0, len(days), len(days)); bb.append(100 * dx[ix].sum() / nb)
+    lo, hi = np.percentile(bb, [5, 95]); return pt, lo, hi
+
+def slip_block(label, legs, Cs, pmk, plc_arrays, only, rng, table, leg_evidence=False):
+    real = {}; flags = {}
+    for name, C in Cs.items(): real[name], fl6, fl7 = layer_runs(C, pmk, only); flags[name] = (fl6, fl7)
+    if leg_evidence:
+        for name, C in Cs.items():
+            for tag, fl in zip(("R6", "R7"), flags[name]):
+                a = [l["won"] - l["hre"] for l in C.legs if id(l) in fl and fl[id(l)]]; b = [l["won"] - l["hre"] for l in C.legs if id(l) in fl and not fl[id(l)]]
+                P(f"VETOLEG6|{name}|{tag}|flagged n={len(a)} res {100*np.mean(a):+.2f}pt vs unflagged n={len(b)} res {100*np.mean(b):+.2f}pt|diff {100*(np.mean(a)-np.mean(b)):+.2f}pt", flush=True)
+    store = {(name, ly): [] for name in Cs for ly in real[name]}
+    for s_, arr in enumerate(plc_arrays):
+        for i, l in enumerate(legs): l["pmp"] = float(arr[i])
+        for name, C in Cs.items():
+            rs, _, _ = layer_runs(C, "pmp", only)
+            for ly in rs: store[(name, ly)].append(rs[ly])
+        P(f"INFO6|{label[:12]} placebo seed {s_+1}/{len(plc_arrays)} done", flush=True)
+    t0 = []
+    for name, C in Cs.items():
+        sb = stats(C.ddb, C.cntb)
+        if label.startswith("PRIMARY"): P(f"BASE6|{name}|{f2.summarize(C.ddb, C.cntb)}", flush=True)
+        for ly, (dda, cnta) in real[name].items():
+            dl = C.delta(dda, cnta); lo, hi = f3.delta_ci(C.ddb, C.cntb, dda, cnta, rng); sa = stats(dda, cnta)
+            runs = store[(name, ly)]; pd = np.array([C.delta(*r) for r in runs]) if runs else np.zeros((1, 3)); beat = 100 * (pd[:, 2] < dl[2]).mean() if runs else float("nan")
+            vpl = vs_plc(C, dda, runs, rng) if runs else (float("nan"),) * 3
+            vd = verdict_pre(dl, lo, pd, beat); t0.append([label, ly, name, sa, sb, dl, (lo, hi), pd, beat, vd, vpl])
+    for ly in {t[1] for t in t0}:
+        pos = sum(1 for t in t0 if t[1] == ly and t[5][2] > 0)
+        for t in t0:
+            if t[1] == ly and t[9] == "adopt-cand(pre)" and pos < (3 if APP == "underdog" else 2): t[9] = "shadow (fails cross-structure)"
+            if t[1] == ly and t[9] == "adopt-cand(pre)" and not (t[10][1] > 0): t[9] = "adopt-cand(pre) but real-minus-placebo CI spans 0"
+    table.extend([tuple(t) for t in t0])
 
 def main():
     conn, G, legs = prep(); xo = load_xo(conn)
@@ -295,7 +344,8 @@ def main():
     rng = np.random.default_rng(606)
     P0 = wf_predict(XB, XF, XO, y, ok, sidearr, dates, mstart, strat, "m0"); P1 = wf_predict(XB, XF, XO, y, ok, sidearr, dates, mstart, strat, "m1")
     PX = wf_predict(XB, XF, XO, y, ok, sidearr, dates, mstart, strat, "m2")
-    plc = [wf_predict(XB, XF, XO, y, ok, sidearr, dates, mstart, strat, "m1p", np.random.default_rng(900 + s)) for s in range(NPLAC)]
+    pairs = [wf_predict(XB, XF, XO, y, ok, sidearr, dates, mstart, strat, "pair", np.random.default_rng(900 + s_)) for s_ in range(NPLAC)]
+    plc = [p[0] for p in pairs]; plc0 = [p[1] for p in pairs]
     cov = np.mean(~np.isnan(P1[ok & np.array([d >= TEST_FROM for d in dates])]))
     P(f"INFO6|WF predictions coverage on test legs={cov:.3f}|lam={LAM}|nplac={NPLAC}|placeable={PLACE}", flush=True)
     for i, l in enumerate(legs):
@@ -308,36 +358,19 @@ def main():
     preds = dict(m0=P0, m1=P1, m2=PX, plc=plc)
     if MODE in ("all", "ll"): ll_report(legs, y, ok, dates, preds, pools, rng)
     if MODE in ("all", "slip"):
-        real = {}; flags = {}
-        for name, C in Cs.items(): real[name], fl6, fl7 = layer_runs(C, "pm"); flags[name] = (fl6, fl7)
-        # leg-level evidence for the vetoes: residual (won - hre) of flagged vs unflagged pool legs
-        for name, C in Cs.items():
-            for tag, fl in zip(("R6", "R7"), flags[name]):
-                a = [l["won"] - l["hre"] for l in C.legs if id(l) in fl and fl[id(l)]]; b = [l["won"] - l["hre"] for l in C.legs if id(l) in fl and not fl[id(l)]]
-                P(f"VETOLEG6|{name}|{tag}|flagged n={len(a)} res {100*np.mean(a):+.2f}pt vs unflagged n={len(b)} res {100*np.mean(b):+.2f}pt|diff {100*(np.mean(a)-np.mean(b)):+.2f}pt", flush=True)
-        pdel = {(name, ly): [] for name in Cs for ly in LAYERS}
-        for s in range(NPLAC):
-            for i, l in enumerate(legs): l["pmp"] = float(plc[s][i]) if not np.isnan(plc[s][i]) else l["hre"]
-            for name, C in Cs.items():
-                rs, _, _ = layer_runs(C, "pmp")
-                for ly in LAYERS: pdel[(name, ly)].append(C.delta(*rs[ly]))
-            P(f"INFO6|placebo seed {s+1}/{NPLAC} done", flush=True)
+        hre_arr = np.array([l["hre"] for l in legs])
+        res_ = lambda arr: np.where(np.isnan(arr), hre_arr, arr)
         table = []
-        for name, C in Cs.items():
-            sb = stats(C.ddb, C.cntb); P(f"BASE6|{name}|{f2.summarize(C.ddb, C.cntb)}", flush=True)
-            for ly in LAYERS:
-                dda, cnta = real[name][ly]; dl = C.delta(dda, cnta); lo, hi = f3.delta_ci(C.ddb, C.cntb, dda, cnta, rng); sa = stats(dda, cnta)
-                pd = np.array(pdel[(name, ly)]) if pdel[(name, ly)] else np.zeros((1, 3)); beat = 100 * (pd[:, 2] < dl[2]).mean() if len(pdel[(name, ly)]) else float("nan")
-                vd = verdict_pre(dl, lo, pd, beat)
-                table.append((ly, name, sa, sb, dl, (lo, hi), pd, beat, vd))
-        for ly in LAYERS:   # cross-structure consistency
-            pos = sum(1 for t in table if t[0] == ly and t[4][2] > 0); tot_ = sum(1 for t in table if t[0] == ly)
-            for j, t in enumerate(table):
-                if t[0] == ly and t[8] == "adopt-cand(pre)" and pos < (3 if APP == "underdog" else 2): table[j] = t[:8] + ("shadow (fails cross-structure)",)
-        for ly, name, sa, sb, dl, ci, pd, beat, vd in table:
-            P(f"TABLE6|{APP}|{ly}|{name}|ROI after {sa['roi']:+.1f} (base {sb['roi']:+.1f})|25/26 {sa['r1']:+.1f}|26/27 {sa['r2']:+.1f}|lose {sa['lose']:.0f}%|run {sa['run']}|DD {sa['dd']:.1f}u|delta {dl[2]:+.1f} [{ci[0]:+.1f},{ci[1]:+.1f}] (25/26 {dl[0]:+.1f}, 26/27 {dl[1]:+.1f})|plc mean {pd[:,2].mean():+.1f} p90 {np.percentile(pd[:,2],90):+.1f} beat {beat:.0f}%|slips {sb['n']}->{sa['n']}|{vd}", flush=True)
-        npass = sum(1 for t in table if t[8].startswith("shadow") or t[8].startswith("adopt")); nbeat = sum(1 for t in table if t[7] >= 90)
-        P(f"MULT6|{APP}|cells={len(table)}|beat>=90% placebo: {nbeat} (chance ~{0.1*len(table):.1f})|shadow-or-better: {npass}|delta>0 all: {sum(1 for t in table if t[4][2]>0)}", flush=True)
+        slip_block("PRIMARY M1", legs, Cs, "pm", [res_(p) for p in plc], None, rng, table, leg_evidence=True)
+        # post-hoc DECOMPOSITION of the primary result (declared as diagnostic, not a new hypothesis): which block carries the gain?
+        for i, l in enumerate(legs): l["pm0k"] = float(P0[i]) if not np.isnan(P0[i]) else l["hre"]; l["pmF"] = min(max(l["hre"] + l["pm"] - l["pm0k"], .02), .98)
+        only = {"R1 blend.25 requal", "R3 model requal", "R4 FQ rerank pm", "R5 FQ rerank blend.5"}
+        slip_block("D1 M0 (BASE block only: rank/price/family/line_type recalibration)", legs, Cs, "pm0k", [res_(p) for p in plc0], only, rng, table)
+        slip_block("D2 FACTOR increment only: hre + (M1 - M0)", legs, Cs, "pmF", [np.clip(hre_arr + res_(a) - res_(b), .02, .98) for a, b in zip(plc, plc0)], only, rng, table)
+        for lab, ly, name, sa, sb, dl, ci, pd, beat, vd, vpl in table:
+            P(f"TABLE6|{APP}|{lab}|{ly}|{name}|ROI after {sa['roi']:+.1f} (base {sb['roi']:+.1f})|25/26 {sa['r1']:+.1f}|26/27 {sa['r2']:+.1f}|lose {sa['lose']:.0f}%|run {sa['run']}|DD {sa['dd']:.1f}u|delta {dl[2]:+.1f} [{ci[0]:+.1f},{ci[1]:+.1f}] (25/26 {dl[0]:+.1f}, 26/27 {dl[1]:+.1f})|plc mean {pd[:,2].mean():+.1f} p90 {np.percentile(pd[:,2],90):+.1f} beat {beat:.0f}%|real-minus-placebo-mean {vpl[0]:+.1f} [{vpl[1]:+.1f},{vpl[2]:+.1f}]|slips {sb['n']}->{sa['n']}|{vd}", flush=True)
+        prim = [t for t in table if t[0].startswith("PRIMARY")]
+        P(f"MULT6|{APP}|primary cells={len(prim)}|beat>=90% placebo: {sum(1 for t in prim if t[8]>=90)} (chance ~{0.1*len(prim):.1f})|shadow-or-better(pre-reg): {sum(1 for t in prim if t[9].startswith('shadow') or t[9].startswith('adopt'))}|delta>0: {sum(1 for t in prim if t[5][2]>0)}|real-minus-placebo CI low>0: {sum(1 for t in prim if t[10][1]>0)}", flush=True)
     import psycopg
     f2.save(psycopg.connect(os.environ["DATABASE_URL"]))
 
