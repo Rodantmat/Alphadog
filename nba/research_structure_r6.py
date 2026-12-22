@@ -18,9 +18,9 @@ try:
 except Exception:
     psycopg = None
 STAGE = os.environ.get("STAGE", "G"); RUN = os.environ.get("RUN", "r6"); PROCS = int(os.environ.get("PROCS", "4")); NP = int(os.environ.get("NP", "8"))
-LIMIT = int(os.environ.get("LIMIT", "0")); DDU = float(os.environ.get("DDU", "20")); BOOT = int(os.environ.get("B", "3000"))
+LIMIT = int(os.environ.get("LIMIT", "0")); DDU = float(os.environ.get("DDU", "20")); BOOT = int(os.environ.get("B", "2000"))
 D = dt.date.fromisoformat; SPLIT = R.SPLIT; WF0 = R.WF0; DEND = D(os.environ.get("DEND", "2026-12-12")); RKMAX = 7; CAP, SHARE = 2, 1; VOID = R.VOID
-RAW = None; DS = {}; GDAYS = []; PC = {}; _wc = None; TEAM = {}
+PO0, PO1 = D("2026-04-14"), D("2026-06-30"); RAW = None; DS = {}; GDAYS = []; PC = {}; _wc = None; TEAM = {}
 
 
 def tee(*a):
@@ -47,6 +47,8 @@ def load_raw(conn):
           and not exists (select 1 from nba_stats.player_game_log gl where replace(gl.player_id,'nba_','')=replace(b.player_id,'nba_','') and gl.game_date=b.game_date)
         order by b.game_date, replace(b.player_id,'nba_',''), b.prop, b.side, b.line_type, b.line, b.built_at desc""", (DEND,)).fetchall()
     nv = 0
+    if os.environ.get("SKIPPO", "1") == "1":
+        raw = [r for r in raw if not (PO0 <= r[0] <= PO1)]; v = [r for r in v if not (PO0 <= r[0] <= PO1)]
     for d, s, p, lt, m, h, hd, pid, rf, sr in v:
         raw.append((d, s, p, lt, None, float(m), float(h), None if hd is None else float(hd), pid, None if rf is None else float(rf), None if sr is None else float(sr), True)); nv += 1
     return raw, nv
@@ -319,30 +321,31 @@ def stage_sanity():
 
 
 # ------------------------------------------------------------------ G: grid, nested, paired
+RMS = os.environ.get("RMS", "r5hre,clean_e,builder").split(",")
+
+
 def fixed_refs():
     refs = {}
-    refs["A v35 (UD4x3 T.545 RK4 ev b2 all-lt)"] = mk("A_v35", "builder", "real", "indep", [S_(4, "F", 3, .545, 4, "ev", "b2", "none")])
-    refs["A2 v35+shadow UD2x3 (T.54 RK5)"] = mk("A2", "builder", "real", "indep", [S_(4, "F", 3, .545, 4, "ev", "b2", "none"), S_(2, "P", 3, .54, 5, "ev", "b2", "none")])
-    refs["B r5reco builder-rank (UD2x2+UD4x1 T.55 sr reg+lo none-veto)"] = mk("B_b", "builder", "real", "indep", [S_(2, "P", 2, .55, 5, "sr", "none", "hi"), S_(4, "F", 1, .55, 3, "sr", "none", "hi")])
-    refs["B' r5reco clean_d rank"] = mk("B_c", "clean_d", "real", "indep", [S_(2, "P", 2, .55, 5, "sr", "none", "hi"), S_(4, "F", 1, .55, 3, "sr", "none", "hi")])
-    refs["B2 r5reco ev key builder"] = mk("B2", "builder", "real", "indep", [S_(2, "P", 2, .55, 5, "ev", "none", "hi"), S_(4, "F", 1, .55, 3, "ev", "none", "hi")])
-    refs["B3 r5reco + b2 veto builder sr"] = mk("B3", "builder", "real", "indep", [S_(2, "P", 2, .55, 5, "sr", "b2", "hi"), S_(4, "F", 1, .55, 3, "sr", "b2", "hi")])
-    refs["C UD4x3 alone T.55 reg+lo (r5 4Fx3) sr"] = mk("C", "builder", "real", "indep", [S_(4, "F", 3, .55, 3, "sr", "none", "hi")])
-    refs["C2 UD4x3 alone T.55 reg+lo ev b2 RK4"] = mk("C2", "builder", "real", "indep", [S_(4, "F", 3, .55, 4, "ev", "b2", "hi")])
-    refs["D old v3.3 UD2x3+UD4x3 T.55 chain sr all-lt"] = mk("D", "builder", "real", "chain", [S_(2, "P", 3, .55, 5, "sr", "none", "none"), S_(4, "F", 3, .55, 3, "sr", "none", "none")])
-    refs["E UD2x2+UD4x1 T.55 indep ev b2 reg+lo"] = mk("E", "builder", "real", "indep", [S_(2, "P", 2, .55, 5, "ev", "b2", "hi"), S_(4, "F", 1, .55, 3, "ev", "b2", "hi")])
-    refs["F UD2x2+UD4x1 T.55 CHAIN sr reg+lo"] = mk("F", "builder", "real", "chain", [S_(2, "P", 2, .55, 5, "sr", "none", "hi"), S_(4, "F", 1, .55, 3, "sr", "none", "hi")])
+    for rm in RMS:
+        refs[f"A v35 params [{rm}]"] = mk(f"A_{rm}", rm, "real", "indep", [S_(4, "F", 3, .545, 4, "ev", "b2", "none")])
+        refs[f"B r5reco 2Px2+4Fx1 T.55 sr reg+lo [{rm}]"] = mk(f"B_{rm}", rm, "real", "indep", [S_(2, "P", 2, .55, 5, "sr", "none", "hi"), S_(4, "F", 1, .55, 3, "sr", "none", "hi")])
+        refs[f"B2 r5reco ev key [{rm}]"] = mk(f"B2_{rm}", rm, "real", "indep", [S_(2, "P", 2, .55, 5, "ev", "none", "hi"), S_(4, "F", 1, .55, 3, "ev", "none", "hi")])
+        refs[f"C 4Fx3 alone T.55 RK3 sr reg+lo [{rm}]"] = mk(f"C_{rm}", rm, "real", "indep", [S_(4, "F", 3, .55, 3, "sr", "none", "hi")])
+        refs[f"D old v3.3 2Px3+4Fx3 chain T.55 sr all-lt [{rm}]"] = mk(f"D_{rm}", rm, "real", "chain", [S_(2, "P", 3, .55, 5, "sr", "none", "none"), S_(4, "F", 3, .55, 5, "sr", "none", "none")])
+        refs[f"H 2Px2+4Fx1 T.55 rav_sr_shr reg+lo [{rm}]"] = mk(f"H_{rm}", rm, "real", "indep", [S_(2, "P", 2, .55, 5, "rav_sr_shr", "none", "hi"), S_(4, "F", 1, .55, 3, "rav_sr_shr", "none", "hi")])
+        refs[f"H4 4Fx3 T.55 rav_sr_shr reg+lo RK3 [{rm}]"] = mk(f"H4_{rm}", rm, "real", "indep", [S_(4, "F", 3, .55, 3, "rav_sr_shr", "none", "hi")])
+        refs[f"A2 v35 + shadow UD2x3 T.54 [{rm}]"] = mk(f"A2_{rm}", rm, "real", "indep", [S_(4, "F", 3, .545, 4, "ev", "b2", "none"), S_(2, "P", 3, .54, 5, "ev", "b2", "none")])
     return refs
 
 
 def stage_G():
-    build_datasets(["builder", "clean_d"], ["real"])
+    build_datasets(RMS, ["real"])
     refs = fixed_refs(); cfgs = list(refs.values())
-    for rm in ("builder", "clean_d"):
+    for rm in RMS:
         for sn in SNAMES:
             for T in (.54, .545, .55, .555, .56):
                 for rkv in (0, 1):
-                    for key in ("ev", "sr"):
+                    for key in ("ev", "sr", "rav_sr_shr"):
                         for veto in ("none", "b2"):
                             for ex in ("none", "hi"): cfgs.append(cfg_of(sn, T, rkv, key, veto, ex, rm))
     seen = set(); cu = []
@@ -363,8 +366,8 @@ def stage_G():
         p, s = tot(r); line("FIXED", lab, p, s); st = r["st"].sum(0)
         tee(f"R6|FIXEDVOID {lab}: slips {int(st[0])} slips-with-void {int(st[1])} ({100*st[1]/max(st[0],1):.1f}%), void legs {100*st[3]/max(st[2],1):.2f}%")
     # nested over several universes
-    uni = {"ALL640": grid, "2Px2+4Fx1 only": [i for i in grid if C[i]["name"].startswith("2Px2+4Fx1")], "4Fx3 only": [i for i in grid if C[i]["name"].startswith("4Fx3")],
-           "builder rank only": [i for i in grid if C[i]["rmode"] == "builder"], "T.55 only": [i for i in grid if "|T0.550|" in C[i]["name"]]}
+    uni = {"ALL": grid, "r5hre rank only": [i for i in grid if C[i]["rmode"] == "r5hre"], "no rav key": [i for i in grid if "|rav_" not in C[i]["name"]], "2Px2+4Fx1 only": [i for i in grid if C[i]["name"].startswith("2Px2+4Fx1")], "4Fx3 only": [i for i in grid if C[i]["name"].startswith("4Fx3")],
+           "builder rank only": [i for i in grid if C[i]["rmode"] == "builder"], "clean_e rank only": [i for i in grid if C[i]["rmode"] == "clean_e"], "T.55 only": [i for i in grid if "|T0.550|" in C[i]["name"]]}
     nres = {}
     for ul, idx in uni.items():
         for crit in ("roi", "tstat"):
@@ -374,7 +377,7 @@ def stage_G():
                 e = np.where(ev)[0]; v = R4.met(pr[e], sl[e], [days[i] for i in e]); nres[(ul, crit, kk)] = (pr, sl, ev)
                 lastp = picks[-1][1] if picks else None
                 tee(f"R6|NEST universe {ul} crit {crit} k{kk}: {fm(v)} | rank-corr {rho:+.2f} | last pick {C[lastp]['name'] if lastp is not None else '-'}")
-    key0 = ("ALL640", "roi", 5); pr0, sl0, ev0 = nres.get(key0, nres[next(iter(nres))])
+    key0 = ("ALL", "roi", 5); pr0, sl0, ev0 = nres.get(key0, nres[next(iter(nres))])
     tee(f"R6|G nested window: {int(ev0.sum())} calendar days from {days[int(np.argmax(ev0))]}")
     tee("R6|G FIXED references on the NESTED window (same days as nested rows):")
     for lab, c in refs.items():
@@ -386,16 +389,19 @@ def stage_G():
         ra, rb = byname[refs[a]["name"]], byname[refs[b]["name"]]; pa, sa = tot(ra); pb, sb = tot(rb); q = paired(pa, sa, pb, sb, mask)
         tee(f"R6|PAIRED {tag}: {b} MINUS {a}: dROI {q['d_roi']:+.1f} pts [90% {q['lo']:+.1f},{q['hi']:+.1f}] P(>0)={q['p']:.2f} | d flat-1u profit/cal-day {q['d_pd']:+.3f} [{q['pd_lo']:+.3f},{q['pd_hi']:+.3f}] n={q['n']} days")
     full = np.ones(len(days), bool)
-    keys = list(refs)
-    A = keys[0]
-    for b in keys[1:]:
+    keys = list(refs); A = [k for k in keys if k.startswith("A v35 params [builder]")][0] if any(k.startswith("A v35 params [builder]") for k in keys) else keys[0]
+    for b in keys:
+        if b == A: continue
         pr_(A, b, full, "full"); pr_(A, b, ev0, "nestwin")
-    # nested vs fixed A, B
-    for lab in (keys[0], keys[2], keys[6]):
+    for rm in RMS:   # same-rank-mode: recommendation vs v3.5 parameters
+        a_ = [k for k in keys if k.startswith("A v35 params") and k.endswith(f"[{rm}]")][0]
+        for pre in ("B r5reco", "B2 r5reco", "C 4Fx3", "H 2Px2", "H4 4Fx3", "A2 v35", "D old"):
+            b_ = [k for k in keys if k.startswith(pre) and k.endswith(f"[{rm}]")]
+            if b_: pr_(a_, b_[0], full, f"samerank {rm}"); pr_(a_, b_[0], ev0, f"samerank-nestwin {rm}")
+    for lab in keys:
         r = byname[refs[lab]["name"]]; pa, sa = tot(r); q = paired(pa, sa, pr0, sl0, ev0)
-        tee(f"R6|PAIRED nested(ALL640 roi k5) MINUS {lab}: dROI {q['d_roi']:+.1f} [{q['lo']:+.1f},{q['hi']:+.1f}] P(>0)={q['p']:.2f} dprofit/day {q['d_pd']:+.3f}")
-    # stakes
-    for lab in (keys[0], keys[1], keys[2], keys[6], keys[8], keys[9]):
+        tee(f"R6|PAIRED nested(ALL roi k5) MINUS {lab}: dROI {q['d_roi']:+.1f} [{q['lo']:+.1f},{q['hi']:+.1f}] P(>0)={q['p']:.2f} dprofit/day {q['d_pd']:+.3f}")
+    for lab in keys:
         r = byname[refs[lab]["name"]]; p, s = tot(r); stake_line(p, s, "STAKE", lab)
     # grid marginals (both seasons)
     ok = [(i, R4.met(P[i], Sx[i], days)) for i in grid]; ok = [(i, v) for i, v in ok if v]
@@ -409,8 +415,8 @@ def stage_G():
 
 # ------------------------------------------------------------------ X: pocket exclusion + fill keys
 def stage_X():
-    build_datasets(["builder", "clean_d"], ["real"]); cfgs = []
-    for rm in ("builder", "clean_d"):
+    build_datasets(RMS, ["real"]); cfgs = []
+    for rm in RMS:
         for sn in ("2Px2+4Fx1", "4Fx3"):
             for T in (.545, .55):
                 for key in ("ev", "sr", "shr", "rav_ev_shr", "rav_sr_shr"):
@@ -430,7 +436,7 @@ def stage_X():
         return P[ix].mean(0), Sx[ix].mean(0)
     full = np.ones(len(days), bool)
     for sn in ("2Px2+4Fx1", "4Fx3"):
-        for rm in ("builder", "clean_d"):
+        for rm in RMS:
             base = lambda t, e: t[0] == sn and t[6] == rm and t[5] == e and t[3] in ("ev", "sr")
             for e1, e2 in (("none", "hi"), ("none", "unhi"), ("hi", "unhi"), ("none", "ovhi"), ("none", "lo")):
                 pa, sa = mean_series(lambda t: base(t, e1)); pb, sb = mean_series(lambda t: base(t, e2))
@@ -438,7 +444,7 @@ def stage_X():
                 q = paired(pa, sa, pb, sb, full)
                 tee(f"R6|XPAIR {sn} {rm} [mean over keys ev,sr x T.545/.55]: excl {e2} MINUS excl {e1}: dROI {q['d_roi']:+.1f} [{q['lo']:+.1f},{q['hi']:+.1f}] P(>0)={q['p']:.2f}")
     for sn in ("2Px2+4Fx1", "4Fx3"):
-        for rm in ("builder", "clean_d"):
+        for rm in RMS:
             for ex in ("hi", "unhi"):
                 base = lambda t, k: t[0] == sn and t[6] == rm and t[5] == ex and t[3] == k
                 for k1, k2 in (("sr", "shr"), ("ev", "shr"), ("sr", "rav_sr_shr"), ("ev", "rav_ev_shr"), ("sr", "ev"), ("sr", "rav_ev_shr")):
@@ -447,8 +453,8 @@ def stage_X():
                     q = paired(pa, sa, pb, sb, full)
                     tee(f"R6|XKEY {sn} {rm} excl {ex} [mean over T.545/.55]: key {k2} MINUS key {k1}: dROI {q['d_roi']:+.1f} [{q['lo']:+.1f},{q['hi']:+.1f}] P(>0)={q['p']:.2f}")
     # pocket leg-level
-    A = DS[("builder", "real")]; acc = collections.defaultdict(lambda: [0, 0.0, 0.0, 0])
-    pl = pool(("builder", "real"), .55, 5, "none", "none")
+    A = DS[(RMS[0], "real")]; acc = collections.defaultdict(lambda: [0, 0.0, 0.0, 0])
+    pl = pool((RMS[0], "real"), .55, 5, "none", "none")
     for d, L in pl.items():
         for l in L:
             if l["void"]: acc[(l["b"][0], l["b"][2], "void")][3] += 1; continue
@@ -462,7 +468,7 @@ MENUS = {"m1": [(2, "P", 2, 5), (4, "F", 1, 3)], "m2": [(2, "P", 2, 5), (3, "F",
 TL = {"L1": [.55, .54, .53, .52, .51], "L2": [.55, .545, .54, .535, .53, .525, .52]}
 
 
-def plan(menu, tl, key, mode, veto="both", rmode="builder"):
+def plan(menu, tl, key, mode, veto="both", rmode="r5hre"):
     sets = []
     for t, T in enumerate(TL[tl]):
         for (z, k, n, rk) in MENUS[menu]: sets.append(S_(z, k, n, T, rk, key, veto if t else "b2", "hi", t))
@@ -470,10 +476,10 @@ def plan(menu, tl, key, mode, veto="both", rmode="builder"):
 
 
 def stage_T():
-    build_datasets(["builder"], ["real"]); cfgs = []
+    build_datasets(["r5hre"], ["real"]); cfgs = []
     for m in MENUS:
         for tl in TL:
-            for key in ("ev", "sr"): cfgs.append(plan(m, tl, key, "disjoint"))
+            for key in ("ev", "sr", "rav_sr_shr"): cfgs.append(plan(m, tl, key, "disjoint"))
     for m in ("m1", "m3"): cfgs.append(plan(m, "L1", "ev", "chain")); cfgs.append(plan(m, "L1", "ev", "indep")); cfgs.append(plan(m, "L1", "ev", "disjoint", "none"))
     if LIMIT: cfgs = cfgs[:LIMIT]
     res = par(cfgs); days = GDAYS
@@ -514,22 +520,22 @@ def mc_report(tag, name, p, s):
 
 
 def stage_M():
-    build_datasets(["builder"], ["real"]); refs = fixed_refs()
-    pick = ["A v35 (UD4x3 T.545 RK4 ev b2 all-lt)", "B r5reco builder-rank (UD2x2+UD4x1 T.55 sr reg+lo none-veto)", "E UD2x2+UD4x1 T.55 indep ev b2 reg+lo", "C UD4x3 alone T.55 reg+lo (r5 4Fx3) sr"]
-    adopt = os.environ.get("ADOPT", "")
-    cfgs = [refs[k] for k in pick]; res = par(cfgs)
+    build_datasets(RMS, ["real"]); refs = fixed_refs()
+    want = os.environ.get("MCPICK", "A v35 params [builder],A v35 params [r5hre],B r5reco 2Px2+4Fx1 T.55 sr reg+lo [r5hre],B2 r5reco ev key [r5hre],H 2Px2+4Fx1 T.55 rav_sr_shr reg+lo [r5hre],C 4Fx3 alone T.55 RK3 sr reg+lo [r5hre],H4 4Fx3 T.55 rav_sr_shr reg+lo RK3 [r5hre],D old v3.3 2Px3+4Fx3 chain T.55 sr all-lt [r5hre]").split(",")
+    pick = [k for k in refs if k in want]; res = par([refs[k] for k in pick])
     for c, r in res:
-        lab = [k for k in pick if refs[k]["name"] == c["name"]][0]; p, s = tot(r); line("MCBASE", lab, p, s); mc_report("v35-sample", lab, p, s)
+        lab = [k for k in pick if refs[k]["name"] == c["name"]][0]; p, s = tot(r); line("MCBASE", lab, p, s); mc_report("mc", lab, p, s)
 
 
 # ------------------------------------------------------------------ V: void evaluator
 def stage_V():
-    build_datasets(["builder"], ["real", "graded"]); refs = fixed_refs(); cfgs = []
-    for k in list(refs)[:3] + [list(refs)[6]]:
+    build_datasets(["r5hre", "builder"], ["real", "graded"]); refs = fixed_refs(); cfgs = []; labs = [k for k in refs if k.endswith("[r5hre]") or k.endswith("[builder]")]
+    labs = [k for k in labs if k.split(" ")[0] in ("A", "B", "C", "H", "H4", "D")]
+    for k in labs:
         for vd in ("none", "iid", "real"):
             c = dict(refs[k]); c["void"] = vd; c["name"] = f"{refs[k]['name']}|{vd}"; cfgs.append(c)
     res = par(cfgs); byname = {c["name"]: r for c, r in res}
-    for k in list(refs)[:3] + [list(refs)[6]]:
+    for k in labs:
         for vd in ("none", "iid", "real"):
             r = byname.get(f"{refs[k]['name']}|{vd}")
             if r is None: continue
@@ -537,7 +543,7 @@ def stage_V():
             if vd == "real":
                 st = r["st"].sum(0); tee(f"R6|VOIDSTAT {k}: slips {int(st[0])}, with >=1 void leg {int(st[1])} ({100*st[1]/max(st[0],1):.1f}%), void legs {int(st[3])}/{int(st[2])} = {100*st[3]/max(st[2],1):.2f}% (iid model: 3.5%)")
     # whole-board and qualified-pool void rates
-    A = DS[("builder", "real")]; acc = collections.defaultdict(lambda: [0, 0])
+    A = DS[("r5hre", "real")]; acc = collections.defaultdict(lambda: [0, 0])
     for d, L in A["byday"].items():
         if d < WF0: continue
         for l in L:
@@ -547,7 +553,7 @@ def stage_V():
                 a = acc[("board rank<=5", l["b"][2])]; a[0] += 1; a[1] += l["void"]
                 a = acc[("board rank<=5", "rank%d" % l["rk"])]; a[0] += 1; a[1] += l["void"]
     for T, RK, ex in ((.55, 5, "hi"), (.545, 4, "none")):
-        pl = pool(("builder", "real"), T, RK, "none", ex)
+        pl = pool(("r5hre", "real"), T, RK, "none", ex)
         for d, L in pl.items():
             for l in L:
                 for key in ("all", l["b"][0], l["b"][2], l["b"][1], "rank%d" % l["rl"]):
