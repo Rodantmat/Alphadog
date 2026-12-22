@@ -175,13 +175,28 @@ def grade(conn):
             m = (lg["mult"] / 1.7857) if (app == "underdog" and lg.get("mult")) else 1.0
             mm *= m
             if win: hits += 1; mmw *= m
-        if not ok or voids:
+        if not ok:
             conn.execute("update nba_score.final_slips set status='void_review',hits=%s,voids=%s where game_date=%s and app=%s and cand=%s", (hits, voids, d, app, cand))
-            print(f"FINAL|grade|{d}|{app}|{cand}|void_review hits={hits} voids={voids}"); continue
-        mult = mm if hits == size else mmw
-        p = pay(app, size, hits, mult) - 1.0
-        conn.execute("update nba_score.final_slips set status='graded',hits=%s,voids=0,profit=%s,graded_at=now() where game_date=%s and app=%s and cand=%s", (hits, p, d, app, cand))
-        print(f"FINAL|grade|{d}|{app}|{cand}|{st}|hits={hits}|profit={p:+.2f}")
+            print(f"FINAL|grade|{d}|{app}|{cand}|void_review (unsupported prop)"); continue
+        n = size - voids
+        teams = {lg.get("team") for lg in legs}
+        p = shrink_profit(app, size, n, hits, mm, mmw)
+        conn.execute("update nba_score.final_slips set status='graded',hits=%s,voids=%s,profit=%s,graded_at=now() where game_date=%s and app=%s and cand=%s", (hits, voids, p, d, app, cand))
+        print(f"FINAL|grade|{d}|{app}|{cand}|{st}|hits={hits}|voids={voids}|profit={p:+.2f}")
+
+
+# remaining-leg payout tables after voids (help pages 2026-12-22): UD flex steps one entry down, PP drops one tier; <2 legs refund.
+UDF = {3: {3: 3.25, 2: 1.09}, 4: {4: 7.2, 3: 1.5}}
+PPF = {3: {3: 3.0, 2: 1.0}, 4: {4: 6.0, 3: 1.5}, 5: {5: 10.0, 4: 2.0, 3: 0.4}}
+def shrink_profit(app, size, n, hits, mm, mmw):
+    if n < 2: return 0.0   # refund
+    if app == "underdog":
+        if size == 2: return pay("underdog", 2, hits, mm if hits == 2 else mmw) - 1.0
+        if n == 2: return (3.5 * (mm if hits == 2 else 0.0) if hits == 2 else 0.0) - 1.0
+        tab = UDF.get(n, {}); return tab.get(hits, 0.0) * (mm if hits == n else mmw) - 1.0
+    tab = PPF.get(n) if app == "prizepicks" or app in UNCONF else None
+    if n == 2: return (3.0 if hits == 2 else 0.0) - 1.0
+    return (tab or {}).get(hits, 0.0) - 1.0
 
 
 if __name__ == "__main__":
