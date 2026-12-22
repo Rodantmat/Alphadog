@@ -1,4 +1,4 @@
-"""FINAL SLIPS BUILDER v3.6-hygiene (base v3.5, repo sha 5cdb890; owner 2026-12-22: wire the final candidates; rule: positive in 2025-26 AND 2026-27).
+"""FINAL SLIPS BUILDER v3.7-composition (v3.6-hygiene + v3.5; owner 2026-12-22: wire the final candidates; rule: positive in 2025-26 AND 2026-27).
 Builds daily slips from the LIVE board (nba_score.board_roi, built after the injury reports) into the NEW table
 nba_score.final_slips only. First snapshot per (game_date, app, cand) wins. Grades after games from nba_stats.player_game_log.
 POOL METHOD (research ADDENDUM72, evaluator nba/research_pool_slips.py): a bucket (side, prop, line_type, rank-in-day by
