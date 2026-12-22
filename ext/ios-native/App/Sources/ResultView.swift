@@ -125,6 +125,10 @@ struct ResultView: View {
         .sheet(isPresented: $showMethod) { if case .loaded(let p, _, _) = phase { MethodView(p: p) } }
         .sheet(isPresented: $showReport) { ReportView(ean: ean) }
         .sheet(isPresented: $showStores) { if case .loaded(let p, _, _) = phase { StoresView(p: p) } }
+        .sheet(isPresented: $showAdd) {
+            // Photos of the table / ingredients for a product we hold with missing data: read on-device, scored by the server at once, then reload.
+            ScrollView { UnknownView(ean: ean, offline: false, onReload: { showAdd = false; Task { await load() } }).padding(16) }
+        }
     }
 
     private func load() async {
