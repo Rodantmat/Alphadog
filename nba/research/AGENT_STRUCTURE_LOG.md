@@ -302,3 +302,52 @@ Caveats: ENS ROI SE ~+/-9-12 points; T/line-type/family were chosen on the same 
 3. Under/Over x line-type interaction: UD Under higher_payout loses (.495); test excluding that pocket only, and Under-only 2P.
 4. Real DNP/void evaluator (board_outcomes join) replacing the iid 3.5% model.
 5. Re-run Sleeper/Fliff own-board WFA on 2027-01-20 with confirmed payout tables.
+
+
+## Round 6 (2026-12-22) - exact-v3.5 replay, pockets, tiers, MC, real voids
+Script: nba/research_structure_r6.py. Output table nba_research.x_structure_r6_lines (runs r6g2, r6x2, r6t2, r6m, r6v2). Window Jan-Dec 12 2026 (DEND 12-12, grading lag), 145 betting days, nested window 92 days. In-sample caveats flagged below.
+
+### Two data findings that matter more than any structure choice
+1. POSTSEASON. r2-r5 silently dropped legs with no exact (pid,date) game-log team, which removed Apr 14-Jun 13 2026 playoffs. A faithful replay that includes them loses about 9 ROI pts for every set. The live builder has no such filter. The engine here defaults to SKIPPO=1 (drops 2026-04-14..06-30 from stats and eval). Live rule needed: skip playoff days or exclude postseason legs from the bucket stats. All numbers below exclude the postseason.
+2. RANK KEY. Qualification and selection rank by coalesce(hit_rate_d, hre)*mm (v3.5 builder) is clearly worse than hre alone (r5hre, what r2-r5 used). Mean ROI over 7 reference sets, real voids: r5hre +13.4, hre*mm (clean_e) +6.1, builder -0.8. Exact v3.5 params replayed with the builder rank: -6.8 ROI (H1 -16.3, H2 +12.9). Same params with r5hre rank: +6.1.
+Sanity: engine in r5-compat mode reproduces r5 (2Px3+4Fx3 +15.4 vs r5 +14.8).
+
+### Task 1: exact v3.5 vs r5 recommendations (ROI pts, 90% paired block bootstrap)
+- B (2Px2+UD4x1, T.55, sr, regular+lower_payout, independent pools) minus A (v3.5: UD4x3 T.545 RK4 ev, b2 veto, all line types), same rank r5hre: +11.3 [-7.5,+30.8] P>0 .82; builder rank: -1.3 [-20.6,+18.3]; clean_e +6.1 [-11.1,+23.3].
+- B with r5hre rank vs actual v3.5 (A with builder rank): +24.1 [+0.5,+48.2] P>0 .95.
+- Old v3.3 chain 2Px3+4Fx3 minus A: about +3 (r5hre, clean_e), +0.2 builder. Adding a shadow UD2x3 to A: ~0 (r5hre), +9.2 [+0.4,+17.7] builder.
+- Fill key matters more than T or structure. Grid marginals (60 cfgs each): sr +6.8, ev +3.8, shr +5.5, rav_sr_shr +17.1, rav_ev_shr +18.8 (both halves positive, DD 28 vs 37-56). The ev key (v3.5's) is worst, 4Fx3 sr minus ev +13 [+2,+25]. CAVEAT: rav keys use the .4/.3 shrinkage constants from r5's diagnostic on the same data, so they are in-sample-ish. Nested walk-forward over a universe including rav keys: ROI k5 +16.8 (selection-rank corr vs next month only 0 to +.27).
+- Best simple, less-fitted sets (r5hre rank, real voids): B +17.4 (H1 +11.2 H2 +29.6, lose 52%, run 5, DD 23u), C 4Fx3 alone T.55 RK3 sr reg+lo +11.6, H 2Px2+4Fx1 rav_sr_shr +19.9 (H1 +19.5 H2 +20.7, lose 49%, run 6, DD 25.7u), H4 4Fx3 rav_sr_shr RK3 +20.3 (H1 +22.0 H2 +16.1, lose 59%, run 7, DD 29.1u). H vs A: builder +28.9 [+6.6,+49.8]; r5hre +13.8 [-3.9,+32.4]. H4 vs A: builder +26.9 [+7.9,+46.7].
+- Boot90 ROI: A r5hre [-9.5,+22.8]; B [+1.1,+34.1]; H [+3.0,+37.7]; H4 [+0.9,+41.5]. Per-set SE is about +-10-15 pts: nothing here is proof, only a ranking.
+- ADOPT: switch the rank key to hre (hit_rate_est) for both stats and live; T.55; regular+lower_payout; 2Px2+4Fx1 (independent pools); fill key rav_sr_shr as SHADOW first (in-sample caveat), sr as the primary until 2 months live. UD4x3 alone at T.545/ev is the weakest option, not the fallback.
+
+### Task 2: pocket and key
+- Exclude Under higher_payout only (unhi) vs none: 2Px2+4Fx1 -0.5 [-5.8,+5.1]; 4Fx3 -1.4 [-7.7,+4.8]. Exclude all higher_payout: -2.4 [-8.3,+3.4] / -4.0 [-10.5,+2.8]. unhi minus hi: +1.9 [-0.3,+5.2] / +2.6 [-0.0,+6.0]. Marginals: excl hi +10.7, unhi +10.9, ovhi +10.5, lo +10.0, none +10.0. Nothing is supported; unhi is marginally the best of the exclusions but not distinguishable from none. Qualified-pool leg values at T.55: Under/lower_payout .606 (60 legs), Under/regular .542, Under/hi .510, Over/hi .531, Over/regular .503, Over/lower .451. Keep regular+lower_payout as a coarse filter, no finer pocket cut.
+- Bucket-shrinkage key (shr = .4*pv+.3) alone: no better than sr (2Px2+4Fx1 +2.8 [-22.6,+28.4]; 4Fx3 -11.2 [-33.5,+11]) and DD is worse (47-65u). Shrinkage only helps inside the rank-average (rav_*) key.
+
+### Task 3: more slips/day (disjoint pools, T tiers, r5hre rank, cumulative)
+- Tier 0 (T.55, 3 slips/day) is the only tier with a clear edge. rav_sr_shr 4Fx3: tier0 +19.2 (3.0/d); +tier1 T.54 cum +16.6 [+4.1,+30.0] (5.9/d, marginal +14.1, DD 43.7u); +tier2 cum +8.9 (8.8/d; marginal -6.9); tier3 +8.5 (11.6/d); tier4 +7.7 (14.5/d, boot [+0.5,+15.0]).
+- 2Px2+4Fx1 shape (m2): +15.4 (3.9/d), +tier1 +12.2 (7.9/d), 11.7/d +6.6, 15.5/d +7.6, 19.3/d +6.6. 2P-heavy m2/L2 reaches 24.7/d at -0.9.
+- ev key disjoint tiers are about 0 to +10 and noisy (tier2 marginal +35 is noise). Chain/indep modes: cum ROI +7 to +14 at 9-15/d with DD 90-145u.
+- Frontier: ROI about +19 at 3/d, +16 at 6/d (CI above 0), +8 to +11 at 9-15/d, ~0 beyond 20/d. 6-30 slips/day at >25% is NOT supported. The honest ceiling is ~6/day at +12 to +17%. Tier 2+ should be shadow only.
+
+### Task 4: Monte Carlo (stake per slip in u; 1u = unit; blocks of 7 days; hc8 = 8pt ROI haircut; H = horizon days)
+Max drawdown median/p95 (u), horizon 100 days, hc8 (honest) : 
+- A v3.5 (r5hre) 0.3u 11.5/22.6, 0.5u 19.2/37.6, 0.7u 26.9/52.7; P(final<0) 55%.
+- B 2Px2+4Fx1 sr 0.3u 8.9/17.3, 0.5u 14.8/28.8, 0.7u 20.7/40.3; P(final<0) 23%; losing run p95 7d; drought (days below high) med 45, p95 97.
+- C 4Fx3 sr 0.3u 9.7/19.2, 0.5u 16.2/31.9, 0.7u 22.7/44.7; P(final<0) 41%; losing run p95 14d.
+- H4 4Fx3 rav 0.3u 8.5/16.8, 0.5u 14.1/27.9, 0.7u 19.7/39.1; P(final<0) 21%; losing run p95 17d.
+- No haircut (hc0) B: 0.3u 7.2/13.5, 0.5u 12.0/22.5, 0.7u 16.8/31.5; P(final<0) 9%.
+- At 0.7u even the best set has P(DD>20u) 55% (hc8, H100). 0.3u keeps P(DD>20u) <=10% except A and C; 0.5u needs a 40u+ bankroll. Droughts of 3+ months below the high-water mark are normal (p95 ~100d at H100). Recommend 0.3u per slip (UD2 and UD4 alike) until live evidence.
+
+### Task 5: real DNP/void evaluator
+- Void leg = board_roi leg with no legs_graded row (same line) AND no game-log row. 12,242 of 385,433 legs (11,868 of 367,816 ex-postseason). Whole-board rank<=5 3.65%; qualified pools 3.0-3.3% (Over 2.2-2.6%, Under 3.5-3.6%; steals 4.95%, turnovers 5.1%; lower_payout 1-2%, higher_payout 4.1%).
+- Actual slips: void legs 2.7-3.6% of legs, 7.7-13.8% of slips contain one (4F-heavy 12-14%). The 3.5% iid model is about right overall.
+- Effect on ROI (none / iid / real): A +8.0/+6.5/+6.1; B +23.9/+21.7/+17.4; C +25.7/+22.1/+11.6; D +17.9/+16.1/+9.6; H +19.6/+18.5/+19.9; H4 +21.4/+19.0/+20.3. Void cost about 2-8 pts; real vs iid differences up to 10 pts for single sets are slip-composition noise (SE 10-15).
+- Facts: legs_graded excludes DNP legs and has no min=0 rows; playoff legs lack game-log rows; ~21% of ungraded legs with a log row are key duplicates, not voids (the evaluator handles this).
+
+### Caveats
+Rav-key constants in-sample. Nested window 92 days only. Postseason excluded (live must match). DEND 12-12. Shared scratch dir /home/claude/w had other agents' same-name files (build.py, log.md, r5.py), possibly overwritten.
+
+### Next
+1) Patch builder rank to hre; 2) shadow H (rav_sr_shr) beside B for 2 months, then paired test; 3) add postseason rule; 4) real-void evaluator into live pnl; 5) out-of-sample check of rav constants from Jan-Jun fit only on Jul-Dec.
