@@ -241,6 +241,11 @@ def b_caps(c, d, S, prof, now):
         return out + by.get(name, [])
     for name in by:
         s = sp.get(name); L = chain(name) if (s and prof == "v37") else by[name]
+        if prof == "v36":   # builder v3.6: cap 2 per player per day and share<=1 across ALL slips of the same app
+            app = next(x["app"] for x in S if x["set"] == name); L = [(x["cand"], x["legs_orig"] or x["legs"]) for x in S if x["app"] == app and not re.match(LEGACY_RE, x["cand"])]
+            pc6 = collections.Counter(l["pid"] for _, legs in L for l in legs)
+            for p, n in pc6.items():
+                if n > 2: bad.append(f"{app}: player {p} in {n} slips (v3.6 cap 2)")
         for (a, la), (b, lb) in itertools.combinations(L, 2):
             sh = {l["pid"] for l in la} & {l["pid"] for l in lb}
             if len(sh) > 1: bad.append(f"{a}/{b} share {len(sh)} players")
@@ -258,6 +263,7 @@ def b_caps(c, d, S, prof, now):
     allp = collections.Counter(l["pid"] for x in S if not re.match(LEGACY_RE, x["cand"]) for l in x["legs"])
     top = allp.most_common(1)
     inf = f"; max cross-set exposure: player {top[0][0]} in {top[0][1]} slips (informational)" if top else ""
+    bad = list(dict.fromkeys(bad))
     return ("FAIL", "; ".join(bad[:6])) if bad else ("PASS", "no duplicate player/team, share<=1 inside each chain, chain caps respected" + inf)
 
 
@@ -292,6 +298,7 @@ def b_recheck(c, d, S, prof, now):
     stamps = sorted({(r.get("T"), r.get("ts", "")[:16]) for x in brs for r in (x["recheck"] or [])})
     txt = f"stages due by now {due_all}, stamped {dict(got)}, swaps total {sw}, stamp times {stamps[:6]}"
     if not due_all: return "PEND", "no re-check stage due yet | " + txt
+    if not got and not miss: return "INFO", "stages due but no slip existed before them (built later): not applicable | " + txt
     if miss:
         byT = collections.Counter(t for t, _ in miss)
         return "WARN", f"missing re-check stamps {dict(byT)} (cron late/dropped; dispatch RECHECK_T=<T> manually before tip) | " + txt
