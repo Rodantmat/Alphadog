@@ -230,6 +230,7 @@ def wide_mode(conn, tmm, Rw, x):
                 L = [r for r in sub if r[2] == side and el(r[5])]
                 if len(L) < 100: P7(f"WIDE|{grp}|{fn}|{side}|eligible n={len(L)}"); continue
                 fl = np.array([bool(pr(r[5])) for r in L]); res = np.array([r[4] for r in L]); ds = [r[1] for r in L]; se = np.array([R5.blk(d) for d in ds])
+                if fl.sum() < 20: P7(f"WIDE|{grp}|{fn}|{side}|elig={len(L)} flagged={int(fl.sum())} (<20, untestable)"); continue
                 di = {d: i for i, d in enumerate(sorted(set(ds)))}; didx = np.array([di[d] for d in ds]); nd = len(di)
                 def eff(msk_f, mask=None):
                     a = res[msk_f]; z = res[~msk_f]
@@ -244,6 +245,7 @@ def wide_mode(conn, tmm, Rw, x):
                 for _ in range(600):
                     ii = rng.integers(0, nd, nd); a_, b_, c_, d_ = nF[ii].sum(), sF[ii].sum(), nR[ii].sum(), sR[ii].sum()
                     if a_ > 0 and c_ > 0: bs.append(100 * (b_ / a_ - d_ / c_))
+                if len(bs) < 50: P7(f"WIDE|{grp}|{fn}|{side}|bootstrap degenerate"); continue
                 lo, hi = np.percentile(bs, 5), np.percentile(bs, 95)
                 prev = fl.mean(); cnt = 0; NP = 40
                 for _ in range(NP):
