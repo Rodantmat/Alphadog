@@ -218,7 +218,9 @@ def stage_PLAT():
                     if k not in byn: continue
                     kept = [x for x in cap_select(slips, {k}, cap) if nonpo[x["di"]]]; p, s, _ = arr_w(kept)
                     if s.sum() < 20: continue
-                    r = full(p, s, f"{k} {capn}", "PLATF"); vals[T] = (r, p, s)
+                    r = full(p, s, f"{k} {capn}", "PLATF")
+                    if r is None or r["nsl"] < 60: continue
+                    vals[T] = (r, p, s)
                 if len(vals) < 4: continue
                 ts = sorted(vals); g = lambda key: [vals[t][0][key] if t in vals else float("nan") for t in TS]
                 rois, h1s, h2s = g("roi"), g("h1"), g("h2")
