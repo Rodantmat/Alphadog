@@ -1,0 +1,52 @@
+name: NBA Final Slips Health (daily health row + tracker dry/test)
+
+# Round 6 (extra-methods agent). Writes ONE row per (check_date, mode) to nba_research.x_extra_health. Read-only on production tables.
+#   15:50Z  mode=morning  : yesterday's grading, game-log completeness, stuck pending slips, tracker freshness, DST warning
+#   23:20Z  mode=evening  : today's slate: calendar/date boundary, P3, app boards (missing/thin), stale board, builder rows, built-before-tip,
+#                           duplicate player/team (in slip, per app cap 2, share<=1), leg fields, adaptive decisions, re-check log
+# Exit code 1 only on FAIL (red run = something silently broke); WARN stays green but is in the row.
+# Cost: ~1 billed min per run, 2 runs/day = ~60 min/month. Manual: env "MODE=evening DATE=2026-12-21 DRY=1" or "TOOL=tracker DRY=1" (tracker dry run, prints only).
+on:
+  schedule:
+    - cron: '50 15 * * *'
+    - cron: '20 23 * * *'
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "env pairs (MODE=morning|evening DATE=YYYY-MM-DD DRY=1 TOOL=tracker)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nba-final-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "psycopg[binary]"
+      - name: Health
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+          SCHED: ${{ github.event.schedule }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          if [ "$SCHED" = "50 15 * * *" ]; then export MODE=morning; fi
+          if [ "$SCHED" = "20 23 * * *" ]; then export MODE=evening; fi
+          if [ "${TOOL:-}" = "tracker" ]; then python -u nba/final_slips_tracker.py; else python -u nba/research_x_health.py; fi
