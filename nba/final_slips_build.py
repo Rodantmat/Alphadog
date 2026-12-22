@@ -134,7 +134,8 @@ def board_legs(conn, d, app, lts, keep=None):
     for pid, prop, side, lt, line, mult, h, sr, hd, cert in rows:  # rank AND sort key K = hre x MM (UD) / hre (others); live score_roi is the unfitted hand blend, not used
         if lts and lt not in lts: continue
         if keep is not None and not keep(pid, prop, float(line)): continue  # v3.6: unplaceable legs are removed BEFORE ranking
-        by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), factor=None if mult is None else float(mult), hre=float(h), sr=float(h) * ((float(mult) / 1.7857) if (app == "underdog" and mult is not None) else 1.0)))
+        by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), factor=None if mult is None else float(mult), hre=float(h), sr=float(h) * ((float(mult) / 1.7857) if (app == "underdog" and mult is not None) else 1.0),
+                                                  ev=float(h) * ((float(mult) / 1.7857) if (app == "underdog" and mult is not None) else 1.0), hand=_hand(h, mult, hd, cert)))
     for L in by.values(): L.sort(key=lambda x: (-x["sr"], -x["hre"], x["pid"]))  # deterministic tie-break
     return by
 
