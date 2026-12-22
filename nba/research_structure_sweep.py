@@ -194,6 +194,28 @@ def gen2a():
     return cfgs
 
 
+def gen2b():
+    B = [("UD", L((2,'P',3)), "ev", .54, 5), ("UD", L((4,'F',3)), "ev", .54, 3), ("UD", L((4,'F',4)), "ev", .54, 3), ("UD", L((2,'P',3),(4,'F',3)), "ev", .54, 3), ("UD", L((2,'P',3),(4,'F',3)), "ev", .54, 5),
+         ("PP", L((5,'F',4)), "v", .53, 3), ("PP", L((3,'P',3),(5,'F',3)), "v", .53, 3), ("PP", L((5,'F',6)), "v", .53, 3), ("PP", L((3,'P',3),(4,'F',3),(5,'F',3)), "v", .53, 3), ("PP", L((5,'F',6)), "hre", .54, 5),
+         ("SLX", L((3,'P',3)), "v", .54, 5), ("SLX", L((3,'P',5)), "v", .54, 3), ("BT", L((3,'P',12)), "v", .53, 3), ("BT", L((3,'P',3),(4,'P',3)), "v", .54, 3), ("BT", L((3,'P',5)), "v", .54, 3)]
+    cfgs = []
+    for app, lad, so, T, RK in B:
+        base = dict(app=app, ladder=lad, sort=so, T=T, RK=RK)
+        def mk(**kw):
+            c = dict(base); c.update(kw); cfgs.append(c)
+        mk()
+        for mv in (.56, .58, .60, .63): mk(minv=mv)
+        for ad in ("ad1", "ad2", "ad3", "ad4", "ad5"): mk(ad=ad)
+        for st in ("tert", "lin", "sq", "day"): mk(stk=st)
+        big = [[a, b, c * 2] for a, b, c in lad]
+        for fb in (.015, .03): mk(fb=fb, ladder=big); mk(fb=fb, ladder=big, fbst=1.0)
+        for ad in ("ad1", "ad2", "ad3", "ad5"):
+            for st in ("tert", "lin", "sq", "day"): mk(ad=ad, stk=st)
+        for mv in (.58, .60):
+            for ad in ("ad1", "ad3", "ad4"): mk(minv=mv, ad=ad)
+    return cfgs
+
+
 def stage1():
     NSS = [1, 3, 5, 8, 12, 18, 24, 30]; TS = [.52, .53, .54, .55]; RKS = [3, 5, 7]
     combos = {"UD": [(2, "P"), (3, "F"), (4, "F"), (5, "F"), (6, "F")],
@@ -214,13 +236,13 @@ def main():
     t0 = time.time(); conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.execute("SET statement_timeout = 0")
     tmm = {}
     for p_, g_, t_ in conn.execute("select distinct on (replace(player_id,'nba_',''), game_date) replace(player_id,'nba_',''), game_date, team_id from nba_stats.player_game_log where game_date>=date '2025-07-01' order by 1,2"): tmm[(p_, g_)] = t_
-    if CFGFILE or STAGE == "2a":
-        cfgs = json.load(open(os.path.join("nba/research", CFGFILE))) if CFGFILE else gen2a(); apps = sorted(set(c["app"] for c in cfgs))
+    if CFGFILE or STAGE in ("2a", "2b"):
+        cfgs = json.load(open(os.path.join("nba/research", CFGFILE))) if CFGFILE else (gen2a() if STAGE == "2a" else gen2b()); apps = sorted(set(c["app"] for c in cfgs))
     else: apps = APPS
     for app in apps: DATA[app] = load_app(conn, app, tmm); print(f"LOAD|{app}|legs={len(DATA[app]['legs'])}|{time.time()-t0:.0f}s", flush=True)
-    if CFGFILE or STAGE == "2a":
+    if CFGFILE or STAGE in ("2a", "2b"):
         byk = collections.defaultdict(list)
-        for c in cfgs: byk[(c["app"], c["T"], c["RK"], c.get("fb", 0))].append(c)
+        for c in cfgs: byk[(c["app"], c["T"], c["RK"], c.get("fb", 0), c.get("sort"))].append(c)
         groups = list(byk.values())
     else: groups = stage1()
     if LIMIT: groups = groups[:LIMIT]
