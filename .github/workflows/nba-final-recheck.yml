@@ -74,3 +74,16 @@ jobs:
             export "$kv"
           done
           python -u nba/final_slips_tracker.py
+      - name: Daily owner table (insert-only nba_research.x_extra_daily, round 7)
+        if: github.event.schedule == '35 15 * * *' || contains(github.event.inputs.env, 'DAILY=1') || contains(github.event.inputs.env, 'DAILY_ONLY=1')
+        continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/research_x_daily.py
