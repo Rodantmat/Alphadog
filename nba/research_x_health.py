@@ -130,6 +130,9 @@ def c_adaptive(c, d):
 
 def c_recheck(c, d):
     n, k = c.execute("select count(*), count(*) filter (where recheck is not null) from nba_score.final_slips where game_date=%s and cand ~ %s", (d, CAND_RE)).fetchone()
+    ft = tip_of(c, d); now = c.execute("select now()").fetchone()[0]
+    if n and k == 0 and ft is not None and d == c.execute("select (now() at time zone 'America/Los_Angeles')::date").fetchone()[0] and now > ft - datetime.timedelta(minutes=45):
+        return "WARN", f"0 of {n} slips re-checked although first tip is in {(ft-now).total_seconds()/60:.0f} min (recheck crons dropped/late? GitHub crons run hours late on this repo)"
     return "OK", f"{k} of {n} slips carry a recheck log"
 
 
