@@ -347,8 +347,10 @@ def mode_sx():
     app = os.environ.get("APP7", "sleeper")
     conn, df0, _ = R3.load(app, "PP", ["regular"])
     df = R3.add_live(conn, df0, app).reset_index(drop=True)
+    mt = float(os.environ.get("MTOL", "0.15")); mcol = "mult_x" if "mult_x" in df else "mult"
+    n0 = len(df); df = df[(df[mcol].astype(float) - 1.7857).abs() < mt].reset_index(drop=True)       # standard-odds legs only: the PP-flex proxy pay ignores per-leg multipliers
     df["hdx"] = np.where(np.isfinite(df.hd.values), df.hd.values, df.hre.values); df["po"] = 0; df["oid"] = np.arange(len(df))
-    tee(f"R7SX|app={app}|legs={len(df)}|days={df.d.nunique()}|{df.d.min()}..{df.d.max()}")
+    tee(f"R7SX|app={app}|legs={len(df)} (standard-odds |mult-1.7857|<{mt}, of {n0})|days={df.d.nunique()}|{df.d.min()}..{df.d.max()}|hit={df.won.mean():.4f}")
     b = R6.Bundle(df, True, None)
     ext = donor_ext_last(conn, df, b) if os.environ.get("DONOR", "1") == "1" else None
     c7 = Ctx7(b, ext)
@@ -499,8 +501,23 @@ def mode_agg():
         tee(f"R7RC|{app} {st} {fl} {lt}|{names[i].split('rule=')[-1]}|dROI vs {brule}={Dobs[i]:+.1f} paired CI [{d[1]:+.1f},{d[2]:+.1f}] P>0={d[3]:.2f}|RC p={pe[names[i]]:.3f}|ROI={100 * xv.sum() / max(c.sum(), 1e-9):+.1f}|slips/active day={c.sum() / max((c > 0).sum(), 1):.2f}")
 
 
+def mode_aggk():
+    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); ge = os.environ.get
+    st, fl, rule, lt = ge("ASET", "UD2"), ge("AFILL", "base"), ge("ARULE", "BLD"), ge("ALT", "rl")
+    pat = f"R7P|UDRK|{st}|rank=%|fill={fl}|lt={lt}|rule={rule}"; tags = ge("TAGS", "r7rk")
+    rows = conn.execute("select key, xv, c from nba_research.x_rank_r7_pool where key like %s and tag = any(%s)", (pat, tags.split(","))).fetchall()
+    A = {k.split("rank=")[1].split("|")[0]: (np.array(json.loads(xv)), np.array(json.loads(c))) for k, xv, c in rows}
+    if "K" not in A: return
+    base = A["K"]; cand = {k: v for k, v in A.items() if k != "K"}
+    names, Dobs, sd, pe, sb = reality_check(cand, base)
+    tee(f"R7RK-RC|{st} {fl} {rule}|k={len(names)} keys|best raw dROI={Dobs.max():+.1f}, selection bias {sb:+.1f} => deflated {Dobs.max() - sb:+.1f}")
+    for i in np.argsort(-Dobs):
+        xv, c = cand[names[i]]; d = R6.pdiff((xv, c), base)
+        tee(f"R7RK-RC|{st} {fl} {rule}|{names[i]}|dROI vs K={Dobs[i]:+.1f} paired CI [{d[1]:+.1f},{d[2]:+.1f}] P>0={d[3]:.2f}|RC p={pe[names[i]]:.3f}")
+
+
 def main():
-    {"ud": mode_ud, "pp": mode_pp, "sx": mode_sx, "rk": mode_rk, "agg": mode_agg}[MODE7]()
+    {"ud": mode_ud, "pp": mode_pp, "sx": mode_sx, "rk": mode_rk, "agg": mode_agg, "aggk": mode_aggk}[MODE7]()
 
 
 if __name__ == "__main__": main()
