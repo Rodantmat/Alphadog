@@ -100,7 +100,9 @@ def main():
     plr = {}
     for pid, fn, ln in conn.execute("select replace(player_id,'nba_',''), first_name, last_name from nba_ref.players"): plr.setdefault(pid, (key(ln) + key(fn), key(fn) + key(ln)))
     matched = set()
+    force = set(filter(None, os.environ.get("FORCEOUT", "").split(",")))  # DRY test hook: treat these pids as Out
     def status(pid):
+        if pid in force and DRY: return "Out"
         k = plr.get(pid)
         if not k: return None
         for kk in k:
