@@ -339,7 +339,7 @@ def cell_met(res, ci, k, seed=None):
 def mode_m1():
     base = {"sr": mkkey("sr"), "hre": mkkey("hre"), "ev": mkkey("ev")}
     meths = ["bl10", "ed2", "ed4", "ed8", "res", "opp", "lr", "beta8", "beta16"]
-    KEYS.update(base)
+    KEYS.update(base); KEYS["rand"] = lambda a, perm=None: (np.arange(len(a["sr"]), dtype=float) if perm is None else perm.astype(float))
     for b in ("sr", "ev", "hre"):
         for m in meths: KEYS[f"{b}+{m}"] = mkkey(b, m)
     for A in (3.0, 8.0): KEYS[f"ev+bl10_A{int(A)}"] = mkkey("ev", "bl10", A)
@@ -365,6 +365,12 @@ def mode_m1():
         for s in range(1, NPLC + 1):
             Pp = np.array([pres[(ci, k, s)][0] for ci in range(len(CELLS))]); ps.append(float((Pp - PB[ref]).mean()))
         ps = np.array(ps); tee(f"{MODE}|PLACEBO {k} vs {ref}| actual {act:+.3f} | placebo mean {ps.mean():+.3f} sd {ps.std():.3f} max {ps.max():+.3f} | actual beats {int((ps < act).sum())}/{NPLC}")
+    rtasks = [(ci, "rand", s, False) for ci in range(len(CELLS)) for s in range(1, NPLC + 1)]; rres = run_all(rtasks)
+    for ref in ("sr", "hre", "ev"):
+        ds = []; rr = []
+        for s in range(1, NPLC + 1):
+            Pp = np.array([rres[(ci, "rand", s)][0] for ci in range(len(CELLS))]); Sp = np.array([rres[(ci, "rand", s)][1] for ci in range(len(CELLS))]); ds.append(float((Pp - PB[ref]).mean())); rr.append(roi_line(Pp, Sp)[0])
+        tee(f"{MODE}|RANDOM fill order (20 seeds) minus {ref}: du/day mean {np.mean(ds):+.3f} sd {np.std(ds):.3f} min {np.min(ds):+.3f} max {np.max(ds):+.3f} | random pooled ROI mean {np.mean(rr):+.1f} [{np.min(rr):+.1f},{np.max(rr):+.1f}] vs {ref} {roi_line(PB[ref], SB[ref])[0]:+.1f}")
     # key comparisons between methods (best new vs bl10)
     for b in ("ev", "sr"):
         for m in meths[1:]: pline("PAIR-vs-bl10", f"{b}+{m} minus {b}+bl10", pair_stat(PB[f"{b}+bl10"], PB[f"{b}+{m}"]))
