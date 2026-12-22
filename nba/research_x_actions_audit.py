@@ -69,8 +69,9 @@ for name, w in by.items():
             s, c = ts(jb.get("started_at")), ts(jb.get("completed_at"))
             if s and c and jb.get("conclusion") != "skipped": real += max(1, math.ceil((c - s).total_seconds() / 60))
     w["factor"] = (real / est) if est else 1.0
-    w["billed"] = w["est"] * w["factor"]
-tot = sum(w["billed"] for w in by.values())
+    w["billed"] = w["est"] * w["factor"]; w["billed_lo"] = w["lo"] * w["factor"]
+tot = sum(w["billed"] for w in by.values()); tot_lo = sum(w["billed_lo"] for w in by.values())
+print(f"AUDIT|lower bound (runs cancelled <30 s counted 0): {tot_lo:.0f} min")
 elapsed = (now - datetime.datetime.combine(first, datetime.time(), tzinfo=datetime.timezone.utc)).total_seconds() / 86400.0
 proj = tot / elapsed * dim if elapsed > 0 else 0
 print(f"AUDIT|billed est total={tot:.0f} min in {elapsed:.2f} days -> projection {proj:.0f} min for {dim} days vs included {INCLUDED:.0f} ({proj/INCLUDED*100:.0f}%)")
