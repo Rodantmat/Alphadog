@@ -255,10 +255,12 @@ elif MODE == "s2":
 elif MODE == "p3":
     pm = PM[0]
     NSMAX = dict(UD4=10, UD2=8, PP5=10, SX5=10, UD3=6)
-    cfgsrc = {"UD4": ("UD", 4, 10, .545, 4, False), "UD2": ("UD", 2, 8, .54, 5, True), "PP5": ("PP", 5, 10, .55, 5, False), "SX5": ("SX", 5, 10, .55, 5, False)}
+    UDT = float(os.environ.get("UDT", ".545")); UDRK = int(os.environ.get("UDRK", "4")); PPT = float(os.environ.get("PPT", ".55")); PPRK = int(os.environ.get("PPRK", "5"))
+    print(f"P3CELLS|UD4 T{UDT} RK{UDRK}|PP5/SX5 T{PPT} RK{PPRK}", flush=True)
+    cfgsrc = {"UD4": ("UD", 4, 10, UDT, UDRK, False), "UD2": ("UD", 2, 8, .54, 5, True), "PP5": ("PP", 5, 10, PPT, PPRK, False), "SX5": ("SX", 5, 10, PPT, PPRK, False)}
     SL = {}
     for k, (kind, size, ns, T, RK, pw) in cfgsrc.items(): SL[k] = build_multi([mk(kind, size, ns, T, RK, pm, power=pw, label=k)])
-    both_ = build_multi([mk("UD", 4, 3, .545, 4, pm, label="UD4"), mk("UD", 3, 6, .545, 4, pm, label="UD3")]); SL["UD3"] = [s for s in both_ if s["name"] == "UD3"]
+    both_ = build_multi([mk("UD", 4, 3, UDT, UDRK, pm, label="UD4"), mk("UD", 3, 6, UDT, UDRK, pm, label="UD3")]); SL["UD3"] = [s for s in both_ if s["name"] == "UD3"]
     alld = sorted({s["d"] for v in SL.values() for s in v}); di = {d: i for i, d in enumerate(alld)}; ND = len(alld)
     h2 = np.array([d >= S2 for d in alld])
     U = {}; UE = {}; CN = {}
