@@ -145,3 +145,73 @@ UD 4F x3: sr +21.6, rf +19.9, ev +15.4, rk:sr+rf +19.6 (DD 50.5u, worse), rk:ev+
 3. Confirm Sleeper/Fliff/Betr payout tables, then evaluate on their own boards as days accrue (54 days now; n>=60 per bucket needs ~2 more months).
 4. Nested walk-forward for config choice (choose sort/structure on prior months only) to put an honest number on the selection step.
 5. Real DNP/void evaluator (board_outcomes join) replacing the 3.5% model.
+
+
+
+## 2026-12-22 ROUND 4 - nested walk-forward of the config-choice step, wide UD grid, PP/SLX payout-aware keys + Over/Under + prop-group pools, stake plan (engine nba/research_structure_r4.py; tables nba_research.x_structure_r3 runs r4ud/r4ud2/r4pp/r4slx + x_structure_r4_lines)
+Protocol: every config = strict monthly WFA series (qualification on days before the month, n>=60; Jan-Dec 2026, 149 days; H1 = Jan-Jun, H2 = Jul-Dec), profit = mean of 8 void-MC paths (3.5% voids; "v8"). NESTED step: for each month from March on (>=45 days of history), pick config(s) by a criterion computed ONLY on days before that month (roi / tstat / minhalf / roll60; k = 1 config or equal-weight top-10), then take that month's profit. Nested window = Mar-Dec 2026 (~96 betting days; H1 part is only Mar-Jun). Comparators in the same window: mean config ROI (= random pick), best config in hindsight (IN-SAMPLE). Stake: day-block bootstrap (7d blocks, 2000) 95th pct of max drawdown at 1u/slip -> stake multiplier so DD95 <= 20u. Sleeper/Fliff own boards: still 54 days (to 2026-12-16), n>=60 walk-forward impossible -> proxy only (UD regular legs, PP payout table; UNCONFIRMED). Betr not run.
+### 1. UD grid (2,182 cfgs: sizes 2P/3F/4F/5F/6F x T .53-.56 x RK 2-5 x ns 2/3/4/6 x sorts ev/sr/rf/rk:ev+sr+rf; 902 mixed ladders (pairs, 6 triples); all payout-aware keys, overlap-aware, cap 2, <=1 shared)
+- Whole grid: mean ROI +7.2, median +7.1, 77% of configs > 0, 53% positive in BOTH halves, corr(H1,H2 ROI across configs) = +0.23 (round 3 PP/SLX were -0.34/-0.11). UD has a real, broad edge; config skill persists weakly.
+- T is the strongest knob: singles mean ROI T.53 +3.1 / T.54 +0.8 / T.55 +9.9 / T.56 +9.4 (66/58/87/80% >0); mixed ladders T.54 +3.6 (67% >0) vs T.55 +15.0 (98% >0). The LIVE builder uses T .54 -> T .55 is the single most valuable change found (ensemble of 4 cfgs 2Px3+4Fx3: T.54 +3.1 [boot90 -5.9,+12.2], T.55 +14.8 [+6.4,+24.2]).
+- Sort keys (mean ROI): sr +9.2, rk:ev+sr+rf +8.1, rf +4.6, ev +3.0. RK: 3 +9.9, 5 +7.9, 4 +3.8, 2 +2.8. ns (single): 3 +7.3, 2 +6.2, 4 +5.4, 6 +4.4 (more slips dilute).
+- Family means (n=64 unless noted; singles): 4Fx3 +13.0 (94% >0), 4Fx2 +12.4, 4Fx4 +11.7, 2Px3 +11.3 (100% >0), 2Px2 +10.7, 2Px4 +10.2, 6Fx3 +9.7, 4Fx6 +9.2, 2Px6 +7.6; 3F weakest (nested-window mean cfg ROI 3Fx3 +3.8, 3Fx4 +0.8, 3Fx6 -0.6; not worth it). Mixed (n=8, T.54/.55 x RK3/5 x sr/rk): 4Fx1+2Px2 +17.1 (100% >0), 2Px1+4Fx2 +15.4, 4Fx2+2Px1 +15.1, 2Px2+4Fx1 +15.1, 6Fx1+4Fx2 +17.2 (75% >0, 6F = jackpot variance), 5Fx3+4Fx3 +11.4 (n=11), 2Px3+4Fx3 +8.0 (n=11; deployed shape, dragged by T.54), 4Fx3+2Px3 +11.2. Standard-2 and Flex 4 are the engine; 5F good at RK4-5 T.55; 3F weak; 6F positive but 70%+ losing days and 25d+ runs.
+### 2. NESTED walk-forward (the honest estimate of "choose config on prior data, trade next month")
+| Group | criterion | k | ROI | H1 (Mar-Jun) / H2 | lose | run | DD | drought | days | random-pick ROI same window |
+|---|---|---|---|---|---|---|---|---|---|---|
+| UD ALL (2,182) | tstat | 10 | +12.0 [boot90 +1.5,+22.6] | +0.1 / +25.1 | 56% | 4 | 14.0u | 31 | 96 | +6.9 |
+| UD ALL | tstat | 1 | +6.9 | -4.2 / +24.2 | 63% | 10 | 32.8u | 70 | 94 | +6.9 |
+| UD ALL | roi | 10 | +16.8 [-14.7,+52.2] | -16.5 / +51.3 | 65% | 6 | 25.8u | 45 | 95 | +6.9 |
+| UD ALL | roi | 1 | +37.6 | -29.9 / +99.9 | 72% | 10 | 41.4u | 40 | 85 | +6.9 (picks 6Fx2 jackpot, 1.8 slips/day: noise) |
+| UD mixed ladders | tstat | 10 | +11.0 [-0.0,+21.8] | +1.7 / +19.6 | 57% | 5 | 15.8u | 29 | 96 | +9.2 |
+| UD mixed ladders | roi | 10 | +20.5 [-2.2,+42.1] | -5.4 / +48.7 | 59% | 8 | 15.3u | 17 | 96 | +9.2 |
+| UD singles | tstat | 10 | +11.8 [-1.4,+25.8] | -3.2 / +28.1 | 54% | 4 | 24.2u | 44 | 96 | +5.3 |
+| UD family 4Fx3 (choose T, RK, sort) | roi | 10 | +12.2 | +3.0 / +21.3 | 52% | 4 | 8.7u | 20 | 95 | +13.1 |
+| UD family 2Px3 | roi | 10 | +13.7 | -3.3 / +27.0 | 49% | 6 | 15.5u | 31 | 96 | +15.9 |
+| UD family 2Px2 / 2Px4 | roi | 10 | +11.6 / +11.2 | -4.2 / +2.5 | 49% / 52% | 7 / 6 | 15.5 / 13.1u | 34 / 28 | 96 | +19.9 / +11.8 |
+- Read: the whole PROCEDURE (grid -> pick on prior months) delivers about +12% (95%-ish CI lower bound ~0..+2) at ~4 slips/day, ~56% losing days, DD 14u, which is essentially the grid average + ~5 points; the per-month rank correlation of the criterion with next-month ROI is only +0.06..+0.10 (UD) and negative inside a family (-0.08..-0.16 for 2P). Picking the "best" config adds little over averaging a family: the edge is in the family/threshold, not in the exact config. H1 (Mar-Jun) nested ROI is ~0 for single picks, i.e. the 25/26 half is weaker than 26/27 for every selector.
+- Fixed references (no selection, T.54, as in the live builder before this round): 2Px3+4Fx3 sr RK5/3 +11.5 (H1 +8.0 / H2 +18.0, lose 51%, run 7, DD 27.7u, drought 29d); 4Fx3 sr RK3 +19.3 (H1 +9.6 / H2 +38.2, lose 60%); 5Fx3+4Fx3 rk +13.3 (DD 19.6u, drought 23d). Their neighbours (RK4, RK5/5, rk key) are +5, 0, -3 -> the T.54 live set is on a lucky spike; the T.55 neighbourhood is flat-good (see 3).
+### 3. UD candidate table (full-window WFA, v8; "ENS" = equal-weight mean of the 4-8 configs RK{3,5} x sort{sr,rk:ev+sr+rf} = honest, selection-free neighbourhood; single configs are IN-SAMPLE picks)
+| Set | spd | ROI | H1 / H2 | lose | run | DD (1u/slip) | drought | boot90 ROI | stake for DD95<=20u |
+|---|---|---|---|---|---|---|---|---|---|
+| ENS 2Px2+4Fx1 T.55 | 3.0 | +21.9 | +17.6 / +29.8 | 51% | 5 | 16.6u | 28 | [+9.8,+34.5] | 0.64u/slip |
+| ENS 4Fx1+2Px2 T.55 | 3.0 | +18.8 | +13.8 / +27.8 | 52% | 4 | 17.0u | 25 | [+7.4,+31.4] | 0.68u/slip |
+| ENS 2Px3 T.55 | 3.0 | +15.2 | +7.6 / +29.0 | 50% | 4 | 13.1u | 27 | [+5.0,+25.8] | 0.70u/slip |
+| ENS 4Fx3 T.55 | 2.8 | +15.5 | +14.2 / +18.3 | 61% | 7 | 18.3u | 80 | [+3.9,+29.0] | 0.72u/slip |
+| ENS 4Fx2+2Px1 T.55 | 2.9 | +15.3 | +13.3 / +19.1 | 56% | 5 | 16.3u | 29 | [+4.3,+26.7] | 0.65u/slip |
+| ENS 2Px3+4Fx3 T.55 | 5.7 | +14.8 | +11.2 / +22.1 | 52% | 4 | 21.1u | 55 | [+6.4,+24.2] | 0.50u/slip |
+| ENS 5Fx3+4Fx3 T.55 | 5.3 | +15.3 | +14.3 / +17.9 | 59% | 8 | 36.4u | 85 | [+3.9,+27.7] | 0.38u/slip |
+| same sets at T.54 (ENS): 2Px3+4Fx3 / 4Fx1+2Px2 / 2Px3 / 4Fx3 / 5F+4F / 2Px2+4Fx1 | | +3.1 / +15.4 / +6.3 / +9.8 / +6.3 / +8.3 | H1 -3.1 / +3.7 / -7.5 / +0.3 / +3.2 / -6.1 | 48-60% | | 28-83u | 78-98 | boot90 lower bounds -9..+1.5 | 0.24-0.52u |
+| single IN-SAMPLE 4Fx1+2Px2 sr T.55 RK5 | 3.0 | +21.5 | +15.8 / +31.8 | 46% | 4 | 17.8u | 25 | [+9.7,+33.9] | 0.70u/slip |
+| single IN-SAMPLE 2Px3+4Fx3 sr T.55 RK5 | 5.8 | +16.9 | +13.8 / +23.1 | 52% | 7 | 27.4u | 41 | [+7.3,+26.4] | 0.45u/slip |
+| single IN-SAMPLE 5Fx3 sr T.55 RK5 | 2.9 | +28.2 | +22.3 / +41.4 | 62% | 6 | 12.8u | 20 | [+11.9,+45.0] | 0.70u/slip |
+| live-before-r4: 2Px3+4Fx3 sr T.54 RK5/3 | 5.8 | +11.5 | +8.0 / +18.0 | 51% | 7 | 27.7u | 29 | [+2.3,+20.6] | 0.37u/slip |
+- Low-frustration winner (honest ~+15..+19): UD 4F x1 + 2P x2 (or 2P x2 + 4F x1) at T .55 = 3 slips/day, ~51% losing days, runs 4-5d, droughts 25-28d, DD 17u at 1u. Lowest-drought single configs: 2Px1+4Fx2 T.55 RK5 sr (drought 14d, DD 15.4u), 5Fx3 sr T.55 RK5 (drought 20d, DD 12.8u; 62% losing days though, single pick).
+- Overlap-aware honesty: all mixed ladders are built with the shared-player rule, so the profits are real combined numbers, not sums.
+### 4. PP (2,072 cfgs; sizes 2-6 Power/Flex x T .53/.55/.57 x RK 3/5 x ns 3/6 x keys hre/sr/rk:sr+rf/v; pools: all, Over-only, Under-only, scoring props, reb/ast props, small props; mixed 3P+5F etc; goblin/demon excluded) - NO honest edge
+- Mean ROI -3.2, median -5.4, 35% >0, 12% both halves, corr(H1,H2) -0.07. Keys (mean): hre -1.4, sr -2.7, rk:sr+rf -2.7, v -5.8 (payout-aware keys do not help: PP payouts are flat, leg hit rate is all there is). Pools: scoring props +5.0 (driven by 6P jackpots), all +0.4, Under -0.3, reb/ast -6.5, Over-only -10.1, small props -10.6; per-prop singles (points/reb/ast/pra/3pm) n.a. or negative. Structure means: 6F +6.9, 6P +5.0, 5F -1.0, 3P -1.8, 5P -2.9, 4F -3.4, 2P -5.3, 4P -8.5, 3F -9.0.
+- NESTED (95-day window): ALL tstat k=10 -24.0 (boot90 [-45,-3]); ALL roi k=10 -52.5; keys sr+rk tstat k=10 -12.9; per structure 5F tstat k=10 -7.3, 4F -5.8, 3P -6.8, 6P -40, 6F -12. Criterion-vs-next-month rank correlation NEGATIVE (-0.06..-0.26): winners mean-revert. Random pick in the window is -1.3 (ALL).
+- Best low-frustration PP in-sample (flagged): PP_sm 3P x6 T.55 RK3 sr +15.0 (lose 66%, DD 21.6u, drought 27d, only 119 days); PP 3P x6 hre +10.9 (lose 49%, run 5, DD 69.6u); PP 5F x3 T.55 RK5 hre +17.9 (H1 +15.0/H2 +23.8, lose 72%, DD 31.7u, boot90 [+0.2,+37.9], nested-window +6.4 with H1 -12.8) = the only PP set with both halves positive and decent CI, but its neighbours average about 0 -> expectation +5.
+### 5. Sleeper/Fliff PROXY (1,308 cfgs, UD legs + PP payout table; UNCONFIRMED payouts; own boards 54 days, not usable)
+- Mean ROI -4.0, 34% >0, 10% both halves, corr(H1,H2) +0.03. Pools: all +1.1, Under-only +8.1 (53% >0), Over-only -21.4 (11% >0). NESTED: ALL tstat k=10 -4.1 (boot90 [-22,+16]); roi k=10 +29.4 on only 38 days (H2 n.a., boot [-76,+148]) = noise; 5F tstat k=10 +0.1.
+- Fixed SLX 5Fx3 T.55 RK5 sr: +23.8 (H1 +24.1 / H2 +23.1, lose 68%, DD 14.9u, drought 44d, boot90 [+6.9,+41.0]) = the only proxy set with a clean profile but it was picked in round 3 from the grid (grid mean +4.9); stake 0.62u for DD95<=20u. Verdict stays SHADOW.
+### 6. Final per-app table (nested / honest numbers; IN-SAMPLE items flagged)
+| App | Set | spd | ROI | H1 / H2 | lose | run | DD @1u | drought | Verdict | Stake (DD95<=20u) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| UD | whole procedure (grid -> top-10 by tstat on prior months), NESTED | 4.1 | +12.0 [+1.5,+22.6] | +0.1 / +25.1 (Mar-Jun / Jul-Dec) | 56% | 4 | 14.0u | 31 | honest estimate for the procedure | 0.73u/slip |
+| UD | 4F x1 + 2P x2, T.55, RK3-5, sr or rk key (neighbourhood mean, selection-free) | 3.0 | +18.8 [+7.4,+31.4] (ensemble; family chosen in-sample from ~110 families) | +13.8 / +27.8 | 52% | 4 | 17.0u | 25 | ADOPT (T .55) | 0.68u/slip |
+| UD | 2P x3 + 4F x3, T.55, RK5/3, sr (ENS) | 5.7 | +14.8 [+6.4,+24.2] | +11.2 / +22.1 | 52% | 4 | 21.1u | 55 | ADOPT as replacement of live T.54 set | 0.50u/slip |
+| UD | 4F x3 alone T.55 RK3-5 (ENS) | 2.8 | +15.5 [+3.9,+29.0] | +14.2 / +18.3 | 61% | 7 | 18.3u | 80 | SHADOW (more losing days) | 0.72u/slip |
+| UD | 5F x3 + 4F x3 T.55 (ENS) | 5.3 | +15.3 [+3.9,+27.7] | +14.3 / +17.9 | 59% | 8 | 36.4u | 85 | SHADOW | 0.38u/slip |
+| UD | live set before r4 (2P x3 + 4F x3 sr T.54 RK5/3) | 5.8 | +11.5 [+2.3,+20.6] (T.54 ENS +3.1) | +8.0 / +18.0 | 51% | 7 | 27.7u | 29 | REPLACE by T.55 version | 0.37u/slip |
+| PP | 5F x3 T.55 RK5 hre | 2.9 | +17.9 in-sample pick; neighbours ~0; NESTED PP procedure -24 (tstat k=10) | +15.0 / +23.8 | 72% | 9 | 31.7u | 84 | SHADOW only, no stake | 0.38u/slip if ever staked |
+| SL/FL | 5F x3 T.55 RK5 sr (proxy) | 2.8 | +23.8 in-sample pick (grid mean +4.9); NESTED procedure -4.1 | +24.1 / +23.1 | 68% | 10 | 14.9u | 44 | SHADOW (payouts unconfirmed, own boards 54 days) | 0.62u/slip |
+| Betr | not run (no payout mapping) | - | - | - | - | - | - | - | none | - |
+- Stake plan reading: "stake" = units per slip that keep the bootstrap 95th-percentile max drawdown over ~150 betting days at 20u; e.g. UD 4F x1 + 2P x2 at 0.68u/slip = 2.0u/day staked, expected +0.38u per betting day, DD95 20u, historical DD 11.5u. Running both UD 2P x3 + 4F x3 (T.55) at 0.50u/slip = 2.9u/day. Do NOT stack UD sets: they share the <=1-player rule only inside a set.
+### Caveats
+Nested window is ~96 betting days (Mar-Dec), the H1 part only Mar-Jun; ROI SE ~ +/-9-12 points; configs and families were chosen from one history, the nested step only removes the config-choice optimism, not the family/threshold choice (T .55 beats .54 on the same days). Void model is still 3.5% iid; ranking/composition agents' board_roi sort keys (sr/rf) are stored values (non-leaky pre-day). Sleeper/Fliff/Betr payouts unconfirmed.
+### Next 5 ideas (round 5)
+1. Switch the live builder (nba/final_slips_build.py) UD sets to T .55 and shadow-log UD4F x1 + 2P x2 (T .55 RK5 sr) for ~30 days; compare real graded results with the ENS numbers.
+2. Why does the T .53/.54 -> .55 step flip UD (+0.8 -> +9.9 singles)? Inspect which buckets enter at .54 and lose (likely small-n props / RK4-5 tails) and replace the flat T with a per-bucket lower-confidence-bound (v - z*se) qualification, then nested-test it.
+3. Real DNP/void evaluator and re-run of UD ENS sets.
+4. 5F/6F variance control: UD 5F x3 sr T.55 RK5 has +28 but 62% losing days; test 5F x2 + 2P x2 mixed and stake caps.
+5. When Sleeper/Fliff reach 60+ days (about 2026-12-29 to 2027-01-10 per bucket history), repeat the nested step on their own boards and confirmed payout tables.
