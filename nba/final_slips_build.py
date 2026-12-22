@@ -590,21 +590,27 @@ def selfcheck(conn):
     return bad
 
 
-def build_with_prior(cands, size, ns, team, prior):
-    slips = list(prior); out = []; pc = {}
-    for S in slips:
-        for x in S: pc[x["pid"]] = pc.get(x["pid"], 0) + 1
+def build_with_prior(cands, size, ns, team, prior, caps=None):
+    """greedy fill; distinct player + team inside a slip, <=SHARE shared players with every earlier slip (prior included),
+    caps = (player cap per day, leg (player,prop,side) cap per day, game cap = slips touching one game per day) counted over prior + own slips."""
+    pcap, lcap, gcap = caps or (CAP, 99, 99)
+    slips = list(prior); out = []; pc = {}; lc = {}; gc = {}
+    def count(S):
+        for x in S:
+            pc[x["pid"]] = pc.get(x["pid"], 0) + 1; k = (x["pid"], x["prop"], x["side"]); lc[k] = lc.get(k, 0) + 1
+        for g in {x.get("game") for x in S if x.get("game")}: gc[g] = gc.get(g, 0) + 1
+    for S in slips: count(S)
     for _ in range(ns):
         cur, ts, ps = [], set(), set()
         for c in cands:
             if len(cur) == size: break
-            t = team.get(c["pid"])
-            if t is None or t in ts or c["pid"] in ps or pc.get(c["pid"], 0) >= CAP: continue
+            t = team.get(c["pid"]); g = c.get("game")
+            if t is None or t in ts or c["pid"] in ps or pc.get(c["pid"], 0) >= pcap or lc.get((c["pid"], c["prop"], c["side"]), 0) >= lcap: continue
+            if g and gc.get(g, 0) >= gcap and not any(x.get("game") == g for x in cur): continue
             if any(len((ps | {c["pid"]}) & {x["pid"] for x in S}) > SHARE for S in slips): continue
             cur.append(dict(c, team=t)); ts.add(t); ps.add(c["pid"])
         if len(cur) < size: break
-        slips.append(cur); out.append(cur)
-        for c in cur: pc[c["pid"]] = pc.get(c["pid"], 0) + 1
+        slips.append(cur); out.append(cur); count(cur)
     return out
 
 
