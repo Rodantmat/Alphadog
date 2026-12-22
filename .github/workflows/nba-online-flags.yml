@@ -1,0 +1,72 @@
+name: NBA Online Flags (tracked shadow flags per final_slips leg; additive, alters nothing)
+
+# Round 6 online researcher. After the builder has written nba_score.final_slips for today (PT), records per leg the shadow flags (own Questionable, fresh star-teammate-out Over,
+# consensus side p<.52/.50, line easier than Sleeper/Fliff) and the build-time availability layer into nba_research.x_online_flags / x_online_avail (insert-only).
+# Triggers: workflow_run on the builder workflow and its adaptive sibling (event-driven; GitHub cron on this repo is hours late), cron fallbacks, manual dispatch.
+# Writes ONLY nba_research.x_online_*; reads final_slips and production tables read-only. ~1 billed minute per run, a no-op when today has no slips yet.
+on:
+  workflow_run:
+    workflows:
+      - "NBA Final Slips (owner-elected 2026-12-22)"
+      - "NBA Final Slips Adaptive (event trigger after P3, early-tip slates)"
+    types: [completed]
+  schedule:
+    - cron: '27 23 * * *'
+    - cron: '27 1 * * *'
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "env pairs (MODE=flags|eval DATE=YYYY-MM-DD)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nba-online-flags
+  cancel-in-progress: false
+
+jobs:
+  flags:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            nba/research_online5.py
+            nba/research_online6_avail.py
+            nba/research_online6_flags.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "psycopg[binary]" numpy
+      - name: Availability layer at build time
+        if: github.event_name != 'workflow_dispatch' || !contains(github.event.inputs.env, 'MODE=eval')
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+          MODE: materialize
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            [[ "$kv" =~ ^MODE= ]] && continue
+            export "$kv"
+          done
+          cd nba && python -u research_online6_avail.py
+      - name: Flags
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          export MODE=flags
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          cd nba && python -u research_online6_flags.py
