@@ -325,3 +325,43 @@ SETS: UD2 ("underdog","underdog",None, T=.545, RK=5, size 2, ns 3, key K=hit_rat
 3. Higher-T regime for UD4/PP5 (.565-.58) with a minimum-days guard: only 136-164 of 178 days qualify and the 26/27 outliers are multiplier driven; test with normalised mults and slips/day >= 2.
 4. Run the two-week mechanical live-vs-replay check (section 5) and, in parallel, grade the 12-17..12-21 final_slips.
 5. UD2 + UD4 + PP5 portfolio stake sizing under the shared rule (bootstrap DD95) now that combined DD in units is known.
+
+---
+## Round 5 (rank/trailing agent): common evaluator, plateau, postseason, deflation
+
+Engine: nba/research_rank_r5.py (exact v3.5 logic, independent pools, ud_line_flags dropped after rank slicing, exact 3.5% void by subset enumeration). Cells in nba_research.x_rank_r5_cells (about 4,900 cells; tag per run). Window 2025-12-01..2026-12-16 (178 days with playoff days skipped; 225 days with them). 26/27 = days >= 2026-07-01 (~55 days, outlier-prone). All numbers are in-sample for T/RK choice. Plateau = cell average over T .54-.56 x RK 3-5 (15 cells), ps mode, line types regular+lower_payout (rl) unless stated.
+
+### Findings
+1. POSTSEASON: legs without an exact game-log team were silently dropped by earlier engines; a faithful replay (pf) with playoff slips loses 5-9 ROI pts per set (playoff slips -15..-50%). Rule to adopt in builder: skip days in the playoff window (or exclude postseason legs from bucket stats AND fills). ps ~ pa otherwise.
+2. PREDICTION FLAGS: dropping prediction/hide legs removes the 26/27 edge of all-line-type sets (UD2 live all 26/27 +20.5 -> +0.1). With rl the effect is small. So: line types rl only. The r4 UD2 .545 RK5 all-lt adopt and the composition UD4 .545 RK4 all-lt are both not robust (plateau: +8.2 with 26/27 -1.4; +2.3 with 26/27 -15.0).
+3. KEYS: structure's claim hre > hd*mm is NOT reproduced (det ties are an unlucky draw for hre; with random ties hre:sr rl ~ +15 = live). hre and sr stored values are not live-reproducible (live hit_rate_est = D, live score_roi = unfitted hand). evtr as rank+fill is negative (UD2 -3.8, UD4 -5.3, 0-2 of 12 cells positive). Trailing windows: leg-level slope of v on trailing win is ~0.05-0.4/unit, far below what evtr A=5 implies. Best slip-level trailing (gl_win10_30_60 A5 UD2 +13.3, gl_L10 A5 UD4 +13.9) came out of ~150 variants: exploratory shadow only.
+4. NEW FILL KEY (the only robust gain): rav = per-day rank average of a payout-aware key (hand = emulated live score_roi, or K=hd*mm) and shr (bucket prior-month pooled v, from the builder's own qualify()). Leak-free and live-computable. Flat and both-seasons-positive across T .535-.56 and RK 3-5.
+
+### Plateau table (ps, rl unless noted; T .54-.56 x RK 3-5)
+| Set | Key (rank:fill) | ROI [90% CI] | 25/26 | 26/27 | Lose% | Run | DD | spd |
+|---|---|---|---|---|---|---|---|---|
+| UD2 | hd*mm live | +12.4 [0,+29] | +9.1 | +21.9 | 47 | 5 | 31 | 2.8 |
+| UD4 | hd*mm live | +11.8 [-5,+31] | +8.4 | +28.1 | 61 | 7 | 33 | 2.5 |
+| UD2 | hd:rav_hand_shr | +20.8 [+6,+38] | +18.0 | +28.9 | 44 | 5 | 12 | 2.8 |
+| UD4 | hd:rav_hand_shr | +24.9 [+5,+45] | +18.8 | +57.1 | 61 | 7 | 25 | 2.5 |
+| UD4 | live:rav_k_shr | +25.0 [+7,+45] | +18.5 | +56.3 | 57 | 7 | 26 | 2.5 |
+| UD2 all-lt (r4 cell T.545 RK5 live) | | +8.2 [-7,+27] | +12.3 | -1.4 | 46 | 12 | 39 | 3.0 |
+| UD4 all-lt (composition T.545 RK4 live) | | +2.3 [-16,+20] | +7.5 | -15.0 | 61 | 8 | 58 | 2.9 |
+| 2Px2+4Fx1 structure B (hre:sr, T.55) | | +10.9 [-8,+30] | +5.0 | +29.5 | 56 | 9 | 23 | 1.45 |
+| UD2+UD4 rav_hand (0.3/0.7 stakes) | | +23.5 [+6,+41] | +18.6 | +44.5 | 58 | 7 | 20 | 2.56 |
+Other: UD2 live all 5.8 (26/27 -4.0); UD4 live all 7.0 (26/27 +0.1). hre (stored) UD2 +4.3/UD4 +2.1; hd +5.9/+4.8; hremm +11.2/+12.2; hd:hand +10.5/+10.9. T curve for live rl rises to ~.565-.57 then falls at .58+; high-T 26/27 is outliers, centre kept at .55-.56. T.535 negative in 25/26.
+
+### Paired (5-day block bootstrap, 3000 draws; UD2 rav_hand = C)
+C - UD2 live rl +8.4 [-1.9,+22.0] P=.92; C - UD4 live +9.1 P=.88; C - r4 cell +12.7 P=.93; C - composition cell +18.5 [+2.9,+33.0] P=.97; C - structure B +9.9 P=.91; C vs UD4 rav_hand -4.0 [-14.7,+7.7] P=.33 (tie); combined vs C -2.7 (tie).
+MC drawdown over 100 days (block 7): UD2 rav_hand 0.3u median/p95 4.1/7.0, P(loss) 0.9%; UD4 rav_hand 0.3u 4.4/8.5, P(loss) 2.3%; combined 0.3 3.9/7.2; live-key UD2 5.3/9.8, P(loss) 10%; live UD4 5.4/10.7, P(loss) 16%.
+
+### Multiplicity
+About 4,900 cells loaded in this round, but cells are almost one factor (effective N ~1.4 of daily PnL correlation); 80 key x set x line-type families. Reality-check bootstrap over families: null max ROI mean +16.5, p95 +32.0 (single cells: null max +34.8, p95 +56.6 over 1,949 cells; no single cell is significant). Best family (UD4 rav) +25 and UD2 rav +20.8 exceed the null mean but not p95. Deflated estimate: UD2 rav_hand ~ +4 to +10, UD4 ~ +8 to +14. Other fronts ran thousands more configs. Treat +5..+10 as the honest expectation; the owner target of >25-30% ROI is NOT supported by the data.
+
+### Recommendation (builder v3.7 candidate)
+- Skip playoff days (2026-04-14..06-30 pattern) or exclude postseason legs from bucket stats and fills.
+- Line types: regular + lower_payout only; keep flag drop.
+- Rank/qualification key: hd*mm (live K). Fill/sort key: rav_hand_shr (rank-average of hand blend and shr = bucket prior-month v); fallback rav_k_shr.
+- T .55, RK 4 (plateau .54-.56, RK 3-5), tie-break (-K,-hre,pid) kept; independent pools; 3 slips/set.
+- UD2 x3 primary at 0.3u; UD4 x3 co-primary at 0.3u-0.5u (not 0.7u; P(loss) 2.3% either way, DD scales). UD2 is the lower-variance leg (DD 12, lose 44%). Shadow: structure B (hre:sr, not live-reproducible), trailing gl_win10 variants, evtr (reject).
+- Reject: evtr key, all-line-type sets, UD4 .545 RK4 all-lt.
