@@ -169,3 +169,65 @@ board_roi keeps ONE build per date (many built_at stamps inside one build, not s
 | lines pulled for Out | YES at build (0.7%); post-build pull untestable |
 ### Next
 1. Keep hourly UD/PP board snapshots (x_ table) to measure post-build pulls. 2. Backtest Q-policy on 12-17.. real boards once >=30 final_slips days. 3. Grade path: update final_slips grading (void shrink) already in builder; verify it uses legs after recheck. 4. Cron for recheck at T-120/T-60/T-30 after one more dry week.
+
+## ROUND 5 - 2026-12-22 (re-check scheduled; grade() verified; board snapshot; hygiene numbers; tracker). Files: nba/final_slips_recheck.py (v2), .github/workflows/nba-final-recheck.yml, nba/research_x_recheck_test.py, nba/research_x_board_hourly.py, nba/final_slips_tracker.py (+shim nba/research_x_tracker.py). Builder NOT edited.
+### T1 re-check scheduled (cron live in nba-final-recheck.yml)
+- v2 changes: sets/qualify()/board_legs()/team_map() are now IMPORTED from final_slips_build.py (read-only, main-guarded import) instead of copied. Round-4 copy had stale T (UD2/UD4 .54 vs builder v3.3 .55, UD4 RK 3 vs 4, fill key sr) -> it would have rebuilt a different pool than the builder. Now it always follows the live builder version.
+- AUTO=1 (set by the schedule): per pending date, per SLIP first tip = min tip of the games of its legs (nba_calendar.games, team ids match legs[].team); mins = tip - now; label 120 if 75..150, 60 if 45..75, 30 if 8..45, else no-op; a slip is processed once per label (recheck log), so late/double cron firings are harmless. The recheck JSON gets an entry per processed slip even when nothing changed (audit trail).
+- Cron (UTC): 22:00, 22:30, 23:00, 23:30, 00:00, 00:30 (+ 15:35 tracker). First-tip classes 2026-27 (63 slates): mostly 00:00Z (weekday standard), a few 23:00Z/23:30Z/00:30Z/01:00Z, and ~28% (18 of 65) EARLY (17:00-22:00Z, weekends/holidays).
+| first tip (Z) | runs that act (label) |
+|---|---|
+| 23:00 | 22:00 (60), 22:30 (30) |
+| 23:30 | 22:30 (60), 23:00 (30) |
+| 00:00 | 22:30 (120, first run after the 22:20 build), 23:00 (60), 23:30 (30) |
+| 00:30 | 22:30 (120), 23:30 (60), 00:00 (30) |
+| 01:00 | 23:00 (120), 00:00 (60), 00:30 (30) |
+(runs inside the same label window after the first are skipped by the once-per-label rule.)
+- FINDING (not fixed, builder cron is not mine): the builder cron is 22:20Z. ~28% of slates (18 of 65 since 10-20) tip before that (Sat/Sun/holiday 17:00-22:00Z; e.g. 12-20 tip 20:00Z, 12-25 17:00Z). Slips for those days are built after the first game started (final_slips shows built_at 12-22 20:2x for the 12-19/12-20 rows = backfill). The re-check cannot help there (mins < 8 -> no-op). Needs an earlier builder run on early-tip days (e.g. builder cron at ~2.5 h before the first tip derived from nba_calendar.games, same gating idea).
+- Cost: each run ~40-85 s -> 1-2 billed minutes. Re-check runs: no board snapshot (moved to the daily job), pip without upgrade. Estimate 6 x 1 min + tracker/board job ~4 min = ~10 min/day = ~300 min/month in season (Team plan 3000 included); offseason ~same unless crons are disabled (runs exit in seconds). If trimming is wanted: drop 22:00 and 00:30 (4 runs/day, ~240 min/month; loses T-60 for 23:00 tips and T-30 for 01:00 tips).
+- Prod dry replay (workflow dispatch AUTO=1 DRY=1 ANYSTATUS=1 NOW=2026-12-21T23:05Z): 12-21 slate first tip 00:00Z, mins_to_first=55, 11 slips processed (labels 60 and 120 for slips with later games), 0 Out legs, 2 Q legs, 0 changes, 0 unmatched names; 12-20 slips (tips passed) -> to_process=0. Real run on 12-22 will be the first live write (adds columns legs_orig, recheck).
+### T2 grade() after re-check: VERIFIED (separate table nba_research.x_final_slips_test; nba_score.final_slips untouched)
+- Code read: grade() selects `legs` from the row, so it grades whatever the re-check left in `legs`; legs_orig/recheck are never read (preserved). A replaced leg is a full board dict (pid, prop, side, line, mult, team) -> graded like any leg at the NEW line/mult. A void leg that was replaced is simply no longer in `legs` -> no void. A leg kept with void_risk (no replacement) has no game_log row if the player really sat -> counted as void -> shrink_profit.
+- Test results (nba/research_x_recheck_test.py, run on Actions, exit 0): G1 payout grid 85 cells (UD2, UD4, PP5, SL5, FL5 x every voids x hits cell, UD legs with mixed mult 1.7857/1.9464/1.9286, void_risk flags, a push) = 0 mismatches vs an independent expectation from the help-page rules; G2 unsupported prop -> void_review; A1 label windows; A2-A6 AUTO gating (far before tip no-op, 55 min before tip processes 11, same label twice skipped, after all tips no-op); E2 forced Out (2 players, test hook) replaced in all 7 slips that held them (SL5_1/FL5_1: derived pool empty -> no replacement -> void_risk flag, as in round 4); E3 legs_orig == original legs only for changed slips; E4 distinct player/team in slip, cap<=2 per app/day, <=1 shared player across slips of an app (also across UD2/UD4) all hold after replacement; E5 a second run (T=60) changes nothing; E6 grade() on the re-checked legs: 11 slips, 0 mismatches vs expectation recomputed from current legs and real 12-21 game log.
+- Quirks seen (builder, not changed): (a) UD mult/1.7857 divisor makes mm 1.0000008 for a plain 1.7857142 leg (profit 2.2500780 instead of 2.25, immaterial). (b) game_log row with min=0 (1 row in 9,552 since 10-20) would be graded, not voided (PP rule: 0:00 = DNP void): optional one-line compat change `if r is None or not r[8]: void` - NOT applied. (c) grade() has no guard for an incomplete game_log day: if grade runs before the log is loaded every leg is a void, status becomes 'graded' with profit 0 permanently; guard idea: skip dates where nba_stats.player_game_log has no row for a leg's team that day (or no rows at all) - NOT applied, flag for the builder owner.
+### T3 hourly board snapshot
+- Live source exists: nba_market.board_snapshots (raw pulls by the P pipeline): UD/Sleeper/Fliff 3 pulls per slate day (morning ~16:12Z, window ~21:20Z = build, close ~23:39Z = T-20), PrizePicks continuous (~5,000 snapshot_ts/day). Built nba_research.x_board_hourly(app, game_date, hour_ts, ts, label, player, prop, side, line, mult) = last row per app/player/prop/side/line/hour for the 13 builder props; idempotent insert, own-row prune after 14 days; 50.8k rows / 11.9 MB for 3 days (~4 MB/day -> ~55 MB steady state). Runs in the daily 15:35Z job (and on manual dispatch). It cannot add pulls (that needs the P-pipeline fetchers: not touched), so resolution for UD/SL/FL is still 3 per day; ask for one extra pull (label window2) at ~T-45 (23:15Z).
+- Analysis (54 slate days 10-20..12-21, builder pool legs vs the 'window' and 'close' pulls; exact player/prop/side/line):
+| app / set | legs in window | same line at close | line moved (avg abs move) | gone at close |
+|---|---|---|---|---|
+| UD2 regular | 359 | 90.8% | 5.0% (1.11) | 4.2% |
+| UD4 regular | 293 | 90.8% | 5.5% (1.06) | 3.8% |
+| UD2 higher/lower_payout | 617 | 72.6% | 26.1% (3.39) | 1.3% |
+| UD4 higher/lower_payout | 437 | 75.7% | 22.9% (3.53) | 1.4% |
+| PP5 (regular, first run, all) | 1,084 | 78.7% | 6.1% | 15.2% |
+=> ~9% of UD regular pool legs have a different or no line 20 min before tip (a built slip's leg may not be placeable at the built line); non-regular UD rungs re-price ~25%. This is a placement-time risk the re-check does not see (board_roi is built once). Only a T-45/T-30 board pull would let the re-check swap/flag them (design: replacement from x_board_hourly latest hour, flag only when |line move| >= 0.5). Not enabled (needs the extra pull).
+### T4 hygiene numbers (pool legs of the builder UD and PP pools, 54 slate days 2026-27, void = no game_log row; first Out/Doubtful snapshot vs build time and tip)
+| app | pool player-days | void | Out/Doubtful already on the report BEFORE the board build | Out by T-60 | Out only after T-30 | never listed |
+|---|---|---|---|---|---|---|
+| UD | 938 | 28 (3.0%) | 26 (92.9%) | 0 | 0 | 2 (7.1%) |
+| PP | 947 | 37 (3.9%) | 35 (94.6%) | 1 (2.7%) | 0 | 1 (2.7%) |
+- Pool player-days listed Questionable on the report that then played: UD 27, PP 30.
+- READING: (1) the builder has NO injury filter and the pool is enriched for stale Out lines: 93-95% of all pool voids were already Out/Doubtful when the board was built. So the FIRST re-check after the build (22:30Z, label 120) removes ~93% of the void exposure; T-60 adds 0-3%, T-30 final authority adds ~0 in 54 days (round 3: 1 late Out in 323). Keep T-60/T-30 only as cheap insurance. (2) ~7% of voids (~0.2% of pool legs) are never on the report: unfixable. (3) Chosen builder slip legs voided 1 of 123 leg slots on 12-18..12-21 (0.8%), 1 of 33 slips; pool 3-4% but slips pick the top of the pool. So ROI value stays small (+0.2 pts from round 3) but it is a free tail-risk cut: it also removes the 'Out leg in a Standard 2-pick = refunded slip' case.
+- Not run: ESPN injuries (x_online_status) as a second source: the table has one day of snapshots; the official report already settles by T-30, ESPN is only useful for pre-report lead time (earlier than the 22:30Z first run, not needed here).
+### T5 tracker (nba_research.x_tracker, rebuilt daily by the 15:35Z job)
+- Method: nba/final_slips_tracker.py replays the live builder rules (SETS, CAP/SHARE, N1/N2, shrink_profit imported from the builder) on nba_research.legs_graded day by day on 26/27 days with qualification fitted only on earlier days (walk-forward, void-free), expectation mu_ref = replay mean - 1.5 pts (non-oracle gap), sd_slip = replay per-slip sd. Live: graded final_slips per set/day -> z_d, one-sided CUSUM on losses (K=.5, H=4; ARL0 ~168 days), second CUSUM vs BREAK-EVEN (cusum0_lo) because the expectation itself is noisy, cumulative z. Rows kind wf / day / summary.
+| set | WF replay days | slips | replay ROI | SE (pts) | early (<11-20) / late | reading |
+|---|---|---|---|---|---|---|
+| UD2 | 45 | 135 | -4.0% | 13.7 | -4.9 / -2.7 | v3.3 UD2 has no walk-forward edge on 26/27 so far |
+| UD4 | 30 | 52 | +9.4% | 28.2 | -6.2 / +56.2 | too few qualifying days |
+| PP5 | 37 | 89 | +41.6% | 29.8 | +4.0 / +80.0 | 5-pick jackpot variance, uninformative |
+| SL5, FL5 | - | <20 | - | - | - | no replay possible (derived pool); reference = break-even |
+The live branch is exercised on the test table (DRY, LIVE_TBL=x_final_slips_test); no real graded final_slips rows exist until the 15:05Z grade on 12-23. First informative read needs ~30 graded days per set.
+### Verdict
+| item | verdict |
+|---|---|
+| cron schedule + AUTO per-slip gating | ADOPT (live) |
+| recheck importing builder sets | ADOPT (fixes stale T/RK copy) |
+| grade() reads re-checked legs, void/replace/void_risk rules | VERIFIED (85-cell grid + e2e, 0 mismatches) |
+| min=0 row and incomplete-game-log guards in grade() | FLAG for builder owner (not applied) |
+| x_board_hourly | ADOPT (shadow table); needs an extra pull at T-45 to be useful |
+| builder cron 22:20Z vs ~28% early-tip slates | FLAG (slips built after first tip) |
+| T-30 final authority | keep (insurance); value is the first post-build run |
+| tracker/CUSUM | ADOPT, informative from ~30 live days |
+### Next
+1. Builder owner: earlier snapshot on early-tip days; optional min=0 / incomplete-log guards in grade(). 2. Add a P-pipeline pull at T-45 and let the re-check compare legs to it (flag moved lines >= .5). 3. After 12-23 check the first live recheck entries (select cand, recheck from nba_score.final_slips) and x_tracker. 4. At 30 graded days read cusum / cusum0 per set. 5. UD2 walk-forward -4.0% (+-14): confirm with the pooled-rule variant before keeping UD2 live.
