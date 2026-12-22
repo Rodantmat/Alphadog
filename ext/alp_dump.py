@@ -45,5 +45,7 @@ for u in urls[START:START + MAXN]:
     m = re.search(r"(Informaci[oó]n nutricional|Tama[nñ]o (?:de la )?porci[oó]n).{0,1400}", t, re.I)
     ing = re.search(r"Ingredientes?\s*[:|]\s*(.{10,500}?)(?:\s\|\s[A-ZÁÉÍÓÚ][a-záéíóú ]{3,30}\s\|)", t)
     n += 1
-    print("ALP " + json.dumps({"url": u, "name": name, "sku": sku, "gtin": gtin, "nutri": m.group(0) if m else "", "ingr": ing.group(1) if ing else ""}, ensure_ascii=False))
+    imgs = sorted(set(re.findall(r'(?:src|data-src|href|content)="([^"]+\.(?:png|jpe?g|webp|pdf))"', html, re.I)))
+    nimgs = [i for i in imgs if re.search(r"nutri|tabla|etiqueta|label|ficha", i, re.I)]
+    print("ALP " + json.dumps({"url": u, "name": name, "sku": sku, "gtin": gtin, "has_ld": bool(ld), "n_imgs": len(imgs), "nutri_imgs": nimgs[:4], "tab_words": bool(re.search(r"Calor[ií]as|Tama[nñ]o (?:de la )?porci", t)), "ingr": ing.group(1) if ing else ""}, ensure_ascii=False))
 print("ALP_DONE " + json.dumps({"fetched": n}))
