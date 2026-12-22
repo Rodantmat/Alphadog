@@ -221,7 +221,7 @@ enum Parse {
         }
         let src = p["data_source"].string
         return Product(
-            ean: ean, name: p["name"].string ?? "", brand: p["brand"].string ?? "", quantity: qty, category: p["category"].string ?? "",
+            ean: ean, name: (p["name"].string ?? "").niceName(brand: p["brand"].string ?? ""), brand: p["brand"].string ?? "", quantity: qty, category: p["category"].string ?? "",
             images: imgs, score: score, flags: flags, sealsComputed: seals, sealsMismatch: sealsJ["mismatch"].bool ?? false,
             noSealsNote: sealsJ["no_seals_note"].exists, price: price, stores: root["stores"].strings,
             per100: per100, perServing: numMap(nut["per_serving"]), servingG: nut["serving_g"].double, basis: nut["basis"].string ?? "",
@@ -374,17 +374,51 @@ enum ParseLists {
     static func search(_ root: J) -> [SearchItem] {
         root["results"].array.compactMap { r in
             guard let ean = r["ean"].string else { return nil }
-            return SearchItem(ean: ean, name: r["name"].string ?? "", brand: r["brand"].string ?? "", quantity: r["quantity"].string ?? "", images: images(r["image"]))
+            return SearchItem(ean: ean, name: (r["name"].string ?? "").niceName(brand: r["brand"].string ?? ""), brand: r["brand"].string ?? "", quantity: r["quantity"].string ?? "", images: images(r["image"]))
         }
     }
     static func alternatives(_ root: J) -> AltResult {
         let items: [AltItem] = root["alternatives"].array.compactMap { a in
             guard let ean = a["ean"].string else { return nil }
             let score = a["score"].int
-            return AltItem(ean: ean, name: a["name"].string ?? "", brand: a["brand"].string ?? "", images: images(a["image"]), score: score,
+            return AltItem(ean: ean, name: (a["name"].string ?? "").niceName(brand: a["brand"].string ?? ""), brand: a["brand"].string ?? "", images: images(a["image"]), score: score,
                            band: Parse.band(a["band"].string), reason: a["reason"].string ?? "", label: a["label"].string,
                            price: a["price"]["min"].double, cheaperBy: a["price"]["cheaper_by"].double ?? 0)
         }
         return AltResult(shown: root["shown"].bool ?? false, reason: root["reason"].string ?? "", items: items)
+    }
+}
+
+// One display style for every product name: no sizes or ounces (the quantity is shown on its own), no shouting caps,
+// Spanish small words in lower case, and the brand's own spelling kept for acronyms like PAN.
+extension String {
+    func niceName(brand: String = "") -> String {
+        var s = self.replacingOccurrences(of: "\u{00A0}", with: " ")
+        func rx(_ p: String, _ t: String = " ") {
+            s = s.replacingOccurrences(of: p, with: t, options: [.regularExpression, .caseInsensitive])
+        }
+        rx(#"\([^)]*\b(oz|onzas?|ounces?|lbs?)\b[^)]*\)"#)      // (29,98 oz) style
+        rx(#"\s*\([^)]*$"#, "")                                    // a cut-off "(29,98 o…"
+        rx(#"[…]+$"#, "")
+        rx(#"\b\d+(?:[.,]\d+)?\s?(?:kg|gr|g|ml|lt|l|oz|lb|un|und|unds|unidades)\b\.?"#)  // 450G, 850 g, 1,5 L
+        rx(#"\s[-–—]\s*$"#, "")
+        rx(#"\s[-–—]\s"#, " ")
+        rx(#"\s+"#)
+        s = s.trimmingCharacters(in: CharacterSet(charactersIn: " -–—,.;"))
+        let small: Set<String> = ["de", "del", "la", "el", "los", "las", "en", "con", "para", "y", "e", "o", "a", "al", "sin", "por", "un", "una", "x"]
+        let b = brand.replacingOccurrences(of: ".", with: "")
+        let brandWords = Set(b.lowercased().split(separator: " ").map(String.init))
+        let keepBrand = !b.isEmpty && b == b.uppercased() && b.count <= 4
+        var out: [String] = []
+        for (i, w) in s.split(separator: " ").enumerated() {
+            let word = String(w)
+            let plain = word.replacingOccurrences(of: ".", with: "").lowercased()
+            if keepBrand && brandWords.contains(plain) { out.append(b); continue }
+            let low = word.lowercased()
+            if i > 0 && small.contains(low) { out.append(low); continue }
+            out.append(low.prefix(1).uppercased() + low.dropFirst())
+        }
+        let r = out.joined(separator: " ")
+        return r.isEmpty ? self : r
     }
 }
