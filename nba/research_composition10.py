@@ -534,7 +534,7 @@ def pd10(xa, na, xb, nb, B=2000):
     d = xa - xb; k = len(d); idx = RNG.integers(0, k, (B, k)); m = d[idx].mean(1); lo, hi = np.percentile(m, [5, 95]); return d.mean(), lo, hi
 
 # ---------------- MODE ud ----------------
-GROUPS = [("<=6", 0, 6), ("7-8", 7, 8), ("9-11", 9, 11), ("12+", 12, 99)]
+GROUPS = [("<=6", 0, 6), ("7-8", 7, 8), ("9-11", 9, 11), ("12-17", 12, 17), ("18+", 18, 999)]
 def grp(dep):
     for g, a, b in GROUPS:
         if a <= dep <= b: return g
@@ -764,7 +764,7 @@ def pair_types(a, b):
     elif la == lb: t.append("tSame_" + la[:3])
     else: t.append("tMix")
     return t
-PT = ["all", "sgTeam", "sgOpp", "xgame", "UU", "OO", "UO", "famS", "famD", "propS", "propD", "tRR", "tSame_low", "tMix"]
+PT = ["all", "sgTeam", "sgOpp", "xgame", "UU", "OO", "UO", "famS", "famD", "propS", "propD", "tRR", "tSame_low", "tSame_hig", "tMix"]
 def pair_corr(poolday, label, ad):
     di = {d: i for i, d in enumerate(ad)}; S = np.zeros((len(ad), len(PT))); C = np.zeros((len(ad), len(PT)))
     for d, L in poolday.items():
