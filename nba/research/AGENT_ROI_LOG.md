@@ -296,3 +296,6 @@ Not verified: H2 (26/27) covers Oct-Dec only (61 flag days); all lifts are in-sa
 ---
 
 ## Entry 6 - ROI finder round 6 (2026-12-22): see nba/research/AGENT_ROI_LOG_ENTRY6.md (full entry: fill-sort re-test on the structure-r6 set, new trailing methods, calibration/payout keys, Sleeper/Fliff break-even thresholds, daily adaptivity, final table, handoff). Headline: placeable-only recommended cell +12.6% (pooled 12 cells +3.8%), no trailing method helps, isotonic-calibrated hre (cal) is the only shadow-worthy fill key (+0.16 u/day vs sr, CI includes 0), stake scaling and day skipping add nothing to non-trailing keys, 25-30% target not supported.
+
+
+## Entry 7 - ROI finder round 7 (2026-12-22): see nba/research/AGENT_ROI_LOG_ENTRY7.md (engine nba/research_roi_r7.py, table nba_research.x_roi_r7_lines). Headline: hier:p (empirical-Bayes hierarchical calibration of hre by family x side x line_type x line-bucket) is the only fill key with 26/27 positive in all 3 frames (shadow); Over legs in qualified pools lose, hier:p + Over drop gives rec cell +19.9%, UD2 / UD2+UD4 at 8-23 slips/day +16..+22% best pockets (grid mean +4..+6%), sr alone ~0% at every volume; Platt stack, Kelly+DD cap, family restriction add nothing; 25% not reached honestly.
