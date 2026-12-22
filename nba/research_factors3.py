@@ -252,9 +252,10 @@ RULES = {
  "Under_pts_close(+)[posthoc]": lambda l: 1 if (l["side"] == "Under" and l["prop"] in PTS and F(l, "spr") == "close") else 0,
  "Over_dog(+)[posthoc]": lambda l: 1 if (l["side"] == "Over" and F(l, "fav3") == "dog") else 0,
 }
+_BASE = dict(RULES)
 def adverse_count(l):
     n = 0
-    for k, f in RULES.items():
+    for k, f in _BASE.items():
         if k.startswith(("restr(", "backok(", "lowT(", "lowI(", "close(", "bench_role(")): continue
         if f(l) < 0: n += 1
     return n
