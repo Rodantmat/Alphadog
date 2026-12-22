@@ -135,7 +135,10 @@ SHADOW = {  # round-6 in-sample shadow ideas (Over veto): name -> (pred, elig)
 }
 ALLF = dict(TRAV); ALLF.update(SHADOW)
 NONPTS = ("rebounds", "assists", "threes_made", "steals", "blocks", "reb_ast", "stocks", "turnovers", "oreb")
-REFF = {  # side-specific crew flags (c-level lambdas); 26/27 only data -> shadow forward tracking
+REFF = {  # side-specific (also exploratory forward-tracked flags)
+ "E1 4-in-6 Under (boost, exploratory)": (lambda c: c["f"].get("g6", 0) >= 4, lambda c: c["side"] == UN and "g6" in c["f"]),
+ "E2 3-in-4 Under (boost, exploratory)": (lambda c: c["f"].get("g4", 0) >= 3, lambda c: c["side"] == UN and "g4" in c["f"]),
+ "E3 away body clock late Over (reverse of T6, exploratory)": (lambda c: c["f"].get("away") is True and c["f"].get("bc", 0) >= 2, lambda c: c["side"] == OV and "bc" in c["f"]),
  "R1 crew pf HI, Under non-pts": (lambda c: c["f"].get("crewpf", 0) >= .35, lambda c: c["side"] == UN and c["prop"] in NONPTS and "crewpf" in c["f"]),
  "R2 crew pf LO, Over non-pts": (lambda c: c["f"].get("crewpf", 0) <= -.35, lambda c: c["side"] == OV and c["prop"] in NONPTS and "crewpf" in c["f"]),
  "R3 crew pf HI, Over non-pts": (lambda c: c["f"].get("crewpf", 0) >= .35, lambda c: c["side"] == OV and c["prop"] in NONPTS and "crewpf" in c["f"]),
@@ -162,7 +165,7 @@ def trav_mode(conn, tmm, Rw, x):
         cov = collections.Counter(k for c in allc for k in c["f"] if c["f"][k] is not None)
         base = R5.run(day, app, size, ns); b = R5.summ(base[0], base[1], days)
         P7(f"BASE|{nm}|days={len(days)}|cands={len(allc)}|cov={dict(cov)}|slips={b['sl']}|ROI={b['roi']:+.1f}|25/26={b['r1']:+.1f}|26/27={b['r2']:+.1f}|lose={b['ld']:.0f}%|run={b['run']}|DD={b['dd']:.1f}|units={b['u']:+.1f}")
-        flagset = ALLF if MODE == "trav" else {}
+        flagset = ALLF if (MODE == "trav" and not os.environ.get("EXPLONLY")) else {}
         for fn, (pr, el) in flagset.items():
             fl = (lambda c, pr=pr: c["side"] == OV and pr(c["f"])); elg = (lambda c, el=el: c["side"] == OV and el(c["f"]))
             for k in (1, 2):
@@ -172,7 +175,13 @@ def trav_mode(conn, tmm, Rw, x):
             stt = wf_state(allc, fl, elg)
             wv = (lambda c, fl=fl, stt=stt: fl(c) and c["d"] in stt and stt[c["d"]][0] >= 30 and stt[c["d"]][1] < stt[c["d"]][3])
             R5.report(nm, fn + " | WALK-FORWARD Over veto", day, app, size, ns, base, days, veto=wv, elig=elg, flag=wv)
-        if MODE == "trav":
+        if os.environ.get("EXPL"):   # EXPLORATORY (not pre-registered; chosen after the wide leg-level result): Under boosts on schedule-density flags, Over boost on reversed T6
+            for fn, sd in (("S7 4-in-6 Over veto", UN), ("S3 3-in-4 Over veto", UN), ("T6 away body clock late bc>=2", OV), ("S4 team b2b Over veto", UN)):
+                pr, el = ALLF[fn]; fl = (lambda c, pr=pr, sd=sd: c["side"] == sd and pr(c["f"])); elg = (lambda c, el=el, sd=sd: c["side"] == sd and el(c["f"]))
+                for bn, fac in (("b03", 1.03), ("first", 99)):
+                    kf = (lambda c, fl=fl, fac=fac: (c["K"] * fac if fac < 99 else c["K"] + 10) if fl(c) else c["K"])
+                    R5.report(nm, f"EXPL {fn} | {sd} boost|{bn}", day, app, size, ns, base, days, key=kf, elig=elg, flag=fl)
+        if MODE == "trav" and not os.environ.get("EXPLONLY"):
             for fn in BOOSTT:
                 pr, el = TRAV[fn]; fl = (lambda c, pr=pr: c["side"] == UN and pr(c["f"])); elg = (lambda c, el=el: c["side"] == UN and el(c["f"]))
                 kf = (lambda c, fl=fl: c["K"] * 1.03 if fl(c) else c["K"])
