@@ -318,6 +318,26 @@ def mode_wf(legs):
                     txt = "|".join(f"{nm} base {roi_s(ddb, cntb, se):+.1f} adj {roi_s(dda, cnta, se):+.1f} d={dl[k]:+.1f} plc mean {pd[:, k].mean():+.1f} p90 {np.percentile(pd[:, k], 90):+.1f} beat {100*(pd[:, k] < dl[k]).mean():.0f}%" for k, (nm, se) in enumerate((("25/26", 1), ("26/27", 2), ("all", 0))))
                     P(f"RULE3|{APP}|{cfg[0]}|{rname}|{vname}|prev O={prev['Over']*100:.1f}% U={prev['Under']*100:.1f}%|{txt}|all-delta CI [{lo:+.1f},{hi:+.1f}]|slips {sum(cntb.values())}->{sum(cnta.values())}", flush=True)
 
+def mode_spec(legs):
+    for l in legs: l["ev"] = l["hre"] * l["mm"]
+    cfgs = [CFG_ALL[k] for k in (["UD2x3", "UD4x6"] if APP == "underdog" else ["PP5x6"])]
+    key0 = "ev" if APP == "underdog" else "hre"; rng = np.random.default_rng(33)
+    SPEC = {"S1_Under_highTotal": lambda l: l["side"] == "Under" and F(l, "gt") == "highT",
+            "S2_Under_highTotal_bigSpread": lambda l: l["side"] == "Under" and F(l, "gtspr") == "high_blow",
+            "S3_composite_adverse2": lambda l: RULES["adverse>=2(any rule)"](l) < 0,
+            "S4_S1_or_Under_restr": lambda l: (l["side"] == "Under" and (F(l, "gt") == "highT" or F(l, "restr") == "restr"))}
+    for cfg in cfgs:
+        b2, qbm = wf_qual(legs, cfg, key0); ddb, cntb = run_slips(b2, cfg, qbm, key0)
+        P(f"SPECBASE|{APP}|{cfg[0]}|{summarize(ddb, cntb)}", flush=True)
+        for sn, fn in SPEC.items():
+            flag = {id(l): bool(fn(l)) for l in legs}
+            dda, cnta = run_slips(b2, cfg, qbm, key0, veto=lambda l: flag[id(l)])
+            ddd, cntd = run_slips(b2, cfg, qbm, key0, dem=lambda l: flag[id(l)])
+            ms = sorted({d.replace(day=1) for d in set(ddb) | set(ddd)})
+            mb = [sum(v for d, v in ddb.items() if d.replace(day=1) == m) for m in ms]; ma = [sum(v for d, v in ddd.items() if d.replace(day=1) == m) for m in ms]
+            lo, hi = delta_ci(ddb, cntb, ddd, cntd, rng)
+            P(f"SPEC|{APP}|{cfg[0]}|{sn}|flagged={100*np.mean([flag[id(l)] for l in legs]):.1f}%|DEMOTE {summarize(ddd, cntd)}|VETO {summarize(dda, cnta)}|months better {sum(1 for x, y in zip(ma, mb) if x > y)}/{sum(1 for x, y in zip(ma, mb) if x != y)}|CI delta ROI [{lo:+.1f},{hi:+.1f}]", flush=True)
+
 def main():
     conn, tmm, rows, G, TG, refgames = f2.load()
     legs = f2.build(tmm, rows, G, TG, refgames)
@@ -325,6 +345,7 @@ def main():
     if MODE == "screen": mode_screen(legs)
     if MODE == "game": mode_game(TG, TOT, SPR, TL, TLD)
     if MODE == "wf": mode_wf(legs)
+    if MODE == "spec": mode_spec(legs)
     import psycopg
     f2.save(psycopg.connect(os.environ["DATABASE_URL"]))
 if __name__ == "__main__": main()
