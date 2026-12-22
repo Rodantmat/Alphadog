@@ -37,7 +37,14 @@ def replay(conn):
     def legs(app):
         if app not in cache: cache[app] = load_legs(conn, app)
         return cache[app]
-    sets = list(B.SETS); out = {s[0]: collections.defaultdict(list) for s in sets}
+    if hasattr(B, "SETS"): sets = list(B.SETS)
+    else:  # r7: builder v3.7 SPECS -> flat (name, app, src, lts, T, RK, size, ns, skey) per stage; multi-stage names get the pay-kind suffix (UDBR_S2)
+        sets = []
+        for sp in B.SPECS:
+            for size, ns, T, RK, key in sp["stages"]:
+                nm = f"{sp['name']}_{B.PAY[(sp['app'], size)][0]}{size}" if len(sp["stages"]) > 1 else sp["name"]
+                sets.append((nm, sp["app"], sp["src"], sp["lts"], T, RK, size, ns, key if key in ("sr", "hre", "ev") else "sr"))
+    out = {s[0]: collections.defaultdict(list) for s in sets}
     # per set: day -> bucket -> sorted legs ; incremental aggregates
     prep = {}
     for name, app, src, lts, T, RK, size, ns, skey in sets:
