@@ -73,3 +73,15 @@ describe("pet in the product response", () => {
   });
   it("cleanIngredientText", () => { expect(cleanIngredientText("a &amp; b &lt;/strong&gt; c")).toBe("a & b c"); expect(cleanIngredientText(null)).toBeNull(); });
 });
+
+describe("data quality block", () => {
+  const bundle = { flags: { domain: "pet", flags: {} }, listings: [], history: [], alerts: [], seals: null };
+  it("flags missing ingredients and lets the user contribute", () => {
+    const r = buildProductResponse({ ean: "2", name: "Alimento para gatos", ingredients: null }, bundle, {});
+    expect(r.data_quality.level).toBe("sin_datos"); expect(r.data_quality.missing).toContain("ingredientes"); expect(r.data_quality.can_contribute).toBe(true);
+  });
+  it("pet disclaimer mentions the vet", () => {
+    const r = buildProductResponse({ ean: "3", name: "Alimento para perros", ingredients: "pollo, arroz" }, bundle, {});
+    expect(r.disclaimer).toMatch(/veterinario/);
+  });
+});
