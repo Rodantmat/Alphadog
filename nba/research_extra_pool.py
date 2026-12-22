@@ -16,6 +16,7 @@ APP = os.environ.get("APP", "underdog"); PRICE = os.environ.get("PRICE", "UD"); 
 CAP = int(os.environ.get("CAP", "2")); SHARE = int(os.environ.get("SHARE", "1"))
 XL = int(os.environ.get("XL", "0")); XLT = float(os.environ.get("XLT", ".25"))
 MINH = float(os.environ.get("MINH", "0")); STKK = float(os.environ.get("STKK", "0"))
+ORDER = os.environ.get("ORDER", "desc")
 VOID = float(os.environ.get("VOID", "0")); CATCH = float(os.environ.get("CATCH", "0")); SEED = os.environ.get("SEED", "1")
 FLEX = {3: (3.25, 1.09), 4: (7.2, 1.5)}
 FLEX5 = {5: 10.0, 4: 2.5}; FLEX6 = {6: 25.0, 5: 2.6, 4: 0.25}
@@ -87,7 +88,7 @@ def main():
         if not a2: continue
         v1, v2 = a[1] / a[0], a2[1] / a2[0]
         if a[0] >= N1 and a2[0] >= N2 and v1 >= T and v2 >= T: qual[(b, r)] = (v1, v2, a[0], a2[0])
-    print(f"CFG|APP={APP}|T={T}|RK={RK}|XL={XL}|MINH={MINH}|STKK={STKK}|VOID={VOID}|CATCH={CATCH}|qualified={len(qual)}", flush=True)
+    print(f"CFG|ORDER={ORDER}|APP={APP}|T={T}|RK={RK}|XL={XL}|MINH={MINH}|STKK={STKK}|VOID={VOID}|CATCH={CATCH}|qualified={len(qual)}", flush=True)
     qb = {}
     for (b, r), v in qual.items(): qb[b] = max(qb.get(b, 0), r)
     day = collections.defaultdict(list)
@@ -97,7 +98,8 @@ def main():
         for ns in NSS:
             flex = size >= 3; res = []
             for d in sorted(day):
-                C = [c for c in sorted(day[d], key=lambda x: -x["hre"]) if not c["known"]]
+                kf = (lambda x: -x["hre"]) if ORDER == "desc" else ((lambda x: x["hre"]) if ORDER == "asc" else (lambda x: random.Random(f"{SEED}o{d}{x['pid']}{x['b']}").random()))
+                C = [c for c in sorted(day[d], key=kf) if not c["known"]]
                 slips = []; pc = {}
                 for _ in range(ns):
                     cur = []; ts = set(); ps = set()
