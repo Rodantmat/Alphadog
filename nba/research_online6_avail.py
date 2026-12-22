@@ -113,10 +113,10 @@ def evaluate(conn):
     for n, p in ids.items(): nm_of.setdefault(p, n)
     def season(d): return "25/26" if d < dt.date(2026, 7, 1) else "26/27"
     for stars in (False, True):
-        for a in ("T120", "T60", "T30", "BUILD"):
+        for a in ("T120", "T60", "T30", "BUILD", "P3"):
             S = collections.defaultdict(lambda: collections.Counter()); tot = collections.Counter()
             for d, L in U.items():
-                if d not in T[a] or (a == "BUILD" and first[d] - dt.datetime(d.year, d.month, d.day, 22, 20, tzinfo=UTC) < dt.timedelta(minutes=20)): continue
+                if d not in T[a] or (a in ("BUILD", "P3") and first[d] - dt.datetime(d.year, d.month, d.day, 22, 20 if a == "BUILD" else 21, 20 if a == "BUILD" else 20, tzinfo=UTC) < dt.timedelta(minutes=20)): continue
                 for pid, m, tm, sat in L:
                     if stars and m < 24: continue
                     st = T[a][d].get(nm_of.get(pid, ""), "unlisted")
@@ -133,10 +133,10 @@ def evaluate(conn):
                   f"Questionable n={qn} sat={100*qs/max(qn,1):.1f}% (share of all sats {100*qs/max(sats,1):.1f}%)|Probable n={cap['Probable'][0]} sat={100*cap['Probable'][1]/max(cap['Probable'][0],1):.1f}%|"
                   f"Available n={cap['Available'][0]} sat={100*cap['Available'][1]/max(cap['Available'][0],1):.1f}%|unlisted n={cap['unlisted'][0]} sat={100*cap['unlisted'][1]/max(cap['unlisted'][0],1):.2f}% (share of sats {100*cap['unlisted'][1]/max(sats,1):.1f}%)")
     # information arrival: of rotation players who sat, status listed at each anchor
-    for a in ("T120", "T60", "T30", "BUILD"):
+    for a in ("T120", "T60", "T30", "BUILD", "P3"):
         n = o = q = u = 0
         for d, L in U.items():
-            if d not in T[a] or (a == "BUILD" and first[d] - dt.datetime(d.year, d.month, d.day, 22, 20, tzinfo=UTC) < dt.timedelta(minutes=20)): continue
+            if d not in T[a] or (a in ("BUILD", "P3") and first[d] - dt.datetime(d.year, d.month, d.day, 22, 20 if a == "BUILD" else 21, 20 if a == "BUILD" else 20, tzinfo=UTC) < dt.timedelta(minutes=20)): continue
             for pid, m, tm, sat in L:
                 if not sat: continue
                 st = T[a][d].get(nm_of.get(pid, ""), "unlisted"); n += 1
