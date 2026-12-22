@@ -293,9 +293,9 @@ def tie():
 def norm():
     for name in ("UD2", "UD4"):
         conn, df = load4(name, extra=False); app, price, lts, size, flex, ns = ST[name]
-        t = df.assign(blk=(df.d >= R3.SPL).astype(int)).groupby(["ltp", "blk"]).mult.agg(["mean", "std", "count"])
+        t = df.assign(blk=(df.d >= R3.SPL).astype(int)).groupby(["ltp", "blk"]).mult_x.agg(["mean", "std", "count"])
         tee(f"R4NORM|{name}|mean multiplier by line type and season (blk0=25/26, blk1=26/27): " + " ; ".join(f"{i}: {r['mean']:.3f} sd {r['std']:.3f} n={int(r['count'])}" for i, r in t.iterrows()))
-        blk = (df.d >= R3.SPL).astype(int).values; m = df.mult.astype(float)
+        blk = (df.d >= R3.SPL).astype(int).values; m = df.mult_x.astype(float)
         ref = m[blk == 0].groupby(df.ltp[blk == 0]).mean(); cur = m[blk == 1].groupby(df.ltp[blk == 1]).mean()
         sc = (df.ltp.map(ref) / df.ltp.map(cur)).fillna(1.0).values; f = np.where(blk == 1, sc, 1.0)
         variants = {"raw": df.mm.values, "norm_to_25/26_regime": df.mm.values * f, "flat_mm=1 (hit-rate edge only)": np.ones(len(df))}
