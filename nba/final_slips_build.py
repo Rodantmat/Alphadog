@@ -37,7 +37,7 @@ SETS = [  # name, app, pool source app, line types, T, RK, size, nslips
 PAY = {("underdog", 2): ("S", {2: 3.5}), ("underdog", 4): ("F", {4: 7.2, 3: 1.5}),
        ("prizepicks", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4}), ("sleeper", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4}),
        ("fliff", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4})}
-STAKE = {"UD2": 0.3, "UD4": 0.7, "PP5": 0.4, "SL5": 0.6, "FL5": 0.6}  # units/slip: structure r4 stake plan (bootstrap p95 DD ~20u)
+STAKE = {"UD2": 0.3, "UD4": 0.4, "PP5": 0.4, "SL5": 0.6, "FL5": 0.6}  # units/slip: structure r4 stake plan (bootstrap p95 DD ~20u)
 UNCONF = {"sleeper", "fliff"}
 CAP, SHARE, N1, N2 = 2, 1, 60, 15
 
