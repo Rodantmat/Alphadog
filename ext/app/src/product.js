@@ -83,6 +83,15 @@ export function buildProductResponse(p, bundle, { profile = null, healthConsent 
   const source = p.nutrition?.source || null;
   const confidenceLabel = score.score === null ? (score.band === "Informacion" ? "Información de referencia" : "Sin datos") : score.model === "pet" ? (score.confidence >= 0.7 ? "Basado en ingredientes y análisis garantizado" : "Basado en la lista de ingredientes") : score.confidence >= 0.8 ? "Basado en ingredientes y tabla nutricional del empaque"
     : score.confidence >= 0.5 ? "Datos incompletos" : "Dato estimado";
+  // data-quality block: what the score rests on and what is missing (a missing value is "no listado", never 0)
+  const missing = [];
+  if (!p.ingredients) missing.push("ingredientes");
+  if (score.model === "food" && !Object.keys(per100).length) missing.push("tabla nutricional");
+  const dataQuality = { level: score.score === null ? "sin_datos" : score.confidence >= 0.8 ? "alta" : score.confidence >= 0.5 ? "media" : "baja", missing, updated_at: p.updated_at ?? null,
+    can_contribute: missing.length > 0 };
+  const disclaimer = score.model === "pet" ? "Información de la etiqueta; no reemplaza a tu veterinario. Es una opinión informativa y otras apps pueden calificar distinto."
+    : score.band === "Informacion" ? "Información de referencia; no reemplaza la consulta con tu médico o farmacéutico. Verifica el registro en INVIMA."
+    : "Información del empaque y fuentes públicas; no reemplaza el consejo médico. Es una opinión informativa y otras apps pueden calificar distinto. Si tienes alergia severa, confirma siempre en la etiqueta.";
   const alerts = (bundle.alerts || []).map((a) => {
     const ageDays = Math.floor((now - new Date(a.alert_date).getTime()) / 86400000);
     return { title: a.title, date: a.alert_date, kind: a.kind, severity: ALERT_SEV(a.kind), pdf: a.pdf_url, url: a.url, learn_more_only: ageDays > 730 };
@@ -105,7 +114,8 @@ export function buildProductResponse(p, bundle, { profile = null, healthConsent 
       nutrition: `/p/${p.ean}/nutricion`, ingredients: `/p/${p.ean}/ingredientes`, why_you: `/p/${p.ean}/para-ti`, method: "/metodo",
       alternatives: `/api/alternatives/${p.ean}`, report: `/api/scan-miss`,
     },
-    disclaimer: "Información del empaque y fuentes públicas; no reemplaza el consejo médico. Si tienes alergia severa, confirma siempre en la etiqueta.",
+    data_quality: dataQuality,
+    disclaimer,
     attribution: p.nutrition?.source && /off|openfoodfacts/i.test(p.nutrition.source) ? "Contiene datos de Open Food Facts (ODbL)" : null,
     neutrality: "Sin publicidad pagada. Ninguna marca paga por aparecer.",
   };
