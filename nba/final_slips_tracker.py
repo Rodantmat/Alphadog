@@ -4,7 +4,7 @@ Writes ONLY nba_research.x_tracker (own table, rebuilt each run). Read-only on n
 Expectation (per set): replay of the live builder rules (imported from final_slips_build.py: SETS, CAP/SHARE, shrink_profit, N1/N2, T/RK) on nba_research.legs_graded,
 day by day on 2026-27 days with qualification fitted ONLY on days before that day (walk-forward). Void-free (legs_graded has no voids) -> mu_ref = replay mean - HAIRCUT
 (default 1.5 ROI pts per slip, the non-oracle gap measured in round 3) ; sd_slip = std of per-slip profit in the replay (pooled).
-Day statistic z_d = (mean live profit per slip on day d - mu_ref) / (sd_slip/sqrt(n_d)). One-sided CUSUM on losses: S_d = max(0, S_{d-1} - z_d - K), alarm if S >= H
+Day statistic z_d = (mean live profit per slip on day d - mu_ref) / (sd_slip/sqrt(n_d)). Second track vs BREAK-EVEN (cusum0_lo) because the replay expectation is itself noisy (SE 14-30 pts on 50-135 slips). One-sided CUSUM on losses: S_d = max(0, S_{d-1} - z_d - K), alarm if S >= H
 (K=.5, H=4 -> ARL0 ~168 days under H0; detects a -1 sd/day shift in ~8 days). Upper CUSUM reported too (informational). cum_z = overall (cum profit - cum expected)/(sd sqrt(cum n)).
 Rows: kind='wf' (replay day), 'day' (live day), 'summary' (one per set, latest state). Env: HAIRCUT=.015  K=.5  H=4  START=2026-07-01  DRY=1"""
 import os, sys, re, json, math, collections, datetime as dt
@@ -17,7 +17,7 @@ START = dt.date.fromisoformat(os.environ.get("START", "2026-07-01"))
 SEASON2 = dt.date(2026, 7, 1)
 DDL = """create table if not exists nba_research.x_tracker (
  kind text not null, cset text not null, game_date date not null, n_slips int, mean_profit double precision, mu_ref double precision, sd_slip double precision,
- z double precision, cusum_lo double precision, cusum_hi double precision, alarm boolean, cum_n int, cum_profit double precision, cum_exp double precision, cum_z double precision,
+ z double precision, cusum_lo double precision, cusum_hi double precision, alarm boolean, cusum0_lo double precision, cum_n int, cum_profit double precision, cum_exp double precision, cum_z double precision,
  note text, computed_at timestamptz default now(), primary key (kind, cset, game_date))"""
 
 
@@ -118,30 +118,33 @@ def main():
         mu = sum(xs) / len(xs); sd = math.sqrt(sum((x - mu) ** 2 for x in xs) / (len(xs) - 1))
         ref[name] = (mu - HAIR, sd, mu, len(xs), len(dd))
         print(f"TRACK|WF|{name}|days={len(dd)}|slips={len(xs)}|replay_roi={100*mu:+.1f}%|mu_ref={100*(mu-HAIR):+.1f}%|sd_slip={sd:.2f}|se_of_mu={100*sd/math.sqrt(len(xs)):.1f}pts (iid)")
-        for d, L in sorted(dd.items()): rows.append(("wf", name, d, len(L), sum(L) / len(L), mu - HAIR, sd, None, None, None, None, None, None, None, None, "walk-forward replay day"))
+        for d, L in sorted(dd.items()): rows.append(("wf", name, d, len(L), sum(L) / len(L), mu - HAIR, sd, None, None, None, None, None, None, None, None, None, "walk-forward replay day"))
+    sd_fb = max([v[1] for v in ref.values()] or [2.3])
+    for nm in ("UD2", "UD4", "PP5", "SL5", "FL5"):
+        if nm not in ref: ref[nm] = (0.0, sd_fb, 0.0, 0, 0); print(f"TRACK|WF|{nm}|no replay expectation (<20 slips) -> reference = break-even 0, sd fallback {sd_fb:.2f}")
     live = collections.defaultdict(lambda: collections.defaultdict(list))
     for d, cand, p in conn.execute("select game_date, cand, profit from nba_score.final_slips where status='graded' and profit is not null order by 1"):
         nm = re.sub(r"_\d+$", "", cand)
         if nm in ref: live[nm][d].append(p)
     for name in ref:
-        mu, sd = ref[name][0], ref[name][1]; lo = hi = 0.0; cn = 0; cp = 0.0; alarm = False
+        mu, sd = ref[name][0], ref[name][1]; lo = hi = lo0 = 0.0; cn = 0; cp = 0.0; alarm = False
         for d in sorted(live[name]):
             L = live[name][d]; n = len(L); m = sum(L) / n; z = (m - mu) / (sd / math.sqrt(n))
+            z0 = m / (sd / math.sqrt(n)); lo0 = max(0.0, lo0 - z0 - K)   # second track: vs BREAK-EVEN (0), the expectation itself is noisy
             lo = max(0.0, lo - z - K); hi = max(0.0, hi + z - K); cn += n; cp += sum(L); ce = mu * cn
             czv = (cp - ce) / (sd * math.sqrt(cn)); alarm = alarm or lo >= H
-            rows.append(("day", name, d, n, m, mu, sd, z, lo, hi, lo >= H, cn, cp, ce, czv, ""))
+            rows.append(("day", name, d, n, m, mu, sd, z, lo, hi, lo >= H, lo0, cn, cp, ce, czv, ""))
         if cn:
-            print(f"TRACK|LIVE|{name}|days={len(live[name])}|slips={cn}|live_roi={100*cp/cn:+.1f}%|expected={100*mu:+.1f}%|cum_z={czv:+.2f}|cusum_lo={lo:.2f}|cusum_hi={hi:.2f}|alarm={'YES' if lo >= H else 'no'}")
-            rows.append(("summary", name, max(live[name]), cn, cp / cn, mu, sd, None, lo, hi, lo >= H, cn, cp, mu * cn, czv, f"live days={len(live[name])}; alarm_ever={alarm}"))
+            print(f"TRACK|LIVE|{name}|days={len(live[name])}|slips={cn}|live_roi={100*cp/cn:+.1f}%|expected={100*mu:+.1f}%|cum_z={czv:+.2f}|cusum_lo={lo:.2f}|cusum_hi={hi:.2f}|alarm={'YES' if lo >= H else 'no'}|cusum_vs_breakeven_lo={lo0:.2f}|alarm0={'YES' if lo0 >= H else 'no'}")
+            rows.append(("summary", name, max(live[name]), cn, cp / cn, mu, sd, None, lo, hi, lo >= H, lo0, cn, cp, mu * cn, czv, f"live days={len(live[name])}; alarm_ever={alarm}"))
         else:
             print(f"TRACK|LIVE|{name}|no graded live slips yet|expected={100*mu:+.1f}%")
-            rows.append(("summary", name, dt.date.today(), 0, None, mu, sd, None, 0.0, 0.0, False, 0, 0.0, 0.0, None, "no graded live slips yet"))
+            rows.append(("summary", name, dt.date.today(), 0, None, mu, sd, None, 0.0, 0.0, False, 0.0, 0, 0.0, 0.0, None, "no graded live slips yet"))
     if os.environ.get("DRY"): print(f"TRACK|DRY|rows={len(rows)}"); return
-    conn.execute(DDL)
-    conn.execute("delete from nba_research.x_tracker")   # own table, full rebuild
+    conn.execute("drop table if exists nba_research.x_tracker"); conn.execute(DDL)   # own table, full rebuild each run
     for r in rows:
-        conn.execute("""insert into nba_research.x_tracker(kind,cset,game_date,n_slips,mean_profit,mu_ref,sd_slip,z,cusum_lo,cusum_hi,alarm,cum_n,cum_profit,cum_exp,cum_z,note)
-            values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", r)
+        conn.execute("""insert into nba_research.x_tracker(kind,cset,game_date,n_slips,mean_profit,mu_ref,sd_slip,z,cusum_lo,cusum_hi,alarm,cusum0_lo,cum_n,cum_profit,cum_exp,cum_z,note)
+            values(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", r)
     print(f"TRACK|wrote {len(rows)} rows to nba_research.x_tracker")
 
 
