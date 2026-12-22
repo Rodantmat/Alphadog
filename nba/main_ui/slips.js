@@ -442,6 +442,7 @@ function udAdvice(s, bt) {
   return { label: "PLAY $" + usd.toFixed(2) + " (Underdog)", play_usd: usd };
 }
 function stakeAdvice(s, bt) {
+  if (s.final) return finalAdvice(s);   // ?src=final rows only (never present without the flag)
   const st = String(s.status || "");
   if (st === "replay_backtest") return { label: "backtest replay", play_usd: null };
   if (s.replay_live) {
