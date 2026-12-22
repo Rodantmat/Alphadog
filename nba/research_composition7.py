@@ -470,10 +470,10 @@ elif MODE == "u2":
 
 elif MODE == "p1":
     def parse(tok, wk, qfm, pfm):
-        m = re.match(r"(UD|PP)(\d)x(\d+)@([.\d]+):(\d)([a-z]*)$", tok); kind, size, ns, T, RK, fl = m.groups()
+        m = re.match(r"(UD|PP)(\d)x(\d+)-([.\d]+)-(\d)([a-z]*)$", tok); kind, size, ns, T, RK, fl = m.groups()
         return mk(kind, int(size), int(ns), float(T), int(RK), qfm, pfm, wk, R=({"share": 0} if "d" in fl else {}), label=tok, power=("p" in fl), lts=("RL" if "r" in fl else ""))
-    SPEC = os.environ.get("SETS", "A=UD4x3@.545:3+PP5x3@.54:4;B=UD4x3@.545:3+PP5x4@.54:4+UD2x3@.54:5pd")
-    SETS = [(x.split("=")[0], x.split("=")[1].split("+")) for x in SPEC.split(";")]
+    SPEC = os.environ.get("SETS", "A:UD4x3-.545-3+PP5x3-.54-4,B:UD4x3-.545-3+PP5x4-.54-4+UD2x3-.54-5p")
+    SETS = [(x.split(":")[0], x.split(":", 1)[1].split("+")) for x in SPEC.split(",")]
     REG = [("live indep", {"indep": True}), ("caps player3+game8", {"indep": True, "gcap": 3, "ggame": 8})]
     ALLD = [d for d in ALLDAYS() if d <= UW]
     SC = [float(x) for x in os.environ.get("SCALES", "0,1.0").split(",")]
