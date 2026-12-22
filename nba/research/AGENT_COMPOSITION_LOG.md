@@ -229,3 +229,99 @@ Recommended live exposure rules per app (all honest, roll-validated):
 | pdist 4 on UD4 Flex | ROI +3pt, DD -8u (x6), CIs span 0 | SHADOW (low priority) |
 ### Next
 1. Re-run qualification itself with the payout-aware rank (rank-within-bucket by sr/ev instead of hre, and a T on v already covers MM) - the fill-sort gain suggests the bucket rank cut (RK) is also mis-ordered. 2. hit_rate_est / score_roi look-ahead audit (stored values) - blocks calling any roll number final. 3. UD4x3 sr with the structure agent's ev + tertile stake in the roll pool. 4. dgame cap for UD4x6 as a rank penalty on sr (soft) rather than hard. 5. Re-run the sort comparison for Sleeper/Fliff once real multipliers are mapped.
+
+
+## 2026-12-22 (Bogota) - entry 4: composition round 4 (rank-key inside qualification, EXACT live-builder simulation, soft dgame / tertile stake, day-level diversification, as-deployed table)
+Engine: nba/research_composition4.py (MODE t1|t2|t3|t4|t6); results nba_research.x_composition4_res (runs c4t1* rank grid, c4t2 live sim, c4t3 soft/tertile, c4t4 components, c4t6 order test) and nba_research.x_composition4_daily (daily series: live|, liveV|, c|, cV|, o|, oV|). Two roll flavours, both strictly out-of-sample (buckets re-qualified each month on data BEFORE the month, tested 2026-01..12-16, ~149 days): ROLL = expanding window, seasons combined (round-3 definition); ROLLBOTH = LIVE-FAITHFUL (from 2026-07 a bucket must have v>=T in BOTH 25/26 and 2026-27-to-date with N2>=15; before July combined; this is what nba/final_slips_build.py does, "positive in both seasons"). Live logic replicated: rank AND sort by score_roi, ties (hre, pid), greedy, 1 leg/team/slip, player cap 2/day, <=1 shared player across ALL slips of the app (UD2 first, then UD4 in the leftovers), PP/SL shadow. Void model (legs_graded has no void flag, so ASSUMED): each leg voids independently with p=3.5%; slip is re-priced as the smaller slip (UD Flex4->Flex3 table, 2 legs left -> Power 3.5x, <=1 leg left -> stake refunded); "void-adjusted" numbers are the exact expectation over all void patterns; MC (40 draws) agrees within 1 pt ROI. PP = regular lines; SL/FL = PROXY (UD regular legs, PP table), Betr no data. CIs = 90% day bootstrap.
+
+### 1. Re-rank buckets by sr / ev INSIDE qualification (rank key / fill sort). Mean over 25 cells (T .52-.56 x RK 3-7); "pos" = cells ROI>0; "both" = cells positive in 2026-H1 AND H2
+| structure | pool | hre/hre (old) | hre/sr (round-3) | sr/sr (live now) | ev/sr | ev/ev | rf/sr | sr/ev |
+|---|---|---|---|---|---|---|---|---|
+| UD2x3 ROI | roll | -3.3 (pos 9) | +10.5 | +13.5 | +13.7 | +10.7 | +13.2 | +15.7 |
+| UD2x3 ROI | rollboth | -6.0 | -1.8 | +0.1 | +0.4 | +2.1 | +1.1 | +3.6 |
+| UD4x3 ROI | roll | +1.0 | +14.3 | +17.7 | **+18.1** | +12.5 | +16.6 | +16.6 |
+| UD4x3 ROI | rollboth | -2.0 | +4.7 | +5.4 | **+6.8** | +4.2 | +5.5 | +4.1 |
+| UD4x6 ROI | roll | +0.1 | +9.1 | +9.9 | **+14.0** | +10.4 | +12.2 | +9.3 |
+| UD4x6 ROI | rollboth | -2.6 | +4.5 | +1.1 | **+4.4** | +2.6 | +2.6 | -0.9 |
+Avg max DD (u), roll: UD2 hre/hre 50 -> sr/sr 44 / ev/sr 39; UD4x3 45 -> 34 / 32; UD4x6 76 -> 57 / 44. Cells positive in both halves (roll): UD2 3 -> 12 (sr/sr), 10 (ev/sr), 19 (sr/ev); UD4x3 7 -> 17 / 17; UD4x6 5 -> 13 / 15. Cells ROI>0: UD4x3 sr/sr 24/25, ev/sr 25/25.
+Verdict: (a) the round-3 finding is confirmed on the exact live qualification: payout-aware ranking/sorting is worth +10..+17 pts ROI vs hre in roll, and the live key (sr/sr) already captures most of it. (b) Moving only the bucket RANK to ev=hre*MM while keeping sr as fill sort is the best or second best of all 8 combos in 5 of 6 structure/pool cases (exception: UD2 in rollboth, where sr/ev leads; +0.2..+4.1 pts over sr/sr in roll, +0.3..+3.3 in rollboth, DD -2..-13u, no structure worse); per-cell paired CIs vs old hre/hre exclude 0 in 14-16 of 25 cells (UD2 15, UD4x3 14, UD4x6 16), but the ev/sr vs sr/sr difference itself was not tested for significance -> SHADOW (rank=ev, sort=sr), not adopt. rf and sr/ev are not better.
+(c) BIG CAVEAT: the live-faithful qualification (ROLLBOTH, "positive in both seasons") is 5-13 pts WORSE out-of-sample than the plain expanding window for every combination (UD4x3 sr/sr +5.4 vs +17.7, UD2 +0.1 vs +13.5, UD4x6 +1.1 vs +9.9). The gain in ROLL comes mostly from 2026-H2 (+36..+45% in cells) which ROLLBOTH loses by (1) needing >=15 days of 2026-27 per bucket (empty early July) and (2) discarding buckets that are good over the whole history but slightly negative in the new season. The both-seasons gate is an in-sample owner rule; walk-forward it does not help.
+
+### 2. EXACT live builder, day by day (T.54: UD2 Power x3 RK5 then UD4 Flex x3 RK3, sr rank+sort, overlap-aware; PP5 Flex x3 T.55 RK5; SL5 proxy). Det = no voids; "void-adj" = 3.5%/leg downgrade, exact expectation
+| app / set | pool | slips/day | ROI det [90% CI] | ROI void-adj | 25/26 (H1) | 26/27 (H2) | lose% days | longest losing run | max DD u | drought d | units |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| UD2 > UD4 as deployed (shared) | roll | 5.9 | +4.2 [-6,+15] | +3.5 [-6,+14] | -6.7 | +24.7 | 52 | 7 | 79 | 118 | +37 |
+| UD2 > UD4 as deployed | rollboth | 5.4 | -5.6 [-16,+6] | -5.4 [-15,+4] | -6.7 | -0.9 | 58 | 10 | 79 | 112 | -40 |
+| UD2 > UD4 as deployed | std (in-sample) | 4.0 | +16.6 | | +13.0 | +30.8 | 53 | 7 | 36 | 107 | +142 |
+|  - component UD2 inside shared | roll | 3.0 | +11.9 | | -2.0 | +36.6 | 48 | 7 | 51 | 70 | +53 |
+|  - component UD4x3 inside shared | roll | 2.9 | **-3.9** [-18,+11] | | -11.4 | +11.1 | 64 | 11 | 60 | 109 | -17 |
+| UD2x3 alone | roll / rollboth | 3.0 | +11.9 [-4,+28] / -0.2 [-16,+16] | +11.1 / -0.2 | -2.0 | +36.6 / +4.7 | 48 / 54 | 7 / 10 | 51 | 70 | +53 / -1 |
+| UD4x3 alone | roll / rollboth | 2.9 / 2.7 | **+20.2 [+3,+38]** / +7.6 [-11,+25] | +17.8 / +5.9 | +6.9 | +44.9 / +10.5 | 59 / 67 | 7 / 11 | 38 | 75 | +88 / +26 |
+| UD4x3 first, then UD2 (reordered) | roll / rollboth | 5.9 / 5.6 | +5.5 [-4,+16] / +0.2 [-10,+11] | +4.6 / -0.3 | +2.4 | +11.0 / -7.3 | 49 / 50 | 4 / 10 | 34 / 39 | 68 | +48 / +2 |
+|  - component UD2 left over after UD4 | roll | 3.0 | **-9.0** [-20,+3] | | -2.1 | -21.1 | 48 | 6 | 71 | 112 | -40 |
+| PP5 Flex x3 T.55 RK5 (SHADOW) | roll / rollboth / std | 2.9 / 2.7 / 2.7 | +3.8 [-17,+26] / +8.9 [-14,+33] / +5.7 | +3.2 / +8.0 | -5.5 | +23.0 / +72.1 | 77 / 71 / 73 | 14 / 14 / 18 | 62 / 51 / 50 | 129 / 113 / 186 | +16 / +30 / +30 |
+| SL5 = FL5 proxy Flex x3 T.55 RK5 (SHADOW, identical legs) | roll / rollboth | 2.7 / 2.8 | -1.6 [-21,+18] / -6.2 [-27,+17] | -2.5 / -6.8 | -7.6 | +18.6 / +30.9 | 77 / 79 | 19 / 19 | 67 | 112 / 81 | -6 / -18 |
+| Betr | - | none | | | | | | | | | no data |
+Neighbour grid of the deployed pair (T in .52-.56, UD2 RK 4-6, UD4 RK 3-5 = 45 cells): ROLL ROI ranges -4.8..+24.2 (T.52: +5..+24, T.535-.54: +3.4..+10.1, T.55: -4.8..+6.5, T.56: +9..+18); ROLLBOTH -12.1..+1.0 (never above +1). The deployed cell T.54 UD2 RK5 / UD4 RK3 sits at the weak end (+4.2 roll). Old hre-rank/sort at the same cell: roll +7.0 (r26 +1.8, DD 48), rollboth +1.4 -> at this cell sr is NOT better than hre for the pair (cells differ; the avg gains in section 1 hold across 25 cells but not at this one).
+Findings: (1) Stacking UD2 before UD4 under the share<=1 / cap-2 rule starves UD4: UD2 takes the 6 best players, UD4x3 inside falls from +20.2 to -3.9 (roll). Units: UD4x3 alone +88u vs UD2>UD4 pair +37u; UD2 adds negative marginal value (-51u). Reordering UD4 first: UD4x3 keeps +20.2 (+88u) but UD2 left-overs are -9.0 (-40u); the pair is +48u. So the best UD set is UD4x3 ALONE (or UD2 alone for low frustration: 48% losing days, run 7, but H1 -2.0%). (2) The deployed pair is a weak bet: +3.5% void-adjusted, CI [-6,+14], 52% losing days, DD 74, drought 128 days of ~149 (almost no new equity high for 4 months). (3) Void downgrade (3.5%/leg) costs only -0.6 to -2.4 pts ROI per structure (UD4 -2.4, UD2 -0.8, PP -0.6); not a driver.
+
+### 3. Soft dgame penalty (UD4x6) and tertile stake, ROLL / ROLLBOTH (sr key; UD4x6 cells T .535/.55 x RK 3-5 + .54/4 = 11 cells; adj = sr - lg*games_exposure, lg in sr points (sr sd ~25); tertile = expanding thresholds of slip mean sr/ev from earlier days, stakes low/mid/high tertile)
+| rule | roll dROI (base +4.9) | roll DD (base 63.5) | roll dU/day [cells >0 / CI>0 / CI<0] | rollboth dROI (base +0.8) | rollboth DD (61.3) | rollboth dU/day [>0/CI>0/CI<0] | verdict |
+|---|---|---|---|---|---|---|---|
+| soft lg=1 | +0.4 | 70.7 | +0.02 [5/0/0] | +3.6 | 58.6 | +0.20 [9/4/0] | noise (sign differs by DD) |
+| soft lg=2 | +0.1 | 70.5 | +0.00 [4/0/0] | +2.8 | 61.0 | +0.15 [7/2/0] | noise |
+| soft lg=3 | -4.9 | 104.7 | -0.29 [3/0/4] | -1.9 | 78.8 | -0.11 [3/2/3] | worse |
+| soft lg=5 / 8 / 12 | -1.3 / -1.8 / -3.6 | 80 / 75 / 78 | -0.08 / -0.10 / -0.21 | +1.2 / +1.8 / -1.0 | 68 / 63 / 71 | +0.06 / +0.10 / -0.05 | no |
+| soft lg=3 + dteam-style lt=2 | +1.5 | 73.5 | +0.09 [7/0/0] | +3.4 | 62.0 | +0.19 [8/2/0] | no DD relief (DD +10u in roll) |
+| hard dgame 3 / 5 | 0.0 / -2.8 | 61.7 / 72.5 | -0.05 / -0.17 | +2.6 / -2.2 | 56.4 / 70.1 | +0.13 [4/3/0] / -0.11 | inconsistent |
+| tertile (.5/1/1.5) by ev, UD4x6 | +4.3 | 62.4 | +0.19 [10/1/0] | +1.8 | 58.0 | +0.08 [8/0/0] | weak, positive in both pools |
+| tertile (.5/1/1.5) by sr, UD4x6 | +1.9 | 67.5 | +0.08 [6/2/0] | +0.9 | 62.8 | +0.05 | weak |
+| tertile (.5/1/1.5) by ev, UD2x3 | +4.8 | 37.2 (43.2) | +0.12 [5/3/0] | +0.3 | 42.4 (47.6) | +0.03 | roll only |
+| tertile (.5/1/1.5) by ev, UD4x3 | -1.0 | 43.9 (38.5) | -0.04 | -5.5 | 42.6 | -0.15 [0/0/2] | REJECT |
+| REVERSED tertile (1.5/1/.5) by sr, UD4x3 | +2.5 | 34.2 (38.5) | +0.10 [5/0/0] | +4.6 | 42.7 (38.5) | +0.14 [6/1/0] | sign opposite to UD4x6 -> noise |
+Verdict: soft dgame penalty REJECT (no sign-stable DD relief; lg=3 is the worst in both pools, runs +5 days). Tertile stake REJECT as a deployed rule: the high-score-tertile-gets-more rule helps UD4x6 (both pools, +2..+4 ROI, 10/10 cells dU>0 in roll, CI>0 in only 1) but hurts UD4x3 in rollboth and the REVERSE rule helps UD4x3 in both pools; sign depends on structure, so it is selection noise. Do not stake by score tertile.
+
+### 4. Day-level diversification (daily PnL, 1u per slip, ~148 days)
+Pearson correlation of daily PnL, roll | rollboth: UD2 vs PP5x3 +0.12 | +0.09, vs PP5x6 +0.08 | +0.12, vs PP4x4 +0.09 | +0.13; UD4x3 vs PP5x3 +0.22 | +0.29, PP5x6 +0.21 | +0.34, PP4x4 +0.24 | +0.35; UD4x6 vs PP5x6 +0.19 | +0.35; PP5x3/5x6/4x4 among themselves +0.77..+0.85. UD2 vs UD4x3 (separate runs) +0.51 | +0.43, UD2 vs UD4x6 +0.45 | +0.38, but the pair share players, in the deployed pair UD4|UD2 vs UD2 is +0.01 (shared rule forces different players, which is exactly why UD4 inside is worse). P(UD loses | PP loses): UD2 given PP5x3 55%, UD4x3 vs PP 60-65%, PP5x3 vs PP5x6 95/82% -> PP configs are one bet; UD2 vs PP is the only low-correlation pair.
+Portfolio search (UD option in {UD2, UD4x3, UD4x6, deployed, UD4>UD2} x weight {1,2} x PP5x3/PP5x6/PP4x4 weights {0,1,2}); selection on 2026-H1 (ROI>=3, min drought, then min DD), evaluation on 2026-H2 (true holdout of the portfolio choice):
+| pool | chosen on H1 | H1 ROI / drought / DD | H2 ROI / drought / DD / lose% | note |
+|---|---|---|---|---|
+| roll | PP5x6 alone | +11.4 / 59d / 80u | +9.9 / 18d / 27u / 64% | 1 PP config, high lose% |
+| roll | UD4x6 (w1) + PP5x6 (w1) | +7.4 / 59d / 126u | +16.9 / 17d / 38u / 49% | UD+PP drawdowns overlap in H1 (DD 126 > either alone 54/80) |
+| roll | UD4x3>UD2 (w2) + PP5x6 | +5.3 / 59d / 132u | +10.7 / 33d / 59u / 43% | |
+| rollboth | PP5x6 alone | +11.4 / 59d / 80u | +54.7 / 12d / 6u | only 32 H2 days |
+| rollboth | UD4x6 + PP5x6 | +7.4 / 59d / 126u | +29.7 / 15d / 12u / 58% | |
+Full-period best low-drought mixes (in-sample, ROI>=8): UD4x6 + PP5x6 equal weight: ROI +10.5, drought 59d, DD 126u, lose 53%, run 7 (roll); UD alone: drought 70-118d. Verdict: UD and PP daily PnL are weakly correlated (+0.1..+0.35) but the portfolio does NOT cut losing runs or max DD in units (DD adds up: 126u for UD4x6+PP5x6 vs 54/80 alone; the H1 2026 slump hit both), it cuts the drought only from 111-137d (UD4x6 / UD2>UD4 / PP5x3 alone) to ~59d because PP5x6 (drought 65d) carries the equity. Best "low drought" shape by H1-selection that also held in H2 = PP5x6 (+ optionally UD4x6): this rests on PP, whose own CI is [-7,+30] and whose rollboth H2 (+54%) is 32 days. SHADOW only.
+
+### 5. AS-DEPLOYED expected performance per app (void-adjusted, 90% day-bootstrap CIs, 90-day horizon block bootstrap with 5-day blocks; ROLL first, ROLLBOTH = live-faithful second)
+| app | set (as deployed) | pool | slips/day | ROI [90% CI] | units/day [CI] | losing days % [CI] | longest run (hist) / p90 in 90d | max DD hist / 90d p50, p90 (u) | P(profit over 90 d) / median / p5 (u) |
+|---|---|---|---|---|---|---|---|---|---|
+| UD | UD2x3 > UD4x3 (v3.1) | roll | 5.9 | +3.5 [-6,+14] | +0.21 [-0.36,+0.80] | 52 [45,58] | 7 / 8 | 74 / 39, 71 | 58% / +8 / -60 |
+| UD | UD2x3 > UD4x3 (v3.1) | rollboth | 5.4 | -5.4 [-15,+4] | -0.29 [-0.83,+0.23] | 57 [50,64] | 10 / 11 | 74 / 55, 95 | 23% / -29 / -94 |
+| UD | RECOMMENDED alt: UD4x3 alone | roll | 3.0 | +17.8 [+2,+34] | +0.53 [+0.06,+1.01] | 59 [52,66] | 7 / 10 | 37 / 19, 31 | 92% / +42 / -7 |
+| UD | UD4x3 alone | rollboth | 2.7 | +5.9 [-10,+23] | +0.16 [-0.27,+0.61] | 67 [61,74] | 11 / 14 | 37 / 24, 41 | 71% / +16 / -29 |
+| UD | alt: UD2x3 alone (lowest frustration) | roll | 3.0 | +11.1 [-3,+26] | +0.33 [-0.09,+0.78] | 48 [42,55] | 7 / 10 | 48 / 26, 46 | 72% / +20 / -32 |
+| UD | UD2x3 alone | rollboth | 3.0 | -0.2 [-14,+15] | -0.01 [-0.42,+0.46] | 54 [47,61] | 10 / 12 | 48 / 37, 64 | 48% / -2 / -59 |
+| PP (SHADOW) | PP5 Flex x3 T.55 RK5 regular | roll | 2.9 | +3.2 [-15,+24] | +0.09 [-0.46,+0.71] | 77 [71,82] | 14 / 19 | 59 / 37, 62 | 55% / +5 / -56 |
+| PP (SHADOW) | PP5 Flex x3 | rollboth | 2.7 | +8.0 [-14,+30] | +0.22 [-0.37,+0.82] | 71 [63,78] | 14 / 18 | 49 / 33, 59 | 53% / +3 / -52 |
+| Sleeper (SHADOW, proxy payouts) | SL5 Flex x3 | roll / rollboth | 2.7 / 2.8 | -2.5 [-20,+17] / -6.8 [-25,+16] | -0.07 / -0.19 | 77 / 79 | 19 / 19 | 66 / 66 | 40% / 24% |
+| Fliff (SHADOW, proxy) | FL5 = SL5 legs | same | | same | | | | | |
+| Betr | none | - | - | no data | | | | | |
+Caveats: pool-qualification still uses stored hit_rate_est / score_roi / roi_floor (leak audit open from round 3 / structure agent); ~149 days, ROI SE ~ +-12 pts per structure; void model assumed (3.5% per leg, push/DNP not in legs_graded); roll cells were not selected post hoc except where stated; daily PnL in section 5 is the exact void expectation (smoother than a single realised path, losing-day share +0-1 pt in MC).
+
+### Overall verdicts (roll numbers first)
+| idea | roll (honest) | rollboth (live-faithful) | verdict |
+|---|---|---|---|
+| bucket rank by ev (keep sr sort) vs live sr/sr | UD2 +13.7 vs +13.5, UD4x3 +18.1 vs +17.7, UD4x6 +14.0 vs +9.9; DD -2..-13u | +0.4/+6.8/+4.4 vs +0.1/+5.4/+1.1 | SHADOW rank=ev |
+| live qualification "positive in both seasons" | | 5-13 pts below plain expanding window in every structure | owner rule hurts out-of-sample; shadow the expanding-window qualification |
+| deployed UD2>UD4 pair (v3.1) | +4.2 (void +3.5), DD 79, 52% lose, drought 118d | -5.6 | NOT adopt as built: UD4 inside the pair is -3.9% |
+| UD4x3 alone | +20.2 [+3,+38], +88u, DD 38, 59% lose | +7.6 | ADOPT as primary UD set (drop UD2 or run UD2 in a separate pool) |
+| UD4x3 first, UD2 after | +5.5, DD 34, run 4, 49% lose | +0.2 | reject (UD2 leftovers -9%) |
+| UD2x3 alone | +11.9, 48% lose, run 7 | -0.2 | SHADOW (frustration play, H1 -2%) |
+| soft dgame penalty UD4x6 | dROI -4.9..+0.4, DD +7..+41u | | REJECT |
+| tertile stake | UD4x6 +4.3 / UD2 +4.8 / UD4x3 -1.0 | UD4x3 -5.5 | REJECT (sign flips by structure) |
+| UD+PP portfolio for low drought | drought 111-129d -> 59d, DD adds (126u) | | SHADOW PP5x6 +/- UD4x6 only |
+| PP5x3 as deployed | +3.8, 77% lose, run 14 | +8.9 | keep shadow |
+| SL5/FL5 proxy | -1.6 | -6.2 | keep OFF |
+### Next
+1. Make the UD4 set independent of UD2: rebuild with a UD4x3-only builder (v3.2) and re-simulate; if UD2 is wanted, give it a separate non-overlapping pool slice (e.g. rank 4-8) and test. 2. Replace the "both seasons" gate by expanding-window (or shrinkage) qualification in the live builder as a SHADOW set and track both. 3. Test rank=ev/sort=sr on the full roll for PP5x6 / PP4x4 and on a UD4x3 neighbour grid with paired CI vs sr/sr. 4. Confirm the void rule in UD/PP terms (what actually happens on DNP: refund vs downgrade) from the first graded final_slips rows and replace the assumed 3.5%. 5. Replay-freeze leakage test (still open) before any roll number is called final.
