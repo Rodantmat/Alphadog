@@ -455,6 +455,15 @@ def mode_leguni(legs, rng):
             out.append(f"{sname}: nflag {n} hit {100*won[msk].mean():.1f}% (hre {100*hre[msk].mean():.1f}%) dRes-vs-stratified-control {100*d_:+.2f}pt [{100*lo:+.2f},{100*hi:+.2f}] dLegValue {100*dv_:+.2f} placebo-pctile {pct:.0f}")
         P(f"LEGUNI7|{APP}|{rid}|{famly}|{action}|eligible {int(el.sum())} flagged {int(fl.sum())}|" + " || ".join(out), flush=True)
 
+# ------------------------------------------------------------------ MODE export: shadow flags for rules that did not PASS the pre-registered slip rule but have documented forward-watch status
+def mode_export(legs):
+    spec = [x.split(":", 1) for x in os.environ.get("EXPORT", "").split(",") if x]; rd = {r[0]: r for r in RULES}; summary = []; flagstore = {}
+    for rid, status in spec:
+        r = rd[rid]; fl = {id(l): bool(r[4](l)) if r[5](l) else False for l in legs}; nall = sum(fl.values())
+        summary.append((rid, r[1], r[2], r[3], status, [], nall)); flagstore[rid] = (fl, r[3], status)
+        P(f"EXPORT7|{APP}|{rid}|{status}|flagged legs {nall}", flush=True)
+    write_tables(legs, summary, flagstore)
+
 def main():
     conn, G, TG, TL, TLD, TOT, WIN, legs = prep7(); add7(legs, G, TG, TL, TLD, TOT, WIN, conn)
     rng = np.random.default_rng(707); Cs = {n: f4.Cfg(legs, n) for n in CFG_NAMES}
@@ -463,6 +472,7 @@ def main():
     elif MODE == "adj": mode_adj(legs, Cs, rng)
     elif MODE == "layer": mode_layer(legs, Cs, rng)
     elif MODE == "leguni": mode_leguni(legs, rng)
+    elif MODE == "export": mode_export(legs)
     import psycopg
     f2.save(psycopg.connect(os.environ["DATABASE_URL"]))
 
