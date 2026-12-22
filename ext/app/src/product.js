@@ -61,18 +61,27 @@ export async function fetchProductBundle(sql, p) {
 
 const asArr = (v) => (Array.isArray(v) ? v : parsePgArray(v));
 
+/** Strip web residue (tags, escaped tags, entities) that crawlers left in ingredient text. */
+export function cleanIngredientText(t) {
+  if (t === null || t === undefined) return t;
+  return String(t).replace(/&lt;\/?[a-zA-Z][^&]{0,30}&gt;/g, " ").replace(/<\/?[a-zA-Z][^>]{0,40}>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/&lt;|&gt;/g, " ").replace(/\s+/g, " ").trim();
+}
+
 export function buildProductResponse(p, bundle, { profile = null, healthConsent = false, now = Date.now() } = {}) {
   const domain = bundle.flags?.domain || "food";
+  p = { ...p, ingredients: cleanIngredientText(p.ingredients) };
   const score = scoreProduct({ ...p, ingredients: p.ingredients }, domain);
   const rawFlags = bundle.flags?.flags || {};
-  const fit = profile ? applyProfile(rawFlags, profile, { healthConsent, ingredients: p.ingredients }) : null;
+  // the human diet / allergy / condition profile does not apply to pet food (a person's allergy says nothing about the animal)
+  const fit = profile && score.model !== "pet" ? applyProfile(rawFlags, profile, { healthConsent, ingredients: p.ingredients }) : null;
   const per100 = normalizeOffNutrition(p)?.nutrition?.per_100 || {};
   const hasNutrition = score.model === "food" && score.score !== null;
   const price = buildPriceBlock(bundle.listings, p.quantity, bundle.history, now);
   const sealsBlock = buildSeals({ printed: asArr(p.seals), computed: bundle.seals?.sellos ? asArr(bundle.seals.sellos) : score.seals, hasNutrition });
   const verdict = verdictFor(score, fit);
   const source = p.nutrition?.source || null;
-  const confidenceLabel = score.score === null ? (score.band === "Informacion" ? "Información de referencia" : "Sin datos") : score.confidence >= 0.8 ? "Basado en ingredientes y tabla nutricional del empaque"
+  const confidenceLabel = score.score === null ? (score.band === "Informacion" ? "Información de referencia" : "Sin datos") : score.model === "pet" ? (score.confidence >= 0.7 ? "Basado en ingredientes y análisis garantizado" : "Basado en la lista de ingredientes") : score.confidence >= 0.8 ? "Basado en ingredientes y tabla nutricional del empaque"
     : score.confidence >= 0.5 ? "Datos incompletos" : "Dato estimado";
   const alerts = (bundle.alerts || []).map((a) => {
     const ageDays = Math.floor((now - new Date(a.alert_date).getTime()) / 86400000);
