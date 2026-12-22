@@ -325,3 +325,107 @@ Caveats: pool-qualification still uses stored hit_rate_est / score_roi / roi_flo
 | SL5/FL5 proxy | -1.6 | -6.2 | keep OFF |
 ### Next
 1. Make the UD4 set independent of UD2: rebuild with a UD4x3-only builder (v3.2) and re-simulate; if UD2 is wanted, give it a separate non-overlapping pool slice (e.g. rank 4-8) and test. 2. Replace the "both seasons" gate by expanding-window (or shrinkage) qualification in the live builder as a SHADOW set and track both. 3. Test rank=ev/sort=sr on the full roll for PP5x6 / PP4x4 and on a UD4x3 neighbour grid with paired CI vs sr/sr. 4. Confirm the void rule in UD/PP terms (what actually happens on DNP: refund vs downgrade) from the first graded final_slips rows and replace the assumed 3.5%. 5. Replay-freeze leakage test (still open) before any roll number is called final.
+
+
+## 2026-12-22 (Bogota) - entry 5: composition round 5 (qualification gate settled on the EXACT v3.5 keys, UD4 volume/slices/companions, UD4-PP correlation + stake-sized portfolios, slips/day vs ROI frontier, Monte Carlo DD/drought)
+Engine: nba/research_composition5.py (MODE g1 gates | s2 volume/slices/companions | p3 portfolio/frontier/MC; prints only, no table writes). Runs (workflow nba-research-run.yml, script arg = bare file name): g1 51165505936, p3 default cell 51165515479, s2 pool 51165524810, s2 roll 51165533105, p3 other cells 51166652729 / 51166660208 / 51166670662 / 51166679857. Same walk-forward as round 4 (buckets re-qualified each month on data BEFORE the month, test 2026-01..12-16, 149 days, H1 = 2026-01..06, H2 = 2026-07..). NEW vs round 4: rank key AND fill sort = ev = hre*MM (exactly what builder v3.5 does: its "sr" is hre*MM because the live board score_roi is the unfitted blend); pool modes: roll = pooled n>=60, v>=T over ALL earlier data, no veto (this is identical to the round-4 expanding window; poolnv is numerically identical, dU = 0.000 in every cell); pool = v3.5 = pooled + veto (2026-27 n>=15 and v2<T); rollboth = round-4 "both seasons" gate; std = in-sample. Void model unchanged (3.5%/leg, exact expectation); CIs 90% day bootstrap; MC = 5-day block bootstrap of void-adjusted daily PnL, 4000 paths, 90 and 180 day horizons, 1u per slip. SL/FL = SX5 proxy (UD regular legs, PP Flex table, payouts unconfirmed). Betr: no data.
+
+### 1. Which qualification rule (EXACT v3.5 keys, ev/ev). Mean over 20 cells (T .52/.535/.545/.55/.56 x RK 3-6; PP5 12 cells T>=.54). "bothH" = cells positive in H1 AND H2. dU/day = paired vs roll; cells>0 = cells where the rule beats roll
+| structure | roll (pooled, no veto) | pool = v3.5 (veto) | rollboth (both-seasons gate) | std (in-sample, ref) |
+|---|---|---|---|---|
+| UD4x3 ROI / bothH / DD | +12.7 / 12 / 47 | +10.6 / 10 / 49 (dU -0.06, beats roll 7/20) | +6.2 / 9 / 39 (dU -0.23, 2/20) | +18.8 / 12 / 34 (15 cells) |
+| UD2x3 Power | +11.5 / 14 / 38 | +9.1 / 13 / 38 (dU -0.07, 4/20) | +2.1 / 7 / 34 (dU -0.29, 0/20) | +17.4 |
+| UD4x6 | +10.4 / 11 / 80 | +8.9 / 11 / 82 (dU -0.09, 7/20) | +3.7 / 9 / 70 (dU -0.41, 3/20) | +18.3 |
+| PP5x3 | +13.7 / 7 / 42 | +12.9 / 6 / 45 (dU -0.03, 4/12) | +11.1 / 2 / 34 (dU -0.16, 2/12) | +5.4 |
+Exact v3.5 cell UD4x3 T.545 RK4 (ev/ev): roll +10.2 [-8,+30] (H1 +8.7, H2 +13.1, DD 39.6, 66% lose days, run 8, drought 103d, +44u); pool(v3.5) +9.6 [-9,+29] (H1 +8.7, H2 +11.4, DD 41.2, run 8, drought 102d, +41u); rollboth +8.8 (spd 2.6, DD 29, +27u); std +16.9 (spd 1.8). UD2x3 T.54 RK5 area (T.545 RK4 shown): roll +7.6, pool +5.2 (du -0.07 [-0.14,-0.02], the only CI that excludes 0), rollboth -1.3 (H2 -15.3).
+VERDICT (task 1): (a) the strict "both seasons" gate (rollboth) is clearly worse out of sample in every structure (-4..-10 pts ROI, beats roll in 0-3 of 20 cells, H2 empty or negative because it needs 15 days of 2026-27 per bucket): do NOT use it. (b) pooled n>=60 v>=T WITHOUT veto is nominally best (4/4 structures) but the v3.5 veto costs only 0.8-2.4 pts ROI and |dU/day| <= 0.09 (daily SD ~6u): statistically a tie. The veto keeps the owner rule "must not be negative in 2026-27" at no measurable honest cost -> KEEP v3.5 pooled + veto as built (qualification rule settled); expose the no-veto variant as shadow only if the owner wants to test it. (c) BIGGER issue found by the exact simulation: the v3.5 keys (ev/ev) are much weaker than the +20% quoted from round 4 (that was sr/sr at T.54 RK3). The honest expectation of the deployed UD4x3 (T.545, RK4) is +9.6% ([-9,+29], H1 +8.7 / H2 +11.4), not +20%. Cell dependence at T.545: RK3 +19.8 (+83u, DD 30), RK4 +9.6 (+41u, DD 41), RK5 +5.2 (+23u, DD 60); T.535 RK4 +6.6, T.555 RK4 +6.3; mean over the five cells +9.5, over 20 cells +10.6 (pool). RK3 vs RK4 not tested paired (single-line trend) -> candidate, not adopted. If the stored score_roi could be used live as the fill sort (round 4: ev/sr +18.1 vs ev/ev +12.5 roll mean for UD4x3) the gain would be +5 pts, but the live board_roi.score_roi is the unfitted blend, so this needs the fitted sr to be computed on the board first.
+
+### 2. UD4: more slips from the pool without dilution (pool = v3.5 qualification; base UD4x3 T.545 RK4: +9.6, +41u, DD 41). ROI [pool] by cell T.535RK4 / T.545RK3 / T.545RK4 / T.545RK5 / T.555RK4 and the 5-cell mean; paired dU/day vs UD4x3 at T.545 RK4 (90% CI)
+| variant (share<=1 unless stated) | spd | ROI by cell | mean ROI | units mean (base 40) | DD at T.545RK4 | dU/day vs base [CI] | verdict |
+|---|---|---|---|---|---|---|---|
+| UD4x3 alone (base) | 2.9 | +6.6 / +19.8 / +9.6 / +5.2 / +6.3 | +9.5 | 40 | 41 | - | primary |
+| UD4x4 | 3.8 | +10.5 / +17.5 / +5.5 / +5.7 / +7.3 | +9.3 | 51 | 60 | n/a (ladder +5.5 at RK4: x4 adds -0.1u) | 4 slips = no dilution on average, DD +45% |
+| UD4x5 | 4.7 | +9.3 / +13.4 / +3.3 / +2.0 / +5.0 | +6.6 | 39 | 83 | | dilutes |
+| UD4x6 | 5.5 | +7.4 / +11.1 / +4.7 / +2.3 / +5.1 | +6.1 | 49 | 95 | -0.02 [-0.43,+0.43] | dilutes, DD x2.3 |
+| UD4x8 | 7.0 | +9.5 / +8.1 / +7.2 / +7.5 / +4.9 | +7.4 | 74 | 82 | +0.23 [-0.35,+0.86] | more units, ROI +7, DD 80+, drought 110d |
+| UD4x3 player-disjoint (share 0) | 2.9 | +9.0 / +20.3 / +5.2 / +5.0 / +17.8 | +11.5 | 46 | 30 | -0.13 [-0.54,+0.27] | DD -27% at equal ROI; noise on units |
+| UD4x4 / x6 player-disjoint | 3.7 / 5.0 | x4 +8.9 / +20.5 / +6.1 / +4.7 / +11.6; x6 +5.3 / +11.5 / +3.1 / +0.2 / +5.7 | +10.4 / +5.2 | | 38 / 62 | | no gain over share<=1 |
+| UD4x4 share<=2 (breaks owner rule) | 3.9 | +16.1 / +15.3 / +12.0 / +11.3 / +6.6 | +12.3 | 71 | 40 | +0.19 [-0.21,+0.60] | best consistent volume gain but needs share<=2 -> owner-rule change, info only |
+| UD4x6 share<=2 | 5.7 | +12.2 / +12.0 / +6.9 / +4.7 / +7.4 | +8.6 | 58 | 54 | +0.11 | same |
+| rank bands: UD4x3[rank1-2] + UD4x3[rank3-4] (disjoint ranks, share<=1) | 5.0 | -1.8 / (n/a) / +14.5 / (n/a) / +7.2 | +6.6 (3 cells) | | 34 | +0.44 [-0.10,+1.01] | one good cell, sign flips across cells: reject |
+| same, share 0 | 4.5 | +5.1 / - / +10.7 / - / +5.7 | +7.2 | | 50 | +0.20 | reject |
+| even/odd player slices x2+2 / x3+3 (disjoint) | 3.5 / 4.8 | x2 -1.4 / +20.8 / +0.2 / +0.8 / +7.1; x3 -1.0 / +10.2 / +3.9 / +5.3 / -0.8 | +5.5 / +3.5 | | 51 / 54 | -0.27 / -0.09 | reject (halving the pool kills the edge) |
+| UD3 Flex x3 companion after UD4x3 (leftover) | 5.8 | +3.7 / +6.8 / +2.9 / +0.4 / +0.6 | +2.9 | 25 | 62 | -0.11 [-0.37,+0.17] | reject; companion alone inside = -2.3 / -2.9 / -7.8 / -6.9% |
+| UD3 companion on deeper ranks only (rank 5-6) | 5.5 | negative in all | -4.8 (T.545RK4) | -39u | 110 | -0.54 [-0.81,-0.26] | REJECT (significant loss) |
+| UD3x2 / UD3x4 leftover | 4.9 / 6.7 | | +5.8 / +1.3 | | 48 / 71 | 0.00 / -0.19 | no gain |
+| UD5 (5F) Flex x3 / x2 companion, leftover or disjoint | 5.5 / 4.7 | | +3.7 / +0.2 (disjoint x2 +6.5) | | 105 / 94 | -0.08 / -0.27 | reject (DD 90-105) |
+| UD3x3 FIRST then UD4 (order) | 5.7 | +1.1 / +12.0 / +2.8 / - / +3.2 | +4.8 | | 66 | -0.12 | confirms UD3 takes UD4's players |
+| UD2 Power x3 independent pool (separate build) | 3.0 | +7.7 (not cell dependent) | +7.7 | 34 | 37 | -0.05 [-0.60,+0.43] | SHADOW; adds units in a separate pool |
+Same conclusions in roll (no-veto) pool: UD4x3 base +3.0 / +18.6 / +10.2 / +5.5 / +6.3; UD4x4 +9.3 / +16.7 / +4.4 / +4.2 / +7.3; UD4x4 share<=2 +20.7 / +13.4 / +11.1 / +11.0 / +6.6; companions again -3..-7 marginal.
+Cell-averaged ladders over 3 UD cells (.545/4, .545/3, .555/4), units over 149 days: ns1 +9.8% (+15u), ns2 +15.0 (+42u), ns3 +12.0 (+50u), ns4 +10.2 (+54u), ns6 +6.9 (+53u), ns8 +6.8 (+66u), ns10 +3.6 (+41u). Marginal slips beyond #4 earn ~0..+2%; beyond #8 negative. VERDICT (task 2): UD4x3 stays primary; UD4x4 is the largest slip count with no ROI dilution (average +9.3 vs +9.5, +25% units, DD +45%) and could be run as an optional step; slips 5-8 buy units only at +6..7% and DD x2; no slice/rank-band/companion design beats UD4x3 alone with a CI excluding 0 (deeper-rank companions are significantly negative). The only consistent volume gain needs share<=2 (UD4x4 +12.3 mean over all 5 cells, 4/5 above base) - that is an owner-rule decision, shown for information only.
+
+### 3. UD4 vs PP5 correlation and stake-sized portfolio (pool qualification; daily PnL at 1u per slip; 149 days)
+| pair | corr all days (5 PP cells; UD cells vary) | P(PP loses given UD loses) / P(PP loses) |
+|---|---|---|
+| UD4x3 vs PP5x3 | +0.20 .. +0.31 (default cell +0.25) | 71-78% / 66-73% |
+| UD4x6 vs PP5x6 | +0.26 | 69% / 64% |
+| UD4x3 vs UD2x3 (separate pools, share players) | +0.37 .. +0.53 | |
+| UD2x3 vs PP5x3 | +0.10 .. +0.13 | 76-78% / 72% (both lose 41-42% of days) |
+| UD4x3 vs SX5x3 (proxy) | +0.25 .. +0.54 | 81% / 70% |
+Correlation is low-moderate but losing days still coincide (both lose ~50% of days) because both lose ~65-72% of days alone: the diversification is in the PnL volatility (DD adds sub-linearly), not in the losing-day count. Inverse-volatility stake sizing (stakes 0.7..1.3) changes ROI by -0.2..-1 pt and DD by 0..+5u: REJECT, use equal stake per slip.
+PP5 sensitivity is the dominant uncertainty: PP5x3 ROI over 5 cells (T/RK .55/5, .545/4, .555/6, .55/4, .54/5) = +31.4 / +11.0 / +11.4 / +29.2 / +17.4 (mean +20.1, H1 -0.6..+23.3, H2 +33..+55 in most cells); PP5x4 +30.0 / +12.7 / +8.8 / +30.4 / +21.8 (mean +20.7); PP5x6 +12.9 / +9.1 / +2.9 / +18.9 / +8.7 (mean +10.5); PP5x10 mean +9.6 (cell range +4.5..+17.4); the v3.5 PP5 cell (.55 RK5) is one of the two best cells, so numbers using only that cell overstate PP. Everything below uses the 5-cell mean ladders.
+
+### 4. Achievable slips/day vs honest ROI (pool qualification, void-free ROI; 5-cell mean ladders for PP5 and SX5, 3-cell for UD4, UD2 fixed; combos picked by max ROI per slips/day bin, so the best-of-3000 selection bias is small because the inputs are cell-averaged; DD/drought listed only for cell runs, see section 5)
+Component ladders (spd, units/149d, ROI): UD4 ns3 2.8 / +50 / +12.0; ns4 3.6 / +54 / +10.2; ns6 5.1 / +53 / +6.9; ns8 6.5 / +66 / +6.8. UD2 Power ns3 3.0 / +34 / +7.6; ns6 6.0 / +68 / +7.6; ns8 7.9 / +103 / +8.8. PP5 ns3 2.8 / +82 / +19.9; ns4 3.6 / +110 / +20.5; ns6 5.2 / +80 / +10.3; ns10 6.4 / +87 / +9.1 (PP pool saturates at ~6.3 slips/day). SX5 (Sleeper/Fliff PROXY) ns3 2.6 / -17 / -4.5; ns6 4.7 / -2 / -0.3; ns10 6.0 / -9 / -1.1 -> negative or zero in every cell mean: no honest Sleeper/Fliff edge on proxy payouts; excluded from the frontier.
+| slips/day | best honest combo (UD4 ns / UD2 ns / PP5 ns) | ROI (5-cell mean) | units/149d | note |
+|---|---|---|---|---|
+| 2.8 | PP5x3 alone (UD alone: UD4x3 +12.0) | +19.9 | +82 | single app, 70% losing days, run 11 |
+| 3.6 | PP5x4 alone | +20.5 | +110 | |
+| 4.6 | UD4x1 + PP5x4 | +18.2 | +125 | |
+| 5.5 | UD4x2 + PP5x4 | +18.6 | +153 | best "~5.5/day": UD4x3+UD2x2... all lower |
+| 6.4 | UD4x3 + PP5x4 | +16.9 | +160 | UD only at this volume: UD4x3+UD2x3 +9.3 |
+| 8.4 | UD4x3 + UD2x2 + PP5x4 | +15.1 | +188 | |
+| 10.2 | UD4x4 + UD2x3 + PP5x4 | +13.1 | +198 | |
+| 14.3 | UD4x3 + UD2x8 + PP5x4 | +12.4 | +263 | UD2x8 needs 16 distinct players/day |
+| 20.8 | UD4x8 + UD2x8 + PP5x10 | +8.3 | +256 | DD > 160u at 1u/slip |
+ROI >= 25%: not reached by any cell-averaged combination (best +20.5 at 3.6 spd). It appears only in single PP cells (default cell: PP5x4 +30.0, UD4x1+PP5x4 +25.4 at 4.6 spd) = selection, do not quote. H1-selected / H2-evaluated check (default cell): chosen on H1, H2 ROI = +44.7 / +34.7 / +24.3 / +22.1 / +19.4 / +14.0 / +11.6 / +13.2 / +13.5 for the bins 2-3 ... 20-40 slips/day: positive in all nine bins; H2 < H1 by 1-5 pts for 4-14 slips/day (H1 +25.9/+23.3/+20.1/+18.9/+15.8 -> H2 +24.3/+22.1/+19.4/+14.0/+11.6), H2 > H1 below 4 and above 14 slips/day, so the sign holds and the level shrinks mildly (this uses the lucky default PP cell; cell-averaged levels are in the table above).
+What has to be true for 6-30 slips/day at positive honest ROI: (1) PP5 is real (its CI is [-6,+37] at T.545 RK4 x3 and H1 is ~0 in 3 of 5 cells; it carries every frontier point above 4 slips/day); (2) UD2 Power runs in its own pool and UD4/UD2 overlap is accepted (they share players, daily PnL corr +0.5); (3) a confirmed positive Sleeper/Fliff payout table or a new independent signal - the proxy gives -1..-5%; (4) Betr data (none today); (5) each extra slip must come from ranked legs that still clear T (UD4 beyond slip 4 and PP5 beyond slip 4 earn ~0..+5%, which is why ROI falls from +20 to +8 as volume goes 3.6 -> 21). Honest frontier: ~+20% at 3-5 slips/day, ~+17% at 6-7, ~+13-15% at 8-10, ~+12% at 14, ~+8% at 20+; 30/day is outside what the pools supply (PP saturates 6.3, UD4 7-8, UD2 8, SX ~6 and unprofitable).
+
+### 5. Drawdown / drought Monte Carlo for the proposed sets (5-day block bootstrap, void-adjusted, 1u per slip, mean over the cell runs; 90-day then 180-day horizon). Hist = in-sample walk-forward
+| set | slips/day | ROI (void-adj) | hist DD / drought d / losing-day % / run | MC90 P(profit) / DD p90 / losing run p90 / drought p90 d | MC180 P(profit) / DD p90 / p5 units / drought p90 |
+|---|---|---|---|---|---|
+| UD4x3 (v3.5 primary) | 2.8 | +9.5 (range +6..+20) | 38 / 94 / 64 / 9 | 68% / 45 / 11 / 83 | 74% / 62 / -37 / 155 |
+| UD4x4 | 3.6 | +7.4 | 56 / 101 / 66 / 11 | 64% / 61 / 13 / 84 | 70% / 84 / -60 / 160 |
+| UD4x6 | 5.2 | +5.0 | 84 / 109 / 62 / 16 | 59% / 80 / 12 / 87 | 62% / 114 / -91 / 169 |
+| UD2x3 (shadow) | 3.0 | +7.1 | 37 / 46 / 54 / 11 | 68% / 50 / 9 / 85 | 74% / 68 / -48 / 166 |
+| UD4x3 + UD2x3 | 5.8 | +8.1 | 60 / 86 / 60 / 8 | 69% / 81 / 10 / 84 | 79% / 109 / -67 / 157 |
+| PP5x3 (shadow) | 2.8 | +17.8 | 41 / 81 / 70 / 11 | 77% / 51 / 17 / 77 | 84% / 69 / -26 / 137 |
+| PP5x6 | 5.2 | +9.1 | 83 / 114 / 63 / 11 | 67% / 86 / 14 / 84 | 72% / 121 / -82 / 159 |
+| UD4x3 + PP5x3 | 5.6 | +13.5 | 57 / 76 / 60 / 8 | 79% / 70 / 10 / 77 | 86% / 92 / -28 / 134 |
+| UD4x2 + PP5x4 (best 5-6 spd) | 5.5 | +17.9 | 54 / 58 / 62 / 11 | 84% / 67 / 12 / 73 | 91% / 88 / -3 / 119 |
+| UD4x3 + PP5x4 | 6.4 | +17.1 | 53 / 61 / 58 / 8 | 84% / 69 / 9 / 71 | 92% / 88 / +7 / 115 |
+| UD4x3 + UD2x2 + PP5x4 | 8.4 | +15.1 | 60 / 75 / 54 / 7 | 86% / 80 / 9 / 70 | 92% / 104 / +5 / 117 |
+| UD4x3 + UD2x3 + PP5x3 | 8.6 | +11.3 | 76 / 73 / 54 / 8 | 79% / 96 / 9 / 77 | 87% / 126 / -45 / 134 |
+| UD4x3 + UD2x3 + PP5x3 + SX5x3 | 11.1 | +7.5 | 113 / 96 / 56 / 7 | 69% / 126 / 9 / 83 | 76% / 169 / -95 / 151 |
+| UD4x6 + UD2x3 + PP5x6 + SX5x6 | 18.2 | +4.8 | 209 / 115 / 59 / 11 | 62% / 190 / 10 / 86 | 68% / 269 / -197 / 165 |
+| UD4x10 + UD2x6 + PP5x10 + SX5x10 | 26.3 | +4.1 | 263 / 115 / 56 / 9 | 62% / 230 / 9 / 86 | 67% / 327 / -239 / 164 |
+(UD4x2+PP5x4 and UD4x3+PP5x4 / +UD2x2 only exist in 3-4 of the 5 cell runs because they came from the in-run frontier winners; others n=5. Drought = days without a new equity high; the historic window is only 149 days, so droughts of 100+ days mean essentially no new high since the H1 slump.)
+Reading: every set that includes PP5 and stays at <=8.4 slips/day has P(profit, 180d) 86-92%, but this rests on PP5 cell averages (+10..+20%); UD-only sets have 62-79%. Adding SX5 (proxy) always worsens ROI, DD and P(profit). Losing-run p90 stays 8-12 days whatever the mix; droughts do not fall below ~115 days at p90 over 180d.
+
+### Verdicts (honest, pool = v3.5 qualification unless stated)
+| set | app | slips/day | ROI | H1 / H2 | losing days | longest losing run | max DD (u, 1u/slip) | verdict |
+|---|---|---|---|---|---|---|---|---|
+| UD4x3 T.545 RK4 (v3.5 primary) | UD | 2.9 | +9.6 [-9,+29] (5-cell +9.5, 20-cell +10.6) | +8.7 / +11.4 | 66% | 8 | 41 | ADOPT as primary (expect ~+10, not +20) |
+| UD4x4 | UD | 3.8 | +7.4 (5-cell +9.3 raw) | +3.2..+7 / +10 | 66% | 11 | 56-61 | optional; no ROI dilution but DD +45% |
+| UD4x6 | UD | 5.5 | +4.7 [-10,+20] | +1.1 / +12.9 | 63% | 16 | 95 | REJECT as primary (dilutes, DD x2.3) |
+| UD4 companions UD3 / UD5 / deeper ranks / slices / rank bands | UD | 3.5-6.7 | -4.8..+6.5 (mean ~+3) | mixed | 61-68% | 8-13 | 34-110 | REJECT (none beats UD4x3 alone; deeper ranks significantly negative) |
+| UD2 Power x3 independent pool | UD | 3.0 | +7.7 | +1.9 / +17.8 | 54% | 11 | 37 | SHADOW (low losing-day share) |
+| PP5 Flex x3 T.55 RK5 | PP | 2.8 | +31.4 default cell; +20.1 5-cell mean (range +11..+31) | -0.6..+24 / +34..+55 | 70% | 11 | 23-69 | SHADOW -> promote only after payout map / live tracking; carries the portfolio |
+| UD4x3 + PP5x3 | UD+PP | 5.6 | +15.5 mean of 5 cells (+10.3..+24.4; default cell +20.3) | +11.1 / +25.5 | 60% | 8 | 57 (default 42) | best 5-6/day candidate if PP is adopted; MC180 P(profit) 86% |
+| UD4x2 + PP5x4 | UD+PP | 5.5 | +17.9 void-adj (+20.2 raw) | +15.7 / +29.9 | 62% | 11 | 54 | best ROI at >=5/day, in-run frontier pick (selection, slightly optimistic) |
+| UD4x3 + UD2x2 + PP5x4 | UD+PP | 8.4 | +15.1 void-adj | +11.5 / +28.1 | 54% | 7 | 60 | best 8/day |
+| SX5 Sleeper/Fliff proxy | SL/FL | 2.6-6 | -5..-1 | negative | 66-70% | 8-12 | 34-95 | REJECT until real payouts confirmed |
+| Betr | | none | | | | | | no data |
+Not adopted: stake sizing by inverse volatility / score tertile (flat); soft or hard game exposure caps (round 4); extra UD4 slices.
+### Next
+1. Rank-depth RK3 vs RK4 for UD4x3 as a paired test over the T grid (RK3 +19.8 vs RK4 +9.6 in one line) and an RK3 shadow set in the builder. 2. Fitted score_roi on the live board so the fill sort can be sr (round 4: +5 pts for UD4x3) instead of hre*MM. 3. PP5 as a real set: qualify with ev key, confirm Flex payout map, track daily; PP cell dependence (+11 .. +31) must be narrowed first (neighbour-grid CI, paired). 4. share<=2 for UD4x4 only if the owner agrees to relax the shared-player rule (+12.3 mean vs +9.5). 5. Replay-freeze leakage test (still open) before any roll number is called final; plus void-rule confirmation from graded final_slips.
