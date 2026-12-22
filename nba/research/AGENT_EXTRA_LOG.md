@@ -19,3 +19,55 @@ Base reproduced exactly: UD4x6 +19.4% (25/26 +11.7, 26/27 +50.5, DD 31.1u), UD2x
 3. True late-line CLV: nba_score.leg_clv has only ~2.9k rows; extend with PP line history (pp_line_history) to test close-line drift as filter (needs timestamps).
 4. Real UD flex shrink payouts (3-pick after 1 void, 2-pick) confirmed from UD rules/screens; current sim assumes k=3 flex table and refund below.
 5. Walk-forward (train 25/26 buckets, test 26/27) of ORDER asc and STKK=-1 to see if the low-hre-first result survives out of sample.
+
+## ROUND 2 - 2026-12-22 20:00-20:30 UTC (script nba/research_extra2.py, runs 51157052704 S1/S2, 51157063897 S3, 51157074977 S4, 51157083891 S5)
+Data note: board_roi built_at was bulk-rebuilt on 12-16 for older dates, so true build hour exists only for 12-17..21 (5 boards). Injury table injury_asof_pick ends 2026-04-14 => injury tests cover 24/25 + 25/26 only, 26/27 cannot be tested by status. Void = board leg with no game-log row / not in legs_graded.
+### T1 void rate (UD/PP, hre>=.535, legs on board incl. DNP)
+| status at pick | UD 25/26 void% | UD 24/25 | PP 25/26 | PP 24/25 |
+|---|---|---|---|---|
+| no entry / Available | 1.2 / 1.0 | 1.1 / 1.1 | 1.2 / 1.2 | 1.0 / 0.2 |
+| Probable | 2.2 | 1.9 | 2.3 | 2.9 |
+| Questionable | 34.7 (876 of 2562 end Out) | 27.6 | 37.1 | 41.6 |
+| Doubtful / Out | 100 (30 / 318 legs on the board) | 100 | 100 | 100 |
+26/27 (no injury info, all boards to 12-16): UD 6.1%, PP 5.8% of hre>=.535 legs. Post-injury boards 12-17..21 (SQL, no game log row): 21:23-21:45Z builds PP 0.7-5.1%, UD 1.4-5.3% (12-18 worst, 5.3%); 19:58Z build UD 3.0%/PP 2.1%. No monotonic build-hour effect in 5 boards; mean ~2.5% UD. Q-at-pick ends Out ~34% of pool-grade legs (round 1 46% was all players). Boards still list Out/Doubtful-at-pick legs (UD 318+30 of 5.9k in 25/26): if builder does not already strip them that alone is ~6% void.
+Real-void pool sim (voids kept in the ranking, flex shrink / refund rules of round 1; UD shrink payouts still assumed):
+| set | no voids (base) | real voids, no recheck | drop Out/Doubtful@pick | drop Q too @pick | oracle final-Out | 80% catch |
+|---|---|---|---|---|---|---|
+| UD4x6 | +19.4 (11.7/50.5) | +17.7 (12.5/37.3) | +17.2 | +21.2 (16.9/37.3) | +17.5 | +17.5 |
+| UD2x3 | +17.8 | +18.0 | +18.5 | +19.0 | +19.5 | +19.5 |
+| PP5x6 | +11.5 | +5.6 (4.0/11.2) | +4.7 | +3.0 | +2.9 | +3.3 |
+Reading: real voids cost UD4 -1.7, UD2 0, PP5 -5.9 pts; but even the ORACLE re-check (knows every final-Out) does not recover ROI (-0.2 / +1.5 / -2.7): replacements are lower-rank legs and slip ROI swings +-3 pt from refilling alone. Round-1 claim (re-check +2.4..5.3) does not replicate with real voids. Late re-check = hygiene (avoid certain void and shrunk structure), not an ROI source. Rule to build: at lock drop any Out/Doubtful, replace from the backup pool at same side/prop; Questionable: keep unless a replacement within .01 hre exists.
+### T2 Questionable-at-pick, leg level (legs that played; resid = wr - hre)
+UD hre>=.535: Q resid +1.2 (25/26, n=1686 played) / -3.1 (24/25); Available -1.2/-2.6; Probable +0.7/-1.2. PP: Q -0.7/-1.4; Available -0.5/-0.5; Probable -1.3/+0.5. min<15 share Q 5.4% vs 6.0% none. => Q players who play are NOT worse than model; the only cost is the ~35% void. Penalising Q at leg level = reject; avoid-Q only as structure hygiene (see pickQ above, +3.5 on UD4 25/26 is rank noise because oracle gives nothing).
+### T3 calibration (hre vs win rate, played legs)
+Deciles all line types: 25/26 and 26/27 calibrated within +-1.3 pt every decile for UD and PP (UD 25/26 dec10 hre .630 wr .626; 26/27 dec10 .821 vs .808; PP dec10 .773 vs .774). Only 24/25 UD dec10 overstated (.633 vs .568) and PP 24/25 (.774 vs .744). Linear slope wr~hre: UD all .92/.96, PP all .99/1.02, but UD REGULAR lines only .27/.28 (PP regular 1.00/.65): inside the narrow regular range hre barely discriminates (monotone remap would not change within-bucket order). Props with large residual (hre>=.535): UD pts_reb -3.8 (25/26), fantasy_score -3.1 (26/27); PP two_pointers_attempted -10.7, fga -6.7 (26/27, thin) - already cut by bucket qualification.
+'High hre slips do worse' check (pool slips, desc fill, ROI by mean-hre quintile): UD4 25/26 +16.6/+22.1/-10.9/+42.6/-12.0, 26/27 +4/+113/+76/+34/+26; UD2 25/26 -8/+9/+54/-12/+11, 26/27 +38/0/+82/+50/+39; PP5 25/26 +33/+4/0/+8/0, 26/27 -1/-22/+59/+78/+9. Not monotone, signs flip between seasons, n=28-178 per cell => noise, NOT a ranking inversion. Pool-leg quintiles (v by leg hre): UD4 26/27 Q5 .632 best; 25/26 flat .51-.56. Win rate by within-bucket rank flat/noisy (UD4 25/26 .533/.530/.551/.660, 26/27 .602/.568/.525/.360). Verdict: hre is not miscalibrated at the top in the two qualifying seasons; no shrink/remap needed for ranking (monotone).
+### T4 walk-forward (qualification trained on 25/26 only: v1>=T, n>=60; evaluated on 26/27 = true out of sample; TRAIN is in-sample)
+| set | order/stake | TRAIN 25/26 ROI | TEST 26/27 ROI |
+|---|---|---|---|
+| UD4x6 (36 buckets) | desc (current) | +13.8 | +9.6 (lose 50%, DD 28.5) |
+| | asc (low hre first) | +13.8 | -8.8 (lose 70%, run 13) |
+| | rand | +10.2 | +7.6 |
+| | cal (train cell value) | +46.7 | +5.6 |
+| | desc STK=-1 / +1 | +14.0 / +14.2 | +8.0 / +9.5 |
+| UD2x3 (37) | desc | +1.9 | +16.7 |
+| | asc / rand / cal | +3.7 / +7.1 / +38.8 | -0.7 / -13.1 / -19.3 |
+| PP5x6 (35) | desc | +13.9 | -13.0 (lose 80%) |
+| | asc / rand / cal | -2.8 / +1.6 / +8.9 | -12.9 / +24.0 / -6.9 |
+Owner-qualified (both seasons, in-sample) test numbers are not out of sample; they reproduce round 1 (UD4 asc 23.8/23.3 in-sample, WF kills it: -8.8). Low-hre-first fill and low-hre stake (STK=-1): REJECT (do not survive WF). Cell-calibrated remap order: REJECT (big overfit: +38.8 train, -19.3 test). Current desc is best or tied in WF for UD4/UD2. Plain WF qualification gives UD4 +9.6%, UD2 +16.7%, PP5 -13.0% in 26/27 (44 days): PP5 pool does not survive WF with 25/26-only qualification (in-sample both-season +11.5 is selection-assisted); UD pools do.
+### Verdict
+| idea | verdict |
+|---|---|
+| late re-check at lock (drop Out/Doubtful, replace) | ADOPT as hygiene, no ROI claim (oracle gain ~0) |
+| penalise/drop Questionable leg | REJECT as leg filter; only as tie-break |
+| hre top-end miscalibration / shrink remap | REJECT (calibrated 25/26 and 26/27) |
+| 'higher hre slips worse' | NOISE (sign flips) |
+| low-hre-first fill, STK=-1 | REJECT (WF -8.8 / -0.7 / -12.9) |
+| cell-calibrated order | REJECT (overfit) |
+| PP5 Flex pool | WATCH: WF 26/27 -13.0 |
+### Next ideas
+1. Confirm whether the live builder strips Out/Doubtful at build (S1: they are 5-6% of board hre>=.535 legs).
+2. Extend injury_asof_pick to 26/27 so Q-at-pick/void tests cover both seasons.
+3. Real UD void payouts (flex shrink) confirmed from UD screens.
+4. Bootstrap CIs on WF test ROI (44-48 days; +-15 pts).
+5. Rolling-origin WF (monthly refit) of qualification instead of one split.
