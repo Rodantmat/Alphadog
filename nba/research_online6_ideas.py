@@ -19,11 +19,11 @@ R5.P = P6; P = P6      # report() inside R5 calls module-level P -> route into O
 def main():
     conn, tmm, Rw, LN = R5.load()
     G = collections.defaultdict(list); TD = collections.defaultdict(list); VEN = {}; TID = {}
-    for pid, d, mi, mu, tid, pts, reb, ast, oreb, f3, stl, blk, tov in conn.execute("""select replace(player_id,'nba_',''), game_date, min, matchup, team_id, pts, reb, ast, oreb, fg3m, stl, blk, tov
+    for pid, d, mi, mu, tid, pts, reb, ast, oreb, f3, stl, bkk, tov in conn.execute("""select replace(player_id,'nba_',''), game_date, min, matchup, team_id, pts, reb, ast, oreb, fg3m, stl, blk, tov
             from nba_stats.player_game_log where game_date>=date '2025-04-01' and min is not null order by game_date"""):
         home = " vs. " in mu; ab = R5.ABB.get(mu.split()[0], mu.split()[0]); opp = R5.ABB.get(mu.split()[-1], mu.split()[-1])
-        v = {"points": pts, "rebounds": reb, "assists": ast, "oreb": oreb, "threes_made": f3, "steals": stl, "blocks": blk, "turnovers": tov,
-             "pra": (pts or 0) + (reb or 0) + (ast or 0), "pts_reb": (pts or 0) + (reb or 0), "pts_ast": (pts or 0) + (ast or 0), "reb_ast": (reb or 0) + (ast or 0), "stocks": (stl or 0) + (blk or 0)}
+        v = {"points": pts, "rebounds": reb, "assists": ast, "oreb": oreb, "threes_made": f3, "steals": stl, "blocks": bkk, "turnovers": tov,
+             "pra": (pts or 0) + (reb or 0) + (ast or 0), "pts_reb": (pts or 0) + (reb or 0), "pts_ast": (pts or 0) + (ast or 0), "reb_ast": (reb or 0) + (ast or 0), "stocks": (stl or 0) + (bkk or 0)}
         G[pid].append((d, float(mi), ab, opp, home, {k: (None if x is None else float(x)) for k, x in v.items()}))
         if (ab, d) not in VEN: VEN[(ab, d)] = (home, opp); TD[ab].append(d)
         TID[ab] = tid
