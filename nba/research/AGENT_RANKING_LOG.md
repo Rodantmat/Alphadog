@@ -192,3 +192,136 @@ Note hd_hre_base (layer-D hre rank+sort without mult) is -10.4 (UD4F), -2.6 (UD2
 3. Joint EB shrink across (bucket, rank) neighbours (hierarchical: rank r borrows from r-1/r+1 and from same prop other side) instead of the global rank mean.
 4. Replace the multiplier-regime-sensitive 26/27 evaluation: use separate multiplier-normalised value (won x mm / mm_season_mean) to see if the UD 26/27 gain is regime or edge.
 5. Tie-break key: test secondary keys (rf, trailing blend, minutes) on the 94-97% tie days of regular lines.
+
+
+# ROUND 4 (2026-12-22, engine nba/research_rank_r4.py MODE=sweep|nested|tie|norm|flags, imports r3 engine; raw lines nba_research.x_rank_lines tags r4_sweep_UD2/UD4/PP5, r4_ext_*, r4_nested_*, r4_tie, r4_norm, r4_flags)
+
+Protocol = EXACT builder v3.4: K = hit_rate (hit_rate_d, else hre) x MM/1.7857 (UD) or hit_rate (PP) for bucket rank AND fill sort; qualification pooled n>=60, v>=T, veto if 26/27 n>=15 and v2<T (= r3 rule B60) re-qualified every month from PRIOR months only; fill cap 2/player, <=1 shared player, distinct team; deterministic tie-break (-hd, pid) = "det"; "rand" = mean of 3 random tie-break seeds (the expected value; det is one arbitrary draw); 3.5% void Monte Carlo; eval 2025-12-01..2026-12-16 (~178 slip days, 26/27 ~55 d); 3 slips/day; stake 1u/slip in the tables (builder stakes .5). ROI CI per cell ~ +-20 pts; paired differences between neighbouring T/RK cells have P(>0) .1-.9 = NOT distinguishable. Honest estimate of the procedure = nested (table 3).
+
+## HEADLINES
+1. Threshold: no T in .535-.56 is provably better; the evidence picks a PLATEAU, not a point. UD2: T .545 RK5 is the centre (25/26 +11.8..+14.6, 26/27 +24.7, DD 30, both seasons positive in det and rand), .54 and .55 are within 2-4 pts, .535 is negative in 25/26, T>=.555 collapses (26/27 -4..-15). The structure agent's .55 is inside the plateau (UD2 .55 RK5 +13.7..+14.0, 25/26 +10, 26/27 +23) but .545 has the lower DD (30 vs 37) and the better 25/26; the nested T-only procedure picks .545 RK5 in 5 of 8 months. UD4 and PP5 keep improving with T up to .56-.57 (fewer days qualify), so there .55-.555 is the lower-regret choice.
+2. UD4 is not honestly provable: nested walk-forward over rule x T x RK gives -9..+3 for every selector (mean of all 108 configs +0.1..+4.8, builder base -1.5 over the same days); fixed cells are +11..+19 but monthly results swing -40..+54. UD2 nested +7..+16, PP5 nested +5..+6 (72% losing days).
+3. Ties: the 94-97% figure is a DAY-level share on the fitted hre. On the live key K only 8% (UD) / 12% (PP) of bucket-days have a tie inside the top 5 (F-fitted hre: 39% / 65%). No secondary key predicts outcome inside ties (AUC .48-.53, CIs straddle .5) except hd itself (already the builder's 2nd key; AUC .516/.527 UD) and, at equal K, a LOWER multiplier (AUC .46/.43 for mult, .54/.57 for breakeven, CIs exclude .5 in both seasons): K slightly over-rewards multiplier. Pipeline tie-break swings (+-15 pts, sign flips with T and app) are noise.
+4. UD multiplier regime: higher_payout mean mult 1.896 (25/26) -> 3.013 (26/27, sd 1.54); lower 1.505->1.531; regular constant 1.786. Normalising 26/27 mults to the 25/26 regime removes ~1/3-1/2 of UD2's 26/27 gain (T.54 RK5 +38.3 -> +24.5; T.55 RK5 +23.0 -> +8.8) and leaves UD4's mostly intact (+33..35 -> +23..41); every normalised cell stays positive in both seasons (UD2 26/27 +6.9..+24.5, UD4 +10.8..+40.9). Top-4-per-bucket legs in 26/27 hit only 48.6% (hd predicted 50.3%): the 26/27 UD edge is multiplier selection, not hit rate. (The flat mm=1 variant is meaningless - it pays lower_payout legs at 1.0 - discard.)
+5. Flags: with flags OFF the v3.4 builder is self-consistent (qualifies on hit_rate_d, ranks on live hit_rate_est = layer D; score_roi unused). Turning ROI_F_FIT on changes live hit_rate_est to the F-fitted value while qualification still reads hit_rate_d => the MISMATCH_F case below (worst in 5 of 5 cells). F is not better than D for the builder (D-F: UD2 +7.2/+5.7, UD4 +3.2/+1.0, PP5 +4.7 ROI pts at the base cells; not significant). Recommendation: do NOT turn the flags on for the builder's sake; if they are turned on for other consumers, pin the builder to hit_rate_d.
+
+## 1. Walk-forward T x RK (B60, v35, eval 2025-12-01). Cell = ROI (25/26 | 26/27); lose%/run/DD from the det run at 1u/slip
+UD2 (Standard 2-pick x3), rand-mean | det:
+| T | RK3 | RK4 | RK5 (lose / run / DD det) |
+|---|---|---|---|
+| .535 | +14.8 (+0.5/+47.9) \| +11.1 | +14.3 (-0.8/+49.4) \| +11.5 | +15.2 (-1.9/+54.5) \| +12.7 (48% / 7 / 68) |
+| .54 | +15.9 (+11.9/+25.0) \| +11.5 | +16.5 (+11.3/+28.4) \| +12.1 | +19.3 (+11.0/+38.3) \| +15.8 (46% / 5 / 45) |
+| .545 | +9.6 (+12.6/+2.6) \| +6.7 | +10.0 (+12.6/+3.9) \| +8.5 | +17.7 (+14.6/+25.0) \| +15.7 (45% / 7 / 30) |
+| .55 | +9.1 (+11.9/+2.6) \| +9.9 | +9.4 (+11.0/+5.7) \| +7.3 | +14.0 (+10.1/+23.0) \| +13.7 (44% / 5 / 37) |
+| .555 | +5.0 (+8.2/-2.7) \| +4.5 | +1.5 (+8.7/-15.0) \| +3.5 | +5.0 (+9.1/-4.4) \| +5.7 (43% / 7 / 40) |
+| .56 | +7.1 (+9.8/+0.1) \| +7.1 | +10.7 (+13.3/+3.9) \| +9.5 | +8.0 (+14.6/-8.4) \| +6.8 (47% / 17 / 48) |
+UD4 (Flex 4-pick x3), rand | det:
+| T | RK3 | RK4 | RK5 (lose / run / DD det) |
+|---|---|---|---|
+| .535 | +4.3 (-0.8/+17) \| +0.7 | +7.2 (+2.3/+18.8) \| +7.3 | +4.4 (-5.4/+28) \| +1.2 |
+| .54 | +9.7 (+8.8/+11.9) \| +5.7 | +13.4 (+10.6/+19.9) \| +12.0 | +14.8 (+7.1/+33.2) \| +12.2 (63% / 8 / 56) |
+| .545 | +11.0 (+11.6/+9.4) \| +5.4 | +13.9 (+13.8/+14.4) \| +11.7 (66% / 10 / 54) | +19.6 (+11.5/+39.8) \| +18.8 (61% / 14 / 44) |
+| .55 | +7.9 (+11.2/-1.6) \| +14.6 | +8.7 (+9.2/+7.2) \| +10.7 | +17.2 (+10.4/+34.7) \| +17.2 (62% / 7 / 56) |
+| .555 | +8.4 (+7.9/+11.9) \| +8.4 | +14.0 (+13.9/+14.5) \| +17.8 (67% / 7 / 24) | +14.2 (+14.2/+14.0) \| +11.4 (66% / 12 / 39) |
+| .56 | +17.1 (+11.4/+89) \| +15.4 | +20.4 (+12.4/+110) \| +18.4 | +18.2 (+15.9/+33.8) \| +16.2 (67% / 7 / 23) |
+| .565-.58 (ext) | +19..+23, 25/26 +10..+18, DD 17-34, only 136-142 of 178 days qualify; 26/27 +97..+152 = high-multiplier outlier | | |
+PP5 (Flex 5-pick x3, regular lines), rand | det:
+| T | RK3 | RK4 | RK5 (lose / run / DD det) |
+|---|---|---|---|
+| .535 | +11.8 (+5.7/+28) \| +4.9 | +9.4 (+2.4/+27.7) \| +6.9 | +3.4 (-4.9/+24.9) \| +3.1 |
+| .54 | +15.0 (+10.7/+26.4) \| +5.1 | +15.3 (+12.5/+22.7) \| +5.5 | +6.8 (+0.6/+23.0) \| +2.0 |
+| .545 | +14.5 (+10.5/+25.3) \| +12.1 | +14.1 (+16.3/+8.3) \| +14.6 | +9.1 (+11.0/+4.3) \| +9.5 (71% / 15 / 72) |
+| .55 | +17.9 (+11.7/+34.6) \| +17.3 | +16.9 (+18.1/+13.7) \| +16.9 (72% / 17 / 53) | +11.9 (+15.0/+3.7) \| +10.4 (72% / 15 / 62) |
+| .555 | +12.9 (+2.3/+45) \| +10.8 | +10.3 (+9.7/+12.2) \| +13.3 | +10.1 (+10.8/+8.1) \| +5.6 |
+| .56 | +7.3 (+2.4/+24.9) \| +3.3 | +17.3 (+18.0/+14.4) \| +21.8 | +19.0 (+21.8/+11.9) \| +18.6 (70% / 11 / 31) |
+| .565 (ext) | +10.6 \| +8.9 | +15.7 (+11.5/+37) \| +18.4 | +19.9 (+19.3/+21.3) \| +16.0 (spd 2.35, 66% / 10 / 30) |
+| .57 (ext) | +2.4 \| -16.1 | +6.4 \| +10.3 | +8.0 \| +6.8 |
+T-marginal (mean over RK, rand): UD2 .535 +14.7 (25/26 -0.8) / .54 +17.2 / .545 +12.4 / .55 +10.9 / .555 +3.9 / .56 +8.6; UD4 +5.3 / +12.6 / +14.9 / +11.3 / +12.2 / +18.6; PP5 +8.2 / +12.4 / +12.6 / +15.6 / +11.1 / +14.6. RK-marginal: UD2 RK5 +13.2 vs +10.3/+10.4; UD4 RK5/4/3 +14.7/+12.9/+9.7; PP5 RK3/4/5 +13.2/+13.9/+10.1.
+Monthly (rand-mean ROI, slips): UD2 T.545/.55 RK5 -20..-18 only in Feb-26; UD4 T.545 RK4 Feb -40, Nov -19; PP5 T.55 RK5 Apr -40, Oct -48.
+Shared-player UD2 + UD4 combined (the builder shares one <=1-player rule across both sets), stake .5/.5, slips/day, ROI (25/26 | 26/27), lose, run, DD in units:
+| UD2 (T,RK) + UD4 (T,RK) | slips/day | det | rand-mean |
+|---|---|---|---|
+| .54/5 + .545/4 (v3.4 today) | 5.8 | +12.2 (+6.1/+27.7) 53% 5 d DD 23.8 | +10.8 (+5.0/+25.8) 56% DD 24.0 |
+| .545/5 + .545/4 | 5.8 | +11.0 (+5.6/+24.4) 52% DD 21.4 | +9.6 (+5.8/+19.3) DD 19.0 |
+| .55/5 + .55/4 (structure's .55) | 5.7 | +6.1 (-0.4/+23.3) 56% DD 48.2 | +7.0 (+1.5/+21.7) DD 45 |
+| .545/5 + .555/5 | 5.6 | +13.2 (+9.8/+22.7) 53% run 7 DD 18.8 | +11.6 (+7.1/+24.5) 56% run 6 DD 23.3 |
+| .545/5 + .555/4 | 5.4 | +12.6 (+7.7/+29.0) 56% DD 20.3 | +11.1 (+5.4/+29.8) DD 24.9 |
+| .54/5 + .555/4 | 5.4 | +13.5 (+7.8/+32.3) DD 25.0 | +12.3 (+5.3/+35.4) |
+| .55/5 + .555/4 | 5.4 | +12.4 (+7.7/+28.5) DD 26.4 | +11.2 (+6.2/+28.3) |
+| .545/5 + .55/5 | 5.8 | +5.2 (+1.6/+14.4) DD 30.9 | +5.2 (+2.8/+11.3) |
+Note UD4 at exactly T .55 is a local dip in RK4/RK3 (+8.7/+7.9) between .545 and .555: another sign that cell-level differences are noise.
+
+## 2. Tie-break study (UD4 pool, PP5 pool; regular lines for PP)
+- tie share in the top-5 of a bucket-day: UD hre(F) 38.6% / hd 8.1% / K 7.7%; PP hre(F) 64.5% / hd 12.2%. Days with >=1 tie anywhere: 94-100% (the "94-97%" figure).
+- Concordance AUC of a secondary key inside groups of legs with equal F-hre (groups with >=2 legs: UD 7.6k, PP 5.9k) and inside K-bins of .004 (UD 14.9k, PP 11.1k groups); 25/26 | 26/27, bootstrap over days. UD sameF: hd .516 [.500,.531] | .527 [.499,.558]; trail_ew10 .502 | .518; trail 10/30/60 .497 | .502; minutes10 .483 [.471,.497] | .497; line .484 [.471,.498] | .476; fitted score_roi = hd. UD K-bin: hd .523 | .539; breakeven .537 | .570; mult .463 | .430; roi_floor .504 | .543; trail_ew10 .511 | .536; minutes .499 | .478. PP sameF: hd .505 | .518; trail_ew10 .514 | .516; trail10/30/60 .510 | .528; minutes .497 | .500; line .492 | .484. PP K-bin: everything .49-.51 (minutes10 .514 | .506, the only >.5 CI in 25/26).
+- Pipeline (B60, base RK, tie-break by key, vs random mean): primary F hre x mm UD4 T.545: +trail_ew10 +14.3, +minutes +4.7, +hd +1.0, -hd -7.9; at T.55: +trail_ew10 +15.0, +minutes +6.3, +hd -2.2; PP5 F hre T.545/.55: +hd +2.7/+6.5, +trail_ew10 -6.4/-0.9, +minutes -5.3/+3.9, -trail -16.7/-15.7. Primary live K: every key within +-4 (UD4 T.545 +trail_ew10 +2.8 / -trail +2.4 = same sign both ways = noise; PP5 -3.8..+2.4). The "+14/+15" for trailing on UD4/F is not reproduced at the live key, not reproduced on PP5 (negative), and its reverse sign is also positive => reject.
+- Verdict: keep the builder's order (-K, -hd, pid asc). Because hit_rate_est live = layer D has 3.5-4.7k distinct values, pid only decides ~8-12% of bucket-days and is arbitrary but harmless (rand-vs-det difference of the whole pipeline is +-3-4 pts, same size as T-cell noise). If a secondary key is wanted for symmetry, "lower multiplier first" is the only one with CIs excluding .5 in both seasons, and it is already implied by -hd at equal K.
+
+## 3. Nested walk-forward over rule (B60, A60, R30, EB k=50/100/200) x T (6) x RK (3 UD..5): 108 configs/struct, 2 seeds, NP=4; at each month choose by prior-month ROI or t-stat (k=1 best, k=10 ensemble mean); evaluated on 165 days from ~Mar-2026
+| struct | selector space | nested ROI (25/26 | 26/27) | lose / run / DD | mean of ALL configs | builder base cell |
+|---|---|---|---|---|---|---|
+| UD2 | all rules x T x RK, k=10 roi | +8.9 (+7.0/+11.7) | 53% / 5 / 16 | +8.2 | +22.5 (T.54 RK5) |
+| UD2 | B60 only, T x RK, k=10 tstat | +10.7 (+7.2/+14.9) | 52% / 5 / 19 | +10.6 | +22.5 |
+| UD2 | B60, RK=5, T only, k=1 | +16.1 (+5.6/+28.6) | 49% / 7 / 21 | +14.1 | +22.5; picks T.545 in 5 of 8 months, .54 in 2 |
+| UD2 | all rules, k=1 roi | -5.5 (+5.3/-21.0) | 54% / 11 / 49 | | rules pick EB100 = unstable at k=1 |
+| UD4 | all rules x T x RK k=1 / k=10 | -2.0 / -5.0 (25/26 -11.6 / -11.5) | 63-64% / 7 / 27 | +0.1 | -1.5 |
+| UD4 | B60 only k=10 roi / tstat | +2.4 / +2.9 (25/26 -8.6 / -7.8, 26/27 +22) | 65-67% / 8 / 26-27 | +4.8 | -1.5 |
+| UD4 | B60 RK=4 T only k=1 roi/tstat | -6.2 / +3.1 | 68-71% / 13 / 37-52 | +3.6 | -1.5 |
+| PP5 | B60, T x RK k=1 / k=10 | +6.2 (+1.6/+12.7) / +5.3 (-1.1/+15.0) | 67-72% / 10-11 / 26-34 | +6.3 | +0.3 (T.55 RK5) |
+| PP5 | all rules k=1 / k=10 | +5.2 / -6.0 | 73-75% / 7-10 | +3.0 | +0.3 |
+Rule marginals (mean over RK; full period): B60 >= A60 ~ R30 for UD2 (.54: +19.2/+27.6/+24.1) and UD4 (.545: +15.3/+18.2/+22.8), EB200 is unstable (UD4 T.56 -8.0, PP5 T.56 -8.5, T.555 +26.4), EB50/100 add nothing consistent. Conclusion: keep B60; the selector cannot beat 'average config' on UD4/PP5, so the choice of T for those structures is not an optimisation target - take the plateau centre and treat the ROI as a ~+3..+6 expectation with +-12 SE. (Caveat: nested uses only 8 monthly decisions and the first 3 months are burn-in; the later 60% of days is weaker for UD4 than the full period, which includes the strong Dec-Jan.)
+
+## 4. Multiplier normalisation by season (UD), B60 rand-mean, ROI (25/26 | 26/27)
+| cell | raw | normalised to 25/26 regime |
+|---|---|---|
+| UD2 T.54 RK5 | +19.3 (+11.0/+38.3) | +15.1 (+11.0/+24.5) |
+| UD2 T.545 RK4 | +10.0 (+12.6/+3.9) | +10.9 (+12.6/+6.9) |
+| UD2 T.55 RK4 | +9.4 (+11.0/+5.7) | +10.1 (+11.0/+8.1) |
+| UD2 T.55 RK5 | +14.0 (+10.1/+23.0) | +9.7 (+10.1/+8.8) |
+| UD4 T.54 RK5 | +14.8 (+7.1/+33.2) | +17.0 (+7.1/+40.9) |
+| UD4 T.545 RK4 | +13.9 (+13.8/+14.4) | +13.0 (+13.8/+10.8) |
+| UD4 T.55 RK4 | +8.7 (+9.2/+7.2) | +12.6 (+9.2/+23.4) |
+| UD4 T.55 RK5 | +17.2 (+10.4/+34.7) | +13.5 (+10.4/+23.2) |
+Mean multiplier by line type (25/26 -> 26/27): higher_payout 1.896 -> 3.013 (sd .109 -> 1.540), lower_payout 1.505 -> 1.531, regular 1.786 -> 1.786. Top-4/bucket-day legs by K: 25/26 hit .5153 (hd .5278), won*mm .5010; 26/27 hit .4862 (hd .5028), won*mm .5008 raw vs .4430 normalised. Reading: 25/26 is the clean season (unchanged by normalising) and is positive in all 8 cells (+7.1..+13.8); the 26/27 gain is partly a regime effect for UD2 (T.55 RK5 +23 -> +9) but never negative once normalised, so qualification 'positive in 2025-26 AND 2026-27' holds under both mult regimes for UD2 T.54-.55 and UD4 T.54-.55.
+
+## 5. Flags (ROI_SCORE_FIT / ROI_F_FIT): read-only analysis; workers untouched
+Facts: live board_roi rows from 12-16 have hit_rate_d NULL, hit_rate_est = layer D, score_roi = hand blend; history = replay (hit_rate_d = D, hit_rate_est = F, score_roi fitted). Builder v3.4 keys on hit_rate_est x mm live and on coalesce(hit_rate_d, hit_rate_est) x mm in history = D in both => already consistent with flags OFF.
+| scenario (B60, rand-mean) | UD2 T.54 RK5 | UD2 T.55 RK5 | UD4 T.545 RK4 | UD4 T.55 RK4 | PP5 T.55 RK5 |
+|---|---|---|---|---|---|
+| D x mm (live today, flags OFF) | +19.3 (11.0/38.3) | +14.0 (10.1/23.0) | +13.9 (13.8/14.4) | +8.7 (9.2/7.2) | +11.9 (15.0/3.7) |
+| F x mm (flags ON, builder reads hit_rate_est) | +12.1 (9.9/17.1) | +8.3 (13.5/-3.7) | +10.7 (11.3/9.2) | +7.7 (9.9/1.2) | +7.2 (11.1/-3.1) |
+| MISMATCH_F (qualify on D cells, rank+sort F: flags ON, builder unchanged) | +4.0 (2.3/7.8) | +7.5 (4.3/14.7) | +5.5 (6.6/2.7) | +4.5 (4.4/4.7) | +8.3 (8.2/8.5) |
+| fitted score_roi key (flags ON, builder on sr) | +11.8 | +6.6 | +6.9 | +9.7 | +12.5 |
+| hand score key (flags OFF, builder on sr) | +4.2 | +16.2 | +13.9 | +11.3 | +11.2 |
+Paired dROI vs D: F P(>0) .21/.29/.40/.47/.35; MISMATCH .05/.22/.20/.33/.33 (CIs +-20): F is never reliably better, the mismatch is the worst or near-worst everywhere. Calibration: logloss F slightly better than D overall (UD 25/26 .68816 vs .68857, 26/27 .62917 vs .62945; PP equal) and at the top bin (UD top-3/bucket-day: D predicts .531/.505, real .515/.487; F predicts .522/.524, real .515/.517) but F carries less ranking spread; D top-4 vs F top-4 leg sets overlap 83% (UD), 100% (PP, hd ~ hre).
+Power: the daily D-vs-F P&L difference has sd 3.0-4.4u (UD) -> 2,300-7,000 betting days to see a 5-pt ROI gap at 80% power (PP score keys 330-400 days only because their picks are almost identical). A two-week live ROI comparison therefore CANNOT decide the flags; it can only verify mechanics.
+Two-week check design (no worker changes; needs the owner's replay env):
+ 1. Each day after the live build (P3 + board_roi + final_slips snapshot), run replay_board_roi.mjs with RR_STORE=prod for that game_date (reads production, writes only nba_score.board_roi_v2, as-of coefficients) = what the board would be with both fits ON. Snapshot the live board_roi rows of the same day (built_at) into a side table so later rebuilds cannot overwrite them.
+ 2. Daily pass/fail checks (14 days, ~700 UD + 700 PP regular legs/day): (a) layer D identity: live hit_rate_est == replay hit_rate_d to 1e-4 for >=99.9% of legs (validates that K = D is the same number live and in history); (b) hand reproduction: mean|stored score_roi - emulated hand| <= 0.1 (was 0.07); (c) bucket top-RK overlap live-vs-replay under D >= 0.99, and F-vs-D overlap within 0.83 +-0.05 (UD) / >=0.97 (PP) as the history says; (d) rebuild the builder on board_roi_v2 using D keys -> slips identical to final_slips rows; using F keys -> report slip/leg differences; (e) grade both slip sets on real results (descriptive only, no decision).
+ 3. Decision rule: flip the flags only if (a)-(c) hold AND the builder is first pinned to hit_rate_d for BOTH qualification and ranking (so flags cannot change K), or the builder is re-qualified and re-validated on F with a fresh T plateau (history says F gives -2..-7 pts vs D, so there is no reason to). Until then: advice = keep flags OFF for the builder; the research-consistent change is already in v3.4 (D x mm).
+
+## VERDICT TABLE (round 4)
+| item | verdict | evidence |
+|---|---|---|
+| UD2 Standard 2 x3, T .545 RK5, K=hd x mm, B60 | ADOPT | rand +17.7 (+14.6/+25.0), det +15.7 (+11.8/+24.7), lose 45%, run 7, DD 30 (1u); nested T-only +16.1 (+5.6/+28.6); normalised 26/27 still >= +6.9 |
+| UD4 Flex 4 x3, T .555 RK5 | SHADOW (low stake) | rand +14.2 (+14.2/+14.0), det +11.4 (+11.6/+10.9), lose 66%, run 12, DD 36-39; nested ~0 (-9..+3) |
+| UD2 + UD4 combined (.545/5 + .555/5, stake .5/.5) | adopt as the pair | +13.2 det / +11.6 rand (25/26 +9.8/+7.1, 26/27 +22.7/+24.5), lose 53-56%, run 6-7, DD 19-23u, 5.6 slips/day |
+| PP5 Flex 5 x3, T .55 RK4 | SHADOW only | rand/det +16.9 (+18.1/+13.7, +17.7/+14.7), lose 72%, run 14-17, DD 42-53; nested +6 (+1.6/+12.7) |
+| T .55 for UD2 + UD4 (structure agent) | within noise; slightly worse | combo .55/5+.55/4 +6.1..+7.0, DD 45-48 vs .545/.555 +11..+13, DD 19-23 |
+| T .54 / .545 for UD4 (v3.4 today) | within noise; DD high | UD4 RK4 .545 +11.7..+13.9 but DD 53-54, run 10-24 |
+| tie-break secondary keys (trailing, minutes, line, rf, cert) | REJECT | AUC .48-.53, pipeline effects +-15 sign-unstable |
+| hard rule B60 vs A60/R30/EB | keep B60 | nested rule choice does not beat B60; EB200 unstable |
+| ROI_SCORE_FIT / ROI_F_FIT flags for the builder | NOT ADVISABLE; builder is already consistent with flags off; if turned on pin builder to hit_rate_d | F -2..-7 pts vs D, MISMATCH_F worst, power ~0 for a 2-week ROI check |
+
+## Recommended builder parameters (v3.5)
+SETS: UD2 ("underdog","underdog",None, T=.545, RK=5, size 2, ns 3, key K=hit_rate x MM), UD4 (T=.555, RK=5, size 4, ns 3), PP5 (regular only, T=.55, RK=4, size 5, ns 3, key K=hit_rate), SL5/FL5 unchanged shadow (not tested). Rule B60 as coded in qualify() (N1=60, N2=15, veto). Tie-break: sort (-K, -hre, pid). Stakes UD2 .5, UD4 .5 (or .35 while shadow), PP5 .4 shadow. Qualification and ranking must both read hit_rate_d where present (coalesce(hit_rate_d, hit_rate_est)) - on live rows that is hit_rate_est (D) until the flags change.
+
+## Caveats
+~55 days of 26/27; per-cell ROI SE +-12-20 so every T/RK difference below ~10 pts is indistinguishable; the 18-cell grids per structure are not multiplicity corrected; nested uses 8 monthly decisions; the 26/27 UD figures contain the higher_payout multiplier regime (3.0 vs 1.9); the combined UD2+UD4 numbers apply the shared <=1 player rule via prior-slip seeding (builder order UD2 then UD4); Sleeper/Fliff/Betr not run; the 3.5% void model is iid.
+
+## Next 5 ideas
+1. K = hd x mm^a with a in .5-1 (tie study: at equal K the lower-multiplier leg wins more, AUC .57 on breakeven) - walk-forward in pool.
+2. Per-structure T by bucket lower confidence bound (v - z*se) instead of flat T, nested, since T behaviour differs by structure (UD2 peaks .54-.545, UD4/PP5 rise to .56+).
+3. Higher-T regime for UD4/PP5 (.565-.58) with a minimum-days guard: only 136-164 of 178 days qualify and the 26/27 outliers are multiplier driven; test with normalised mults and slips/day >= 2.
+4. Run the two-week mechanical live-vs-replay check (section 5) and, in parallel, grade the 12-17..12-21 final_slips.
+5. UD2 + UD4 + PP5 portfolio stake sizing under the shared rule (bootstrap DD95) now that combined DD in units is known.
