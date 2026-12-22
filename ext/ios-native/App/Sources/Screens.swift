@@ -113,7 +113,7 @@ struct HistoryRow: View {
         HStack(spacing: 12) {
             Thumb(raw: item.img.map { [$0] } ?? [], size: 52)
             VStack(alignment: .leading, spacing: 2) {
-                Text(item.name).font(.subheadline.weight(.semibold)).foregroundColor(Theme.ink).lineLimit(2)
+                Text(item.name.niceName(brand: item.brand)).font(.subheadline.weight(.semibold)).foregroundColor(Theme.ink).lineLimit(2)
                 if !item.brand.isEmpty { Text(item.brand).font(.caption).foregroundColor(Theme.muted) }
             }
             Spacer(minLength: 4)
