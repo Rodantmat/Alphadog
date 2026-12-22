@@ -58,6 +58,15 @@ def main():
         subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", "psycopg[binary]"]); import psycopg
     conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.autocommit = True
     conn.execute(DDL)
+    # round 6 spacing guard: several event triggers (P3 / builder / re-check completions) can land within minutes of each other; one snapshot per >= SPACING min
+    sp = float(os.environ.get("SPACING", "12") or 0)
+    if sp and not os.environ.get("FORCE"):
+        last = conn.execute("select max(snapshot_ts) from nba_research.x_online_status where kind='meta'").fetchone()[0]
+        if last is not None and (ts - last).total_seconds() / 60 < sp:
+            print(f"SKIP|last snapshot {last.isoformat()} is < {sp:g} min old", flush=True)
+            if os.environ.get("GITHUB_OUTPUT"):
+                with open(os.environ["GITHUB_OUTPUT"], "a") as fo: fo.write("wrote=0\n")
+            return
     with conn.cursor() as cur:
         cur.executemany("""insert into nba_research.x_online_status (snapshot_ts, source, kind, game_date, event_id, team, player, status, detail, spread, total, tip_ts, src_ts)
             values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", [(a, b, c, d, e, f, g, h, i, (sp if isinstance(sp, (int, float)) else None), (to if isinstance(to, (int, float)) else None), tp, st) for (a, b, c, d, e, f, g, h, i, sp, to, tp, st) in rows])
