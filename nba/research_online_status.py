@@ -1,0 +1,54 @@
+#!/usr/bin/env python3
+"""RESEARCH - ONLINE front round 3: timestamped status snapshots (insert-only) into the NEW table nba_research.x_online_status.
+Sources (free, no key, reachable from Actions): ESPN site.api NBA injuries + scoreboard (spread, over/under, tip time, game status).
+One run = one snapshot_ts. Run manually via nba-research-run.yml (no cron). Schedule by dispatching ~T-120/T-60/T-30 min before tips.
+kind='injury': team, player, status, detail (ESPN comment), src_ts (ESPN item date). kind='line': event_id, team=home abbr, player=away abbr,
+spread (home spread as ESPN gives it, negative = home favourite), total, tip_ts, status=game state.
+Never writes any other table. Env: DRY=1 prints only."""
+import os, json, time, datetime as dt, urllib.request, urllib.error
+import psycopg
+UA = {"User-Agent": "Mozilla/5.0 (research snapshot)", "Accept": "application/json"}
+def get(url):
+    for i in range(3):
+        try:
+            return json.loads(urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=30).read())
+        except Exception as e:
+            err = str(e)[:100]; time.sleep(2)
+    print("FETCHFAIL|", url, err); return None
+DDL = """create table if not exists nba_research.x_online_status (
+ id bigserial primary key, snapshot_ts timestamptz not null, source text not null, kind text not null, game_date date, event_id text,
+ team text, player text, status text, detail text, spread numeric, total numeric, tip_ts timestamptz, src_ts text)"""
+def main():
+    ts = dt.datetime.now(dt.timezone.utc); rows = []
+    inj = get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/injuries")
+    sb = get("https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard")
+    # team name -> abbreviation (from scoreboard) so injury rows carry an abbr
+    abbr = {}; gdate = {}
+    if sb:
+        for e in sb.get("events", []):
+            c = e["competitions"][0]; tip = e.get("date")
+            tipd = dt.datetime.fromisoformat(tip.replace("Z", "+00:00")) if tip else None
+            gd = (tipd - dt.timedelta(hours=8)).date() if tipd else None     # US evening games: PT calendar date
+            home = next(x for x in c["competitors"] if x["homeAway"] == "home"); away = next(x for x in c["competitors"] if x["homeAway"] == "away")
+            for x in (home, away):
+                abbr[x["team"].get("displayName")] = x["team"].get("abbreviation"); gdate[x["team"].get("abbreviation")] = gd
+            od = (c.get("odds") or [{}])[0]
+            sp = od.get("spread"); tot = od.get("overUnder")
+            rows.append((ts, "espn_scoreboard", "line", gd, e.get("id"), home["team"]["abbreviation"], away["team"]["abbreviation"], e["status"]["type"]["name"], od.get("details"), sp, tot, tipd, None))
+    if inj:
+        for t in inj.get("injuries", []):
+            tn = t.get("displayName"); ab = abbr.get(tn, tn)
+            for i in t.get("injuries", []):
+                a = i.get("athlete", {})
+                rows.append((ts, "espn_injuries", "injury", gdate.get(ab), None, ab, a.get("displayName"), i.get("status"), (i.get("shortComment") or "")[:300], None, None, None, i.get("date")))
+    print(f"SNAP|ts={ts.isoformat()}|lines={sum(1 for r in rows if r[2]=='line')}|injuries={sum(1 for r in rows if r[2]=='injury')}", flush=True)
+    for r in rows[:6]: print("SAMPLE|", r[1:9], r[9:12])
+    if os.environ.get("DRY"): return
+    conn = psycopg.connect(os.environ["DATABASE_URL"]); conn.autocommit = True
+    conn.execute(DDL)
+    with conn.cursor() as cur:
+        cur.executemany("""insert into nba_research.x_online_status (snapshot_ts, source, kind, game_date, event_id, team, player, status, detail, spread, total, tip_ts, src_ts)
+            values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", [(a, b, c, d, e, f, g, h, i, (sp if isinstance(sp, (int, float)) else None), (to if isinstance(to, (int, float)) else None), tp, st) for (a, b, c, d, e, f, g, h, i, sp, to, tp, st) in rows])
+    n = conn.execute("select count(*), count(distinct snapshot_ts) from nba_research.x_online_status").fetchone()
+    print(f"TABLE|nba_research.x_online_status rows={n[0]} snapshots={n[1]}", flush=True)
+if __name__ == "__main__": main()
