@@ -236,6 +236,10 @@ struct ResultView: View {
             if p.score == nil && !(p.hasNutrition || p.hasIngredients) {
                 note("camera", tr("nodata.ask"), Theme.infoBg)
             }
+            if !(p.hasNutrition && p.hasIngredients) {
+                Button { showAdd = true } label: { Label(tr("nodata.add"), systemImage: "camera.fill") }
+                    .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("nodata.add")
+            }
             Button { showMethod = true } label: { Label(tr("verdict.breakdown"), systemImage: "info.circle") }
                 .font(.subheadline.weight(.semibold)).foregroundColor(Theme.accentText).accessibilityIdentifier("method.open")
         }
