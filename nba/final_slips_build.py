@@ -5,13 +5,16 @@ POOL METHOD (research ADDENDUM72, evaluator nba/research_pool_slips.py): a bucke
 sort key K = hit_rate_est x MM for UD / hit_rate_est otherwise, <= RK) qualifies when pooled n>=60 and v=avg(won*MM) >= T over 2025-26 + 2026-27 and
 2026-27 (n>=15) is not below T. Qualification is recomputed from nba_research.legs_graded at every build. Slips are filled greedily from qualified legs
 (payout-aware key sr), distinct player + team inside a slip, player cap 2 per day, any two slips of one app share at most 1 player.
-Sets (v3.5, unchanged in v3.6):
-  UD4  underdog   Flex 4-pick x3/day      T=.545 RK=4  stake 0.7   PRIMARY (live)
-  UD2  underdog   Standard 2-pick x3/day  T=.54   RK=5  stake 0.3   SHADOW (separate pool)
-  PP5  prizepicks Flex 5-pick x3/day      T=.55   RK=5  stake 0.4   SHADOW, regular + standard only
-  SL5  sleeper    Flex 5-pick x3/day      T=.55   RK=5  stake 0.6   SHADOW, pool from UD regular legs on the Sleeper board (UNCONFIRMED Flex pricing, PP table proxy)
-  FL5  fliff      same as SL5 for Fliff                 stake 0.6   SHADOW (UNCONFIRMED)
+Sets (v3.7; evidence: nba/research/AGENT_STRUCTURE_LOG_R10.md + R9, AGENT_COMPOSITION_LOG_ENTRY7.md, AGENT_ROI_LOG_ENTRY7.md; table = SPECS below):
+  PRIMARY (UD, stake 0.3u each, lines regular+lower_payout, placeable legs only, playoff days skipped, qualification without season veto, caps P3 L2 G6, <=1 shared player between ALL primary slips):
+    UDBR  2-pick Standard x2 (T.55 RK5) + 4-pick Flex x1 (T.55 RK3), fill key sr (hre x MM)
+    UDHR  same sets, fill key rav_hand_shr (rank-average of hand blend and shr = .4 pv + .3 + 1e-4 ev), built after UDBR so slips never share 2+ players
+  SHADOW UD: UD4 Flex 4-pick x3 T.545 RK3 all line types 0.2u (composition r7) | UD2 Standard 2-pick x3 T.54 RK5 0.3u (kept) | UD4X2 Flex 4-pick x2 T.54 RK3 chained after UDBR 0.2u |
+    UD2X6 Standard 2-pick x6 T.545 RK5 regular+lower 0.2u | UDTH threes 2-pick x2 T.55 RK5 0.1u | SHXH / SHXN = UDBR sets filled by hier:p (roi r7 calibrated key) / hier:p with Over legs dropped, 0.1u
+  SHADOW PP: PP5 Flex 5-pick x3 T.54 RK4 0.4u | PP4F57 Flex 4-pick x3 T.57 RK5 0.1u | PP5F57 Flex 5-pick x3 T.57 RK5 0.1u (regular + standard only)
+  SHADOW derived (UNCONFIRMED payouts, stake 0, tracked only): SL5 sleeper, FL5 fliff (Flex 5-pick x3 T.55 RK5, pool from UD regular legs on that app's board)
   Betr: no composition is positive in both seasons -> none.
+AVAILABILITY LAYER v3.7: before ranking, legs whose player is Out/Doubtful on the latest official report (nba_research.x_online_avail veto_class=veto, fallback x_online_inj_live) are removed in EVERY pool; counts logged.
 HYGIENE v3.6 (no change to thresholds, ranking keys, set definitions or stakes):
   1. UD pools (all structures, and the UD pool feeding SL5/FL5) remove legs whose LATEST nba_market.ud_line_flags row for
      (normalised player, base_market of the prop, line) has prediction_market or hide set BEFORE ranking (ranks are among placeable legs; qualify() history untouched).
