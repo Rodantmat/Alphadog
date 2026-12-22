@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RESEARCH (READ-ONLY) composition round 8 (engine = r7 infrastructure + R8 modes pp1 pp2 pr2 sl3 pf4; prints R8| lines): the Prediction-leg problem (placeable-only UD evidence). Prints only (R7| lines).
+"""RESEARCH (READ-ONLY) composition round 8 (engine = r7 infrastructure + R8 modes pp1 pp2 pp3 pr2 sl3 pf4; prints R8| lines): the Prediction-leg problem (placeable-only UD evidence). Prints only (R7| lines).
 MODE f1 (flag semantics, flag-rate model, flagged-vs-clean outcome test), u1 (UD4x3 on the placeable universe: qualification x pool x world grid),
 u2 (other UD structures / line types / Power on the placeable universe), p1 (multi-app frontier UD placeable + PP5, exposure caps, stake MC).
 WORLDS: flags are known only from 2026-10-20 (W0). Earlier days: flag SIMULATED = Bernoulli(scale * p_hat(prop, line_type, hre band)) fitted on the flag window, independent of the
@@ -845,3 +845,17 @@ elif MODE == "pf4":
     for z in top[:5]: print(f"R8|pf4oos|k{z[2]}|{' + '.join(names[i] for i in z[3])}|spd={z[4]:.1f}|H1={100*z[0]:+.1f}|H2={100*z[1]:+.1f}", flush=True)
     if SFC:
         allc = dict(COMPS); allc.update(SFC); frontier(allc, "PP+UD+SL/FL(26/27 proxy, H1 excludes them)")
+elif MODE == "pp3":
+    rows = rawrows("prizepicks"); dd_ = collections.defaultdict(set)
+    for r in rows:
+        if r[0] < S2: dd_[r[2]].add(r[0])
+    OLD = {p for p, s in dd_.items() if len(s) >= 40}; print(f"R8|pp3|props listed >=40 days before 2026-07-01 (OLD): {sorted(OLD)}", flush=True)
+    newp = collections.Counter(r[2] for r in rows if r[0] >= S2 and r[2] not in OLD); print(f"R8|pp3|NEW props (26/27 board, leg counts): {dict(newp.most_common(12))}", flush=True)
+    for (size, power, T, RK, ns) in [(5, 0, .54, 4, 3), (5, 0, .55, 5, 3), (5, 1, .55, 5, 3), (5, 0, .54, 5, 3), (6, 0, .55, 5, 3), (4, 0, .54, 4, 3)]:
+        pl, _ = pool("prizepicks", "ev", T, RK)
+        for nm, flt in (("all", lambda p: True), ("OLD props only", lambda p: p in OLD), ("NEW props only", lambda p: p not in OLD)):
+            pl2 = {d: [l for l in L if flt(l["prop"])] for d, L in pl.items()}
+            pl2 = {d: L for d, L in pl2.items() if L}
+            cfg = dict(name="x", pool=pl2, size=size, ns=ns, price="PP", R={"sk": "ev", **({"power": 1} if power else {})}, kind="PP")
+            sl = [s for s in build_multi([cfg], {"indep": True}) if s["d"] <= UW]
+            L8("pp3", f"PP{size}{'P' if power else 'F'} T{T} RK{RK} x{ns} | {nm}", st_of(sl), ci=True)
