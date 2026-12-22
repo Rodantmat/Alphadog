@@ -95,14 +95,14 @@ def monday(d): return d - dt.timedelta(days=d.weekday())
 # ================================================================== MODE D1
 def day_arrays(T=.545, RK=3):
     """per game day aggregates of the qualified UD pool (hier key available), Under legs and all legs"""
-    pl = S.pool(R7.SRCDK["UD"], T, RK, "none", "hi"); G = S.GDAYS; nd = len(G); ks = ("nU", "gH", "gR", "v", "hit", "hre", "pH", "mm", "nO", "depth", "nvoid", "oU", "gHo", "nUo")
+    pl = S.pool(R7.SRCDK["UD"], T, RK, "none", "hi"); G = S.GDAYS; nd = len(G); ks = ("nU", "gH", "gR", "gHm", "v", "hit", "hre", "pH", "mm", "nO", "depth", "nvoid", "oU", "gHo", "nUo")
     A = {k: np.zeros(nd) for k in ks}
     for i, d in enumerate(G):
         C = pl.get(d) or []; A["depth"][i] = len(C)
         for c in C:
             if c["void"]: A["nvoid"][i] += 1; continue
             if c["sd"] == 1:
-                A["nU"][i] += 1; A["gH"][i] += c["won"] - c["p_hier"]; A["gR"][i] += c["won"] - c["hre"]; A["v"][i] += c["won"] * c["mm"] - 1; A["hit"][i] += c["won"]; A["hre"][i] += c["hre"]; A["pH"][i] += c["p_hier"]; A["mm"][i] += c["mm"]
+                A["nU"][i] += 1; A["gH"][i] += c["won"] - c["p_hier"]; A["gR"][i] += c["won"] - c["hre"]; A["gHm"][i] += c["mm"] * (c["won"] - c["p_hier"]); A["v"][i] += c["won"] * c["mm"] - 1; A["hit"][i] += c["won"]; A["hre"][i] += c["hre"]; A["pH"][i] += c["p_hier"]; A["mm"][i] += c["mm"]
                 if c["fam"] == R7.FIX["oth"]: A["oU"][i] += 1
             else: A["nO"][i] += 1
     return A
@@ -127,6 +127,17 @@ def thr_metrics(P, Sl, m):
                 ho_roi=(100 * x[hb].sum() / s[hb].sum()) if s[hb].sum() > 0 else float("nan"), ho_u=float(x[hb].sum()), ho_expo=float(s[hb].sum()))
 
 
+def sr_(P, Sl, m, mask):
+    b = (Sl > 0) & mask & gmasks()[0]; s_ = (Sl * m)[b].sum()
+    return "na" if s_ <= 0 else "%+.1f" % (100 * (P * m)[b].sum() / s_)
+
+
+def dn_(P, Sl, m, mask):
+    b = (Sl > 0) & mask & gmasks()[0]; x = (P * m)[b]; s_ = (Sl * m)[b]
+    if len(x) == 0 or s_.sum() <= 0: return float("nan")
+    return curve(x, b)[0] / (s_.sum() / len(x))
+
+
 def mode_d1(conn):
     G = S.GDAYS; is_, ho, h1, h2, m3 = gmasks(); A = day_arrays(); wk0 = D("2026-01-01")
     # ---- weekly table of the qualified pool (UD, T.545 RK3, Under)
@@ -137,10 +148,10 @@ def mode_d1(conn):
         for k in ("nU", "gH", "gR", "v", "hit", "hre", "pH", "mm", "depth", "nO", "oU"): z[k] += A[k][i]
     for w, z in wk.items():
         n = max(z["nU"], 1)
-        tee(f"D1|WEEKLY UD qualified pool Under (T.545 RK3, hier) wk {w}: days {int(z['days'])} legs/day {z['depth']/z['days']:.1f} (Under {z['nU']:.0f}, Over {z['nO']:.0f}, oth-Under {z['oU']:.0f}) hit {z['hit']/n:.3f} hre {z['hre']/n:.3f} p_hier {z['pH']/n:.3f} gap vs hre {z['gR']/n:+.3f} gap vs p_hier {z['gH']/n:+.3f} v-1 {z['v']/n:+.3f} mean mult {z['mm']/n:.3f}")
+        tee(f"D1|WEEKLY UD qualified pool Under (T.545 RK3, hier) wk {w}: days {int(z['days'])} legs/day {z['depth']/z['days']:.1f} (Under {z['nU']:.0f}, Over {z['nO']:.0f}, oth-Under {z['oU']:.0f}) hit {z['hit']/n:.3f} hre {z['hre']/n:.3f} p_hier {z['pH']/n:.3f} gap vs hre {z['gR']/n:+.3f} gap vs p_hier {z['gH']/n:+.3f} value v=won*mm {1+z['v']/n:.3f} mean mm {z['mm']/n:.3f}")
     # ---- 9-day window test: is the HO gap unusual vs every 9-day window since Jan (IS days only)? and block-bootstrap z
     bi = np.where(A["nU"] > 0)[0]; nU = A["nU"]
-    for key, nm in (("gH", "gap vs p_hier"), ("gR", "gap vs hre"), ("v", "v-1")):
+    for key, nm in (("gH", "gap vs p_hier"), ("gR", "gap vs hre"), ("gHm", "mult x gap vs p_hier")):
         hoi = np.where(ho & (nU > 0))[0]
         if len(hoi) == 0: continue
         hov = A[key][hoi].sum() / nU[hoi].sum(); isi = np.where(is_ & (nU > 0))[0]; n9 = 9; vals = []
@@ -157,7 +168,7 @@ def mode_d1(conn):
     series["S1 UD2 n10 hier+asof"] = er[jobs[0]][10]; series["S2 UD2 n30 hier+asof"] = er[jobs[0]][30]; series["S3 UD2 n10 hier+fixed drop"] = er[jobs[1]][10]; series["S4 UD24 n10 hier+asof"] = er[jobs[2]][10]; series["S5 UD2 n10 sr+fixed drop (control)"] = er[jobs[3]][10]
     for nm, (P, Sl) in series.items(): tee(f"D1|BASE {nm}: {season_line(P, Sl)}")
     # ---- throttle grid (pre-registered): metric x window x threshold x action; as-of: statistic from days strictly before; min 40 Under legs in the window
-    metrics = {"gH": ("gap vs p_hier", (-.02, -.04, -.06)), "gR": ("gap vs hre", (-.02, -.04, -.06)), "v": ("v-1", (-.05, -.15, -.25))}; wins = (10, 20, 30); acts = (0.0, 0.5)
+    metrics = {"gH": ("gap vs p_hier", (-.02, -.04, -.06)), "gR": ("gap vs hre", (-.02, -.04, -.06)), "gHm": ("mult x gap vs p_hier", (-.02, -.04, -.06))}; wins = (10, 20, 30); acts = (0.0, 0.5)
     cfgs = [(k, w, t, a) for k in metrics for w in wins for t in metrics[k][1] for a in acts]; stat = {}
     for k in metrics:
         for w in wins: stat[(k, w)] = roll_asof(A, k, w)
@@ -187,7 +198,7 @@ def mode_d1(conn):
                 rr = np.random.default_rng(1000 + s_); mm_ = np.ones(len(G)); mm_[rr.choice(idx, nthr, replace=False)] = act; q = thr_metrics(P, Sl, mm_); pr.append(q["roi"] - base["roi"]); pd_.append(q["ddn"] / base["ddn"])
             ex = 100 * (P * m)[is_ & (Sl > 0)].sum() / max((Sl * m)[is_ & (Sl > 0)].sum(), 1e-9)
             pq = pair_days(P, Sl, P * m, Sl * m, is_ & (Sl > 0))
-            tee(f"D1|THRBEST {nm} {cf}: throttled {nthr}/{len(idx)} days | dROI {r['roi']-base['roi']:+.2f} vs placebo mean {np.mean(pr):+.2f} sd {np.std(pr):.2f} (actual beats {int(np.sum(np.array(pr)<r['roi']-base['roi']))}/{NPLC}) | DD/expo ratio {r['ddn']/base['ddn']:.2f} vs placebo mean {np.mean(pd_):.2f} (actual lower than {int(np.sum(np.array(pd_)>r['ddn']/base['ddn']))}/{NPLC}) | paired {pf(pq)} | HO {r['ho_roi']:+.1f}% ({r['ho_u']:+.1f}u) vs base {base['ho_roi']:+.1f}% ({base['ho_u']:+.1f}u)")
+            tee(f"D1|THRBEST {nm} {cf}: throttled {nthr}/{len(idx)} days | dROI {r['roi']-base['roi']:+.2f} vs placebo mean {np.mean(pr):+.2f} sd {np.std(pr):.2f} (actual beats {int(np.sum(np.array(pr)<r['roi']-base['roi']))}/{NPLC}) | DD/expo ratio {r['ddn']/base['ddn']:.2f} vs placebo mean {np.mean(pd_):.2f} (actual lower than {int(np.sum(np.array(pd_)>r['ddn']/base['ddn']))}/{NPLC}) | paired {pf(pq)} | seasons thr/base 25/26 {sr_(P, Sl, m, h1)}/{sr_(P, Sl, np.ones(len(G)), h1)} 26/27 {sr_(P, Sl, m, h2)}/{sr_(P, Sl, np.ones(len(G)), h2)} DD/expo by season thr/base 25/26 {dn_(P, Sl, m, h1):.1f}/{dn_(P, Sl, np.ones(len(G)), h1):.1f} 26/27 {dn_(P, Sl, m, h2):.1f}/{dn_(P, Sl, np.ones(len(G)), h2):.1f} | HO {r['ho_roi']:+.1f}% ({r['ho_u']:+.1f}u) vs base {base['ho_roi']:+.1f}% ({base['ho_u']:+.1f}u)")
     # ---- exposure-normalised bootstrap DD p95 for best config on S1 (is the drawdown tail shortened?)
     P, Sl = series["S1 UD2 n10 hier+asof"]; base, rows = res_all["S1 UD2 n10 hier+asof"]
     act = [z for z in rows if z[1]["thr"] > 0]
@@ -196,7 +207,7 @@ def mode_d1(conn):
         b0 = R8.boot_risk(x0, s0); b1 = R8.boot_risk(x1, s1); e = s1.sum() / s0.sum()
         tee(f"D1|BOOTDD S1 base: DD p95 {b0['dd95']:.1f}u dry95 {b0['dry95']:.0f} run95 {b0['run95']:.0f} | best-DD config {cf}: DD p95 {b1['dd95']:.1f}u (base scaled by exposure {e:.2f}: {b0['dd95']*e:.1f}u) dry95 {b1['dry95']:.0f} run95 {b1['run95']:.0f}")
     # ---- detector skill: does the rolling gap predict the next 5-day leg value? (as-of correlation)
-    for k in ("gH", "gR", "v"):
+    for k in ("gH", "gR", "gHm"):
         for w in (10, 20, 30):
             st, nn = stat[(k, w)]; fut = np.full(len(G), np.nan)
             for i in range(len(G)):
@@ -417,6 +428,7 @@ def mode_d3c(conn):
         tk = mt.replace(" vs. ", " @ ").split(" @ "); gm[(pid, d)] = "|".join(sorted((tk[0].strip(), tk[-1].strip())))
     slips = []; sets = collections.Counter()
     for sn, d, pr, lg, gms in rows:
+        if D("2026-04-14") <= d <= D("2026-06-30"): continue
         legs = json.loads(lg); sets[sn] += 1; slips.append(dict(d=d, set=sn, pr=pr, legs=legs, game=[gm.get((l[0], d)) or f"{d}-{l[4]}" for l in legs]))
     tee(f"D3C|LOADED slips per set: {dict(sets)}")
     days = sorted(set(s_["d"] for s_ in slips)); G = [d for d in days]; ix = {d: i for i, d in enumerate(G)}
