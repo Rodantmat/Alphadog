@@ -161,9 +161,11 @@ STR = {"UD2x3": (A, "UD", 2, 3, {}), "UD4x3": (A, "UD", 4, 3, {}), "UD4x6": (A, 
        "PP5x3": (B2, "PP", 5, 3, {}), "PP5x6": (B2, "PP", 5, 6, {}), "PP4x4": (B2, "PP", 4, 4, {}),
        "SX3Px3": (SX, "PP", 3, 3, {"power": 1}), "SX5Fx3": (SX, "PP", 5, 3, {}), "SX4Fx4": (SX, "PP", 4, 4, {})}
 def run(nm, T, RK, pm, R=None, base=None, tag=""):
-    app, price, size, ns, R0 = STR[nm]; R2 = dict(R0); R2.update(R or {})
+    parts = nm.split("+"); cfgs = []
+    for p in parts:
+        app, price, size, ns, R0 = STR[p]; R2 = dict(R0); R2.update(R or {}); cfgs.append((price, size, ns, R2))
     CTX.update(pm=pm, T=T, RK=RK, nm=nm, rule=str(R or {}))
-    day, nq = pool(app, T, RK, pm); st = stats(build(day, [(price, size, ns, R2)]))
+    day, nq = pool(STR[parts[0]][0], T, RK, pm); st = stats(build(day, cfgs))
     show(f"{tag}{pm}|T{T}RK{RK}|{nm}|{R or {}}", st, base); return st
 MODE = os.environ.get("MODE", "sort"); STRS = os.environ.get("STRS", "UD2x3,UD4x3,UD4x6").split(",")
 SK = os.environ.get("SK", "ev"); TS = [float(x) for x in os.environ.get("TS", ".52,.535,.54,.55").split(",")]; RKS = [int(x) for x in os.environ.get("RKS", "3,4,5,7").split(",")]
@@ -195,7 +197,7 @@ elif MODE == "comp":
                         run(nm, T, RK, pm, dict(c, sk=SK), base)
 elif MODE == "live":
     # per-app honest (roll) numbers: base vs caps; env LIVE="nm:sk:T:RK;..." 
-    for spec in os.environ["LIVE"].split(";"):
+    for spec in os.environ["LIVE"].split(","):
         nm, sk, T, RK = spec.split(":"); T = float(T); RK = int(RK)
         for pm in PMS:
             base = run(nm, T, RK, pm, {"sk": sk}, tag="LIVE|")
