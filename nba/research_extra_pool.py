@@ -126,6 +126,23 @@ def main():
             for v in x:
                 run = run + 1 if v < 0 else 0; bst = max(bst, run)
             print(f"PF|size={size}|ns={ns}|days={len(ds)}|slips/day={nn.mean():.1f}|stake/day={n.mean():.1f}|ROI={roi(np.ones(len(ds), bool)):+.1f}%|ROI2526={roi(m26):+.1f}%({m26.sum()}d)|ROI2627={roi(m27):+.1f}%({m27.sum()}d)|Nov8+={roi(m1108):+.1f}%({m1108.sum()}d)|units={x.sum():+.0f}|losedays={100*(x<0).mean():.0f}%|lose_run={bst}d|maxDD={mdd:.1f}u|worstday={x.min():.1f}u|zero_days={0}", flush=True)
+            if os.environ.get("STREAK"):
+                lose = (x < 0)
+                ac = float(np.corrcoef(x[:-1], x[1:])[0, 1])
+                cond = []
+                for k in range(4):
+                    idx = [i for i in range(k, len(x)) if all(lose[i-j-1] for j in range(k)) and (k == 0 or True) and (i-k-1 < 0 or not lose[i-k-1] or k == 0)]
+                    cond.append((k, len(idx), round(float(np.mean([x[i] > 0 for i in idx])) if idx else float('nan'), 3), round(float(np.sum([x[i] for i in idx]) / max(np.sum([n[i] for i in idx]), 1e-9) * 100), 1) if idx else float('nan')))
+                print(f"STREAK|size={size}|ns={ns}|acf1={ac:+.3f}|(k_prev_losses,n,P(win),ROI%)={cond}")
+                for K in (1, 2, 3):
+                    for F in (0.0, 0.5):
+                        run = 0; xs = []; ns_ = []
+                        for i in range(len(x)):
+                            m = F if run >= K else 1.0
+                            xs.append(x[i] * m); ns_.append(n[i] * m)
+                            run = run + 1 if x[i] < 0 else 0
+                        xs = np.array(xs); ns_ = np.array(ns_); c2 = np.cumsum(xs); dd2 = float((np.maximum.accumulate(c2) - c2).max())
+                        print(f"THR|size={size}|ns={ns}|after{K}losedays_stake x{F}|ROI={100*xs.sum()/ns_.sum():+.1f}%|units={xs.sum():+.0f}|maxDD={dd2:.1f}u|stake_total={ns_.sum():.0f}")
             if os.environ.get("DOW"):
                 for k in range(7):
                     m = np.array([d.weekday() == k for d in ds])
