@@ -1,4 +1,4 @@
-"""FINAL SLIPS BUILDER v2 (owner 2026-12-22: wire the final candidates; rule: positive in 2025-26 AND 2026-27).
+"""FINAL SLIPS BUILDER v3.6-hygiene (base: repo sha 5cdb890; owner 2026-12-22: wire the final candidates; rule: positive in 2025-26 AND 2026-27).
 Builds daily slips from the LIVE board (nba_score.board_roi, built after the injury reports) into the NEW table
 nba_score.final_slips only. First snapshot per (game_date, app, cand) wins. Grades after games from nba_stats.player_game_log.
 POOL METHOD (research ADDENDUM72, evaluator nba/research_pool_slips.py): a bucket (side, prop, line_type, rank-in-day by
@@ -12,9 +12,17 @@ Sets (all with research results positive in both seasons):
   SL5   sleeper    Flex 5-pick x10/day      T=.53  RK=7 pool from UD regular legs, legs must be on the Sleeper board (UNCONFIRMED Flex pricing, PP table proxy)
   FL5   fliff      same as SL5 for Fliff (UNCONFIRMED)
   Betr: no composition is positive in both seasons -> none.
-Env: MODE=snapshot|grade|both  DATE=YYYY-MM-DD  MAXAGEH=6  FORCE=1
+HYGIENE v3.6 (no change to thresholds, ranking keys, set definitions or stakes):
+  1. UD pools (all structures, and the UD pool feeding SL5/FL5) drop legs whose LATEST nba_market.ud_line_flags row for
+     (normalised player, base_market of the prop, line) has prediction_market or hide set (joined AFTER rank slicing so ranks do not shift).
+  2. every leg stores player (nba_ref.players), tier (R; Betr REGULAR), factor (app's own board mult), line_type (never null), event_id (best effort).
+  3. date guard: target = DATE or today PT; needs latest board date == target, board built on the target PT date, a same-slate injury snapshot
+     within INJLAGH (3) hours before the board; otherwise skip unless FORCE=1; a forced / non-today run is flagged 'BACKFILL/' in payout_note.
+  4. PP legs must be line_type regular AND standard in the newest pp_board_row run at or before the board build (goblin/demon/moved/missing dropped).
+  5. MODE=selfcheck asserts the rules on a dry run + audits nba_score.final_slips (read only). DRY=1 runs snapshot without inserting.
+Env: MODE=snapshot|grade|both|selfcheck  DATE=YYYY-MM-DD  MAXAGEH=6  FORCE=1  DRY=1  INJLAGH=3
 """
-import os, json, collections
+import os, re, sys, json, datetime, unicodedata, collections
 import psycopg
 
 MODE = os.environ.get("MODE", "both")
@@ -81,7 +89,7 @@ def board_legs(conn, d, app, lts):
     by = collections.defaultdict(list)
     for pid, prop, side, lt, line, mult, h, sr in rows:  # rank AND sort key K = hre x MM (UD) / hre (others); live score_roi is the unfitted hand blend, not used
         if lts and lt not in lts: continue
-        by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), hre=float(h), sr=float(h) * ((float(mult) / 1.7857) if (app == "underdog" and mult is not None) else 1.0)))
+        by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), factor=None if mult is None else float(mult), hre=float(h), sr=float(h) * ((float(mult) / 1.7857) if (app == "underdog" and mult is not None) else 1.0)))
     for L in by.values(): L.sort(key=lambda x: (-x["sr"], -x["hre"], x["pid"]))  # deterministic tie-break
     return by
 
@@ -102,35 +110,271 @@ def build(cands, size, ns, team):
     return slips
 
 
-def snapshot(conn):
-    d = os.environ.get("DATE") or str(conn.execute("select max(game_date) from nba_score.board_roi").fetchone()[0])
-    bt = conn.execute("select max(built_at) from nba_score.board_roi where game_date=%s", (d,)).fetchone()[0]
-    if bt is None: print(f"FINAL|{d}|no board"); return
-    age = conn.execute("select extract(epoch from (now()-%s))/3600", (bt,)).fetchone()[0]
-    if age > float(os.environ.get("MAXAGEH", "6")) and not os.environ.get("FORCE"):
-        print(f"FINAL|{d}|board stale age_h={age:.1f}"); return
-    team = team_map(conn, d); total = 0
-    ud_used = []
+PROP2MKT = {"points": "player_points", "rebounds": "player_rebounds", "assists": "player_assists", "threes_made": "player_threes",
+            "steals": "player_steals", "blocks": "player_blocks", "stocks": "player_blocks_steals", "pra": "player_points_rebounds_assists",
+            "pts_reb": "player_points_rebounds", "pts_ast": "player_points_assists", "reb_ast": "player_rebounds_assists",
+            "points_q1": "player_points_q1", "rebounds_q1": "player_rebounds_q1", "assists_q1": "player_assists_q1", "points_h1": "player_points_h1",
+            "pra_h1": "player_1h_pts_+_rebs_+_asts", "fantasy_score": "player_fantasy_points",
+            "double_double": "player_to_record_a_double_double", "triple_double": "player_to_record_a_triple_double"}
+PP_STAT_PROP = {"Points": "points", "Rebounds": "rebounds", "Assists": "assists", "3-PT Made": "threes_made", "Blocked Shots": "blocks", "Steals": "steals",
+                "Turnovers": "turnovers", "Blks+Stls": "stocks", "Pts+Rebs+Asts": "pra", "Pts+Rebs": "pts_reb", "Pts+Asts": "pts_ast", "Rebs+Asts": "reb_ast",
+                "Personal Fouls": "personal_fouls", "Fantasy Score": "fantasy_score", "Double-Double": "double_double", "FG Made": "fgm", "FG Attempted": "fga",
+                "Free Throws Made": "ftm", "Free Throws Attempted": "fta", "3-PT Attempted": "fg3a", "Offensive Rebounds": "oreb", "Defensive Rebounds": "dreb",
+                "Triple-Double": "triple_double"}
+PP_TS = re.compile(r"pp_payout_map_(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z")
+
+
+def norm(n):
+    """accent/punctuation/suffix-insensitive player key (same idea as the screen's normalised name)."""
+    n = unicodedata.normalize("NFKD", str(n or "")).encode("ascii", "ignore").decode().lower()
+    n = re.sub(r"\b(jr|sr|ii|iii|iv|v)\b\.?", " ", n)
+    return re.sub(r"[^a-z0-9]", "", n)
+
+
+def names_map(conn):
+    return {pid: nm for pid, nm in conn.execute("select replace(player_id,'nba_',''), full_name from nba_ref.players")}
+
+
+def ud_flags(conn, d):
+    """(norm player, base_market, line) -> (prediction_market, hide) from the LATEST snapshot row group of that key (several rows per key exist:
+    one per snapshot and per alt/non-alt market_key; a naive join over all snapshots overstates the flags)."""
+    rows = conn.execute("""select player, base_market, line, bool_or(coalesce(prediction_market,false)), bool_or(coalesce(hide,false)) from (
+        select player, base_market, line, prediction_market, hide, fetched_at, max(fetched_at) over (partition by player, base_market, line) mx
+        from nba_market.ud_line_flags where game_date=%s) t where fetched_at=mx group by 1,2,3""", (d,)).fetchall()
+    return {(norm(p), bm, round(float(l), 2)): (bool(pr), bool(h)) for p, bm, l, pr, h in rows}
+
+
+def ud_reason(flags, name, prop, line):
+    """'prediction' | 'hide' | '' (clean) | None (cannot be verified: prop has no UD market mapping or the key is not in ud_line_flags)."""
+    bm = PROP2MKT.get(prop)
+    if bm is None: return None
+    f = flags.get((norm(name), bm, round(float(line), 2)))
+    if f is None: return None
+    return "prediction" if f[0] else ("hide" if f[1] else "")
+
+
+def pp_run(conn, bt):
+    """newest pp_board_row run at or before bt (bt None -> newest): {(norm player, prop): [(line, odds, game)]}, run_file."""
+    runs = [r[0] for r in conn.execute("select distinct run_file from nba_market.pp_board_row order by 1 desc limit 400")]
+    pick = None
+    for rf in runs:
+        m = PP_TS.search(rf or "")
+        if not m: continue
+        ts = datetime.datetime(*[int(x) for x in m.groups()], tzinfo=datetime.timezone.utc)
+        if bt is None or ts <= bt: pick = rf; break
+    if pick is None: return {}, None
+    by = collections.defaultdict(list)
+    for p, st, l, o, g in conn.execute("select player, stat, line, odds, game from nba_market.pp_board_row where run_file=%s", (pick,)):
+        pr = PP_STAT_PROP.get(st)
+        if pr: by[(norm(p), pr)].append((float(l), str(o or "").lower(), g))
+    return by, pick
+
+
+def pp_kind(run, name, prop, line):
+    """'standard'|'goblin'|'demon'|'moved'|'missing' for that exact line in the PP run."""
+    rs = run.get((norm(name), prop))
+    if not rs: return "missing"
+    for l, o, g in rs:
+        if abs(l - float(line)) < 1e-9: return o or "unknown"
+    return "moved"
+
+
+def event_index(conn, d):
+    ix = {}
+    for src in ("select bookmaker, player, market_key, side, line, event_id from nba_market.board_snapshots where game_date=%s",
+                "select bookmaker, player, market_key, side, line, event_id from nba_market.app_link_ids where game_date=%s"):
+        for b, p, mk, sd, l, e in conn.execute(src, (d,)):
+            if e and l is not None: ix[(b, norm(p), str(mk).replace("_alternate", ""), sd, round(float(l), 2))] = e
+    return ix
+
+
+def pt_today(conn):
+    return conn.execute("select (now() at time zone 'America/Los_Angeles')::date").fetchone()[0]
+
+
+def guards(conn, d, bt, today):
+    """date/injury guard reasons (empty = ok). FORCE=1 bypasses and the run is then flagged BACKFILL."""
+    why = []
+    latest = conn.execute("select max(game_date) from nba_score.board_roi").fetchone()[0]
+    if d != today: why.append(f"target {d} is not today PT {today}")
+    if latest != d: why.append(f"latest board date {latest} != target {d}")
+    if bt is not None:
+        bpt = conn.execute("select (%s at time zone 'America/Los_Angeles')::date", (bt,)).fetchone()[0]
+        if bpt != d: why.append(f"board built on PT date {bpt} != target {d}")
+        lag = float(os.environ.get("INJLAGH", "3"))
+        n = conn.execute("""select count(*), max(snapshot_ts) from nba_daily.injury_report_snapshots where game_date=%s
+            and snapshot_ts<=%s and snapshot_ts>=%s - make_interval(hours => %s)""", (d, bt, bt, lag)).fetchone()
+        if not n[0]: why.append(f"no injury snapshot for {d} within {lag:g}h before board_built_at {bt}")
+    return why
+
+
+def plan(conn, d, bt, log=print):
+    """pure planning step: returns [(name, app, cand, structure_key, legs, note, stake)] and counters. Writes nothing."""
+    team = team_map(conn, d); names = names_map(conn)
+    flags = ud_flags(conn, d); ppr, ppf = pp_run(conn, bt); ev = event_index(conn, d)
+    st = collections.Counter(); out = []
+    log(f"FINAL|{d}|ud_flag_keys={len(flags)}|pp_run={ppf}|event_keys={len(ev)}")
     for name, app, src, lts, T, RK, size, ns, skey in SETS:
         qb = qualify(conn, src, lts, T, RK)
         by = board_legs(conn, d, src, lts)
         cands = []
         for b, L in by.items():
             if b in qb: cands += L[:qb[b]]
+        n0 = len(cands)
+        if src == "underdog":  # HYGIENE 1: Prediction / hidden UD legs never enter a UD pool (after rank slicing, before derivation and slip building)
+            keep = []
+            for c in cands:
+                r = ud_reason(flags, names.get(c["pid"]), c["prop"], c["line"])
+                if r: st[f"{name}_ud_{r}_dropped"] += 1; log(f"FINAL|{d}|{name}|DROP ud {r}|{names.get(c['pid'])} {c['prop']} {c['side']} {c['line']}")
+                elif r is None: st[f"{name}_ud_unverified"] += 1; keep.append(c)
+                else: keep.append(c)
+            cands = keep
+        if app == "prizepicks":  # HYGIENE 4: regular line_type AND standard in PrizePicks' own newest board
+            keep = []
+            for c in cands:
+                k = pp_kind(ppr, names.get(c["pid"]), c["prop"], c["line"]) if ppr else "no_pp_board"
+                if c["lt"] == "regular" and k == "standard": keep.append(c)
+                else: st[f"{name}_pp_{k}_dropped"] += 1; log(f"FINAL|{d}|{name}|DROP pp {k} lt={c['lt']}|{names.get(c['pid'])} {c['prop']} {c['side']} {c['line']}")
+            cands = keep
         if app != src:  # derived: legs must exist on the app's own board, at the app's own line
             ab = board_legs(conn, d, app, lts); own = {(c["pid"], c["prop"], c["side"]): c for L in ab.values() for c in L}
-            cands = [dict(c, line=own[(c["pid"], c["prop"], c["side"])]["line"], mult=None) for c in cands if (c["pid"], c["prop"], c["side"]) in own]
+            cands = [dict(c, line=own[(c["pid"], c["prop"], c["side"])]["line"], mult=None, factor=own[(c["pid"], c["prop"], c["side"])]["factor"],
+                          lt=own[(c["pid"], c["prop"], c["side"])]["lt"]) for c in cands if (c["pid"], c["prop"], c["side"]) in own]
         cands.sort(key=lambda x: -x[skey])
-        pre = []  # each set built independently; UD4 is live, UD2 shadow
-        slips = build_with_prior(cands, size, ns, team, pre)
-        print(f"FINAL|{d}|{name}|qualified_buckets={len(qb)}|cands={len(cands)}|slips={len(slips)}", flush=True)
+        slips = build_with_prior(cands, size, ns, team, [])
+        log(f"FINAL|{d}|{name}|qualified_buckets={len(qb)}|cands_pre_hygiene={n0}|cands={len(cands)}|slips={len(slips)}")
         for i, legs in enumerate(slips, 1):
-            note = ("SHADOW/" if name in ("UD2","PP5","SL5","FL5") else "") + ("UNCONFIRMED Flex pricing (PP table proxy)" if app in UNCONF else f"{PAY[(app, size)][0]} pool {name} T={T} RK={RK} sort={skey}")
+            for l in legs: enrich(l, app, d, names, ev, ppr)
+            note = ("SHADOW/" if name in ("UD2", "PP5", "SL5", "FL5") else "") + ("UNCONFIRMED Flex pricing (PP table proxy)" if app in UNCONF else f"{PAY[(app, size)][0]} pool {name} T={T} RK={RK} sort={skey}")
+            out.append((name, app, f"{name}_{i}", f"{PAY[(app, size)][0]}{size}", legs, note, STAKE.get(name, 1.0)))
+    return out, st
+
+
+def enrich(l, app, d, names, ev, ppr):
+    """HYGIENE 2: player, tier, factor, line_type (never null), event_id on every leg; existing keys untouched."""
+    l["player"] = names.get(l["pid"])
+    l["tier"] = "REGULAR" if app == "betr" else "R"
+    l["line_type"] = l.get("lt") or "unknown"
+    l["factor"] = l.get("factor") if l.get("factor") is not None else 1.0
+    e = None
+    if app == "prizepicks" and ppr:
+        for ln, o, g in ppr.get((norm(l["player"]), l["prop"]), []):
+            if abs(ln - l["line"]) < 1e-9 and g: e = f"live-prizepicks-{d}-{g}"; break
+    if e is None and l["prop"] in PROP2MKT:
+        e = ev.get((app, norm(l["player"]), PROP2MKT[l["prop"]], l["side"], round(l["line"], 2)))
+    l["event_id"] = e
+
+
+def snapshot(conn):
+    today = pt_today(conn)
+    d = os.environ.get("DATE") or str(today)
+    d = datetime.date.fromisoformat(d)
+    bt = conn.execute("select max(built_at) from nba_score.board_roi where game_date=%s", (d,)).fetchone()[0]
+    if bt is None: print(f"FINAL|{d}|no board"); return
+    force = bool(os.environ.get("FORCE"))
+    why = guards(conn, d, bt, today)
+    age = conn.execute("select extract(epoch from (now()-%s))/3600", (bt,)).fetchone()[0]
+    if age > float(os.environ.get("MAXAGEH", "6")): why.append(f"board stale age_h={age:.1f}")
+    if why and not force:
+        print(f"FINAL|{d}|SKIP guard: " + "; ".join(why)); return
+    backfill = bool(why) or d != today
+    if backfill: print(f"FINAL|{d}|BACKFILL (guards bypassed or non-today): " + "; ".join(why))
+    dry = bool(os.environ.get("DRY"))
+    rows, st = plan(conn, d, bt)
+    total = 0
+    for name, app, cand, struct, legs, note, stake in rows:
+        if backfill: note = "BACKFILL/" + note
+        if dry:
+            cur = None
+        else:
             cur = conn.execute("""insert into nba_score.final_slips(game_date,app,cand,structure,legs,payout_note,board_built_at,stake)
-                values(%s,%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", (d, app, f"{name}_{i}", f"{PAY[(app, size)][0]}{size}", json.dumps(legs), note, bt, STAKE.get(name, 1.0)))
+                values(%s,%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", (d, app, cand, struct, json.dumps(legs), note, bt, stake))
             total += cur.rowcount
-            print(f"FINAL|{d}|{app}|{name}_{i}|logged={cur.rowcount}|" + ",".join(f"{l['side']}.{l['prop']}.{l['lt'][:1]}:{l['pid']}@{l['line']}" for l in legs))
-    print(f"FINAL|{d}|inserted={total}|board_built={bt}")
+        print(f"FINAL|{d}|{app}|{cand}|{'DRY' if dry else 'logged=' + str(cur.rowcount)}|" + ",".join(f"{l['side']}.{l['prop']}.{l['line_type'][:1]}:{l['pid']}@{l['line']}" for l in legs))
+    print(f"FINAL|{d}|hygiene={dict(st)}")
+    print(f"FINAL|{d}|inserted={total}{'|DRY' if dry else ''}|board_built={bt}")
+
+
+# ---------------- selfcheck (MODE=selfcheck): rules asserted on a dry run, plus a read-only audit of final_slips ----------------
+def _rule_violations(app, cand, d, legs, flags, ppr, names, need_fields=True):
+    v = []
+    if len(legs) < 2: v.append("fewer than 2 legs")
+    if len({l["pid"] for l in legs}) != len(legs): v.append("duplicate player in slip")
+    for l in legs:
+        tag = f"{names.get(l['pid'])} {l['prop']} {l['side']} {l['line']}"
+        if need_fields:
+            for k in ("player", "tier", "factor", "line_type"):
+                if l.get(k) in (None, ""): v.append(f"missing {k}: {tag}")
+            if "event_id" not in l: v.append(f"missing event_id key: {tag}")
+        if app == "underdog" or (app in UNCONF and False):
+            r = ud_reason(flags, names.get(l["pid"]), l["prop"], l["line"])
+            if r: v.append(f"UD {r} leg: {tag}")
+        if app == "prizepicks":
+            lt = l.get("line_type") or l.get("lt")
+            if lt != "regular": v.append(f"PP line_type {lt}: {tag}")
+            if ppr is not None:
+                k = pp_kind(ppr, names.get(l["pid"]), l["prop"], l["line"]) if ppr else "no_pp_board"
+                if k != "standard": v.append(f"PP odds {k}: {tag}")
+    return v
+
+
+def selfcheck(conn):
+    bad = 0
+    # unit-style asserts on the pure helpers
+    t = [(norm("Nikola Jokić Jr."), "nikolajokic"), (norm("Jaren Jackson Jr."), "jarenjackson"), (norm("O'Neal"), "oneal"),
+         (ud_reason({("a", "player_points", 10.5): (True, False)}, "A", "points", 10.5), "prediction"),
+         (ud_reason({("a", "player_points", 10.5): (False, True)}, "A", "points", 10.5), "hide"),
+         (ud_reason({("a", "player_points", 10.5): (False, False)}, "A", "points", 10.5), ""),
+         (ud_reason({}, "A", "points", 10.5), None), (ud_reason({}, "A", "oreb", 1.5), None),
+         (pp_kind({("a", "points"): [(10.5, "goblin", "g")]}, "A", "points", 10.5), "goblin"),
+         (pp_kind({("a", "points"): [(10.5, "standard", "g")]}, "A", "points", 11.5), "moved"),
+         (pp_kind({}, "A", "points", 10.5), "missing")]
+    for i, (got, want) in enumerate(t):
+        if got != want: bad += 1; print(f"SELFCHECK|FAIL unit {i}: got {got!r} want {want!r}")
+    print(f"SELFCHECK|unit asserts {len(t)} run, failures so far {bad}")
+    today = pt_today(conn)
+    d = datetime.date.fromisoformat(os.environ["DATE"]) if os.environ.get("DATE") else conn.execute("select max(game_date) from nba_score.board_roi").fetchone()[0]
+    bt = conn.execute("select max(built_at) from nba_score.board_roi where game_date=%s", (d,)).fetchone()[0]
+    names = names_map(conn); flags = ud_flags(conn, d); ppr, ppf = pp_run(conn, bt)
+    print(f"SELFCHECK|target={d}|today_pt={today}|board_built={bt}|ud_flag_keys={len(flags)}|pp_run={ppf}")
+    g = guards(conn, d, bt, today)
+    print(f"SELFCHECK|date guard on target: {'WOULD SKIP (needs FORCE, run flagged BACKFILL): ' + '; '.join(g) if g else 'pass'}")
+    # known-bad 12-21 legs must be flagged (Kornet reb 6.5, Champagnie pts_reb 19.5, Rollins pts_reb 20.5, Dunn reb 2.5, Dieng reb 3.5)
+    if str(d) == "2026-12-21":
+        for nm, prop, line in [("Luke Kornet", "rebounds", 6.5), ("Julian Champagnie", "pts_reb", 19.5), ("Ryan Rollins", "pts_reb", 20.5),
+                               ("Kris Dunn", "rebounds", 2.5), ("Ousmane Dieng", "rebounds", 3.5), ("Sharpe", "rebounds", 8.5)]:
+            r = ud_reason(flags, nm, prop, line)
+            ok = r in ("prediction", "hide")
+            if not ok and nm != "Sharpe": bad += 1
+            print(f"SELFCHECK|{'PASS' if ok else ('FAIL' if nm != 'Sharpe' else 'INFO')} known-flagged {nm} {prop} {line} -> {r!r}")
+    # dry run of the builder output
+    rows, st = plan(conn, d, bt, log=lambda s: None)
+    print(f"SELFCHECK|dry run slips={len(rows)}|hygiene counters={dict(st)}")
+    for name, app, cand, struct, legs, note, stake in rows:
+        v = _rule_violations(app, cand, d, legs, flags, ppr if app == "prizepicks" else None, names)
+        if app in UNCONF:  # derived pools come from UD: re-check at the UD line is done in plan(); here only structure/field rules
+            pass
+        for x in v: bad += 1; print(f"SELFCHECK|VIOLATION dry {app} {cand}: {x}")
+    print(f"SELFCHECK|dry run builder violations total={bad}")
+    # read-only audit of what is already in nba_score.final_slips
+    tot = collections.Counter(); shown = 0
+    cache = {}
+    for gd, app, cand, status, legs, bat, note in conn.execute("select game_date, app, cand, status, legs, built_at, payout_note from nba_score.final_slips order by 1,2,3").fetchall():
+        c = cache.get(gd)
+        if c is None: c = cache[gd] = (ud_flags(conn, gd), pp_run(conn, conn.execute("select max(built_at) from nba_score.board_roi where game_date=%s", (gd,)).fetchone()[0])[0])
+        tot["slips"] += 1
+        v = _rule_violations(app, cand, gd, legs, c[0], c[1] if app == "prizepicks" else None, names, need_fields=False)
+        miss = sorted({k for l in legs for k in ("player", "tier", "factor", "line_type", "event_id") if k not in l or l[k] in (None, "")})
+        if miss: tot["slips_missing_fields"] += 1
+        if not str(note or "").startswith("BACKFILL/") and bat is not None and conn.execute("select (%s at time zone 'America/Los_Angeles')::date", (bat,)).fetchone()[0] != gd: tot["built_after_slate_date_unflagged_backfill"] += 1
+        if v:
+            tot["slips_with_violations"] += 1
+            for x in v:
+                tot["violations"] += 1
+                if shown < 80: shown += 1; print(f"AUDIT|{gd}|{app}|{cand}|{x}")
+    print(f"AUDIT|summary {dict(tot)} (field-missing rows are expected for pre-v3.6 inserts)")
+    print(f"SELFCHECK|RESULT {'FAIL' if bad else 'OK'} violations={bad}")
+    return bad
 
 
 def build_with_prior(cands, size, ns, team, prior):
@@ -202,6 +446,10 @@ def shrink_profit(app, size, n, hits, mm, mmw):
 if __name__ == "__main__":
     conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     conn.execute("SET statement_timeout = 0")
-    ensure(conn)
+    if MODE == "selfcheck":
+        conn.execute("SET default_transaction_read_only = on")
+        sys.exit(1 if selfcheck(conn) else 0)
+    if not os.environ.get("DRY"): ensure(conn)
     if MODE in ("snapshot", "both"): snapshot(conn)
-    if MODE in ("grade", "both"): grade(conn)
+    if MODE in ("grade", "both") and not os.environ.get("DRY"): grade(conn)
+
