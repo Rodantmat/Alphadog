@@ -215,3 +215,90 @@ Nested window is ~96 betting days (Mar-Dec), the H1 part only Mar-Jun; ROI SE ~ 
 3. Real DNP/void evaluator and re-run of UD ENS sets.
 4. 5F/6F variance control: UD 5F x3 sr T.55 RK5 has +28 but 62% losing days; test 5F x2 + 2P x2 mixed and stake caps.
 5. When Sleeper/Fliff reach 60+ days (about 2026-12-29 to 2027-01-10 per bucket history), repeat the nested step on their own boards and confirmed payout tables.
+
+
+## 2026-12-22 ROUND 5 - why T.55 > T.54, LCB/EB qualification, PP leak-free hunt, own-board Sleeper/Fliff, UD line types, slips/day x stake (engine nba/research_structure_r5.py; lines in nba_research.x_structure_r5_lines runs r5q r5lt r5s r5pp r5sl)
+Same protocol as r4 (strict monthly WFA, n>=60, both seasons pooled, mean of 8 void paths, ENS = mean of RK{3,5} x sort{sr, rk:ev+sr+rf}). Engine reproduces r4 exactly (ENS 2Px3+4Fx3 T.55 +14.8 / DD 21.1u; T.54 +3.1). New: sum-of-squares in the prior snapshots for LCB (v - z*se >= T) and empirical-Bayes (shrunk toward pool mean, k legs) qualification.
+### 1. Why T.55 beats T.54 (leg-level diagnosis, rank<=5, prior-day-only bucket stats, n>=60)
+| prior bucket v | legs | prior mean | REALIZED next-month leg value |
+|---|---|---|---|
+| <.50 | 16,681 | .468 | .487 |
+| .50-.52 | 6,909 | .510 | .502 |
+| .52-.54 | 5,066 | .529 | .507 |
+| **.54-.55 (T.54 only band)** | 2,001 | .545 | **.5005** |
+| .55-.56 | 1,062 | .555 | .513 |
+| .56-.58 | 1,246 | .568 | .519 |
+| .58-.62 | 1,293 | .596 | .539 |
+| >.62 | 115 | .655 | .478 (n small) |
+- Realized = 0.30 + 0.39 x prior-v (OLS, 34k legs; RK<=3: 0.36): a bucket's prior value is shrunk ~60% next month. The curve is monotone in prior-v, so there is NO cliff at .55: the T.54 band realizes .5005, the >=.55 legs .523 (diff +.022, se ~.014, 1.5 sigma). The ENS jump (+9.3 -> +17.5 mean over 5 families; both-halves share .40 -> 1.00) is mostly the removal of a 2,001-leg band that realizes ~.50 (UD 2-pick break-even is v=.5345, so that band is a pure loser) plus luck in which buckets sit on the line (T.54 neighbours T.56 +14.6, T.57 +21.2, T.58 +16.9, T.60 +20.8: all >> T.54).
+- Worst T.54-only buckets (shortfall vs .54): Over reb_ast regular -12.3u, Under assists higher_payout -10.7u, Under points regular -8.9u, Over assists regular -8.7u, Under rebounds regular -8.2u, Under rebounds higher_payout -5.7u: small-n / higher_payout tails, as suspected.
+- Prior-n does not rescue it: v>=.55 realizes .509 (n<120), .537 (120-250), .512 (250-500), .509 (500+) - no n gradient, so n-based shrinkage has little to work with.
+### 2. Qualification rule grid (29 rules x 5 families x 4 cfgs = 580 cfgs; mean ENS ROI over the 5 families 2Px3+4Fx3, 4Fx1+2Px2, 2Px2+4Fx1, 2Px3, 4Fx3)
+| Rule | mean ROI | H1 / H2 | families both halves>0 | spd | lose | DD@1u |
+|---|---|---|---|---|---|---|
+| plain T.54 (live before r4) | +9.3 | -2.1 / +30.0 | 40% | 3.55 | 54% | 40.3u |
+| **plain T.55** | **+17.5** | +13.6 / +24.7 | 100% | 3.51 | 53% | **17.8u** |
+| plain T.56 | +14.6 | +10.7 / +22.5 | 100% | 3.36 | 53% | 25.0u |
+| plain T.57 | +21.2 | +12.6 / +59.5 | 100% | 3.03 (147 days) | 57% | 27.3u |
+| plain T.58 | +16.9 | +9.3 / +66.7 | 100% | 2.77 | 57% | 24.5u |
+| plain T.60 | +20.8 | +13.9 / +77.4 | 100% | 2.44 (80-106 days) | 46% | 26.4u |
+| LCB T.55 z.5 | +16.6 | +12.5 / +26.2 | 100% | 3.23 | 56% | 25.5u |
+| LCB T.54 z1.0 | +15.4 | +6.9 / +43.0 | 100% | 3.03 | 54% | 23.4u |
+| LCB T.53 z1.5 | +14.5 | +10.4 / +57.7 | 100% | 3.22 | 55% | 19.6u |
+| LCB T.52 z1.0 | +15.4 | +6.4 / +31.7 | 80% | 3.52 | 55% | 35.2u |
+| EB T.55 k50 | +13.9 | +10.3 / +21.2 | 100% | 3.36 | 57% | 26.8u |
+| EB T.54 k50 / k150 | +16.5 / +7.8 | +7.4 / +33.0 ; +7.2 / +8.6 | 80% / 100% | 3.5 | 54-59% | 31-33u |
+- Verdict: LCB and EB do NOT beat plain T.55 on ROI or drawdown (best LCB T.53 z1.5 +14.5 with DD 19.6u is a smoothed T.55-equivalent; everything LCB/EB below T.54-equivalent strength is worse). Higher plain T (.57-.60) raises ROI but H2 explodes (+60..+150) on 80-147 betting days (pool gets thin, jackpot MM legs) and DD at 1u rises 25-27u -> not more edge per unit risk. T.55 has the smallest DD and the lowest H1/H2 spread of every rule. KEEP T=.55 (T.57 is the one worth shadow-logging as a volume-light upgrade).
+- NESTED rule choice (choose rule per family from the 29 on prior months only, crit roi/tstat, k=1/5): ROI +11 to +19 per family (mean of 5 families, tstat k5: +14.5), rank-corr(crit, next month) -0.01..-0.12; fixed plain T.55 over the same window averages +17.0 (13.4 / 19.5 / 25.7 / 17.7 / 8.8). Choosing the rule adds nothing: pre-register T.55.
+- Stake with 8-pt ROI haircut (DD95 recomputed after subtracting 8% of staked): 2Px3+4Fx3 T.55 raw DD95@1u 39.7u -> 63.6u (stake .50 -> .31); 4Fx1+2Px2 T.55 29.6u -> 41.3u (.68 -> .48).
+### 3. UD line types at T.55 (regular / lower_payout / higher_payout; MM-aware pay with the true per-leg mult; ENS mean over 5 families)
+| Pool | ROI | H1 / H2 | spd | lose | DD@1u | note |
+|---|---|---|---|---|---|---|
+| all (live) | +17.5 | +13.6 / +24.7 | 3.51 | 53% | 17.8u | baseline |
+| **regular + lower_payout** | **+19.1** | +16.2 / +24.7 | 3.47 | 51% | 18.4u | best, both halves |
+| regular only | +13.3 | +16.0 / +7.5 | 3.48 | 55% | 25.1u | |
+| regular + higher_payout | +12.0 | +13.7 / +8.4 | 3.53 | 56% | 24.6u | higher_payout hurts |
+| lower_payout only | +34.1 | -38.6 / +71.7 | 1.79 | 60% | 14.4u | thin, H1 negative: no |
+| higher_payout only | -9.9 | -9.7 / -11.1 | 2.59 | 65% | 49.8u | reject |
+- Qualified-pool leg values (T.55, RK5): regular .530 (3,631 legs; Under .544, Over .505), lower_payout .528 (286 legs, hit 58%, mean MM .92; Under .582 on 117 legs), higher_payout .510 (1,089 legs, hit 49%, MM 1.04; Under .495 loses, Over .556 on 275 legs). At T.56 the ranking is identical (reg+lower +16.5 vs all +14.6, higher only -12.3). Higher_payout Under is the losing pocket: the +4% MM does not pay for a 49% hit rate.
+### 4. Slips/day x stake, DD95 <= 20u (T.55 ENS ladders; stake = 20 / bootstrap DD95 at 1u; "hc" = same with an 8-pt ROI haircut = honest)
+| Ladder | spd | ROI [boot90] | H1 / H2 | lose | stake raw / hc (u/slip) | exp u/day raw / hc |
+|---|---|---|---|---|---|---|
+| 2Px1+4Fx2 | 2.9 | +22.4 [+10.2,+34.5] | +20.1 / +26.8 | 56% | .69 / .51 | +.45 / +.21 |
+| **2Px2+4Fx1** | 3.0 | +21.9 [+9.8,+34.5] | +17.6 / +29.8 | 51% | .64 / .49 | +.42 / +.20 |
+| 2Px4 | 4.0 | +17.4 [+8.7,+26.1] | +13.5 / +24.3 | 58% | .66 / .47 | +.45 / +.18 |
+| 2Px3+4Fx3 (live) | 5.7 | +14.8 [+6.4,+24.2] | +11.2 / +22.1 | 52% | .50 / .31 | +.43 / +.12 |
+| 2Px2+4Fx2 | 3.9 | +14.4 | +11.5 / +19.9 | 55% | .53 / .36 | +.30 / +.09 |
+| 4Fx3 | 2.9 | +16.7 | +17.6 / +14.9 | 61% | .67 / .46 | +.33 / +.12 |
+| 2Px3 | 3.0 | +15.4 | +7.8 / +28.9 | 48% | .57 / .41 | +.26 / +.09 |
+| 2Px6 / 4Fx6 | 5.9 / 5.6 | +8.2 / +12.0 | | | .51 / .35 | +.25 / +.24 raw |
+- Slips/day beyond ~3 does not buy profit at a fixed DD: ladders with 4-7 slips/day have lower ROI per slip (+8..+15 vs +22), higher DD per unit and hence a smaller allowed stake; expected profit/day at DD95=20u is flat at ~+.43u raw for 3 to 6 slips/day, and +.12 hc for the live 5.7-slip set vs +.20 hc for 3 slips (2Px2+4Fx1). 1 slip/day sets (5Fx1 +41%, 2Px1, 4Fx1) have low DD but 0.07-0.30u/day hc, and 5Fx1's ROI is a 1-slip jackpot sample.
+### 5. PrizePicks, leak-free (hre / sr only, no in-bucket 'v'; 1,344 cfgs: pool all/Under/Over x 2P,3P,4P,3F,4F,5F,6F x T .55-.60 + LCB x RK 3/5 x ns 3/6)
+- Overall mean +11.3 / median +0.9 / 53% > 0; but Over-only pool (+35.9) has NO 25/26 days (buckets only qualify from ~Jul-Aug: 0% both-halves) -> fails the owner's two-season rule, ignore. All-pool: mean +5.4, both-halves 29%; Under-only +0.0, 19%.
+- Structure x pool means (both halves share): all-pool 6F +21.2 (52%), 4F +9.0 (29%), 4P +7.1 (18%), 3P +7.0 (55%), 5F +3.4 (36%), 2P -3.5 (3%), 3F -4.7 (11%); Under 6F +15.9, 5F +4.8, 3P +3.2, 4F -0.4, 2P -7.4, 3F -7.5, 4P -6.6. 2P/3F are structurally negative at any T.
+- Rules: T.60 +29.4 (n=100) T.58 +22.4 T.56 +9.1 T.57 +9.0 T.55 +3.2 (LCB T.54 z1 +14.7); higher T only raises ROI by thinning to ~1.7 slips/day, 36-54 days.
+- Best neighbourhoods with both halves >0 (ENS over RK x key, IN-SAMPLE family pick): 6Fx3 all-pool T.55 +23.7 (H1 +14.7 / H2 +42.3, lose 74%, run 11, DD 46.6u, drought 78d); 6Fx3 LCB T.52 z1 +27.4 (+25.6 / +30.5, lose 72%, DD 32.9u); 6Fx6 T.55 +21.2 (lose 67%, DD 31.7u); 3Px6 T.60 +25.0 (+25.9 / +24.2, 54 days, spd 1.6, lose 72%, DD 14.4u); 4Fx3 T.58 +16.3 (121 days). All 6F results are 25x-jackpot driven (70%+ losing days, DD 30-47u at 1u).
+- NESTED (95 days, ~chosen on prior months): ALL tstat k10 -0.4, roi k10 +5.4 (H1 -27.9 / H2 +36.6); hre-only tstat k10 -9.8; Under k10 -2.1/-7.9; Power-only +0.2; Flex-only -1.4; 2-4 pick roi k10 +7.3 (H1 -12.1), tstat k10 -5.1; T>=.57 -11.3..+1.7. Rank-corr(criterion, next month) -0.01..-0.12 everywhere: winners mean-revert. Best bootstrap on a 6F set: boot90 [+23,+95] (in-sample pick, 134 days) - still not honest.
+- VERDICT PP: still no honest, low-frustration edge. 2-4 pick structures fail (2P/3F negative, 4P/4F ~+7..9 with 18-29% both-halves); the only recurrent positive neighbourhood is 6-pick Flex (jackpot, 70%+ losing days, DD>=30u at 1u), and it does not survive nested selection. Keep PP shadow (PP5 as built is fine as a shadow); optional second shadow 6Fx3 all-pool T.55.
+### 6. Sleeper / Fliff own boards
+- legs_graded has 54 graded days for each (2026-10-20 to 2026-12-16); nba_score.board_roi has 59 board days to 2026-12-21 (60th board day = 12-22), grading lags ~5 days, so 60 graded days arrive ~12-23. Weekly walk-forward (nmin 30, PP table proxy, legs with mult 1.7-2.1 = standard-price legs): evaluation window 11-16..12-16 = ~24 betting days. Sleeper std: mean ROI -4.0 (33% of 30 cfgs >0); Fliff std: +17.8 (73%); the 'all mult' variant gives +260..+630% = artifact (near-certain low-mult legs priced at the standard payout), discard. 24 days -> SE > +/-40 points: no verdict, NOT enough.
+- Date: a monthly walk-forward with n>=60 per bucket and a ~30-day evaluation needs ~60 history days + 30 OOS days = about 2027-01-20 for a first read; a 45-day eval (boot-CI width ~+/-20) about 2027-02-10. Own payout tables still unconfirmed, so even then PP-table proxy ROI is not a bankable number.
+### 7. Final verdict table and builder parameter changes
+| App | Set | spd | ROI (honest = after nested/haircut remark) | 25/26 | 26/27 | lose | run | DD@1u | stake (DD95<=20u, hc) | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| UD | 2Px2 + 4Fx1, T.55, sr, regular+lower_payout pools (ENS RK3/5; family chosen in-sample from ~110) | 3.0 | ~+19..+22 raw, ~+11..+14 after 8-pt haircut | +17.6 | +29.8 | 51% | 5 | 16.6u | 0.49u | ADOPT |
+| UD | 2Px3 + 4Fx3, T.55 (current builder v3.3) | 5.7 | +14.8 [+6.4,+24.2] | +11.2 | +22.1 | 52% | 4 | 21.1u | 0.31u (builder uses 0.5 -> DD95 ~32u) | KEEP as fallback, cut stake to 0.3 |
+| UD | whole-procedure nested (rule+family chosen on prior months) | 3-4 | +11..+15 | ~+1 (Mar-Jun) | +25 | 52-56% | 4-6 | 9-14u | | honest estimate |
+| UD | higher_payout only | 2.6 | -9.9 | -9.7 | -11.1 | 65% | | 49.8u | | REJECT, drop from pool |
+| PP | 6Fx3 all-pool T.55 (neighbourhood) | 2.4 | +23.7 in-sample; nested ~0 | +14.7 | +42.3 | 74% | 11 | 46.6u | 0.2u | SHADOW only |
+| PP | 2-4 pick any | 3 | -5..+9, nested -5..+7 | mixed | | 55-80% | | | | REJECT |
+| SL/FL | own boards | | no verdict (24 eval days) | | | | | | | SHADOW, re-test ~2027-01-20 |
+| Betr | none | | | | | | | | | none |
+Builder changes recommended for nba/final_slips_build.py: (a) keep T=.55 (do NOT lower to .54; do not add LCB/EB); (b) UD line types: pass lts ["regular","lower_payout"] (exclude higher_payout) for the UD pools; (c) replace UD2 x3 + UD4 x3 by UD2 x2 + UD4 x1 (slips/day 3), keep sort sr, RK 5 (UD2) / 3 (UD4); (d) stake UD 0.5u/slip with 3 slips/day (DD95 ~20u even with the 8-pt ROI haircut; the old 5.7-slip set at 0.5u has DD95 ~32u under the same haircut); (e) PP/SL/FL stay shadow, no stake.
+Caveats: ENS ROI SE ~+/-9-12 points; T/line-type/family were chosen on the same 149 days (nested only removes config-choice optimism); H2 numbers at T>=.57 rest on <=100 betting days; void model iid 3.5%.
+### Next 5 ideas (round 6)
+1. Shadow-log UD2x2+UD4x1 (T.55, reg+lower) vs live UD2x3+UD4x3 for 30 days; compare graded results with these ENS numbers.
+2. Bucket-level shrinkage on realized/prior slope (0.39): rank slip legs by the shrunk value (prior-v*.4 + pool mean*.6) instead of sr to test whether it beats sr as the fill key.
+3. Under/Over x line-type interaction: UD Under higher_payout loses (.495); test excluding that pocket only, and Under-only 2P.
+4. Real DNP/void evaluator (board_outcomes join) replacing the iid 3.5% model.
+5. Re-run Sleeper/Fliff own-board WFA on 2027-01-20 with confirmed payout tables.
