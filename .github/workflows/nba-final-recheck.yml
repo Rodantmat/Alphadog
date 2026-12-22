@@ -5,7 +5,8 @@ name: NBA Final Re-check (additive late re-check + board snapshot + tracker)
 # otherwise exits at once (no writes). Static cron slots in UTC cover the first-tip classes seen in 2026-27:
 #   first tip 23:00Z -> 22:00 / 22:30 ; 23:30Z -> 22:30 / 23:00 ; 00:00Z -> 23:00 / 23:30 ; 00:30Z -> 23:30 / 00:00 ; 01:00Z -> 00:00 / 00:30
 # (builder cron is 22:20Z, so T-120 only exists for slates whose slips are built >= 2h before their first tip.)
-# Estimated cost: 6 short runs/day (~1 billed minute each) + 1 tracker run/day = ~7 min/day, ~210 min/month in season.
+# Estimated cost (billed per job, rounded up to the minute): 6 no-op/short re-check runs/day (~40 s each -> 1 min) + 1 tracker+board-snapshot run/day (~3-4 min)
+# = ~10 min/day, ~300 min/month in season (GitHub Team plan: 3000 min/month included). Offseason: the re-check runs exit in seconds when nothing is pending.
 # 15:35Z: tracker (after the 15:05Z grade). Manual dispatch: env pairs, e.g. "RECHECK_T=60 DATE=2026-12-21 DRY=1" or "TRACKER=1".
 on:
   schedule:
@@ -41,7 +42,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install --upgrade pip "psycopg[binary]"
+      - run: python -m pip install "psycopg[binary]"
       - name: Re-check (T-120 / T-60 / T-30)
         if: github.event.schedule != '35 15 * * *'
         env:
@@ -56,7 +57,7 @@ jobs:
           done
           python -u nba/final_slips_recheck.py
       - name: Board snapshot (hourly-resolution table from the live pulls)
-        if: github.event.schedule != '35 15 * * *'
+        if: github.event.schedule == '35 15 * * *' || github.event_name == 'workflow_dispatch'
         continue-on-error: true
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
