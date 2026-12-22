@@ -20,8 +20,8 @@ import psycopg
 MODE = os.environ.get("MODE", "both")
 SETS = [  # name, app, pool source app, line types, T, RK, size, nslips
     # walk-forward honest set (structure r3 / ranking agents, 2026-12-22): payout-aware fill key sr=score_roi for UD
-    ("UD2", "underdog", "underdog", None, .54, 5, 2, 3, "sr"),
-    ("UD4", "underdog", "underdog", None, .54, 3, 4, 3, "sr"),
+    ("UD2", "underdog", "underdog", None, .55, 5, 2, 3, "sr"),
+    ("UD4", "underdog", "underdog", None, .55, 3, 4, 3, "sr"),
     ("PP5", "prizepicks", "prizepicks", ["regular"], .55, 5, 5, 3, "sr"),   # SHADOW: no honest PP edge yet
     ("SL5", "sleeper", "underdog", ["regular"], .55, 5, 5, 3, "sr"),         # SHADOW: proxy payouts unconfirmed
     ("FL5", "fliff", "underdog", ["regular"], .55, 5, 5, 3, "sr"),           # SHADOW: proxy payouts unconfirmed
@@ -29,6 +29,7 @@ SETS = [  # name, app, pool source app, line types, T, RK, size, nslips
 PAY = {("underdog", 2): ("S", {2: 3.5}), ("underdog", 4): ("F", {4: 7.2, 3: 1.5}),
        ("prizepicks", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4}), ("sleeper", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4}),
        ("fliff", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4})}
+STAKE = {"UD2": 0.5, "UD4": 0.5, "PP5": 0.4, "SL5": 0.6, "FL5": 0.6}  # units/slip: structure r4 stake plan (bootstrap p95 DD ~20u)
 UNCONF = {"sleeper", "fliff"}
 CAP, SHARE, N1, N2 = 2, 1, 60, 15
 
@@ -126,8 +127,8 @@ def snapshot(conn):
         print(f"FINAL|{d}|{name}|qualified_buckets={len(qb)}|cands={len(cands)}|slips={len(slips)}", flush=True)
         for i, legs in enumerate(slips, 1):
             note = ("SHADOW/" if name in ("PP5","SL5","FL5") else "") + ("UNCONFIRMED Flex pricing (PP table proxy)" if app in UNCONF else f"{PAY[(app, size)][0]} pool {name} T={T} RK={RK} sort={skey}")
-            cur = conn.execute("""insert into nba_score.final_slips(game_date,app,cand,structure,legs,payout_note,board_built_at)
-                values(%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", (d, app, f"{name}_{i}", f"{PAY[(app, size)][0]}{size}", json.dumps(legs), note, bt))
+            cur = conn.execute("""insert into nba_score.final_slips(game_date,app,cand,structure,legs,payout_note,board_built_at,stake)
+                values(%s,%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", (d, app, f"{name}_{i}", f"{PAY[(app, size)][0]}{size}", json.dumps(legs), note, bt, STAKE.get(name, 1.0)))
             total += cur.rowcount
             print(f"FINAL|{d}|{app}|{name}_{i}|logged={cur.rowcount}|" + ",".join(f"{l['side']}.{l['prop']}.{l['lt'][:1]}:{l['pid']}@{l['line']}" for l in legs))
     print(f"FINAL|{d}|inserted={total}|board_built={bt}")
