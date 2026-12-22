@@ -98,9 +98,21 @@ def stats(res):
     for v in x:
         run = run + 1 if v < 0 else 0; bst = max(bst, run)
     per = np.array([u for _, u in res])
-    return dict(days=len(ds), spd=n.mean(), roi=roi(np.ones(len(ds), bool)), r26=roi(m26), r27=roi(m27), lose=100 * (x < 0).mean(), run=bst, dd=mdd, worst=x.min(), sd=x.std(), slipsd=per.std(), units=x.sum())
+    return dict(days=len(ds), spd=n.mean(), roi=roi(np.ones(len(ds), bool)), r26=roi(m26), r27=roi(m27), lose=100 * (x < 0).mean(), run=bst, dd=mdd, worst=x.min(), sd=x.std(), slipsd=per.std(), units=x.sum(), ds=ds, x=x, n=n)
+RNG = np.random.default_rng(7); BASEST = {}
+def boot(st):
+    x, n = st["x"], st["n"]; k = len(x); idx = RNG.integers(0, k, (1500, k))
+    r = 100 * x[idx].sum(1) / n[idx].sum(1); return np.percentile(r, [5, 95])
+def dboot(st):
+    b = BASEST.get("b")
+    if b is None or st is b: return None
+    dm = {d: v for d, v in zip(b["ds"], b["x"])}; dr = {d: v for d, v in zip(st["ds"], st["x"])}
+    alld = sorted(set(dm) | set(dr)); diff = np.array([dr.get(d, 0.0) - dm.get(d, 0.0) for d in alld]); k = len(diff)
+    idx = RNG.integers(0, k, (1500, k)); m = diff[idx].mean(1); return diff.mean(), np.percentile(m, [5, 95])
 def line(tag, st):
     if not st: print(f"RES|{tag}|too few"); return
+    lo, hi = boot(st); dd_ = dboot(st); ex = f"|dU/day={dd_[0]:+.2f}[{dd_[1][0]:+.2f},{dd_[1][1]:+.2f}]" if dd_ else ""
+    print(f"RES|{tag}|ROIci90=[{lo:+.0f},{hi:+.0f}]{ex}|h1={st['x'][:len(st['x'])//2].sum()/max(1,st['n'][:len(st['x'])//2].sum())*100:+.0f}|h2={st['x'][len(st['x'])//2:].sum()/max(1,st['n'][len(st['x'])//2:].sum())*100:+.0f}|ndays={st['days']}")
     print(f"RES|{tag}|days={st['days']}|spd={st['spd']:.1f}|ROI={st['roi']:+.1f}|r26={st['r26']:+.1f}|r27={st['r27']:+.1f}|lose%={st['lose']:.0f}|run={st['run']}|DD={st['dd']:.1f}|worst={st['worst']:.1f}|daySD={st['sd']:.2f}|U={st['units']:+.0f}", flush=True)
 if MODE == "corr":
     # realized vs independence by composition feature, baseline builder with loose rules (team cap 2) to get variation
@@ -119,10 +131,15 @@ if MODE == "corr":
         for k, a in sorted(grp.items()):
             print(f"CORR|R={R}|{k}|n={a[0]}|hits/slip={a[1]/a[0]:.3f}|exp={a[2]/a[0]:.3f}|Pall={a[3]/a[0]:.4f}|Pindep={a[4]/a[0]:.4f}|ROI={100*a[5]/a[0]:+.1f}")
 else:
+    if MODE == "ns":
+        for ns in (1, 2, 3, 4, 6, 8, 10):
+            for R in ({}, {"dteam": 2}, {"maxside": 2}):
+                line(f"NS={ns}|{R}", stats(build(SIZE, ns, R)[0]))
+        raise SystemExit
     base = {}
-    line("BASE", stats(build(SIZE, NS, base)[0]))
+    BASEST["b"] = stats(build(SIZE, NS, base)[0]); line("BASE", BASEST["b"])
     grids = [("teamcap", [2, 3]), ("gamecap", [1, 2]), ("side", ["over", "under", "mixed"]), ("maxside", [1, 2, 3]), ("pdist", [2, 3]),
-             ("dteam", [1, 2, 3, 4]), ("dgame", [2, 3, 4, 6]), ("cap", [1, 3, 4]), ("share", [0, 2, 3])]
+             ("dteam", [1, 2, 3]), ("dgame", [3, 4]), ("cap", [1, 3, 4]), ("share", [0, 2, 3])]
     for k, vs in grids:
         for v in vs: line(f"{k}={v}", stats(build(SIZE, NS, {k: v})[0]))
     for combo in ({"gamecap": 1, "pdist": 2}, {"gamecap": 1, "dteam": 2}, {"gamecap": 1, "dgame": 3, "cap": 1}, {"side": "mixed", "gamecap": 1}, {"dteam": 2, "dgame": 3}, {"gamecap": 1, "dteam": 3, "cap": 1, "share": 0}):
