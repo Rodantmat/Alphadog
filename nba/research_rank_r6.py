@@ -167,6 +167,13 @@ def overlap(slA, slB, mapA=None, mapB=None):
     return j, sj, len(sa), len(sb)
 
 
+def umask(un, props, STDP, GLP):
+    if un == "all": return None
+    if un == "allnt": return props != "turnovers"
+    S = {"gl": GLP, "std": STDP, "glnt": GLP - {"turnovers"}, "stdnt": STDP - {"turnovers"}}[un]
+    return np.isin(props, list(S))
+
+
 def parse_env():
     g = lambda k, d: os.environ.get(k, d).split(",")
     return (g("SETS", "UD2,UD4"), g("RANKS", "K,hd"), g("FILLS", "base,hand,sr,rav_hand_shr,rav_sr_shr,rav_hd_shr,rav_k_shr"), g("VARS", "F0,F1,F2"),
@@ -182,8 +189,8 @@ def mode_matrix(app):
     else:
         drop = np.zeros(len(df), bool)
     UNIV = os.environ.get("UNIV", "all")
-    STDP = {"points", "rebounds", "assists", "threes_made", "steals", "blocks", "stocks", "pra", "pts_reb", "pts_ast", "reb_ast"}
-    GLP = STDP | {"double_double", "triple_double", "fantasy_score"}
+    STDP = {"points", "rebounds", "assists", "threes_made", "steals", "blocks", "stocks", "pra", "pts_reb", "pts_ast", "reb_ast", "turnovers"}
+    GLP = STDP | {"double_double", "triple_double", "fantasy_score"}   # game-log gradable props; the rest are period (q1/h1/h2) props needing player_period_log
     bundles = {}; daily_b = None
     for v in VARS:
         if v == "F0": bundles[v] = Bundle(df, False, drop)
@@ -203,7 +210,7 @@ def mode_matrix(app):
                     pre = (v == "F2")
                     for T in TS:
                         for RK in RKS:
-                            XV, X0, C, sl = run(b, rk, fl, T, RK, size, ns, flex, pre=pre, legmask=(None if UNIV == "all" else np.isin(b.df.prop.values, list(GLP if UNIV == "gl" else STDP))))
+                            XV, X0, C, sl = run(b, rk, fl, T, RK, size, ns, flex, pre=pre, legmask=umask(UNIV, b.df.prop.values, STDP, GLP))
                             res[(st, rk, fl, v, T, RK)] = (XV, X0, C)
                             if T == .55 and RK == 4: slp[(st, rk, fl, v)] = (sl, b.oid)
                             if T == .55 and RK == 4 or os.environ.get("ALLCELLS"):
@@ -432,7 +439,7 @@ PROPS_OK = {"points": lambda r: r[0], "rebounds": lambda r: r[1], "assists": lam
             "threes_made": lambda r: r[4], "pra": lambda r: (r[0] or 0) + (r[1] or 0) + (r[2] or 0), "pts_reb": lambda r: (r[0] or 0) + (r[1] or 0), "pts_ast": lambda r: (r[0] or 0) + (r[2] or 0),
             "stocks": lambda r: (r[5] or 0) + (r[6] or 0), "steals": lambda r: r[5], "blocks": lambda r: r[6], "turnovers": lambda r: r[7],
             "double_double": lambda r: r[9], "triple_double": lambda r: r[10], "fantasy_score": lambda r: r[11]}
-STDP_L = {"points", "rebounds", "assists", "threes_made", "steals", "blocks", "stocks", "pra", "pts_reb", "pts_ast", "reb_ast"}
+STDP_L = {"points", "rebounds", "assists", "threes_made", "steals", "blocks", "stocks", "pra", "pts_reb", "pts_ast", "reb_ast", "turnovers"}
 GLP_L = STDP_L | {"double_double", "triple_double", "fantasy_score"}
 UDF = {3: {3: 3.25, 2: 1.09}, 4: {4: 7.2, 3: 1.5}}
 
