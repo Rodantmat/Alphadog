@@ -370,3 +370,4 @@ About 4,900 cells loaded in this round, but cells are almost one factor (effecti
 - ENTRY6: nba/research/AGENT_RANKING_LOG_ENTRY6.md (rav_hand_shr fill, strict owner rule rejected, playoff handling).
 - ENTRY7: nba/research/AGENT_RANKING_LOG_ENTRY7.md (shrunk per-season rule, Kpl3 lower-bound tilt, PP/SL/FL priors).
 - ENTRY8: nba/research/AGENT_RANKING_LOG_ENTRY8.md (extended-history replication, per-line bands, derived SL/FL/Betr, new keys; engine nba/research_rank_r8.py; pre-registration AGENT_RANKING_LOG_ENTRY8_PREREG.md).
+- ENTRY9: nba/research/AGENT_RANKING_LOG_ENTRY9.md (qualify-on-K rank-by-Kpl3, hier:p x Kpl3 x Over drop, per-family trailing windows, lower-bound fill sorts; engine nba/research_rank_r9.py; pre-registration AGENT_RANKING_LOG_ENTRY9_PREREG.md; shadow spec SPEC_RANK_R9_SHADOW.md).
