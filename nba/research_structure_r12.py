@@ -339,20 +339,25 @@ def stage_XAPP():
 
 # ------------------------------------------------------------------ IND: independent per-app books (native sets) + portfolio diversification + Sleeper/Fliff native
 def sl_pnl(recs, nsets, sc):
+    """Sleeper native: support-page table x product of the winning legs' own-multiplier ratios (own mult*1.7857/1.808); scale sc on the win payout"""
     nd = len(R6.GDAYS); P = np.zeros((nsets, nd)); S = np.zeros((nsets, nd))
     for r in recs:
-        x = R9.sl_net(r[3], r[2], r[4], r[5], r[6], False); na = sum(1 for v in r[5] if not v)
+        x = R9.sl_net(r[3], r[2], r[4], r[5], r[6], True); na = sum(1 for v in r[5] if not v)
         if na >= 2: x = (x + 1.0) * sc - 1.0
         P[r[1], r[0]] += x; S[r[1], r[0]] += 1
     return P, S
 
 
 def fl_pnl(recs, nsets, sc):
+    """Fliff native: PP Flex/Power proxy table x product of the winning legs' own-multiplier ratios (own mult*1.7857/1.808); scale sc on the win payout"""
     nd = len(R6.GDAYS); P = np.zeros((nsets, nd)); S = np.zeros((nsets, nd))
     for r in recs:
-        x = R8.rec_pr("PP", r); na = sum(1 for v in r[5] if not v)
-        if na >= 2: x = (x + 1.0) * sc - 1.0
-        P[r[1], r[0]] += x; S[r[1], r[0]] += 1
+        g = R8.rec_pr("PP", r) + 1.0; na = sum(1 for v in r[5] if not v)
+        if g > 0 and na >= 2:
+            for w, v, m in zip(r[4], r[5], r[6]):
+                if w > .5 and not v: g *= m * 1.7857 / 1.808
+            g *= sc
+        P[r[1], r[0]] += g - 1.0; S[r[1], r[0]] += 1
     return P, S
 
 
