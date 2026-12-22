@@ -65,8 +65,8 @@ def analyze(conn):
             idx = {"window": set(), "close": set()}; mv = {"window": {}, "close": {}}
             for pn, mk_, sd, ln, lab in rows:
                 k = (key(pn), MK[mk_], sd, float(ln)); idx[lab].add(k); mv[lab].setdefault((key(pn), MK[mk_], sd), set()).add(float(ln))
-            c = pull[(app, name)]
             for x in cands:
+                c = pull[(app, name, "reg" if x["lt"] == "regular" else "other")]
                 kk = plr.get(x["pid"]);
                 if not kk: continue
                 got = None
@@ -75,15 +75,16 @@ def analyze(conn):
                 if got is None: c["not_in_window_pull"] += 1; continue
                 c["legs"] += 1
                 if (got, x["prop"], x["side"], x["line"]) in idx["close"]: c["still_at_close"] += 1
-                elif (got, x["prop"], x["side"]) in mv["close"]: c["line_moved"] += 1
+                elif (got, x["prop"], x["side"]) in mv["close"]:
+                    c["line_moved"] += 1; c["abs_move"] += min(abs(l2 - x["line"]) for l2 in mv["close"][(got, x["prop"], x["side"])])
                 else: c["gone_at_close"] += 1
-            c["days"] += 1
-    for (app, name), c in sorted(pull.items()):
+    for (app, name, lt), c in sorted(pull.items()):
         n = max(c["legs"], 1)
-        print(f"PULL|{app}|{name}|days={c['days']}|legs_in_window={c['legs']}|not_in_window={c['not_in_window_pull']}|same_line_at_close={c['still_at_close']} ({100*c['still_at_close']/n:.1f}%)|line_moved={c['line_moved']} ({100*c['line_moved']/n:.1f}%)|gone={c['gone_at_close']} ({100*c['gone_at_close']/n:.1f}%)")
+        print(f"PULL|{app}|{name}|{lt}|avg_abs_move_when_moved={c['abs_move']/max(c['line_moved'],1):.2f}|legs_in_window={c['legs']}|not_in_window={c['not_in_window_pull']}|same_line_at_close={c['still_at_close']} ({100*c['still_at_close']/n:.1f}%)|line_moved={c['line_moved']} ({100*c['line_moved']/n:.1f}%)|gone={c['gone_at_close']} ({100*c['gone_at_close']/n:.1f}%)")
     # ---------- (b) injury hygiene timeline on pool legs (UD + PP builder pools), 2026-27 days
     inj = collections.defaultdict(dict)   # date -> key -> (first_out_ts, first_q_ts)
     for d, pn, st, ts in conn.execute("""select game_date, player_name, status, min(snapshot_ts) from nba_daily.injury_report_snapshots where game_date between %s and %s group by 1,2,3""", (frm, to)):
+        if not pn: continue
         if "," in pn: last, first = pn.split(",", 1)
         else: first, last = pn.rsplit(" ", 1) if " " in pn else ("", pn)
         k = key(last) + key(first); cur = inj[d].get(k, [None, None])
