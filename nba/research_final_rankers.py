@@ -241,7 +241,7 @@ def main():
         for nm in E("SETS3", "SL5,FL5").split(","): grid(nm, rk + ["ohre"], EXT, fixed=True)
         for nm in E("SETSO", "SLM2,SLM3,FLM2,FLM3").split(","): grid(nm, rk + (["ev"] if nm[2] == "M" else []), EXT, fixed=False)
     if "4" in TASKS:
-        for r2, r4 in [(a, a) for a in RK_ALL] + [tuple(x.split("/")) for x in E("MIXED", "").split(",") if x]:
+        for r2, r4 in [(a, a) for a in RK_ALL] + [tuple(x.split("+")) for x in E("MIXED", "").split(",") if x]:
             names = ["UD2", "UD4"]; R = {"UD2": r2, "UD4": r4}
             base = wf_run(names, {"UD2": "hre", "UD4": "hre"}, 0, WARM)["ALL"] if r2 != "hre" or r4 != "hre" else None
             rr = wf_run(names, R, EXT, WARM)
