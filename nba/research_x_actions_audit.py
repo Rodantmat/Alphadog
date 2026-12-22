@@ -78,7 +78,7 @@ print(f"AUDIT|billed est total={tot:.0f} min in {elapsed:.2f} days -> projection
 print("workflow|runs|cancelled|failed|est_min|factor|billed_min|share%|per_day_now")
 rows = sorted(by.items(), key=lambda kv: -kv[1]["billed"])
 for name, w in rows[:25]:
-    print(f"{name[:60]}|{w['runs']}|{w['cancelled']}|{w['failed']}|{w['est']}|{w['factor']:.2f}|{w['billed']:.0f}|{w['billed']/tot*100 if tot else 0:.1f}|{w['billed']/elapsed if elapsed else 0:.1f}")
+    print(f"{name[:60]}|{w['runs']}|{w['cancelled']}|{w['failed']}|{w['est']}|{w['factor']:.2f}|{w['billed']:.0f}|lo={w['billed_lo']:.0f}|{w['billed']/tot*100 if tot else 0:.1f}|{w['billed']/elapsed if elapsed else 0:.1f}")
 if not os.environ.get("DRY"):
     import psycopg
     c = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
