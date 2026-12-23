@@ -270,8 +270,23 @@ for m in MONTHS:
 pl = q("SELECT player_id, full_name, position, birth_date FROM nba_ref.players")
 pl["pid"] = pl.player_id.map(nid)
 POS = {r.pid: r.position for r in pl.itertuples()}
-BIRTH = {r.pid: (ds(r.birth_date) if r.birth_date else None) for r in pl.itertuples()}
 NAMES = defaultdict(set)
+# age: player_age by season (static fact) from career totals; fallback = current players.age minus season offset
+AGE = {}
+for r in q("SELECT player_id, season_id, max(player_age) a FROM nba_stats.player_career_season_totals GROUP BY 1,2").itertuples():
+    if r.a is not None:
+        AGE[(nid(r.player_id), r.season_id)] = float(r.a)
+AGE_NOW = {nid(r.player_id): float(r.age) for r in q("SELECT player_id, age FROM nba_ref.players WHERE age IS NOT NULL").itertuples()}
+
+
+def age_of(p, season):
+    y = int(season[:4])
+    for back in range(0, 4):
+        k = (p, f"{y - back}-{str(y - back + 1)[2:]}")
+        if k in AGE:
+            return AGE[k] + back
+    return AGE_NOW[p] - (2026 - y) if p in AGE_NOW else np.nan
+
 for r in pl.itertuples():
     NAMES[norm(r.full_name)].add(r.pid); NAMES[norm(nosuf(r.full_name))].add(r.pid)
 for r in q("SELECT player_id, norm_name, display_name FROM nba_ref.player_name_map").itertuples():
