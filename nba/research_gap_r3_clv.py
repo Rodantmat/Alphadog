@@ -16,14 +16,15 @@ def main():
     X = L.merge(B, on=["d", "pn", "mk"], how="left"); P("legs", len(X), "with window row", int(X.lw.notna().sum()), "with close", int(X.lc.notna().sum()))
     X["pulled"] = X.lw.notna() & X.lc.isna()
     sg = np.where(X.side.str.lower().str.startswith("o"), 1.0, -1.0); X["sg"] = sg
-    X["clv"] = sg * (X.lc - X.line)          # + = close line moved in our favour (Over: line rose; Under: line fell); uses OUR graded line as window line
+    X["clv"] = sg * (X.lc - X.lw)          # + = MAIN-market line moved in our favour after the window (Over: line rose; Under: line fell). v2: uses the board WINDOW main line, not the graded rung line (alt rungs live in *_alternate keys: v1 compared a rung with the main line = artefact)
+    X["line_eq_close"] = X.line + (X.lc - X.lw)   # same rung re-centred on the close move
     X["tip_h"] = (pd.to_datetime(X.ct, utc=True) - pd.to_datetime(X.wts, utc=True)).dt.total_seconds() / 3600
     X["close_gap_h"] = (pd.to_datetime(X.ct, utc=True) - pd.to_datetime(X.cts, utc=True)).dt.total_seconds() / 3600
     # actual stats
     g = q(c, "select replace(player_id,'nba_','') pid, game_date d, pts::float pts, reb::float reb, ast::float ast, fg3m::float fg3m, stl::float stl, blk::float blk, tov::float tov from nba_stats.player_game_log where game_date>=date '2025-10-01'")
     g["d"] = pd.to_datetime(g.d).dt.date; g = g.drop_duplicates(["pid", "d"]); X = X.merge(g, on=["pid", "d"], how="left")
     X["stat"] = [float(sum(r[s] for s in STAT[p])) if p in STAT else np.nan for r, p in zip(X[["pts", "reb", "ast", "fg3m", "stl", "blk", "tov"]].to_dict("records"), X.prop)]
-    X["won_close"] = np.where(X.lc.notna() & X.stat.notna(), np.where(X.sg > 0, (X.stat > X.lc), (X.stat < X.lc)).astype(float), np.nan)
+    X["won_close"] = np.where(X.lc.notna() & X.stat.notna(), np.where(X.sg > 0, (X.stat > X.line_eq_close), (X.stat < X.line_eq_close)).astype(float), np.nan)
     X["won_chk"] = np.where(X.stat.notna(), np.where(X.sg > 0, (X.stat > X.line), (X.stat < X.line)).astype(float), np.nan)
     chk = X[X.won_chk.notna()]; P("won reproduces from game log: agree", float((chk.won_chk == chk.won).mean()), "n", len(chk))
     X["res"] = X.won - X.hd.clip(.02, .98); X["lv"] = X.v - 1.0; X["vc"] = X.won_close * X.mm - 1.0
@@ -49,11 +50,20 @@ def main():
             for tb in ["<3h", "3-5h", "5-7h", ">7h"]:
                 S1 = S0[S0.thb == tb]; add(f"{seas}|{sc}|tip{tb}|ALL", S1, season=seas, scope=sc, grp="all", tipbin=tb)
                 for gname in ["adverse", "favour"]: add(f"{seas}|{sc}|tip{tb}|{gname}", S1[S1.grp == gname], season=seas, scope=sc, grp=gname, tipbin=tb)
+    for seas in ["25/26", "26/27"]:
+        for lt_ in ["regular", "lower_payout"]:
+            for sc, m in [("rk<=5", X.rk <= 5), ("qual", X.qual), ("rk6-12", X.rk > 5)]:
+                S0 = X[(X.season == seas) & (X.lt == lt_) & m]
+                add(f"LT|{seas}|{lt_}|{sc}|ALL", S0, season=seas, scope=sc, grp="all", lt=lt_)
+                for gname in ["adverse", "flat", "favour", "no_close"]: add(f"LT|{seas}|{lt_}|{sc}|{gname}", S0[S0.grp == gname], season=seas, scope=sc, grp=gname, lt=lt_)
+                for sd_ in ["Over", "Under"]:
+                    S1 = S0[S0.side.str.lower() == sd_.lower()]
+                    for gname in ["adverse", "favour"]: add(f"LT|{seas}|{lt_}|{sc}|{sd_}|{gname}", S1[S1.grp == gname], season=seas, scope=sc, grp=gname, lt=lt_, side=sd_)
     R = pd.DataFrame(rows); pr(R.drop(columns=[c_ for c_ in ["days"] if c_ in R.columns]), "DECOMP", 2)
     # slope of residual on CLV (informativeness of the later move), rk<=5, per season, per scope
     sl = []
     for seas in ["25/26", "26/27"]:
-        for sc, m in [("rk<=5", X.rk <= 5), ("qual", X.qual), ("rk<=12", X.rk <= 12)]:
+        for sc, m in [("rk<=5", X.rk <= 5), ("qual", X.qual), ("rk<=12", X.rk <= 12), ("rk<=5_regular", (X.rk <= 5) & (X.lt == "regular")), ("rk<=5_lower", (X.rk <= 5) & (X.lt == "lower_payout"))]:
             S = X[(X.season == seas) & m & X.clv.notna()]
             if len(S) < 300 or S.clv.std() == 0: continue
             z = (S.clv - S.clv.mean()) / S.clv.std(); b = day_boot(S.d.values, (S.res * z).values, (z * z).values)
