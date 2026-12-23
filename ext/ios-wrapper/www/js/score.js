@@ -86,7 +86,7 @@ export function storeName(source) {
   const k = storeKey(source).replace(/(com|co)$/, '');
   return STORE_NAMES[k] || STORE_NAMES[storeKey(source)] || String(source || '').replace(/\.(com|co)(\.co)?$/i, '').replace(/^./, (c) => c.toUpperCase());
 }
-export function isClosedStore(source) { const k = storeKey(source); return CLOSED_STORES.some((c) => k.includes(c)); }
+export function isClosedStore(source) { const k = storeKey(source); return CLOSED_STORES.some((c) => k === storeKey(c)); }
 export function daysSince(iso, now = Date.now()) {
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return null;
