@@ -74,6 +74,11 @@ jobs:
           retention-days: 30
       - name: Keep pictures found elsewhere (loader must never overwrite img with NULL)
         run: sed -i 's/img1=EXCLUDED.img1, img2=EXCLUDED.img2, img3=EXCLUDED.img3,/img1=coalesce(EXCLUDED.img1, cpdb.products.img1), img2=coalesce(EXCLUDED.img2, cpdb.products.img2), img3=coalesce(EXCLUDED.img3, cpdb.products.img3),/' cpdb/loader/load.py
+      - name: Save after each rebuild step (long fills must not keep row locks on cpdb.products)
+        run: |
+          sed -i -E 's/^( +)cur\.execute\((REBUILD|FILL_INGREDIENTS|FILL_OFF_NUTRITION)\)$/\1cur.execute(\2); con.commit()/' cpdb/loader/load.py
+          test "$(grep -cE 'cur\.execute\([A-Z_]+\); con\.commit\(\)' cpdb/loader/load.py)" = 3
+          python -c "import ast; ast.parse(open('cpdb/loader/load.py').read())"
       - name: Load into Postgres
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
