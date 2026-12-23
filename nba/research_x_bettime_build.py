@@ -10,7 +10,8 @@ import psycopg
 
 URL = os.environ["DATABASE_URL"]
 def conn():
-    c = psycopg.connect(URL, autocommit=True); c.execute("SET statement_timeout = 0"); return c
+    c = psycopg.connect(URL, autocommit=True); c.execute("SET statement_timeout = 0")
+    c.execute("SET enable_nestloop = off"); c.execute("SET work_mem = '128MB'"); return c   # CTE row estimates of 1 gave nested loops (minutes per day)
 
 LG = "game_date,app,player_id,prop,line,side,line_type,hit_prob,score_certified,hit_rate_est,hit_rate_d,roi,roi_floor,score_roi,breakeven,mult,sample_n".split(",")
 MK = [("points","points"),("rebounds","rebounds"),("assists","assists"),("threes","threes_made"),("blocks","blocks"),("steals","steals"),("turnovers","turnovers"),
@@ -63,12 +64,17 @@ FROM j
 
 def main():
     c = conn()
-    c.execute("DROP TABLE IF EXISTS nba_research.x_bettime_legs CASCADE")
-    c.execute("CREATE TABLE nba_research.x_bettime_legs AS SELECT * FROM nba_research.legs_graded LIMIT 0")
-    c.execute("""ALTER TABLE nba_research.x_bettime_legs ADD COLUMN player text, ADD COLUMN mult_stored float8, ADD COLUMN in_window bool, ADD COLUMN pre_tip bool, ADD COLUMN early_tip bool,
-      ADD COLUMN out_at_cut bool, ADD COLUMN price_checked bool, ADD COLUMN ok bool, ADD COLUMN voided bool, ADD COLUMN is_playin bool, ADD COLUMN is_playoff bool, ADD COLUMN board_built_at timestamptz, ADD COLUMN built_at timestamptz""")
+    resume = os.environ.get("RESUME") == "1"   # keep the days already inserted
+    if not resume:
+        c.execute("DROP TABLE IF EXISTS nba_research.x_bettime_legs CASCADE")
+        c.execute("CREATE TABLE nba_research.x_bettime_legs AS SELECT * FROM nba_research.legs_graded LIMIT 0")
+        c.execute("""ALTER TABLE nba_research.x_bettime_legs ADD COLUMN player text, ADD COLUMN mult_stored float8, ADD COLUMN in_window bool, ADD COLUMN pre_tip bool, ADD COLUMN early_tip bool,
+          ADD COLUMN out_at_cut bool, ADD COLUMN price_checked bool, ADD COLUMN ok bool, ADD COLUMN voided bool, ADD COLUMN is_playin bool, ADD COLUMN is_playoff bool, ADD COLUMN board_built_at timestamptz, ADD COLUMN built_at timestamptz""")
     d0, d1 = os.environ.get("D0", "2024-10-22"), os.environ.get("D1", "2026-12-21")
     days = [r[0] for r in c.execute("select d::date from generate_series(%s::date, %s::date, '1 day') d where exists (select 1 from nba_score.board_roi where game_date = d::date) order by 1", (d0, d1))]
+    if resume:
+        have = {r[0] for r in c.execute("select distinct game_date from nba_research.x_bettime_legs")}
+        days = [d for d in days if d not in have]
     print(f"BT|days {len(days)}", flush=True)
     def one(d):
         t = time.time()
@@ -80,9 +86,8 @@ def main():
                 print(f"BT|retry|{d}|{type(e).__name__}|{str(e)[:300]}", flush=True); err = e; time.sleep(5)
         raise err
     days = days[::-1]        # newest season first: interim scoring needs 26/27
-    first = one(days[0])     # fail fast on a schema error
-    days = days[1:]
-    with ThreadPoolExecutor(int(os.environ.get("WORKERS", "6"))) as ex: tot = first + sum(ex.map(one, days))
+    tot = one(days[0]) if days else 0     # fail fast on a schema error
+    with ThreadPoolExecutor(int(os.environ.get("WORKERS", "6"))) as ex: tot += sum(ex.map(one, days[1:]))
     c.execute("CREATE INDEX x_bettime_legs_i ON nba_research.x_bettime_legs (app, game_date)")
     cols = ",".join(LG)
     c.execute(f"CREATE VIEW nba_research.x_bettime_v_lg AS SELECT {cols}, won FROM nba_research.x_bettime_legs WHERE ok AND won IS NOT NULL AND game_date <= date '2026-12-16'")
