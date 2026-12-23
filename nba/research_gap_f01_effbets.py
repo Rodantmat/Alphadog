@@ -51,7 +51,7 @@ def main():
         for g_, es in gl.items(): V += rho * (sum(es) ** 2 - sum(v * v for v in es))
         nef[d] = S * S / V if V > 0 else 0.0; slips_d[d] = len(bd[d])
     ne = pd.Series(nef); P("n_eff distribution: mean", round(ne.mean(), 2), "q25/50/75/90", ne.quantile([.25, .5, .75, .9]).round(2).tolist(), "slips/day mean", round(np.mean(list(slips_d.values())), 2))
-    D_ = pd.DataFrame({"d": days, "pnl": [sum(r["pnl"] for r in bd[d]) for d in days], "n": [len(bd[d]) for d in days], "ne": [nef[d] for d in days]})
+    D_ = pd.DataFrame({"d": days, "pnl": [sum(r["pnl"] for r in bd[d]) for d in days], "n": [len(bd[d]) for d in days], "neff": [nef[d] for d in days]})
     def apply(scale):
         s = np.asarray(scale, float); s = s * D_.n.sum() / (s * D_.n).sum()     # equal total stake
         return s
@@ -66,8 +66,8 @@ def main():
     full(base_s, "BASE flat")
     variants = {}
     for qn in [50, 60, 70, 80]:
-        cap = np.array([np.quantile(D_.ne.values[:i], qn / 100) if i >= 20 else np.inf for i in range(len(D_))])      # prior-days quantile only
-        variants[f"neff_cap_q{qn}"] = apply(np.minimum(1.0, cap / np.maximum(D_.ne.values, 1e-9)))
+        cap = np.array([np.quantile(D_["neff"].values[:i], qn / 100) if i >= 20 else np.inf for i in range(len(D_))])      # prior-days quantile only
+        variants[f"neff_cap_q{qn}"] = apply(np.minimum(1.0, cap / np.maximum(D_["neff"].values, 1e-9)))
         capn = np.array([np.quantile(D_.n.values[:i], qn / 100) if i >= 20 else np.inf for i in range(len(D_))])
         variants[f"slipcount_cap_q{qn}"] = apply(np.minimum(1.0, capn / np.maximum(D_.n.values, 1e-9)))
     for nm, s in variants.items(): full(s, nm)
