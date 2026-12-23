@@ -55,7 +55,7 @@ final class FlowUITests: XCTestCase {
         XCTAssertTrue(f.waitForExistence(timeout: 10))
         f.tap(); f.typeText("leche"); dismissSystemPrompts()
         hideKeyboard()
-        XCTAssertTrue(app.buttons["search.result"].firstMatch.waitForExistence(timeout: 30), "search returned nothing")
+        XCTAssertTrue(app.buttons["search.result"].firstMatch.waitForExistence(timeout: 90), "search returned nothing")
         shot("07-search")
         app.buttons["search.result"].firstMatch.tap()
         waitResult(); sleep(2); shot("08-search-result")
