@@ -107,7 +107,10 @@ def build_keep(legs, cr):
             a = b_
         i = j
     sg = np.where(side == 1, 1.0, -1.0); oi = oi * sg; oi[opp_unknown] = np.nan; fin = np.isfinite(oi)
-    q1, q2 = np.nanquantile(oi[fin], [1 / 3, 2 / 3]); lvl = np.where(~fin, 3, np.where(oi <= q1, 0, np.where(oi <= q2, 1, 2)))
+    tee(f"KEEP|opp index known for {fin.sum()} of {n} legs; sample team/game {[(team[k], game[k]) for k in range(0, n, max(1, n // 4))][:4]}")
+    if fin.sum() >= 1000:
+        q1, q2 = np.nanquantile(oi[fin], [1 / 3, 2 / 3]); lvl = np.where(~fin, 3, np.where(oi <= q1, 0, np.where(oi <= q2, 1, 2)))
+    else: lvl = np.full(n, 3)
     res = {}
     for nm, cell in (("keep", (prop * 2 + side) * 4 + lt), ("keepd", ((prop * 2 + side) * 4 + lt) * 4 + lvl)):
         cell = pd.factorize(cell)[0]; order = np.lexsort((np.arange(n), d, cell)); cs = cell[order]; dsx = d[order]; vs = v[order]; oks = ok[order]
