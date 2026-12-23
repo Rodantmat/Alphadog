@@ -675,7 +675,7 @@ struct ConfidenceView: View {
             }
             .navigationTitle(tr("confd.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("compat.close") } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -730,7 +730,7 @@ struct WhyView: View {
             }
             .navigationTitle(tr("why.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("compat.close") } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
         }
     }
 }
@@ -748,7 +748,7 @@ struct MethodView: View {
             }
             .navigationTitle(tr("method.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("compat.close") } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
         }
     }
 
@@ -814,7 +814,7 @@ struct StoresView: View {
             }
             .navigationTitle(tr("stores.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("compat.close") } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
         }
     }
 }
