@@ -127,7 +127,7 @@ const STAKE_DEF={prizepicks:5,betr:2,underdog:2,sleeper:5,fliff:10};let STAKE=Ob
 const stakeOf=s=>{const v=Number(STAKE[s.source_key]);return v>0?v:Number(s.play_usd)||1};
 // ===== the main Slips screen's leg logic (nba/main_ui/client/slips.js.txt) =====
 const LEG_GONE_RULE={S7:'shrink',S8:'shrink',F6:'shrink',F7:'shrink',S9:'drop',S11:'drop',F10:'drop',NU6:'shrink',NF1:'shrink',NF2:'shrink',NF3:'shrink',NF4:'shrink',NF5:'shrink',NF6:'shrink',NF7:'shrink',NF8:'shrink',NF9:'shrink'};
-function legGoneRule(s){const m=/^H_([A-Z]+\d+)_/.exec(String(s&&s.strategy||''));return m&&LEG_GONE_RULE[m[1]]||'sub'}
+function legGoneRule(s){if(s&&s.final_slip)return 'drop';const m=/^H_([A-Z]+\d+)_/.exec(String(s&&s.strategy||''));return m&&LEG_GONE_RULE[m[1]]||'sub'}
 function legStarted(l,now){const t=tipOf(l);const ms=t?Date.parse(t):NaN;return Number.isFinite(ms)&&ms<=now}
 function ppChanged(l,s){if(l&&l.ud_prediction&&s&&String(s.source_key||'')==='underdog'&&String(s.entry_mode||'')==='flex')return true;if(!l)return false;if(String(l.source_key||'')==='prizepicks')return !!l.pp_now&&l.pp_now!=='standard';return !!l.live_now&&l.live_now!=='ok'&&l.live_now!=='adjusted'}
 function ppNowLabel(l){if(l&&l.ud_prediction&&String(l.source_key||'')==='underdog')return 'PREDICTION - NO FLEX';const n=String(l&&(String(l.source_key||'')==='prizepicks'?l.pp_now:l.live_now)||'');return n==='goblin'?'NOW GOBLIN':n==='demon'?'NOW DEMON':n==='moved'?'LINE MOVED':n==='missing'?'OFF BOARD':n==='side'?'MORE ONLY':n==='mult_down'?'MULTIPLIER DOWN':'CHANGED'}
