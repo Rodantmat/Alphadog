@@ -376,6 +376,12 @@ def prepare10(app, need_run=True):
     pm = F.get("pm")
     if pm is not None:
         hp = np.isfinite(pm); b.MASK["mveto3"] = ~(hp & (pm < hd - .03)); b.MASK["mveto6"] = ~(hp & (pm < hd - .06)); b.MASK["mreq"] = hp & (pm >= hd - .03)
+        for thr, nmk in ((.03, "3"), (.06, "6")):                 # size-matched random vetoes (placebo): same share of consensus-covered legs vetoed per season, at random
+            for sd_ in (1, 2, 3):
+                rng = np.random.RandomState(70 + sd_); veto = np.zeros(len(hd), bool); real = hp & (pm < hd - thr); sea_ = b.df.d.values >= D(2026, 7, 1)
+                for sm in (False, True):
+                    cov = hp & (sea_ == sm); sh = real[cov].mean() if cov.any() else 0.0; veto |= cov & (rng.rand(len(hd)) < sh)
+                b.MASK[f"mvrand{nmk}_s{sd_}"] = ~veto
     conf = conf_mask(b, P["all"] if "all" in P else P["p0"], won, rkK); b.MASK["conf50"] = conf[0]; b.MASK["conf48"] = conf[1]
     return conn, df, b, c, rkK, won, S
 
@@ -486,6 +492,8 @@ def specs_for(grp, have):
     if grp == "g1":
         for mk in ("mveto3", "mveto6", "mreq"):
             out += [S_(f"K|K|base|BLD|{mk}", "K", "K", "base", m=mk), S_(f"K|K|rav|BLD|{mk}", "K", "K", "rav_hand_shr", m=mk)]
+        for nmk in ("3", "6"):
+            for sd_ in (1, 2, 3): out.append(S_(f"K|K|rav|BLD|mvrand{nmk}_s{sd_}", "K", "K", "rav_hand_shr", m=f"mvrand{nmk}_s{sd_}", role="placebo"))
     if grp == "g4":
         for mk in ("conf50", "conf48"):
             out += [S_(f"K|K|base|BLD|{mk}", "K", "K", "base", m=mk), S_(f"K|K|rav|BLD|{mk}", "K", "K", "rav_hand_shr", m=mk),
@@ -528,7 +536,7 @@ def mode_agg():
             A[k.split("|", 3)[3]] = (np.array(json.loads(d)), np.array(json.loads(xv)), np.array(json.loads(cc)))
         if "K|K|base|BLD" not in A: tee(f"R10AGG|{APP} {st}|no reference"); continue
         days, bx, bc = A["K|K|base|BLD"]; rB = (bx, bc); rR = (A["K|K|rav|BLD"][1], A["K|K|rav|BLD"][2]) if "K|K|rav|BLD" in A else None
-        pl = {k: v for k, v in A.items() if "|rKsp_" in k}; cand = {k: (v[1], v[2]) for k, v in A.items() if k not in ("K|K|base|BLD", "K|K|rav|BLD") and "|rKsp_" not in k and "|rKs_p0|" not in k}
+        pl = {k: v for k, v in A.items() if "|rKsp_" in k or "mvrand" in k}; cand = {k: (v[1], v[2]) for k, v in A.items() if k not in ("K|K|base|BLD", "K|K|rav|BLD") and "|rKsp_" not in k and "mvrand" not in k and "|rKs_p0|" not in k}
         names, Dobs, sd, pe, sb = R7.reality_check(cand, rB)
         tee(f"R10RC|{APP} {st}|whole candidate family k={len(names)} vs builder-base|best raw dROI={Dobs.max():+.1f}|selection bias E[max]={sb:+.1f}|deflated {Dobs.max() - sb:+.1f}")
         if rR is not None:
@@ -551,7 +559,7 @@ def mode_agg():
     tee("R10VERDICT|rule: ADOPT iff BOTH sets of the app: paired dROI vs live builder (K,K,base,BLD) p5>0 & whole-family-deflated>+1 & holdout dROI>=0 & 25/26>0 & 26/27>0 AND vs builder-rav dROI>0; "
         "SHADOW iff both sets dROI>=+2 & P(>0)>=.80 & both seasons>0 & holdout dROI>=-3; else REJECT")
     for k, m in rows.items():
-        if k in ("K|K|base|BLD", "K|K|rav|BLD") or "|rKsp_" in k or "|rKs_p0|" in k or not all(st in m for st in sets): continue
+        if k in ("K|K|base|BLD", "K|K|rav|BLD") or "|rKsp_" in k or "mvrand" in k or "|rKs_p0|" in k or not all(st in m for st in sets): continue
         v = [m[st] for st in sets]
         ad = all(x["p5"] > 0 and x["defl"] > 1 and x["hod"] >= 0 and x["r26"] > 0 and x["r27"] > 0 and x["dr"] > 0 for x in v)
         sh = all(x["d"] >= 2 and x["pg"] >= .8 and x["r26"] > 0 and x["r27"] > 0 and x["hod"] >= -3 for x in v)
