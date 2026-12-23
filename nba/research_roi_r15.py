@@ -76,13 +76,19 @@ def build_extra(cr, cl, legs, conn):
     return out
 
 
-def build_keep(legs, cr):
+def build_keep(legs, cr, conn=None):
     """as-of keep lists (R11 keepwf analogue). cell = (prop, side, line type [, opp tertile]); payoff v = won*1.7857-1 (flat PP proxy)."""
     n = len(legs); d = np.array([l["d"].toordinal() for l in legs]); won = np.array([float(l.get("won", np.nan)) if l.get("won") is not None else np.nan for l in legs])
     ok = np.isfinite(won); v = np.where(ok, won * 1.7857 - 1.0, 0.0)
     prop = pd.factorize(np.array([l["b"][1] for l in legs]))[0]; side = np.array([1 if l["b"][0] == "Over" else 0 for l in legs]); lt = pd.factorize(np.array([str(l["b"][2]) for l in legs]))[0]
     # opponent-allowed index: over-rate allowed by the opposing team on this prop, as-of (K=60 toward .5)
-    team = [l.get("team") for l in legs]; game = [l.get("game") for l in legs]; opp = []
+    tmap = {}
+    if conn is not None:
+        best = {}
+        for tid, ab, c in conn.execute("select team_id, split_part(matchup,' ',1), count(*) from nba_stats.player_game_log where game_date>='2025-10-01' group by 1,2").fetchall():
+            if tid not in best or c > best[tid][1]: best[tid] = (ab, c)
+        tmap = {k: v[0] for k, v in best.items()}
+    team = [tmap.get(l.get("team"), l.get("team")) for l in legs]; game = [l.get("game") for l in legs]; opp = []
     for t, g in zip(team, game):
         o = "?"
         try:
@@ -168,7 +174,7 @@ def attach_all(conn, cr, cl, legs, want_keep=False):
     F13 = R13.attach13(cr, cl, legs, conn, src_r, src_l, tag=f"[{TRAIL}]")
     F = FT.build(src_r if src_r is not None else cr, src_l if src_l is not None else cl, legs); F.update(FT.add_veto(F, legs))
     EXF = build_extra(cr, cl, legs, conn)
-    if want_keep: build_keep(legs, cr)
+    if want_keep: build_keep(legs, cr, conn)
     tee("FEATS15|" + " ".join(f"{k}:{np.isfinite(np.array([l.get(k, np.nan) for l in legs], float)).mean():.2f}" for k in list(EXF) + ["mvh5", "m5", "mr", "tr10"]))
     return F13, F, EXF
 
