@@ -595,7 +595,8 @@ def price(app, size, flex, W, V, idx):
         out = np.where(msk, val, out)
     return np.where(n2 < 2, 1.0, out)
 NPERM = 10
-gk = pd.factorize(pd.MultiIndex.from_arrays([L.d, L.app, L.prop, L["lt"], L.side, L.void]))[0]
+mbin = np.digitize(L.mult.values, [1.15, 1.25, 1.35, 1.45, 1.55, 1.65, 1.73, 1.80, 1.87, 1.95, 2.1, 2.3, 2.6, 3.0, 3.6, 4.5, 6, 8])
+gk = pd.factorize(pd.MultiIndex.from_arrays([L.d, L.app, L.prop, L["lt"], L.side, L.void, mbin]))[0]
 rng = np.random.default_rng(11)
 ordg = np.argsort(gk, kind="stable")
 WP = np.zeros((NPERM, len(L)), np.int8)
