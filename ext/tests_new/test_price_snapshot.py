@@ -81,3 +81,12 @@ def test_old_bad_rows_are_ignored_not_deleted(con):
     ps.run(con)
     assert summary(con, "4") == (1, 4000, 4000, 4000, 4000, "d1")
     assert con.execute("select count(*) from cpdb.price_obs where ean='4'").fetchone()[0] == 3
+
+
+def test_role_that_does_not_own_the_view_still_saves_history(con):
+    con.execute("create role loader")
+    con.execute("grant usage, create on schema cpdb to loader")
+    con.execute("grant select, insert, update on all tables in schema cpdb to loader")
+    add(con, "5", "d1", 4000)
+    con.execute("set role loader")
+    assert ps.run(con) == (0, 1)
