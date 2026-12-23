@@ -201,7 +201,7 @@ export async function alternativesHandler(ctx, eanRaw, url) {
     score: x.s.score, band: x.s.band, improvement: x.improvement,
     reason: reasonLine({ ...x, cur: cur.score }, curPer, prio),
     price: x.price ? { min: x.price.min, store: x.price.store, days: x.price.days, status: x.price.status, cheaper_by: x.price.status === "fresh" && currentPrice?.status === "fresh" && x.price.min < currentPrice.min ? currentPrice.min - x.price.min : 0 } : null,
-    label: x.tier === "general" ? "Más sano en general" : x.improvement >= BIG_IMPROVEMENT ? "Más saludable aún" : "Similar y mejor",
+    label: x.tier === "general" ? "Más sano en general" : x.improvement >= BIG_IMPROVEMENT ? (cur.model === "food" ? "Más saludable aún" : "Mucho mejor puntaje") : "Similar y mejor",
     ptype: ptypeOf(x.c)?.key ?? null,
   }));
   if (!alternatives.length && !fit?.hard_fail && !below) return json({ ean: p.ean, shown: false, reason: "already_good", subcategory_median: med, alternatives: [] }, 200, { "cache-control": "private, no-store" });
