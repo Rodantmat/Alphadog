@@ -23,7 +23,7 @@ PDP = re.compile(r'(?is)class="pdp-desc__label"[^>]*>\s*(?:Material o )?Ingredie
 
 # generic marketing "lists" (class names, examples) are not a label list
 GENERIC = re.compile(r"(?i)p\.\s?ej|por ejemplo|\bemolientes\b|\bhumectantes\b|\bten[sc]i?oactivos?\b|\bpigmentos\b|fijadores|"
-                     r"\bespesantes?\b|como veh|puede variar|\bvegano\b|parabenos \(|\bagentes?\b(?! aglutinante)|(^|, )activos\b|\bGUAR$|\b(facebook|twitter|pinterest|whatsapp|share|compartir|e-?mail|a[nñ]adir al)\b")
+                     r"\bespesantes?\b|como veh|puede variar|\bvegano\b|parabenos \(|\bagentes?\b(?! aglutinante)|(^|, )activos\b|\bGUAR$|\b(facebook|twitter|pinterest|whatsapp|share|compartir|e-?mail|a[nñ]adir al)\b|^contiene |\bsin sal\b|100% naturales|\bcon filtro\b|\bpartum\b|ceras y|pol[ií]meros|\brellenos\b|base acuosa|ajustador|(^|[,;] ?)(ceras|conservantes?|solventes?|fragancia suave)($|[,;])")
 
 
 def page_lists(text):
