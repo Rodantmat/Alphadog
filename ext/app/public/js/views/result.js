@@ -184,10 +184,11 @@ export async function renderResult(sh, vm, ctx, fromScan) {
     h('div', { class: 'vtxt' },
       h('div', { class: 'vword', id: 'v-w', 'data-band': band }, icon(BAND_ICON[band] || 'i-dot'), h('span', null, word)),
       pm.hardFail && vm.score ? h('p', { class: 'conf' }, t('verdict.general', { band: bandWord(gBand), n: vm.score.value })) : null,
-      h('p', { class: 'conf' }, confidenceLine(vm)),
-      vm.score && vm.score.caps && vm.score.caps.length ? h('span', { class: 'cap-chip' }, icon('i-info'), t('verdict.cap')) : null),
-    h('div', { class: 'vlink' }, methodLink));
-  if (!hasData) verdict.append(h('div', { class: 'note', style: 'flex-basis:100%' }, icon('i-cam'), h('div', null, t('nodata.ask'))));
+      state === 'scored' || state === 'unrated' ? confidenceBadge(vm) : null,
+      !vm.score && vm.why && vm.why.summary && lang() === 'es-CO' ? h('p', { class: 'conf' }, vm.why.summary) : null,
+      whoCapApplied(vm.score) ? h('span', { class: 'cap-chip' }, icon('i-info'), t('verdict.cap')) : null),
+    vm.score ? h('div', { class: 'vlink' }, methodLink) : null);
+  if (state === 'unrated') verdict.append(h('div', { class: 'note', style: 'flex-basis:100%' }, icon('i-cam'), h('div', null, h('p', null, t('nodata.ask')), h('button', { class: 'btn primary', type: 'button', onclick: () => contributeSheet(vm) }, icon('i-plus'), t('contrib.cta')))));
 
   /* --- alertas personales --- */
   const alertCard = renderAlerts(vm, pm, profile, consent, ctx, sh);
