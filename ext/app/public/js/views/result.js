@@ -210,7 +210,7 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   if (needAlt) loadAlternatives(vm, altCard, ctx, sh, pm, sel); else altCard.hidden = true;
 
   /* --- ver más --- */
-  const nutSec = renderNutrition(vm, profile, consent);
+  const nutSec = food ? renderNutrition(vm, profile, consent) : null;
   const ingSec = renderIngredients(vm, ingr);
   const more = h('section', { class: 'card tight', 'aria-label': t('more.title') },
     h('button', { class: 'link', type: 'button', onclick: () => compatDrawer(vm, pm, profile, consent) }, icon('i-chev'), pm.hardFail || pm.rows.length ? t('more.why_not') : t('more.why_yes')),
