@@ -149,9 +149,9 @@ def prepare_legs(raw, app, opts=None, colmap=None, trailing=True):
     if o.include_modelled:
         use = (src == "modelled") & ~np.isfinite(mult)
         mult[use] = df.mult_model.values[use]
-    bad = {"default", "missing", "modelled"}
+    bad = {"default", "missing", "modelled", "price_derived"}   # price_derived (UD 2024-25) is a model too
     if o.include_modelled:
-        bad.discard("modelled")
+        bad -= {"modelled", "price_derived"}
     if o.include_default:
         bad.discard("default")
     ok = ~np.isin(src, list(bad)) & np.isfinite(mult) & (mult > 0)
