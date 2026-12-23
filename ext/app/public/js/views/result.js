@@ -220,7 +220,7 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   const topInv = recall.length ? renderInvima({ alerts: recall }) : null;
   const rest = (vm.alerts || []).filter((a) => a.type !== 'retiro');
   const inv = rest.length ? renderInvima({ alerts: rest }) : null;
-  const colA = h('div', null, verdict, alertCard, sealCard, gbCard);
+  const colA = h('div', null, verdict, alertCard, sealCard, whyCard, gbCard);
   const colB = h('div', null, altCard, priceCard, whereCard);
   mount(sh.body, h('div', { class: 'stack' }, head, offline, topInv,
     h('div', { class: 'rcols' }, colA, colB),
