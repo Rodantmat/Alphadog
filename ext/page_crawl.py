@@ -17,6 +17,9 @@ base = dom if dom.startswith("http") else "https://" + dom
 now = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+HIT = [0]; SM_FETCHED = [0]; SM_CAP = 80   # product URLs found / sitemap files fetched / max sitemap files per run
+
+
 def get(u):
     for i in range(3):
         try:
