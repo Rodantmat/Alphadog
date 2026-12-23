@@ -106,7 +106,7 @@ for mi, m in enumerate(months):
         wts = np.where(per[tr] >= 4, 3.0, 1.0); tr = rg.choice(tr, 350000, replace=False, p=wts / wts.sum())
     for name, keys in (("gbm_pure", PUREK), ("gbm_mkt", MKTK)):
         mdl = GBC(max_iter=150, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=600, l2_regularization=5.0, early_stopping=False, random_state=1)
-        mdl.fit(matrix(keys, tr), won[tr])
+        mdl.fit(san(matrix(keys, tr)), won[tr])
         for c0 in range(0, len(te), 300000):
             t_ = te[c0:c0 + 300000]; P[name][t_] = mdl.predict_proba(matrix(keys, t_))[:, 1]
     lr = LogisticRegression(C=0.05, max_iter=300).fit(logm(tr), won[tr]); P["logit"][te] = lr.predict_proba(logm(te))[:, 1]
