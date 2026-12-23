@@ -286,6 +286,7 @@ def _sl(structure, legs, res, mode):
 
 # ------------------------------------------------------------------ Fliff
 FL_FLEX_HAIRCUT = {"conservative": 0.95, "central": 1.0}
+FL_SG = {"conservative": 0.85, "central": 0.92}
 
 
 def fliff_offer(mults, kind):
