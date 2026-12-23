@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { parseQuantity, unitPrice, freshness, buildPriceBlock, validListing, storeId, PRICE_RULES } from "../src/price.js";
+import { parseQuantity, unitPrice, freshness, buildPriceBlock, validListing, storeId, PRICE_RULES, CLOSED_CHAINS } from "../src/price.js";
+import { CLOSED_STORES, isClosedStore } from "../public/js/score.js";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
 const ago = (d) => new Date(NOW - d * 86400000).toISOString();
