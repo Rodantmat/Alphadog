@@ -1,5 +1,5 @@
 name: wedding-deploy
-# Deploys only the wedding Worker (wedding/). Manual run only; does not touch AlphaDog.
+# Deploys only the wedding Worker (wedding/) and its short address. Manual run only; does not touch AlphaDog.
 on:
   workflow_dispatch:
 jobs:
@@ -17,3 +17,8 @@ jobs:
         with: { node-version: "22" }
       - run: npx --yes wrangler@4 deploy
         working-directory: wedding
+      - name: Short address (jessiyrodo.pages.dev)
+        run: |
+          mkdir -p /tmp/short && cp wedding/short/_redirects /tmp/short/ && echo "Jessi y Rodo" > /tmp/short/404.html && cd /tmp/short
+          npx --yes wrangler@4 pages project create jessiyrodo --production-branch main || true
+          npx --yes wrangler@4 pages deploy . --project-name jessiyrodo --branch main
