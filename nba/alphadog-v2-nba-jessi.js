@@ -5,6 +5,7 @@
 // DEPLOY NOTE: the deploy script redeploys a worker when THIS file changes - bump VERSION with any change.
 import { withPg, q } from "./main_ui/common.js";
 import { overlayLive } from "./main_ui/livecheck.js";
+import { oldSlipsOn } from "./main_ui/old_slips.js";
 import LOGO_B64 from "./main_ui/client/logo.png.b64.txt";
 
 const TOP_N = 4;   // owner 2026-11-18: only the 4 strongest slips per app, best first, no tiers
