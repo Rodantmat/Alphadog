@@ -64,6 +64,10 @@ enum API {
 
     /// Personal layer for guests: the profile travels in the body, the server stores nothing.
     static func fetchFit(_ ean: String, profile: Profile, consent: Bool) async -> PersonalResult? {
+        #if DEBUG
+        // Fixture tests must not wait on the live server (an earlier test may have saved a profile): fall back to on-device matching.
+        if ProcessInfo.processInfo.environment["UITEST_PRODUCT"] != nil { return nil }
+        #endif
         let (code, data, _) = await request("/api/product/\(ean)/fit", method: "POST", body: profile.serverBody(consent: consent))
         guard code == 200, let d = data else { return nil }
         return Parse.personal(J(data: d)["personal"])
