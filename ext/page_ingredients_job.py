@@ -21,7 +21,18 @@ VTEX = re.compile(r'"name":"Ingredientes:?","(?:originalName":"[^"]*",")?values"
 PDP = re.compile(r'(?is)class="pdp-desc__label"[^>]*>\s*(?:Material o )?Ingredientes\s*</strong>\s*<p[^>]*>(.*?)</p>')
 
 
+# generic marketing "lists" (class names, examples) are not a label list
+GENERIC = re.compile(r"(?i)p\.\s?ej|por ejemplo|(^|, )(emolientes?|humectantes|tensioactivos( suaves)?|surfactantes|activos|agentes [a-záéíóú ]+?)\s*(,|\(|$)")
+
+
 def page_lists(text):
+    got, kind, why = _page_lists(text)
+    if got and GENERIC.search(got):
+        return None, kind, "generic"
+    return got, kind, why
+
+
+def _page_lists(text):
     for kind, rx in (("vtex_state", VTEX), ("pdp_block", PDP)):
         vals = set()
         for m in rx.finditer(text):
@@ -134,9 +145,10 @@ def main():
         AND (%s::text[] IS NULL OR l.source = ANY(%s::text[]))
       ORDER BY l.source, l.link),
     y AS (SELECT *, row_number() OVER (PARTITION BY source ORDER BY md5(link)) rn, count(*) OVER (PARTITION BY source) tot FROM x)
-    SELECT source, ean, link FROM y WHERE rn <= %s AND tot >= 50 ORDER BY source, rn"""
+    SELECT source, ean, link FROM y WHERE rn <= %s AND tot >= %s AND tot < %s ORDER BY source, rn"""
     with psycopg.connect(os.environ["DATABASE_URL"]) as con:
-        rows = con.execute(q, (only, only, n)).fetchall()
+        lo, hi = (1 if only else int(os.environ.get("LO", "50"))), (10 ** 9 if only else int(os.environ.get("HI", "1000000000")))
+        rows = con.execute(q, (only, only, n, lo, hi)).fetchall()
     by = collections.defaultdict(list)
     for s, e, l in rows:
         by[s].append((e, l))
