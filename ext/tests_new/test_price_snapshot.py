@@ -65,6 +65,18 @@ def test_filters_aliases_outliers(con):
     assert stored == {"jumbo", "metro", "olimpica", "d1", "locatel"}
 
 
+def test_closed_stores_never_in_summary(con):
+    for s in ps.CLOSED_SOURCES:
+        add(con, "6", s, 1000)
+    add(con, "6", "colsubsidio", 4000); add(con, "6", "d1", 5000)         # the drugstores are open
+    add(con, "7", "colsubsidio_mercado", 1000)                            # only a closed store: no summary row
+    con.execute("insert into cpdb.price_obs values ('8','merqueo',900,current_date,current_date)")
+    ps.run(con)
+    assert summary(con, "6") == (2, 4000, 5000, 4500, 4500, "colsubsidio")
+    assert summary(con, "7") is None and summary(con, "8") is None
+    assert con.execute("select count(*) from cpdb.price_obs where ean='8'").fetchone()[0] == 1
+
+
 def test_history_extends_and_opens(con):
     add(con, "3", "d1", 5000, 3)
     assert ps.run(con) == (0, 1)
