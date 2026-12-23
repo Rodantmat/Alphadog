@@ -12,6 +12,8 @@ PRE-REGISTRATION (written before any r14 run; r13 results were read, the familie
          Statistics: per-family nested N1 (cell x thr x feature-in-family chosen walk-forward), N3 (headline thr fixed, cell nested), fixed cells A=UD2 T.535 RK7, B=UD4 T.535 RK7, shuffled-feature placebo of the whole family procedure (NPL sweeps).
  Task 2  Out-of-sample windows: IS <= 12-12; HO9 = 12-13..12-21; OOS5 = 12-17..12-21 (legs_graded_live). n reported for every candidate. Nested series pick their December cell from days < 12-01 only.
  Task 4  risk per candidate: slips/day, losing-day %, longest losing run, max DD, drought, by season.
+VETO=1 (post-hoc round, motivated by the r14c D2 diagnostic that slips with a leg lacking history (NaN tr10) earn +37% while slips with a KNOWN-cold leg earn -14%): features v<name> = feature with NaN -> 1.0, same grids,
+ headline vtr10>=.6, vtrE>=.6, vtrav>=.6, vtrb10>=.6, vebX_k8_w10>=.03, vebA_k8_w10>=.6. Chosen after seeing r14 round-1 results: in-sample family selection, protected only by nested + placebo.
 Decision rule for the forward test: choose the candidate with the best (deflated nested ROI, placebo rank, both seasons positive, OOS5/HO9 not negative); if none, say so."""
 import os, sys, math, collections, datetime as dt, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,10 +40,17 @@ def tee(*a):
 
 for _m in (X, R9, R8, R7, R6, S, Y, R13): _m.tee = tee
 
+VETO = E("VETO", "0") == "1"
 HEAD = {"tr10": ("tr10", .6), "trE": ("trE", .6), "trav": ("trav", .6), "trb10": ("trb10", .6), "ebX": ("ebX_k8_w10", .03), "ebA": ("ebA_k8_w10", .6)}
+if VETO: HEAD = {"v" + k: ("v" + v[0], v[1]) for k, v in HEAD.items()}
 
 
 def grid_spec():
+    if VETO:
+        sp = {"vtr10": (.5, .55, .6, .65), "vtrE": (.5, .55, .6, .65), "vtrav": (.5, .55, .6, .65), "vtrb10": (.5, .55, .6, .65)}
+        for K in (4, 8, 16): sp[f"vebX_k{K}_w10"] = (0.0, .03, .06)
+        sp["vebX_k8_w5"] = (0.0, .03, .06); sp["vebX_k8_w20"] = (0.0, .03, .06); sp["vebA_k8_w10"] = (.55, .6, .65); sp["vebA_k4_w10"] = (.55, .6)
+        return sp
     sp = {"tr10": (.5, .55, .6, .65), "trE": (.5, .55, .6, .65), "trav": (.5, .55, .6, .65), "trb10": (.6,)}
     for K in FT.EBK:
         for W in FT.EBW: sp[f"ebX_k{K}_w{W}"] = (0.0, .03, .06)
@@ -52,6 +61,8 @@ def grid_spec():
 def fam_of(f):
     if f.startswith("ebX"): return "ebX"
     if f.startswith("ebA"): return "ebA"
+    if f.startswith("vebX"): return "vebX"
+    if f.startswith("vebA"): return "vebA"
     return f
 
 
@@ -92,6 +103,7 @@ def ols(y, Z):
 def mech14(legs):
     G, is_, ho9, oos5, hox, h1, h2 = masks14()
     feats = ["tr10", "trE", "trav", "trb10", "ebX_k8_w10", "ebX_k4_w5", "ebX_k16_w20", "ebX_k8_w20", "ebA_k8_w10"]
+    if VETO: feats = ["v" + f for f in ("tr10", "trE", "trav", "trb10", "ebX_k8_w10", "ebA_k8_w10")]
     for (T, RK) in ((.535, 7), (.545, 3)):
         pool = S.pool(X.UDK, T, RK, "none", EX); cs = [c for d in G for c in (pool.get(d) or []) if not c["void"]]
         won = arr(cs, "won"); ph = arr(cs, "p_hier"); res = won - ph; sd = np.array([c["d"] for c in cs]); over = np.array([c["b"][0] == "Over" for c in cs]); s2 = np.array([c["d"] >= R9.SPLIT for c in cs])
@@ -211,6 +223,7 @@ def main():
     if TRAIL == "pp" and APPN != "prizepicks":
         rp, lp, _, _ = X.ld(conn, "prizepicks"); src_r, src_l = Y.canon(rp, lp)
     F = FT.build(src_r, src_l, legs)
+    if VETO: F.update(FT.add_veto(F, legs))
     if TRAIL == "own":
         dif = np.abs(F["tr10"] - old10); tee(f"CHECK|tr10 vs r12: NaN mismatch {int((np.isfinite(old10) != np.isfinite(F['tr10'])).sum())}, max abs diff {np.nanmax(dif) if np.isfinite(dif).any() else 0:.2e}")
     tee(f"FEATS|{len(legs)} legs; coverage " + " ".join(f"{k}:{np.isfinite(a).mean():.2f}" for k, a in F.items() if not k.startswith("n")))
