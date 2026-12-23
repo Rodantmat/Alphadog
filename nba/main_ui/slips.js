@@ -666,7 +666,7 @@ async function buildHighHit(sql, cfg, url, version) {
     if (fr && fr.length) eng = withFinalRows(eng, fr);
   } catch (_e) { /* the normal screen stays */ }
   let fallbackNote = null;
-  if (!eng.pp.length && !eng.ud.length && !(eng.sl || []).length && !(eng.fl || []).length && !(eng.bt || []).length) {
+  if (oldOn && !eng.pp.length && !eng.ud.length && !(eng.sl || []).length && !(eng.fl || []).length && !(eng.bt || []).length) {
     // first choice: the live engine's own slips for a past slate (production-configuration season replay)
     const lbl = await liveReplayLabel(sql, cfg);
     if (lbl) {
