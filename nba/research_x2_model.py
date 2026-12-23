@@ -976,7 +976,48 @@ def show(rows):
         print(q.pivot_table(index=["app", "model"], columns="period", values="gain").to_string(), flush=True)
 
 
+def use_secondary():
+    """env PART=sec (added after the first real run): money and slip tests only on legs with a line-matched market price from at
+    least two books. Writes sections money_q / slip_q only; never x2_model_p. A later primary run of the same shuffle removes them."""
+    global money_rows, slip_rows, ll_rows, write_results, write_probs, show
+    money0, slip0 = money_rows, slip_rows
+
+    def quality(a):
+        q = np.isfinite(a.p_mkt_side.values) & (np.nan_to_num(a.n_books.values.astype(float)) >= 2)
+        return a.assign(**{c: a[c].values & q for c in ("elig", "elig_mod") if c in a.columns})
+
+    def money_rows(app, a, p, y, models, full):
+        return [dict(r, section="money_q") for r in money0(app, quality(a), p, y, models, full)]
+
+    def slip_rows(app, a, p, y, models, full):
+        return [dict(r, section="slip_q") for r in slip0(app, quality(a), p, y, models, full)]
+
+    def ll_rows(app, a, p, folds):
+        return []
+
+    def write_results(conn, shuffle, rows):
+        rows = [r for r in rows if r["section"] in ("money_q", "slip_q")]
+        with conn.transaction():
+            with conn.cursor() as cur:
+                cur.execute("DELETE FROM nba_research.x2_model_results WHERE shuffle = %s AND section IN ('money_q', 'slip_q')", (shuffle,))
+                with cur.copy("COPY nba_research.x2_model_results (" + ",".join(RES_COLS) + ") FROM STDIN") as cp:
+                    for r in rows:
+                        r = dict(r, shuffle=shuffle)
+                        if r.get("extra") is not None:
+                            r["extra"] = json.dumps(r["extra"])
+                        cp.write_row([None if isinstance(r.get(c), float) and not np.isfinite(r.get(c)) else r.get(c) for c in RES_COLS])
+        log(f"wrote {len(rows):,} secondary rows (shuffle {shuffle})")
+
+    def write_probs(conn, frames):
+        return
+
+    def show(rows):
+        return
+
+
 def main():
+    if ENV.get("PART") == "sec":
+        use_secondary()
     warnings.filterwarnings("ignore", category=RuntimeWarning)
     stage = ENV.get("STAGE", "real")
     write = ENV.get("WRITE", "0") == "1"
