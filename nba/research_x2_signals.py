@@ -712,9 +712,15 @@ for di, d in enumerate(DATES):
                 r[f"{side}_out_def_quality{suf}"] = v["out_def_w"] / v["out_def_min"] if v["out_def_min"] else np.nan
                 r[f"{side}_out_good_def_n{suf}"] = None if rep is None or not rep[1] or dr_asof is None else v["out_good_def_n"]
         r["def_rating_asof"] = dr_asof
+        r.update(env_feats(season, d))
         r.update(ref_feats(gid, d))
         game_rows.append(r)
 
+    pp_pid = {}
+    for name, r_ in PPM.get(d, {}).items():
+        p = resolve(name, set(uni))
+        if p is not None:
+            pp_pid[p] = r_
     for p, tid in uni.items():
         g = playing.get(tid)
         if g is None:
