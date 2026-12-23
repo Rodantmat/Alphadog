@@ -35,7 +35,7 @@ export function sealSvg(code) {
   mk('polygon', { points: '30,2 70,2 98,30 98,70 70,98 30,98 2,70 2,30', fill: '#000', stroke: '#fff', 'stroke-width': 1 }); mk('polygon', { points: '31,8 69,8 92,31 92,69 69,92 31,92 8,69 8,31', fill: 'none', stroke: '#fff', 'stroke-width': 2 });
   const lines = SEAL_TXT[code] || [code.toUpperCase()];
   const y0 = 50 - ((lines.length - 1) * 11) / 2 + 3;
-  lines.forEach((tx, i) => mk('text', { x: 50, y: y0 + i * 11, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'Inter,Arial,sans-serif', 'font-weight': i === 0 && lines.length > 2 ? 600 : 800, 'font-size': i === 0 && lines.length > 2 ? 8 : (tx.length > 9 ? 10 : 12) }, tx));
+  lines.forEach((tx, i) => mk('text', { x: 50, y: y0 + i * 11, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'Inter,Arial,sans-serif', 'font-weight': i === 0 && lines.length > 2 ? 600 : 800, 'font-size': i === 0 && lines.length > 2 ? 8 : (tx.length > 11 ? 8.5 : tx.length > 9 ? 10 : 12) }, tx));
   return svg;
 }
 
