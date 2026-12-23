@@ -178,7 +178,7 @@ export async function renderResult(sh, vm, ctx, fromScan) {
 
   /* --- veredicto --- */
   const methodLink = h('button', { class: 'link', type: 'button', onclick: () => methodDrawer(vm, pm, ingr) }, icon('i-info'), t('verdict.breakdown'));
-  const word = pm.hardFail ? t('band.noapto') : (vm.score ? bandWord(gBand) : (hasData ? t('verdict.pending') : t('band.nodata')));
+  const word = pm.hardFail ? t('band.noapto') : (vm.score ? bandWord(gBand) : (state === 'info' ? t('verdict.info') : state === 'not_applicable' ? t('verdict.na') : t('band.nodata')));
   const verdict = h('section', { class: 'verdict', 'data-band': band, 'aria-labelledby': 'v-w' },
     scoreRing(vm.score ? vm.score.value : null, gBand),
     h('div', { class: 'vtxt' },
