@@ -129,7 +129,7 @@ def prepare_legs(raw, app, opts=None, colmap=None, trailing=True):
     df = df[df.app == app].reset_index(drop=True)
     info = dict(rows_app=len(df))
     if app == "betr" and len(df):                         # Betr has no multiplier: regular lines are priced by the payout table
-        m = (df.line_type == "regular") & df.mult_src.isin(["missing"])
+        m = (df.line_type == "regular") & df.mult.isna()
         df.loc[m, "mult"] = 1.0
         df.loc[m, "mult_src"] = "table_constant"
     keep = df.playable.fillna(1) > 0
