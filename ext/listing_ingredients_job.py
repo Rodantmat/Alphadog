@@ -1,0 +1,256 @@
+"""Fill empty products.ingredients from the explicit "Ingredientes:" section of store listing text we already hold
+(description + spec fields, HTML allowed). All domains (food, pet, supplement, personal care, cleaning). No network.
+Strict by design (a wrong value is worse than none): explicit full-list heading only, the list must be complete and
+list-shaped, listings of one barcode must not contradict each other, name-matched listings are never used.
+Never overwrites; every write is recorded with the old value in cpdb.ingredients_fill_log.
+
+  python ext/listing_ingredients_job.py [--dry] [--show N]          (DATABASE_URL)
+  python ext/listing_ingredients_job.py --input rows.json [--show N] (offline: {"rows":[{ean,source,k,v}]}, no writes)
+"""
+import argparse, collections, json, os, random, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from inci_parse import fold, html_to_text
+
+# keys whose text is never a full ingredient list
+BAD_KEY = re.compile(r"(?i)principio|activo|material|nutri|allergen|alergen|label|receta")
+
+_H = r"(?:(?:lista|listado) (?:completa )?de )?(?P<%s>ingredientes(?: completos)?|ingredients|inci)"
+# "Ingredientes:" anywhere, or the word alone on its own line
+HEAD = re.compile(r"(?:\b" + _H % "h" + r"[ \t]*:|(?:^|(?<=\n))[ \t]*" + _H % "g" + r"[ \t]*(?=\n|$))")
+# a heading that only announces highlighted / active ingredients never counts
+BEFORE_BAD = re.compile(r"(principales|otros|other|activos?|destacados|clave|key|algunos|nuestros|sus|los|con|de)[ \t]*$")
+
+SECTION = re.compile(
+    r"\b(analisis (?:garantizado|proximal|calculado)|garantia (?:nutricional|de analisis)|componentes analiticos|guaranteed analysis|"
+    r"informacion nutricional|tabla nutricional|nutrition facts|modo de (?:uso|empleo|preparacion|aplicacion)|forma de (?:uso|consumo|preparacion)|"
+    r"como (?:usar|usarlo|se usa|preparar)|instrucciones|preparacion\s*:|uso(?:s)?(?: recomendado| sugerido| adicionales)?\s*:|sugerencias?|"
+    r"recomendaciones|indicaciones|precaucion|precauciones|advertencias?|contraindicaciones|beneficios|caracteristicas|presentacion|"
+    r"contenido(?: neto| energetico)?\s*:|peso neto|registro (?:sanitario|invima|ica)|reg\.? (?:san|ica)|notificacion sanitaria|nsoc|invima|"
+    r"fabricado|fabricante|elaborado|importado|distribuido|conservese|conservacion|consevar|conservar|mantener|mantengase|almacenar|"
+    r"almacenamiento|vida util|frecuencia|dosis|dosificacion|racion|tabla de|alimentacion diaria|calorias|energia metabolizable|"
+    r"composici\S*(?:\s+garantizada)?\s*:|proteina (?:cruda|bruta)|presen\w*\s*$|contenido calorico|pais de origen|origen\s*:|marca\s*:|descripcion|garantia|directions|warnings?|how to use|storage|"
+    r"alergenos?|informacion de alergenos|puede contener|contiene\s*:|formula macho|todas nuestras)\b")
+
+PROSE = re.compile(
+    r"\b(ayuda\w*|proporciona\w*|brinda\w*|permite\w*|ideal|gracias|contribuy\w+|favorece\w*|disfruta|descubre|ofrece|conocid[oa]|"
+    r"que|para|tu|tus|su|sus|nuestr\w+|este|esta|estos|estas|son|esta elaborado|formulad\w+|compuesto por|combinacion|mezcla (?:unica|"
+    r"especial|potente|balanceada)|entre otros|entre otras|etc|y mas|y otros|principales|ademas|cuida\w*|aporta\w*|mejora\w*|"
+    r"previene\w*|reduce\w*|contiene una|rico en|libre de)\b")
+RECIPE = re.compile(r"\b(tazas?|cucharad\w*|cucharadit\w*|al gusto|pizca|dientes? de ajo|picad[oa]s?|rodajas|filetes?|julianas|"
+                    r"en cubos|unidades? de|libras?|sazona|sazonar|sazonamos|sarten)\b")
+NOT_FULL = re.compile(r"\b(excipientes?|c\.?s\.?p|c\.?b\.?p|cada (?:\d|tableta|capsula|sobre|porcion|ml)|principio activo|ingrediente activo)\b|\.\.\.|…|[{}<>=]|https?:|www\.")
+
+
+BASE = re.compile(r"\b(agua|aqua|water|sal|salt|azucar\w*|sugar|glucosa|harina|flour|leche|milk|carne|pollo|salmon|cerdo|maiz|arroz|trigo|mani|"
+                  r"aceite vegetal|oleina|conservant\w*|preservant\w*|antioxidante\w*|sorbato|benzoato|estearato|fragan\w*|parfum|perfume|"
+                  r"phenoxyethanol|fenoxietanol|glicerina|glycerin|ci \d+|emulsi\w+|regulador|acidulante|dimethicone|talc\w*|wax|isododecane|"
+                  r"sorbitol|celulosa|cellulose|maltodextrina|cacao|cloruro\\w*|sulfato\\w*|carbonato|taurina)\b")
+
+
+def split_items(s):
+    """Split at top-level commas / semicolons / bullets (commas inside brackets or decimals do not count)."""
+    out, cur, depth = [], "", 0
+    for i, c in enumerate(s):
+        if c in "([":
+            depth += 1
+        elif c in ")]":
+            depth = max(0, depth - 1)
+        if depth == 0 and c in ",;•" and not (c == "," and i and s[i - 1].isdigit() and s[i + 1:i + 2].isdigit()):
+            out.append(cur); cur = ""
+        else:
+            cur += c
+    out.append(cur)
+    return [x.strip(" .*") for x in out if x.strip(" .*")]
+
+
+def _stop_line(f):
+    """A line that starts a new section (or an obvious sentence) and therefore ends the list."""
+    m = SECTION.search(f)
+    return bool(m and m.start() <= 3) or bool(re.match(r"[^,()]{2,45}:", f))
+
+
+def segment(after):
+    """The text block that follows the heading. Returns (segment, ok_end): ok_end = the list visibly ends."""
+    lines = [l.strip(" \t") for l in after.split("\n")]
+    while lines and not lines[0].strip(" :.-•*"):
+        lines.pop(0)
+    if not lines:
+        return "", False
+    first = lines[0].lstrip(" :-•*")
+    rest = lines[1:]
+    if len(split_items(first)) >= 3:                      # normal one-paragraph list
+        seg = first
+        while rest and seg.rstrip().endswith((",", " y", "(")):
+            seg += " " + rest.pop(0)
+        nxt = next((l for l in rest if l), "")
+        if nxt and not seg.rstrip().endswith(".") and not _stop_line(fold(nxt)) and rest and rest[0]:
+            return "", False                               # list may continue on the next line: do not guess
+    else:                                                  # one ingredient per line
+        items = []
+        for l in [first] + rest:
+            s = l.strip(" :-•*")
+            if not s:
+                if items:
+                    nxt = True
+                continue
+            if _stop_line(fold(s)):
+                break
+            if len(s) > 70 or len(s.split()) > 8:
+                return "", False
+            items.append(s.rstrip(",;. "))
+        seg = ", ".join(items)
+    m = SECTION.search(fold(seg))
+    if m:
+        seg = seg[:m.start()]
+    if seg.count("|") > 1:
+        return "", False
+    return seg.split("|")[0].strip(), True
+
+
+def check(seg):
+    """Return the cleaned list, or a rejection reason as (None, reason)."""
+    seg = re.sub(r"\s+", " ", seg).strip(" .,;:-–|•*")
+    f = fold(seg)
+    if not 25 <= len(seg) <= 3500:
+        return None, "length"
+    if seg.count("(") != seg.count(")") or seg.count("[") != seg.count("]"):
+        return None, "brackets"
+    if re.search(r"&\w+|\w- \w|\bpreparacion\b", f):
+        return None, "dirty_or_recipe"
+    # a full list names at least one base ingredient / additive; "highlighted actives" blurbs do not
+    if not BASE.search(f):
+        return None, "highlights_only"
+    if NOT_FULL.search(f):
+        return None, "not_full"
+    # standard label wording inside real lists is not marketing
+    if PROSE.search(re.sub(r"para (?:preservar(?: la)?(?: frescura)?|(?:mantener (?:la )?)?frescura|conservar(?: la frescura)?)", "", f)):
+        return None, "prose"
+    if RECIPE.search(f) or re.match(r"\d", f):
+        return None, "recipe"
+    if re.search(r"\b(activos?|inactivos?)\s*:", f):
+        return None, "actives"
+    if re.match(r"[^,(]{0,50}:", f):
+        return None, "label_prefix"
+    items = split_items(seg)
+    if any(re.match(r"(otros?|others?|mas|more|tecnologia|complejo patentado)\b", fold(i)) for i in items):
+        return None, "partial_list"
+    if len(items) < 4:
+        return None, "few_items"
+    bare = [re.sub(r"[\(\[].*[\)\]]", "", i).strip() for i in items]
+    if any(len(b.split()) > 9 or len(b) > 75 for b in bare):
+        return None, "long_item"
+    if any(re.search(r"(?<!\b\w)(?<!\bvit)(?<!\bsp)(?<!\bspp)\. +[A-ZÁÉÍÓÚ][a-záéíóú]+ [a-záéíóú]+ [a-záéíóú]+", i) for i in items):
+        return None, "sentence_inside"
+    return seg, "ok"
+
+
+def extract(text):
+    """All distinct candidate lists in one text field -> (list or None, reason)."""
+    t = html_to_text(text) if "<" in text else text.replace("\xa0", " ").replace("\r", "\n")
+    t = re.sub(r"[ \t]+", " ", re.sub(r"(?<=[a-záéíóú.)])(?=Ingredientes\s*:)", "\n", t))
+    t = re.sub(r"(?<=[.:]);|; ?(?=Ingredientes\b)", "\n", t)
+    ft = fold(t)
+    found, reason = [], "no_heading"
+    for m in HEAD.finditer(ft):
+        if BEFORE_BAD.search(ft[max(0, m.start() - 20):m.start("h" if m.group("h") else "g")].rstrip(" :")):
+            reason = "partial_heading"; continue
+        after = t[m.end():m.end() + 4000]
+        seg, ok_end = segment(after)
+        if not ok_end:
+            reason = "open_end"; continue
+        got, why = check(seg)
+        if got is None:
+            reason = why; continue
+        # cut-off guard: a list that runs into the very end of the field must be visibly closed (. ) ])
+        tail = re.sub(r"\s+", " ", t[m.end():]).strip(' \n\t:;-•*"')
+        if tail.rstrip(" .;,:").endswith(got[-25:]) and not tail.endswith((".", ")", "]")):
+            reason = "truncated"; continue
+        found.append(got)
+    if not found:
+        return None, reason
+    if len(found) > 1 and any(similar(found[0], x) < 0.6 for x in found[1:]):
+        return None, "two_lists"                            # multi-product pack or two variants in one text
+    return max(found, key=len), "ok"
+
+
+def toks(s):
+    return set(re.findall(r"[a-z]{3,}", fold(s)))
+
+
+def similar(a, b):
+    x, y = toks(a), toks(b)
+    return len(x & y) / max(1, len(x | y))
+
+
+def best_per_ean(rows):
+    by, why = collections.defaultdict(list), collections.Counter()
+    for r in rows:
+        if BAD_KEY.search(r["k"]) or not r.get("v"):
+            continue
+        got, reason = extract(r["v"])
+        why[reason] += 1
+        if got:
+            by[r["ean"]].append((got, r["source"], r["k"]))
+    out = {}
+    for ean, c in by.items():
+        c.sort(key=lambda x: len(x[0]), reverse=True)
+        if any(similar(c[0][0], x[0]) < 0.6 for x in c[1:]):
+            why["stores_disagree"] += 1
+            continue
+        out[ean] = c[0]
+    return out, why
+
+
+SQL = """
+SELECT l.ean, l.source, x.k, x.v
+FROM cpdb.listings l JOIN cpdb.products p ON p.ean = l.ean
+CROSS JOIN LATERAL (
+  SELECT 'description' k, l.description v
+  UNION ALL
+  SELECT e.key, CASE WHEN jsonb_typeof(e.value) = 'array' THEN e.value->>0 ELSE e.value #>> '{}' END
+  FROM jsonb_each(CASE WHEN jsonb_typeof(l.specs) = 'object' THEN l.specs ELSE '{}' END) e
+  WHERE jsonb_typeof(e.value) IN ('string', 'array') AND e.key <> 'labels') x
+WHERE coalesce(p.ingredients, '') = '' AND coalesce(l.specs->>'matched_by', '') = '' AND x.v ~* 'ingredient|inci'
+"""
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--input", nargs="*")
+    ap.add_argument("--show", type=int, default=0)
+    a = ap.parse_args()
+    if a.input:
+        rows = [r for f in a.input for r in json.load(open(f, encoding="utf-8"))["rows"]]
+    else:
+        import psycopg
+        with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as con:
+            cur = con.execute(SQL)
+            rows = [dict(zip(("ean", "source", "k", "v"), r)) for r in cur.fetchall()]
+    out, why = best_per_ean(rows)
+    print(f"listing-ingredients: rows {len(rows)}, products with a clean list {len(out)}, reasons {dict(why)}", flush=True)
+    for ean in random.Random(7).sample(sorted(out), min(a.show, len(out))):
+        print("SAMPLE", ean, out[ean][1], out[ean][2], "||", out[ean][0][:700])
+    if a.dry or a.input:
+        return
+    applied, items = 0, sorted(out.items())
+    with psycopg.connect(os.environ["DATABASE_URL"]) as con:
+        con.execute("""CREATE TABLE IF NOT EXISTS cpdb.ingredients_fill_log (ean text, old_ingredients text, new_ingredients text,
+            source text, source_key text, applied_at timestamptz DEFAULT now())""")
+        con.commit()
+        for i in range(0, len(items), 100):
+            for ean, (ing, src, key) in items[i:i + 100]:
+                old = con.execute("SELECT ingredients FROM cpdb.products WHERE ean=%s AND coalesce(ingredients,'')='' FOR UPDATE", (ean,)).fetchone()
+                if not old:
+                    continue
+                con.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key) VALUES (%s,%s,%s,%s,%s)",
+                            (ean, old[0], ing, src, key))
+                con.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s", (ing, ean))
+                applied += 1
+            con.commit()
+    print(f"listing-ingredients: applied {applied}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
