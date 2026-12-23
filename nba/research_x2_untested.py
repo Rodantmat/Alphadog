@@ -564,7 +564,7 @@ def pairs_family(a, stats):
               and u.endswith("P") and v.endswith("P")),
              ("opposing centre rebounds lo_total (U,U)", 1, "lo_total", lambda u, v: u.startswith("rebounds|C") and v.startswith("rebounds|C")))
     for lab, rel, cond, f in named:
-        rows = [v for k, v in phi.items() if k[0] == cond and k[1] == rel and (f(k[2], k[3]) or f(k[3], k[2]))]
+        rows = [v for k, v in allphi.items() if k[0] == cond and k[1] == rel and (f(k[2], k[3]) or f(k[3], k[2]))]
         if rows:
             n = sum(r[1] for r in rows)
             emit("F10named", f"{lab}: history phi={sum(r[0] * r[1] for r in rows) / n:+.3f} joint_n={n} max={max(r[0] for r in rows):+.3f}")
