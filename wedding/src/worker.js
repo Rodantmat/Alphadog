@@ -4,8 +4,9 @@ import { adminPage } from "./admin.js";
 import { tvPage } from "./tv.js";
 
 // Only hashes live in the code. The real guest link and setup code are never committed.
-const PART = 5 * 1024 * 1024;               // smallest part R2 allows: a dropped connection loses very little
-const MAX_FILE = 45 * 1024 ** 3;
+const MB = 1024 * 1024;
+const partSize = n => Math.max(5, Math.ceil(n / 9000 / MB)) * MB; // 5 MB is the smallest R2 allows: a dropped connection loses very little
+const MAX_FILE = 100 * 1024 ** 3;
 const TOTAL_CAP = 300 * 1024 ** 3;          // stops abuse from running up a storage bill
 const OK_EXT = /\.(jpe?g|png|gif|webp|avif|heic|heif|dng|raw|tiff?|mp4|mov|m4v|qt|3gp|3g2|webm|mkv|avi|mts|hevc|insv|insp)$/i;
 const enc = new TextEncoder();
@@ -44,7 +45,7 @@ async function used(env) { if (Date.now() - usage.at > 120e3) usage = { at: Date
 const clean = (s, n) => (s || "").normalize("NFC").replace(/[^\p{L}\p{N} ._()-]/gu, "").replace(/\.{2,}/g, ".").trim().slice(0, n);
 
 async function guestApi(req, env, url, action) {
-  if (req.headers.get("x-guest") == null || !same(await sha(req.headers.get("x-guest")), env.GUEST_HASH)) return json({ error: "link" }, 403);
+  if (req.headers.get("x-guest") == null || !(env.GUEST_HASHES || "").split(",").includes(await sha(req.headers.get("x-guest")))) return json({ error: "link" }, 403);
   const q = url.searchParams, key = q.get("key") || "", up = q.get("u") || "";
   if (action === "start" && req.method === "POST") {
     const b = await req.json(); const size = +b.size, name = clean(b.name, 120) || "file";
@@ -54,12 +55,12 @@ async function guestApi(req, env, url, action) {
     const who = clean(b.guest, 40) || "Guest";
     const k = `uploads/${who}/${new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-")}_${rnd(3)}_${name}`;
     const mp = await env.MEDIA.createMultipartUpload(k, { httpMetadata: { contentType: /^(image|video)\/[\w.+-]+$/.test(b.type || "") ? b.type : "application/octet-stream" } });
-    return json({ key: k, u: mp.uploadId, part: PART });
+    return json({ key: k, u: mp.uploadId, part: partSize(size) });
   }
   if (!key.startsWith("uploads/")) return json({ error: "key" }, 400);
   if (action === "part" && req.method === "PUT") {
     const n = +q.get("n"); if (!(n >= 1 && n <= 10000)) return json({ error: "part" }, 400);
-    const len = +req.headers.get("content-length"); if (!(len > 0 && len <= PART)) return json({ error: "length" }, 400);
+    const len = +req.headers.get("content-length"); if (!(len > 0 && len <= 20 * MB)) return json({ error: "length" }, 400);
     try { const p = await env.MEDIA.resumeMultipartUpload(key, up).uploadPart(n, req.body); return json({ etag: p.etag }); }
     catch (e) { return /does not exist|10024/.test(e.message) ? json({ error: "gone" }, 410) : json({ error: "retry" }, 503); }
   }
@@ -119,6 +120,19 @@ async function wall(env) {
   const h = new Set(hidden); return { account: cfg.username || "", items: idx.filter(x => !h.has(x.id)).map(({ id, user, text, at }) => ({ id, user, text, at })) };
 }
 
+// ---- the couple's own computer copies everything down and frees the cloud when it gets full
+async function mover(req, env, url, a) {
+  if (!same(await sha(req.headers.get("x-mover") || ""), env.MOVER_HASH)) return json({ error: "key" }, 403);
+  if (a === "list") { const f = await listAll(env, "uploads/"); return json({ total: f.reduce((s, o) => s + o.size, 0), files: f }); }
+  if (a === "file") { const k = url.searchParams.get("key") || ""; return k.startsWith("uploads/") ? serve(req, env, k, "no-store") : json({ error: "key" }, 400); }
+  if (a === "delete" && req.method === "POST") {                       // only if the computer reports the exact same size
+    const { key, size } = await req.json(); if (typeof key !== "string" || !key.startsWith("uploads/")) return json({ error: "key" }, 400);
+    const o = await env.MEDIA.head(key); if (!o) return json({ ok: true }); if (o.size !== +size) return json({ error: "size differs, kept" }, 409);
+    await env.MEDIA.delete(key); usage.at = 0; return json({ ok: true });
+  }
+  return json({ error: "?" }, 404);
+}
+
 async function adminApi(req, env, url, a) {
   if (req.method !== "GET" && req.headers.get("origin") !== url.origin) return json({ error: "origin" }, 403);
   if (a === "setup" && req.method === "POST") {
@@ -141,6 +155,7 @@ async function adminApi(req, env, url, a) {
   if (a === "delete" && req.method === "POST") { const { keys } = await req.json(); const ok = (keys || []).filter(k => typeof k === "string" && k.startsWith("uploads/")).slice(0, 1000); if (ok.length) await env.MEDIA.delete(ok); usage.at = 0; return json({ deleted: ok.length }); }
   if (a === "wall") return json({ ...(await wall(env)), hidden: await getJson(env, "private/hidden.json", []), status: await getJson(env, "private/ig-status.json", null), connected: !!(await env.MEDIA.head("private/ig.json")) });
   if (a === "hide" && req.method === "POST") { const { id } = await req.json(); const h = await getJson(env, "private/hidden.json", []); if (!h.includes(id)) h.push(id); await putJson(env, "private/hidden.json", h); return json({ ok: true }); }
+  if (a === "tvurl" && req.method === "POST") { const { url: t } = await req.json(); if (t && !/^https:\/\/[^\s]+$/.test(t)) return json({ error: "Paste a full https:// address." }, 400); await putJson(env, "private/tv.json", { url: t || "" }); return json({ ok: true }); }
   if (a === "token" && req.method === "POST") { const { token } = await req.json(); await putJson(env, "private/ig.json", { token: (token || "").trim(), refreshed: Date.now() }); return json(await ingest(env)); }
   return json({ error: "?" }, 404);
 }
@@ -149,12 +164,13 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname.split("/").filter(Boolean);
     try {
-      if (p[0] === "g") return html(guestPage(env.NAMES));
+      if (!p.length || p[0] === "g") return html(guestPage(env.NAMES));
       if (p[0] === "api" && p[1] === "wall") return json(await wall(env), 200, { "access-control-allow-origin": "*" });
       if (p[0] === "api") return await guestApi(req, env, url, p[1]);
       if (p[0] === "admin" && p[1] === "api") return await adminApi(req, env, url, p[2]);
       if (p[0] === "admin" || p[0] === "setup") return html(adminPage(env.NAMES));
-      if (p[0] === "tv") return html(tvPage(env.NAMES));
+      if (p[0] === "tv") { const ext = (await getJson(env, "private/tv.json", {})).url; return ext ? Response.redirect(ext, 302) : html(tvPage(env.NAMES)); }
+      if (p[0] === "mover") return await mover(req, env, url, p[1]);
       if (p[0] === "w" && /^[0-9a-f]{20}$/.test(p[1] || "")) { if ((await getJson(env, "private/hidden.json", [])).includes(p[1])) return new Response("not found", { status: 404 }); return serve(req, env, "wall/" + p[1], "public, max-age=86400"); }
       if (p[0] === "robots.txt") return new Response("User-agent: *\nDisallow: /\n");
       return new Response("Please scan the QR code again.", { status: 404 });
