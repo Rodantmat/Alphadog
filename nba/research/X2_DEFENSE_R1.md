@@ -127,7 +127,7 @@ Sleeper and Fliff are one observation, not two. In 2026-27, 1,419 selected legs 
 - **Books already price the streak.** Priced selected legs pooled: hit 51.2%, devigged p_mkt 51.1%, break-even 58.8%. Recent hit rate adds nothing over the market there.
 - Sleeper/Fliff priced selected legs hit about 70% against p_mkt 61% (about 115 legs, the same legs on both apps). That is the whole visible "edge", and its interval includes zero.
 - Unders are less bad than Overs (excess -3.7 vs -11.0 pooled). Sleeper +3.7 and Fliff +5.6 on Unders, intervals include zero; PrizePicks -4.6, Underdog -5.0, Betr -5.7.
-- Not a low-minute-player effect: only 7% of selected legs are Unders... on players under 20 minutes (all selected legs under 20 min: -9.9). Minutes, starter status and opponent pace show no positive bucket.
+- Not a low-minute-player effect: Unders on players under 20 minutes are only 7% of selected legs, and all under-20-minute legs are the worst bucket (-9.9). Minutes, starter status and opponent pace show no positive bucket.
 - Unpriced legs are not better pooled (-7.1 vs -7.6 priced).
 
 ## 6. Availability (selected legs still listed in the 'close' snapshot)
