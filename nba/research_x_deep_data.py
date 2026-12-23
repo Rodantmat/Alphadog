@@ -680,6 +680,14 @@ def run_build(app, score, mask, meta_info, sizes=None, nlist=NLIST):
                     a_ = 100 * pp_[:, pjs == 4].sum(1) / nper[4]; b_ = 100 * pp_[:, pjs == 5].sum(1) / nper[5]
                     R.pclear[app] += (a_ > 30) & (b_ > 45)
                 if clear: R.clear_real[app] += 1
+                if nper[2] + nper[3] >= 50 and elig:
+                    ms_ = (pj[sel] >= 2) & (pj[sel] <= 4)
+                    mat = np.vstack([pay[sel][None, :], payp[:3][:, sel]])
+                    xs = mat[:, ms_]; tt = xs.sum(1) / (xs.std(1) * math.sqrt(xs.shape[1]) + 1e-9)
+                    pjs_ = pj[sel]
+                    r25_ = 100 * mat[:, (pjs_ == 2) | (pjs_ == 3)].sum(1) / (nper[2] + nper[3])
+                    rA_ = 100 * mat[:, pjs_ == 4].sum(1) / nper[4]; rB_ = 100 * mat[:, pjs_ == 5].sum(1) / nper[5]
+                    for k2 in range(4): R.hon[(app, k2)].append((tt[k2], r25_[k2], rA_[k2], rB_[k2], int(nper[5])))
                 info = dict(app=app, size=size, flex=flex, n=n, **meta_info)
                 score_k = min(roi[4] - 30, roi[5] - 45) if elig else -999
                 h1 = None
