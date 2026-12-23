@@ -30,7 +30,8 @@ Replication: the Underdog flex6 hint reproduces exactly (315 slips, +35.3%; 2425
 |---|---|---|---|
 | Standard 2 / 3 / 4 / 5 | 3 / 6 / 10 / 20 | 3.5 / 6.5 / 10 / 20 | 3.5 / 6.5 / 12 / 20 |
 | Flex 3 | 3 / 1 | 3.25 / 1.09 | 3.25 / 1.09 |
-| Flex 4, 5, 6 | 6/1.5, 10/2.5, 25/2.6/0.25 | 5 and 6 unchanged | unchanged |
+| Flex 4 | 6 / 1.5 | 6 / 1.5 | 7.2 / 1.4 |
+| Flex 5, 6 | 10/2.5, 25/2.6/0.25 | unchanged | unchanged |
 
 Sources: help.underdogfantasy.com article 10361407, Underdog posts on X (status 2024891791212720461 and 2082858776411963757), oddsshopper review of 2024-10-10, footballguys 2024/2025, repo `research_leg_values.py` (UD_OLD). The old 6-pick Standard multiplier was **not determinable**; 35x assumed. Flex 4 history before 2026-07 (7.2 vs 6) is only partly sourced. "era_hc" below = table in force plus 1.7% haircut; "today" = current table, no haircut.
 
