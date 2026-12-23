@@ -46,6 +46,11 @@ def board_rows(conn, app, lts):
         av = B.avail_veto(conn, D) or {}; names = B.names_map(conn)
         n0 = len(rows); rows = [r for r in rows if B.norm(names.get(r[7])) not in av]
         print(f"BOOKINFO|avail veto removed {n0 - len(rows)} {app} rows", flush=True)
+        if app == "prizepicks":   # a goblin / demon filed as a regular line never enters the pool: regular rows must be 'standard' on PP's own board
+            bt = conn.execute("select max(built_at) from nba_score.board_roi where game_date=%s", (D,)).fetchone()[0]
+            ppr, _ = B.pp_run(conn, bt); n0 = len(rows)
+            rows = [r for r in rows if r[3] != "regular" or (ppr and B.pp_kind(ppr, names.get(r[7]), r[2], r[10]) == "standard")]
+            print(f"BOOKINFO|PP regular rows not 'standard' on PP board removed {n0 - len(rows)}", flush=True)
         if app == "underdog":   # builder hygiene 1: hidden / Prediction lines are removed before ranking
             flags = B.ud_flags(conn, D); n0 = len(rows); rows = [r for r in rows if not B.ud_reason(flags, names.get(r[7]), r[2], r[10])]
             print(f"BOOKINFO|UD hidden/prediction removed {n0 - len(rows)} rows", flush=True)
@@ -83,6 +88,41 @@ PPW = {"PP4F59": 1, "PP4F57": .5, "PP5F57": .5, "PP5F59": .5}
 PPSRC = collections.OrderedDict((n, (4 if "4F" in n else 5, .59 if "59" in n else .57)) for n in ("PP4F59", "PP4F57", "PP5F57", "PP5F59"))
 
 
+PP_PLAYER_CAP = 2   # owner rule (2026-11-23): a player in at most 2 PrizePicks slips; applied across all four PP core sources
+
+
+def pp_recs(cfg, keys):
+    """PP core slips with the player cap shared by the four sources: a capped player is skipped and the next qualifying leg is taken,
+    so there may be fewer slips. Same pools, ranking, per-source share rule and record shape as R8.eval8."""
+    GD = R6.GDAYS; recs = {k: [] for k in keys}
+    pools = {k: R6.pool(cfg[k][0], s["T"], s["RK"], s.get("veto", "b2"), s.get("excl", "none")) for k in keys for s in cfg[k][1]}
+    for i, d in enumerate(GD):
+        used = collections.Counter(); seen = set()
+        for k in keys:
+            s = cfg[k][1][0]; C = pools[k].get(d)
+            if not C: continue
+            Cs = R6.fill_order(C, s["key"]); shared = []
+            for _ in range(s["n"]):
+                got = R8.build_set8(Cs, s["size"], 1, set(), dict(used), shared)
+                if not got: break
+                cur = got[0]; sig = tuple(sorted((c["pid"], c["prop"], c["side"]) for c in cur))
+                if sig in seen: continue
+                seen.add(sig); used.update(c["pid"] for c in cur)
+                recs[k].append((i, 0, s["size"], s["kind"], tuple(c["won"] for c in cur), tuple(bool(c["void"]) for c in cur), tuple(c["mm"] for c in cur),
+                                (None,) * len(cur), tuple(c["side"] for c in cur), tuple((c["pid"], c["prop"], c["side"], c["line"], c["team"], c["void"]) for c in cur)))
+    return {k: dict(recs=v) for k, v in recs.items()}
+
+
+def pp_cfg():
+    return {k: ("pp_excl", [Z.S_(sz, "F", 3, T, 5, "hre", "b2", "none")], "chain", "PP") for k, (sz, T) in PPSRC.items()}
+
+
+def pp_slips(byn, cfg, pcap):
+    srcs = [k for k in cfg if k in byn]
+    sl = R14.collect2(byn, {k: cfg[k] for k in srcs}, srcs, R14.pr_scale("PP", 1.0))
+    return Z.cap_select(sl, set(srcs), (pcap, 5, 12))
+
+
 def main():
     Z.setup(); Z.prepare_base()
     C = Z.CTX; slips = C["slips"]; nonpo = C["nonpo"]; G = list(R6.GDAYS); PW = Z.PW
@@ -102,11 +142,8 @@ def main():
                 acc.append(ps); kept.append(x)
                 if len(acc) == N: break
         books[f"CAP{N}"] = [(x, PW[x["set"]]) for x in kept]
-    cfg = {k: ("pp_excl", [Z.S_(sz, "F", 3, T, 5, "hre", "b2", "none")], "chain", "PP") for k, (sz, T) in PPSRC.items()}
-    res = R8.par8([Z.mk8(k, *cfg[k][:3]) for k in cfg]); byn = {c["name"]: r for c, r in res}
-    srcs = [k for k in cfg if k in byn]
-    sl = R14.collect2(byn, {k: cfg[k] for k in srcs}, srcs, R14.pr_scale("PP", 1.0))
-    books["PPCORE"] = [(x, PPW[x["set"]]) for x in Z.cap_select(sl, set(srcs), (6, 5, 12)) if nonpo[x["di"]]]
+    cfg = pp_cfg()
+    books["PPCORE"] = [(x, PPW[x["set"]]) for x in pp_slips(pp_recs(cfg, list(cfg)), cfg, PP_PLAYER_CAP) if nonpo[x["di"]]]
     want = set(DATES); built = collections.OrderedDict()
     for b, L in books.items():
         per = collections.defaultdict(list)
@@ -190,11 +227,13 @@ def write(built):
     for i, (s, legs) in enumerate(keep):
         if i >= room: st["ud_no_room_under_cap"] += 1; print(f"BOOKW|{d}|over the UD cap, not written: books={'+'.join(s['books'])} " + ",".join(f"{l['side']}.{l['prop']}:{l['pid']}@{l['line']}" for l in legs)); continue
         out.append(("underdog", f"BKUD_{len(out) + 1}", s, legs, round(UD_UNIT * s["w"], 3), s["books"]))
-    n = 0
+    n = 0; used = collections.Counter()
     for s in built.get("PPCORE", []):
         legs = legs_of("prizepicks", s)
         if legs is None: continue
         if not ppr or any(l["lt"] != "regular" or B.pp_kind(ppr, names.get(l["pid"]), l["prop"], l["line"]) != "standard" for l in legs): st["pp_dropped_not_standard_on_pp_board"] += 1; continue
+        if any(used[l["pid"]] >= PP_PLAYER_CAP for l in legs): st["pp_dropped_player_cap"] += 1; continue
+        used.update(l["pid"] for l in legs)
         n += 1; out.append(("prizepicks", f"BKPP_{n}", s, legs, PP_STAKE, ["PPCORE"]))
     if not DRY: B.ensure(conn)
     for app, cand, s, legs, stake, bk in out:
