@@ -114,8 +114,9 @@ LINES = ["dog chow", "cat chow", "pro plan", "excellent", "felix", "gatsy", "dog
          "chunky", "agility gold", "br for dog", "br for cat"]
 AGE = {"young": r"cachorr|gatit|puppy|kitten", "senior": r"senior|mayor|edad madura|\b(?:7|11)\+", "adult": r"adult"}
 SIZE = {"small": r"\bmini|peque", "medium": r"median|grande"}
-SPECIAL = r"esteriliz|urinary|hogaren|delmix|vida sana|alta proteina|light|peso|sensi|skin|derma|indoor|senior|dental|defense|salud visible|" \
-          r"triple|megamix|cremos|pate|delicat|delicaprich|nugget|nutri ?bar|estofado|menu natural|premio|snack|galleta|hairball|renal"
+SPECIAL = (r"esteriliz|urinary|hogaren|delmix|vida sana|alta proteina|light|peso|sensi|skin|derma|indoor|senior|dental|defense|salud visible|"
+           r"triple|megamix|cremos|pate|delicat|delicaprich|nugget|nutri ?bar|estofado|menu natural|premio|snack|galleta|hairball|renal|"
+           r"longevidad|seleccion|bocad|bocatid|frutas|extra ?life|colorantes|reforzad|primera fase|petits|queso|casserole")
 FLAVOUR = r"pollo|carne|\bres\b|pescado|salmon|cordero|atun|leche|cerdo|pavo|higado|mariscos|\bmar\b|trucha|sardina"
 
 
@@ -129,20 +130,30 @@ def traits(t):
             "special": frozenset(re.findall(SPECIAL, t)), "flavour": frozenset(x.strip() for x in re.findall(FLAVOUR, t))}
 
 
+STOP = {"para", "perro", "perros", "gato", "gatos", "adulto", "adultos", "alimento", "comida", "todos", "tamanos"}
+
+
 def match(name, brand, pages):
     """The one page that describes this product, or None."""
     p = traits(f"{brand or ''} {name}")
     if not p["line"] or re.search(r"arena|shampoo|jabon|antipulg|juguete|surtid|combo|kit|\+ ?(?:obsequio|gratis)", fold(name)):
         return None
+    # A bare "Dog Chow 2 kg" names no recipe: it needs a species and at least one of age, size, variant or flavour.
+    if not p["species"] or not (p["age"] or p["size"] or p["special"] or p["flavour"]):
+        return None
+    words = set(re.findall(r"[a-z]+", fold(f"{brand or ''} {name}")))
     ok = []
     for g, q in pages:
-        if q["line"] != p["line"] or (p["species"] and q["species"] and p["species"] != q["species"]) or p["wet"] != q["wet"]:
+        if q["line"] != p["line"] or p["species"] != q["species"] or p["wet"] != q["wet"]:
             continue
         if p["age"] != q["age"] or p["special"] != q["special"]:
             continue
         if p["size"] != q["size"] and (p["size"] or len(q["size"]) == 1):
             continue
-        if not p["flavour"] <= q["flavour"] or (q["flavour"] and not p["flavour"] and len(q["flavour"]) == 1):
+        if p["flavour"] != q["flavour"]:
+            continue
+        # Wet lines have many near-identical recipes: every word of the page's own name must be in the product's.
+        if p["wet"] and {w for w in re.findall(r"[a-z]{4,}", fold(g["url"].rstrip("/").split("/")[-1]))} - STOP - words:
             continue
         ok.append(g)
     return ok[0] if len({g["ing"] for g in ok}) == 1 else None
