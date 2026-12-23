@@ -94,3 +94,51 @@ Same player: pts/3PM +0.53, pts/reb +0.17, ast/reb +0.12. Teammates: ast/3PM +0.
 - Day gates and best-of-many selection are in-sample on 26/27. A is only 19 days.
 - Props covered: all on the board except dunks (no result source). Quarter/half legs after 2026-12-10 dropped (period log ends there). Voids removed and slips re-priced.
 - Certified bands and signals from the other agents not used.
+
+---
+
+# SECOND GENERATION: near-miss rescue on pre-tip inputs (2026-12-23)
+
+**This changes the reading of the section above: the Underdog passers do NOT pass when `hit_rate_est` is removed.** Treat them as unconfirmed, not as candidates.
+
+`legs_graded` is not an independent pre-tip source: on the dates sampled (2025-01-15, 2026-01-15, 2026-11-20) its `hit_rate_est` is identical to the `board_roi` rows rebuilt on 2026-12-16/17. Only `legs_graded_live` (from 2026-12-17) is stamped before tip, too short to test. So `nba/research_x_deep_comp2.py` drops `hit_rate_est` and builds leg probability from: game logs before the date (hit rate of the line, last 10 and 20; line distance from the 20-game mean), the pre-tip `window` market consensus, and the multiplier, calibrated on earlier months only. Lines and multipliers still come from the board tables. Tables `nba_research.x_deep_comp_v2_{results,corr,placebo}`.
+
+Pools: no filter, market available, market >= 55%, 4+ books, trailing >= 60%, market+trailing, line distance >= 0.25 sd, leg band profitable in earlier months, spread <= 6, spread >= 9, 28+ minutes. 12 compositions, every 2-6 structure, 9 day gates. Other agents' band tables were not used: they are keyed on the same rebuilt score or selected with 26/27 outcomes.
+
+## Count by app (rows)
+| app | rows | A>30 and B>45 | plus 25/26 not negative | strict |
+|---|---|---|---|---|
+| Underdog | 5,251 | 12 | 2 | 0 |
+| PrizePicks | 11,212 | 63 | 37 | 1 |
+| Sleeper | 8,865 | 0 | 0 | 0 |
+| Fliff | 5,078 | 0 | 0 | 0 |
+| Betr | 2,884 | 0 | 0 | 0 |
+
+## Previous Underdog passers and near-misses, no filter
+| app | set | struct | A | B | 25/26 | 24/25 | B before (with `hit_rate_est`) |
+|---|---|---|---|---|---|---|---|
+| Underdog | Top EV | 2P | -100 | -12 | -7 | 89 | 61 |
+| Underdog | Optimiser with correlation | 2P | -98 | -9 | -9 | 90 | 55 |
+| Underdog | Wheel | 2P | -100 | 23 | -6 | 90 | 69 |
+| Underdog | Wheel, spread 11+ days | 4F | -83 | 122 | -1 | 121 | 93 |
+| Underdog | All Over | 2P | -100 | -23 | -22 | 64 | 55 |
+| PrizePicks | All Under, different games | 4P | 26 | -33 | -20 | -39 | 80 |
+| PrizePicks | Rank 13-24 | 6P | -100 | -13 | -65 | -55 | 105 |
+| Betr | Top EV | 4P | -2 | -43 | -37 | -25 | 70 |
+| Fliff | p 50-55%, rich board | 3P | -5 | -47 | -41 | - | 47 |
+| Sleeper | Small props | 2P | -47 | -10 | -4 | - | 6 |
+
+The near -100 values in window A come from this model ranking long shots first (weak calibration at high multipliers), so they are not a clean re-test of the old picks. The filtered pools remove most long shots and Underdog still fails: Top EV 2P with market >= 55% is A 57 / B 17 / 25/26 -19; with trailing >= 60% A -30 / B 31 / -1; with line distance A 4 / B 23 / -7. Whether the old pass came from a better model or from information in the rebuilt score is not decided by this run.
+
+## What passes on pre-tip inputs
+| app | set | struct | A | B | B1 / B2 | 25/26 | 24/25 | w/o best 3 | slips A/B | losing / days | run | DD 26/27 | DD 25/26 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| PrizePicks | Top EV, line distance >= 0.25 sd | 5P | 52 | 72 | 42 / 118 | 10 | -51 | 24 | 57/105 | 40/54 | 9 | 27 | 98 |
+
+One row out of 33,290. It fails 24/25 badly and has a 98-unit 25/26 drawdown: not a candidate on its own.
+
+26/27-only, no prior-season test possible (the earlier-months band filter selects nothing in 25/26): PrizePicks 5P/6P band pools, for example small props 5P A 104 / B 146, slips 21/88, 25 losing days of 37.
+
+## Other limits
+- 24/25 Underdog is not usable as evidence: 310k of its 311k graded legs carry one flat 1.79 multiplier, so the 24/25 returns (here and in the section above) are likely inflated.
+- Leg universe is still the rebuilt board (which lines existed). Payout caveats above still apply.
