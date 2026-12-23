@@ -1,0 +1,16 @@
+// Windows test of the computer backup against a local copy of the site.
+import {spawn,spawnSync} from "child_process";import {createHash,randomBytes} from "crypto";import {mkdirSync,writeFileSync,copyFileSync,readFileSync,existsSync,truncateSync,readdirSync} from "fs";import {join} from "path";
+const KEY="test-only",h=b=>createHash("sha256").update(b).digest("hex"),B="http://127.0.0.1:8787",wait=ms=>new Promise(r=>setTimeout(r,ms));let bad=0;const ok=(n,v)=>{console.log("=="+(v?"PASS":"FAIL"),n);if(!v)bad++};
+const root=join(import.meta.dirname,"..");spawn("npx --yes wrangler@4 dev --ip 127.0.0.1 --port 8787 --var MOVER_HASH:"+h(KEY),{shell:true,cwd:root,stdio:"ignore"});for(let i=0;i<120;i++){try{if((await fetch(B+"/api/wall")).ok)break}catch{}await wait(1000)}
+const G={"x-guest":"jessiyrodo"},up=async(guest,name,buf)=>{const s=await(await fetch(B+"/api/start",{method:"POST",headers:G,body:JSON.stringify({name,size:buf.length,type:"",guest})})).json();const q=`?key=${encodeURIComponent(s.key)}&u=${encodeURIComponent(s.u)}`,parts=[];for(let i=0,n=1;i<buf.length;i+=s.part,n++){const r=await(await fetch(B+"/api/part"+q+"&n="+n,{method:"PUT",headers:G,body:buf.subarray(i,i+s.part)})).json();parts.push({partNumber:n,etag:r.etag})}await fetch(B+"/api/done"+q,{method:"POST",headers:G,body:JSON.stringify({size:buf.length,parts})});return s.key};
+const list=async()=>(await(await fetch(B+"/mover/list",{headers:{"x-mover":KEY}})).json()).files;
+const dest=join(process.env.RUNNER_TEMP,"Wedding"),m=join(dest,"_backup");mkdirSync(m,{recursive:true});for(const f of["backup.ps1","install.ps1"])copyFileSync(join(root,"mover",f),join(m,f));writeFileSync(join(m,"header.txt"),"x-mover: "+KEY);
+const files=[["Tía Ñata","vídeo da festa ção.MOV",randomBytes(130e6)],["João","IMG_1.HEIC",randomBytes(4e6)],["Guest.","a (1).jpg",randomBytes(3e6)]];const keys=[];for(const[g,n,b]of files){keys.push(await up(g,n,b));await wait(1100)}
+const run=(...a)=>{const r=spawnSync("powershell.exe",["-NoProfile","-ExecutionPolicy","Bypass","-File",join(m,"backup.ps1"),"-Site",B,...a],{encoding:"utf8"});console.log((r.stdout+r.stderr).trim().slice(-600));return r.status};
+const disk=()=>readdirSync(dest,{recursive:true,withFileTypes:true}).filter(f=>f.isFile()&&!join(f.parentPath).includes("_backup")).map(f=>h(readFileSync(join(f.parentPath,f.name))));
+run();let d=disk();ok("3 files on the computer, identical, accents fine",d.length===3&&files.every(f=>d.includes(h(f[2]))));ok("under the limit nothing leaves the cloud",(await list()).length===3);
+run();ok("second run copies nothing twice",disk().length===3);
+const damaged=readdirSync(dest,{recursive:true}).map(String).find(f=>f.includes("a (1).jpg"));truncateSync(join(dest,damaged),1000);run();d=disk();ok("a damaged copy is fetched again",files.every(f=>d.includes(h(f[2]))));
+run("-LimitGB","0.1","-KeepGB","0.01");const l=await list();ok("over the limit: oldest leaves the cloud, stays on the computer",l.length===2&&!l.some(f=>f.key===keys[0])&&disk().length===3);
+const r=spawnSync("powershell.exe",["-NoProfile","-ExecutionPolicy","Bypass","-File",join(m,"install.ps1")],{encoding:"utf8"});console.log(r.stdout.trim());ok("automatic run registers",/Ready|Running/.test(r.stdout));
+console.log("==RESULT",bad?bad+" failed":"all passed");process.exit(bad?1:0);
