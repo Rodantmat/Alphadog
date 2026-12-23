@@ -15,6 +15,8 @@ import numpy as np
 import pandas as pd
 import psycopg
 
+pd.set_option("future.infer_string", False)   # pandas 3 would turn SQL NULL text into NaN (truthy)
+
 STAGE = os.environ.get("STAGE", "sample")
 MONTH = os.environ.get("MONTH", "2026-01")
 TODAY = dt.datetime.now(dt.timezone.utc).date().isoformat()
