@@ -379,7 +379,7 @@ class Designs:
                 out.append(v.astype(np.float32))
             return np.column_stack(out)
         pn = [c for c in proj_names(F) if c not in skip]
-        an = [c for c in F.columns if c not in skip]
+        an = [c for c in F.columns if c not in skip | {"day_in_season", "gp", "n_prior_games"}]   # no linear calendar drift
         miss = [np.isfinite(F[c].values).astype(np.float32) for c in ("games_since_return", "zvs", "tm_vac_min_w")]
         self.C = np.column_stack([np.ones(n, np.float32), props, props * self.off_proj[:, None], block(pn, self.off_proj)] + miss
                                  ).astype(np.float32)
