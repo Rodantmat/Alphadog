@@ -163,6 +163,7 @@ for gid, grp in TG.groupby("game_id"):
         a = [t for t in grp.tid if t != h][0]
         G[gid] = dict(game_id=gid, d=grp.d.iloc[0], h=h, a=a)
 ALLDATES = sorted({g["d"] for g in G.values() if g["d"] >= "2024-10-22" and g["d"] <= TODAY})
+ALLDATES = [d for d in ALLDATES if d < TODAY]   # never a half-pulled current day
 if STAGE == "sample":
     avail = set(ALLDATES)
     DATES = [d if d in avail else max([x for x in ALLDATES if x <= d]) for d in SAMPLE]
