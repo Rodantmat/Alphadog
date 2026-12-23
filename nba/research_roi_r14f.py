@@ -109,3 +109,16 @@ def build(raw, lines, legs, want_eb=True):
     for k, a in F.items():
         for i, l in enumerate(legs): l[k] = float(a[i]) if a[i] == a[i] else float("nan")
     return F
+
+
+VETO_SRC = ("tr5", "tr10", "trE", "trav", "trb10", "ebX_k4_w5", "ebX_k4_w10", "ebX_k8_w5", "ebX_k8_w10", "ebX_k8_w20", "ebX_k16_w10", "ebA_k8_w10", "ebA_k4_w10")
+
+
+def add_veto(F, legs):
+    """veto form (post-hoc, motivated by the r14c D2 diagnostic): v<name> = feature, but legs with NO history (NaN) pass (value 1.0). Gate v<name> >= thr then removes only KNOWN-cold legs."""
+    out = {}
+    for k in VETO_SRC:
+        if k not in F: continue
+        a = np.where(np.isfinite(F[k]), F[k], 1.0); out["v" + k] = a
+        for i, l in enumerate(legs): l["v" + k] = float(a[i])
+    return out
