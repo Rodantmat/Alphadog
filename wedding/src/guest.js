@@ -65,7 +65,7 @@ async function run(it){files++;it.st="up";it.live={};redraw();let again=0;
 // small files first, so photos are safe within seconds even next to a huge video
 async function pump(){if(!own)return;while(files<MAXF){const n=Q.filter(x=>x.st==="wait"&&x.file).sort((a,b)=>a.size-b.size)[0];if(!n)break;run(n)}copies();const busy=Q.some(x=>x.st==="up");if(busy&&!wake&&navigator.wakeLock&&document.visibilityState==="visible"){try{wake=await navigator.wakeLock.request("screen");wake.onrelease=()=>wake=null}catch{}}if(!busy&&wake)wake.release();redraw()}
 $("pick").onclick=()=>$("f").click();
-function add(list){if(!own)return;try{navigator.storage.persist()}catch{}for(const f of list){const old=Q.find(x=>x.st==="again"&&x.name===f.name&&x.size===f.size);if(old){old.file=f;old.swapped=0;old.copied=0;old.st="wait";continue}
+let early=[];function add(list){if(!own){early.push(...list);return}try{navigator.storage.persist()}catch{}for(const f of list){const old=Q.find(x=>x.st==="again"&&x.name===f.name&&x.size===f.size);if(old){old.file=f;old.swapped=0;old.copied=0;old.st="wait";continue}
  if(Q.some(x=>x.name===f.name&&x.size===f.size&&x.lm===f.lastModified&&x.st!=="err"))continue;const it={id:Date.now()+"-"+Math.random().toString(36).slice(2),name:f.name,size:f.size,lm:f.lastModified,type:f.type,guest:$("who").value,file:f,ps:partSize(f.size),tags:{},st:"wait"};Q.push(it);save(it)}draw();pump()}
 $("f").onchange=e=>{const l=[...e.target.files];e.target.value="";add(l)};
 addEventListener("online",()=>{nudge();draw()});addEventListener("offline",draw);
@@ -77,5 +77,5 @@ addEventListener("beforeunload",e=>{if(own&&Q.some(x=>x.st==="up"||x.st==="wait"
 const grab=o=>new Promise(res=>navigator.locks.request("wedding-up",o,l=>{if(!l){res(false);return}own=true;res(true);return new Promise(()=>{})}).catch(()=>{if(own){own=false;mode="moved";for(const x of[...live])x.abort();draw()}else res(false)}));
 async function load(){const out=[];for(const r of await tx("q","readonly",s=>s.getAll())||[]){const f=await tx("b","readonly",s=>s.get(r.id)),ok=f&&f.size===r.size;out.push({...r,ps:r.ps||partSize(r.size),file:ok?f:null,copied:ok?"yes":0,st:ok?"wait":"again"})}return out}
 (async()=>{lang();Q=await load();if(!navigator.locks)own=true;else if(!await grab({ifAvailable:true})){if(Q.every(x=>x.file))await grab({steal:true});else{const l=Q;Q=[];mode="other";draw();await grab({});mode="";Q=await load()}}
- if(own){const Q2=await load();if(Q2.length>=Q.length&&!Q.some(x=>x.el))Q=Q2}document.querySelectorAll("#list li").forEach(e=>e.remove());Q.forEach(x=>delete x.el);draw();pump()})();
+ if(own){const Q2=await load();if(Q2.length>=Q.length&&!Q.some(x=>x.el))Q=Q2}document.querySelectorAll("#list li").forEach(e=>e.remove());Q.forEach(x=>delete x.el);draw();if(own&&early.length)add(early.splice(0));pump()})();
 </script></body></html>`;
