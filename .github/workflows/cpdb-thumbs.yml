@@ -1,0 +1,29 @@
+name: cpdb-thumbs
+# 320px WebP thumbnails in R2 (cpdb-thumbs), popular products first, resumable, hard caps inside ext/thumbs.py.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "max thumbnails this run (hard cap 30000)"
+        default: "30000"
+permissions:
+  contents: read
+concurrency:
+  group: cpdb-thumbs
+jobs:
+  thumbs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ext
+      - run: pip install requests pillow "psycopg[binary]"
+      - name: Make thumbnails
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          LIMIT: ${{ inputs.limit }}
+          MAX_MINUTES: "320"
+        run: python ext/thumbs.py
