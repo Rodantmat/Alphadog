@@ -129,7 +129,21 @@ slip** (`max_per_team=1`; a leg with unknown team is not used). `max_avg_spread=
 rule) is off unless passed. Structures: PP power and flex 2-6; UD standard 2, 3 and flex 3-6; Sleeper max 2-6 and flex 3-6; Fliff max 2-6;
 Betr perfect and dynamic 2-6. UD 3-pick standard is approved only for top rebound Unders, so treat other UD standard-3 results as research.
 
-## 6. Not yet covered
+## 6. Pricing module against the app reads of 2026-12-23 (X2_APP_QUOTES_READ)
+Agrees (asserted in the unit tests): Underdog Standard 3.5/6.5/12/20/35; Underdog Flex 3: 3.25/1.09, 4: 7.2/1.4, 5: 10/2.5, 6: 25/2.6/0.25;
+Betr Perfect 3/6/10/20/35; Betr Flex 2: 2/0.5, 3: 3/1, 4: 6/1.5, 5: 10/2/0.4, 6: 20/1.5/1; Fliff Max floor2(product).
+Differs (the pricing module was not changed):
+- Underdog same team: two same-team picks become a "Prediction" (2.87-3.55x for 2 picks, no Flex), and a same-team pair inside a 3-4 pick
+  cuts Flex by x0.90. The module has no team rule. The engine avoids the case by default; with `max_per_team=None` such slips are mispriced.
+- Underdog same game, opposing teams: the app cut Max by x0.963 and left Flex unchanged (one 3-pick). The module (conservative) applies
+  x0.86 to every same-game slip, so these slips are understated.
+- Underdog Flex partial tiers: the module multiplies the HIT legs' modifiers only; the app read ("2 correct up to 1.14x") fits that but did
+  not settle it.
+- Betr all-under: the module pays a lower table (Perfect 5.5 at 3 picks, 18 at 5); the app read showed the normal 6x and 20x. Conservative
+  results for all-under Betr slips are understated.
+- Fliff Flex / SuperFlex exist in the module but are not run (Max only).
+
+## 7. Not yet covered
 - No driver for steps 4-6 at scale: layer_search, run_slip_grid and portfolio are functions; a later script has to pick base bands and pools.
 - Pools picked on the full history and then backtested on it are in-sample; choose pools walk-forward (x2_bands_packed holds totals by period,
   not by day, so rebuild from the leg table with a date cut).
