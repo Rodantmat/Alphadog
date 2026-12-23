@@ -232,9 +232,12 @@ for d in DATES:
     FIRST_TIP[d] = min(tips) if tips else pd.Timestamp(d + "T12:00:00", tz="America/New_York").tz_convert("UTC")
     w = [v["st"] for k, v in LINES.items() if k[0] == d and k[3] == "window"]
     if not w:
-        x = q("SELECT min(snapshot_ts::timestamptz) t FROM nba_market.board_snapshots WHERE game_date=%s AND bookmaker='prizepicks' AND snapshot_label='window'", (d,))
-        if x.t[0] is not None:
-            w = [pd.to_datetime(x.t[0], utc=True)]
+        # sportsbook board time (DFS rows can carry an old line-update time as snapshot_ts)
+        for books in (["fanduel", "draftkings"], ["underdog"]):
+            x = q("SELECT min(snapshot_ts::timestamptz) t FROM nba_market.board_snapshots WHERE game_date=%s AND bookmaker = ANY(%s) AND snapshot_label='window'", (d, books))
+            if x.t[0] is not None:
+                w = [pd.to_datetime(x.t[0], utc=True)]
+                break
     WIN_TS[d] = min(w) if w else None
 
 # ---------------------------------------------------------------- injury report
