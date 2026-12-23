@@ -49,7 +49,7 @@ def probe(src, links):
             continue
         c["pages"] += 1
         vis = html_to_text(r.text)
-        if re.search(r"(?i)ingredientes\s*:|(?m)^\s*ingredientes\s*$", vis):
+        if re.search(r"(?im)ingredientes\s*:|^\s*ingredientes\s*$", vis):
             c["heading_visible"] += 1
         elif re.search(r"(?i)ingredientes?\b|\bINCI\b", r.text):
             c["word_only_in_scripts_or_prose"] += 1

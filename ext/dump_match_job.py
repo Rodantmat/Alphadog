@@ -22,6 +22,11 @@ def key(code):
     return (code or "").strip().lstrip("0")
 
 
+def gtin_ok(x):
+    d = [int(c) for c in x]
+    return (10 - sum(v * (3 if i % 2 == 0 else 1) for i, v in enumerate(reversed(d[:-1]))) % 10) % 10 == d[-1]
+
+
 def gate_ing(p):
     """Spanish or English full list only, list-shaped, not visibly cut."""
     t = (p.get("ingredients_text_es") or "").strip()
@@ -30,6 +35,7 @@ def gate_ing(p):
             return None
         t = (p.get("ingredients_text") or "").strip()
     t = re.sub(r"\s+", " ", t.replace("_", "")).strip(" .;-:*")
+    t = re.sub(r"(?i)^(ingredients?|ingredientes)\s*:\s*", "", t)
     if not 20 <= len(t) <= 4000 or t.count("(") != t.count(")") or t.count("[") != t.count("]"):
         return None
     if re.search(r"(?i)https?:|www\.|\?\?|�|\.\.\.|…|nutrition facts|informaci[oó]n nutricional|[<>{}]", t) or t.endswith(","):
@@ -137,7 +143,7 @@ def main():
     with psycopg.connect(db) as con:
         rows = con.execute("SELECT ean, coalesce(ingredients,'')='', nutrition IS NULL FROM cpdb.products "
                            "WHERE ean ~ '^[0-9]{8,14}$' AND NOT (length(ean)=13 AND left(ean,1)='2')").fetchall()
-    wanted = {key(e): e for e, a, b in rows if a or b}
+    wanted = {key(e): e for e, a, b in rows if (a or b) and len(key(e)) >= 7 and gtin_ok(e)}
     need = {e: (a, b) for e, a, b in rows}
     print("barcodes missing ingredients or nutrition:", len(wanted), flush=True)
     if len(sys.argv) > 3 and sys.argv[2] == "usda":
