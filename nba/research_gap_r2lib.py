@@ -215,7 +215,7 @@ def board_move(c, L):
     B = q(c, sql); B["d"] = pd.to_datetime(B["d"]).dt.date
     X = L[["d", "pn", "prop", "side"]].copy(); X["mk"] = X.prop.map(MK); X["_i"] = X.index
     X = X.merge(B, on=["d", "pn", "mk"], how="left").set_index("_i").reindex(L.index); sg = np.where(L.side.str.lower().str.startswith("o"), 1.0, -1.0)
-    return pd.Series(-sg * (X.lw.values - X.lm.values), index=L.index)    # line up => Over harder; sign: positive = move favours the leg side? (line up hurts Over): -sg*(up)
+    return pd.Series(-sg * (pd.to_numeric(X.lw, errors='coerce').values.astype(float) - pd.to_numeric(X.lm, errors='coerce').values.astype(float)), index=L.index)    # line up => Over harder; sign: positive = move favours the leg side? (line up hurts Over): -sg*(up)
 
 # ---------------- nested tilt harness
 def irls(X, y, pen, iters=30):
