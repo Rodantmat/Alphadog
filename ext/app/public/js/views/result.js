@@ -198,7 +198,7 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   const whyCard = renderWhy(vm);
 
   /* --- bueno / malo --- */
-  const gbCard = renderGoodBad(vm, ingr, hasData);
+  const gbCard = food ? renderGoodBad(vm, ingr, hasData) : null;
 
   /* --- precio / tiendas --- */
   const priceCard = renderPrice(vm);
