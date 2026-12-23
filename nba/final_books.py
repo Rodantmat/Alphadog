@@ -27,7 +27,8 @@ def board_rows(conn, app, lts):
         order by replace(player_id,'nba_',''), prop, side, line_type, line, built_at desc""", [app, D] + ([list(lts)] if lts else [])).fetchall()
     # only props the grading pipeline grades (quarter / half / fantasy / double-double lines are on the board but not in the research history)
     graded = {r[0] for r in conn.execute("""select distinct prop from nba_research.legs_graded_live where app=%s and game_date<%s and game_date>=%s::date - 14""", (app, D, D)).fetchall()}
-    if not graded: graded = {r[0] for r in conn.execute("""select distinct prop from nba_research.legs_graded where app=%s and game_date<%s and game_date>=%s::date - 30""", (app, D, D)).fetchall()}
+    # build days before the live grading table existed (historical parity runs only): the base table's last 3 days
+    if not graded: graded = {r[0] for r in conn.execute("""select distinct prop from nba_research.legs_graded where app=%s and game_date<%s and game_date>=%s::date - 3""", (app, D, D)).fetchall()}
     rows = [r for r in rows if r[2] in graded]
     if LIVE:   # still offered: only lines on the latest board build
         cur = {(x[0], x[1], x[2], x[3], float(x[4])) for x in conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line from nba_score.board_roi
