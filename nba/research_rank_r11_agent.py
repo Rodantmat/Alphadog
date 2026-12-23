@@ -403,6 +403,31 @@ def run_diag(b, rkK, won):
     if mrr is not None: bin_resid("A08 m5/m20 minutes ratio", mrr, [0, .75, .9, 1.1, 9])
 
 
+# ====================================================================================== status-aware void model (A08)
+PVQ = {"UD": .41, "PP": .45}; PV0 = .011      # live sample 12-17..12-21 (legs_graded_live voided): Questionable legs void 41% (UD n=290) / 45% (PP n=209), unflagged 1.1%; engine default is iid 3.5%
+
+
+def settle_pv(E, slips, flex, pv):
+    """exact expectation with per-leg void probabilities pv[i] (E index i = leg row): fewer than 2 legs left = refund (0), Flex n -> (n-v)-pick, 2 left = Standard (as R5.settle_exact)"""
+    days = E.days[E.days >= R5.EVD0]; XV = np.zeros(len(days)); X0 = np.zeros(len(days)); C = np.zeros(len(days))
+    for k, dn in enumerate(days):
+        for idx in slips.get(dn, []):
+            n = len(idx); won = [E.won[i] for i in idx]; mm = [E.mm[i] for i in idx]; p = [pv[i] for i in idx]
+            full = RP.pay(n, flex, won, mm) - 1.0; X0[k] += full; C[k] += 1; tot = 0.0
+            for mask in range(1 << n):
+                w = 1.0; keepj = []
+                for j in range(n):
+                    if (mask >> j) & 1: w *= p[j]
+                    else: w *= 1 - p[j]; keepj.append(j)
+                if w <= 0: continue
+                n2 = len(keepj)
+                if mask == 0: val = full
+                else: val = 0.0 if n2 < 2 else RP.pay(n2, flex and n2 > 2, [won[j] for j in keepj], [mm[j] for j in keepj]) - 1.0
+                tot += w * val
+            XV[k] += tot
+    return XV, X0, C
+
+
 # ====================================================================================== slip-level specs
 S_ = R10.S_
 
@@ -420,6 +445,8 @@ def specs11(grp, have, app):
         for m in placebo: out.append(S_(f"K|K|rav|BLD|{m}", "K", "K", "rav_hand_shr", m=m, role="placebo")); out.append(S_(f"K|K|base|BLD|{m}", "K", "K", "base", m=m, role="placebo"))
     if grp == "g1":
         mk(["mvm3", "mvm6", "mvw3", "mvw6", "mvm3b2", "mvm6b2", "mvw3b2", "mvw6b2", "mveto3", "mveto6", "mveto3b2", "mveto6b2"], ["mvrandw6b2_s1", "mvrandw3b2_s1", "mvrand6b2_s1", "mvrand6b2_s2", "mvrand3b2_s1", "mvrand3b2_s2"])
+    if grp == "g4":
+        mk(["a08q", "a08q2"], ["mvranda08q_s1"])
     if grp == "g3":
         mk(["a08q", "a08q2"] + (["k01a", "k01b"] if app == "UD" else []) + ["keepwf_base", "keepwf_mtrend", "keepwf_role", "keepwf_rest", "keepwf_def"], ["mvranda08q_s1", "mvrandkeep_def_s1"])
     seen = set(); res = []
@@ -438,6 +465,10 @@ def mode_run():
     specs = specs11(GRP, have, APP); only = os.environ.get("ONLY")
     if only: specs = [s for s in specs if s["role"] in ("refB", "refR") or re.search(only, s["label"])]
     specs = [s for s in specs if s["m"] == "ov0" or s["m"] in b.MASK]
+    pvmode = GRP == "g4"; pfx = "PV|" if pvmode else ""; orig_settle = R5.settle_exact
+    if pvmode:
+        oq = np.nan_to_num(b.F.get("ownq", np.zeros(len(df))), nan=0.0); pv = np.where(oq > 0, PVQ[APP], PV0); R5.settle_exact = lambda E_, sl_, flex_: settle_pv(E_, sl_, flex_, pv)
+        tee(f"R11PV|{APP}|status-aware void model: Questionable/Doubtful legs p_void={PVQ[APP]}, others {PV0}; share of legs flagged={np.mean(oq > 0):.3f}")
     for st in sets:
         size, flex, ns = R6.ST[st]
         for sp in specs:
@@ -446,43 +477,50 @@ def mode_run():
                 for T in TS:
                     for RK in RKS:
                         XV, X0, C, sl = c.run9(sp["q"], sp["r"], sp["fill"], sp["rule"], T, RK, size, ns, flex, "rl", sp["m"]); cells.append((XV, X0, C))
-                tag = f"R11P|{APP}|{st}|{sp['label']}"
+                tag = f"R11P|{APP}|{st}|{pfx}{sp['label']}"
                 XVp, Cp = R6.plateau_line(tag, E, cells); store11(tag, days, XVp, Cp); tee(f"R11HO|{tag}|{R8.slice_line(days, XVp, Cp, ncell)}")
             except Exception as e: tee(f"R11ERR|{APP} {st} {sp['label']} {type(e).__name__} {e}")
+    R5.settle_exact = orig_settle
 
 
 # ====================================================================================== agg
 def mode_agg():
     conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); sets = os.environ.get("SETS", "UD2,UD4" if APP == "UD" else "PP5,PP4").split(","); ncell = 9; rows = {}
-    for st in sets:
-        A = {}
-        for k, d, xv, cc in conn.execute("select key, days, xv, c from nba_research.x_rank_r11_pool where key like %s", (f"R11P|{APP}|{st}|%",)).fetchall():
-            A[k.split("|", 3)[3]] = (np.array(json.loads(d)), np.array(json.loads(xv)), np.array(json.loads(cc)))
-        if "K|K|base|BLD" not in A: tee(f"R11AGG|{APP} {st}|no reference"); continue
-        days, bx, bc = A["K|K|base|BLD"]; rB = (bx, bc); rR = (A["K|K|rav|BLD"][1], A["K|K|rav|BLD"][2]) if "K|K|rav|BLD" in A else None
-        isp = lambda k: "|rKsp_" in k or "mvrand" in k
-        pl = {k: v for k, v in A.items() if isp(k)}; cand = {k: (v[1], v[2]) for k, v in A.items() if k not in ("K|K|base|BLD", "K|K|rav|BLD") and not isp(k)}
-        names, Dobs, sd, pe, sb = R7.reality_check(cand, rB)
-        tee(f"R11RC|{APP} {st}|whole candidate family k={len(names)} vs builder-base|best raw dROI={Dobs.max():+.1f}|selection bias E[max]={sb:+.1f}|deflated {Dobs.max() - sb:+.1f}")
-        if rR is not None:
-            n2, D2, sd2, pe2, sb2 = R7.reality_check(dict(cand), rR); tee(f"R11RC|{APP} {st}|vs builder-rav|best raw dROI={D2.max():+.1f}|bias {sb2:+.1f}|deflated {D2.max() - sb2:+.1f}")
-        hoB = R8.roi_m(bx, bc, days >= HO0); roiB = 100 * bx.sum() / max(bc.sum(), 1e-9)
-        def line(k, tagn):
-            _, xv, cc = A[k]; s = R8.pstats(days, xv, cc, ncell); roi = 100 * xv.sum() / max(cc.sum(), 1e-9); ho = R8.roi_m(xv, cc, days >= HO0)
-            dB = R6.pdiff((xv, cc), rB) if k != "K|K|base|BLD" else (0, 0, 0, .5); dR = R6.pdiff((xv, cc), rR) if (rR is not None and k != "K|K|rav|BLD") else (0, 0, 0, .5)
-            roiR = 100 * rR[0].sum() / max(rR[1].sum(), 1e-9) if rR is not None else float("nan"); hoR = R8.roi_m(*rR, days >= HO0) if rR is not None else float("nan")
-            defl = (roi - roiB) - sb if tagn == "CAND" else float("nan")
-            tee(f"R11{tagn}|{APP} {st}|{k}|ROI={roi:+.1f}|25/26={s['r26']:+.1f}|26/27={s['r27']:+.1f}|holdout={ho:+.1f}|dROI vs builder-base={roi - roiB:+.1f} [{dB[1]:+.1f},{dB[2]:+.1f}] P>0={dB[3]:.2f}"
-                f"|vs builder-rav={roi - roiR:+.1f} [{dR[1]:+.1f},{dR[2]:+.1f}] P>0={dR[3]:.2f}|RC p={pe.get(k, float('nan')):.3f}|deflated={defl:+.1f}|hold dROI base={ho - hoB:+.1f} rav={ho - hoR:+.1f}"
-                f"|spd={cc.sum() / ncell / len(days):.2f}|lose={s['lose']:.0f}%|run={s['run']}|DD={s['dd']:.1f}")
-            rows.setdefault(k, {})[st] = dict(d=roi - roiB, dr=roi - roiR, p5=dB[1], p5r=dR[1], pg=dB[3], defl=defl, hod=ho - hoB, r26=s["r26"], r27=s["r27"], roi=roi)
-        for k in ("K|K|base|BLD", "K|K|rav|BLD"):
-            if k in A: line(k, "REF")
-        for k in pl: line(k, "PLACEBO")
-        for i in np.argsort(-Dobs): line(names[i], "CAND")
-    tee("R11VERDICT|rule: ADOPT iff BOTH sets of the app: paired dROI vs live builder (K,K,base,BLD) p5>0 & whole-family-deflated>+1 & holdout dROI>=0 & 25/26>0 & 26/27>0 AND vs builder-rav dROI>0; SHADOW iff both sets dROI>=+2 & P(>0)>=.80 & both seasons>0 & holdout dROI>=-3; else REJECT")
+    for vv in ("", "PV|"):
+        vt = "PV" if vv else ""
+        for st in sets:
+            A = {}
+            for k, d, xv, cc in conn.execute("select key, days, xv, c from nba_research.x_rank_r11_pool where key like %s", (f"R11P|{APP}|{st}|%",)).fetchall():
+                lab = k.split("|", 3)[3]
+                if bool(vv) != lab.startswith("PV|"): continue
+                A[lab[len(vv):]] = (np.array(json.loads(d)), np.array(json.loads(xv)), np.array(json.loads(cc)))
+            if "K|K|base|BLD" not in A: tee(f"R11AGG{vt}|{APP} {st}|no reference"); continue
+            days, bx, bc = A["K|K|base|BLD"]; rB = (bx, bc); rR = (A["K|K|rav|BLD"][1], A["K|K|rav|BLD"][2]) if "K|K|rav|BLD" in A else None
+            isp = lambda k: "|rKsp_" in k or "mvrand" in k
+            pl = {k: v for k, v in A.items() if isp(k)}; cand = {k: (v[1], v[2]) for k, v in A.items() if k not in ("K|K|base|BLD", "K|K|rav|BLD") and not isp(k)}
+            if not cand: continue
+            names, Dobs, sd, pe, sb = R7.reality_check(cand, rB)
+            tee(f"R11RC{vt}|{APP} {st}|whole candidate family k={len(names)} vs builder-base|best raw dROI={Dobs.max():+.1f}|selection bias E[max]={sb:+.1f}|deflated {Dobs.max() - sb:+.1f}")
+            if rR is not None:
+                n2, D2, sd2, pe2, sb2 = R7.reality_check(dict(cand), rR); tee(f"R11RC{vt}|{APP} {st}|vs builder-rav|best raw dROI={D2.max():+.1f}|bias {sb2:+.1f}|deflated {D2.max() - sb2:+.1f}")
+            hoB = R8.roi_m(bx, bc, days >= HO0); roiB = 100 * bx.sum() / max(bc.sum(), 1e-9)
+            def line(k, tagn):
+                _, xv, cc = A[k]; s = R8.pstats(days, xv, cc, ncell); roi = 100 * xv.sum() / max(cc.sum(), 1e-9); ho = R8.roi_m(xv, cc, days >= HO0)
+                dB = R6.pdiff((xv, cc), rB) if k != "K|K|base|BLD" else (0, 0, 0, .5); dR = R6.pdiff((xv, cc), rR) if (rR is not None and k != "K|K|rav|BLD") else (0, 0, 0, .5)
+                roiR = 100 * rR[0].sum() / max(rR[1].sum(), 1e-9) if rR is not None else float("nan"); hoR = R8.roi_m(*rR, days >= HO0) if rR is not None else float("nan")
+                defl = (roi - roiB) - sb if tagn == "CAND" else float("nan")
+                tee(f"R11{tagn}{vt}|{APP} {st}|{k}|ROI={roi:+.1f}|25/26={s['r26']:+.1f}|26/27={s['r27']:+.1f}|holdout={ho:+.1f}|dROI vs builder-base={roi - roiB:+.1f} [{dB[1]:+.1f},{dB[2]:+.1f}] P>0={dB[3]:.2f}"
+                    f"|vs builder-rav={roi - roiR:+.1f} [{dR[1]:+.1f},{dR[2]:+.1f}] P>0={dR[3]:.2f}|RC p={pe.get(k, float('nan')):.3f}|deflated={defl:+.1f}|hold dROI base={ho - hoB:+.1f} rav={ho - hoR:+.1f}"
+                    f"|spd={cc.sum() / ncell / len(days):.2f}|lose={s['lose']:.0f}%|run={s['run']}|DD={s['dd']:.1f}")
+                rows.setdefault(vv + k, {})[st] = dict(d=roi - roiB, dr=roi - roiR, p5=dB[1], p5r=dR[1], pg=dB[3], defl=defl, hod=ho - hoB, r26=s["r26"], r27=s["r27"], roi=roi)
+            for k in ("K|K|base|BLD", "K|K|rav|BLD"):
+                if k in A: line(k, "REF")
+            for k in pl: line(k, "PLACEBO")
+            for i in np.argsort(-Dobs): line(names[i], "CAND")
+    tee("R11VERDICT|rule: ADOPT iff BOTH sets of the app: paired dROI vs live builder (K,K,base,BLD) p5>0 & whole-family-deflated>+1 & holdout dROI>=0 & 25/26>0 & 26/27>0 AND vs builder-rav dROI>0; SHADOW iff both sets dROI>=+2 & P(>0)>=.80 & both seasons>0 & holdout dROI>=-3; else REJECT (PV| = status-aware void model, own references)")
     for k, m in rows.items():
-        if k in ("K|K|base|BLD", "K|K|rav|BLD") or "|rKsp_" in k or "mvrand" in k or not all(st in m for st in sets): continue
+        kk = k[3:] if k.startswith("PV|") else k
+        if kk in ("K|K|base|BLD", "K|K|rav|BLD") or "|rKsp_" in k or "mvrand" in k or not all(st in m for st in sets): continue
         v = [m[st] for st in sets]
         ad = all(x["p5"] > 0 and x["defl"] > 1 and x["hod"] >= 0 and x["r26"] > 0 and x["r27"] > 0 and x["dr"] > 0 for x in v)
         sh = all(x["d"] >= 2 and x["pg"] >= .8 and x["r26"] > 0 and x["r27"] > 0 and x["hod"] >= -3 for x in v)
