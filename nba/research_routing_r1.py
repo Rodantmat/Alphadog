@@ -186,7 +186,7 @@ def task3(M):
     for (sea, hb), g in M.groupby(["season", "hb"], observed=True):
         r = {"season": sea, "hre_bin": str(hb)}
         for lt in ("regular", "lower_payout", "higher_payout"):
-            gg = g[g.lt == lt]; r[f"n_{lt[:3]}"] = len(gg); r[f"wr_{lt[:3]}"] = float(gg.won.mean()) if len(gg) >= 100 else float("nan")
+            gg = g[g["lt"] == lt]; r[f"n_{lt[:3]}"] = len(gg); r[f"wr_{lt[:3]}"] = float(gg.won.mean()) if len(gg) >= 100 else float("nan")
         rows.append(r)
     pr(pd.DataFrame(rows), None, 3)
     P("-- gain decomposition per leg in mm units (PP flat 1.0 minus UD mm), routed legs = UD discount legs (mm<0.95)")
