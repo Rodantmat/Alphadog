@@ -550,7 +550,8 @@ def phi_tables(a):
 
 
 def pairs_family(a, stats):
-    phi, thi, tlo = phi_tables(a)
+    allphi, thi, tlo = phi_tables(a)
+    phi = {k: v for k, v in allphi.items() if v[1] >= 500}
     strong = {k: v for k, v in phi.items() if abs(v[0]) >= .10}
     emit("F10phi", f"pair types n>=500: {len(phi)}; |phi|>=0.10: {len(strong)} (same team {sum(k[1] == 0 for k in strong)}, "
                    f"opposing {sum(k[1] == 1 for k in strong)}); total cuts hi>={thi:.1f} lo<={tlo:.1f}")
