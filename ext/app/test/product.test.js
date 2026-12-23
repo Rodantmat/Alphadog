@@ -97,6 +97,6 @@ describe("price history uses the same data rules", () => {
     const sql = mockSql([[/./, []]]);
     await fetchProductBundle(sql, { ean: "7700000000000" });
     const q = sql.calls.find((c) => /from cpdb\.price_obs/.test(c.text));
-    expect(q.values).toEqual(["7700000000000", PRICE_RULES.min_cop, PRICE_RULES.foreign_suffix, PRICE_RULES.foreign_sources.join(",")]);
+    expect(q.values).toEqual(["7700000000000", PRICE_RULES.min_cop, PRICE_RULES.foreign_suffix, [...PRICE_RULES.foreign_sources, ...PRICE_RULES.closed_sources].join(",")]);
   });
 });
