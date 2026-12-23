@@ -56,6 +56,14 @@ describe("buildPriceBlock", () => {
 describe("data rules shared with cpdb.price_summary", () => {
   const L = (source, price, d = 1) => ({ source, price_cop: price, crawled_at: ago(d), link: `https://${source}.co/x` });
   const names = (b) => b.stores.map((s) => s.store);
+  it("closed stores are exactly the shared list; the Colsubsidio drugstores stay", () => {
+    expect([...CLOSED_CHAINS].sort()).toEqual([...PRICE_RULES.closed_sources].sort());
+    expect([...CLOSED_STORES].sort()).toEqual([...PRICE_RULES.closed_sources].sort());
+    const b = buildPriceBlock([...PRICE_RULES.closed_sources.map((s) => L(s, 2000)), L("colsubsidio", 8000), L("d1", 9000)], "1 kg", {}, NOW);
+    expect(names(b)).toEqual(["colsubsidio", "d1"]);
+    for (const s of PRICE_RULES.closed_sources) expect(isClosedStore(s)).toBe(true);
+    expect(isClosedStore("colsubsidio")).toBe(false);
+  });
   it("foreign storefronts are never shown", () => {
     const foreign = [..."ar cl mx es pe".split(" ").map((c) => `dl_tienda_${c}`), ...PRICE_RULES.foreign_sources];
     const b = buildPriceBlock([...foreign.map((s) => L(s, 2000)), L("d1", 9000)], "1 kg", {}, NOW);
