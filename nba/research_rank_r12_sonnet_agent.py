@@ -139,7 +139,7 @@ def build_pv(conn, b, F):
     rows = conn.execute(f"""select distinct on (game_date, team, player_name) game_date, team, player_name, status, reason_class, game_time, snapshot_ts
         from nba_daily.injury_report_snapshots where game_date >= date '2024-10-01' and snapshot_ts <= {cut_sql}
         order by game_date, team, player_name, snapshot_ts desc""").fetchall()
-    I = pd.DataFrame(rows, columns=["d", "team", "name", "status", "rc", "gt", "ts"]); I = I[I.status.isin(["Questionable", "Doubtful", "Probable", "Available"])].copy()
+    I = pd.DataFrame(rows, columns=["d", "team", "name", "status", "rc", "gtm", "ts"]); I = I[I.status.isin(["Questionable", "Doubtful", "Probable", "Available"])].copy()
     fr = conn.execute(f"""select game_date, team, player_name, min(snapshot_ts) from nba_daily.injury_report_snapshots where game_date >= date '2024-10-01'
         and status in ('Questionable','Doubtful','Probable') and snapshot_ts <= {cut_sql} group by 1,2,3""").fetchall()
     Fr = pd.DataFrame(fr, columns=["d", "team", "name", "first_ts"])
@@ -162,7 +162,7 @@ def build_pv(conn, b, F):
     I["missed"] = np.where(np.isfinite(I.ldn.values), (I.ldn.values < prevt).astype(float), 1.0)
     cache = {}
     tips = []; hq = []; late = []
-    for d, gt, ft in zip(I.d.values, I.gt.values, I.first_ts.values):
+    for d, gt, ft in zip(I["d"].values, I["gtm"].values, I["first_ts"].values):
         k = (d, gt)
         if k not in cache: cache[k] = tip_utc(d, gt)
         tp = cache[k]
