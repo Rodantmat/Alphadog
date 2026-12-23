@@ -425,7 +425,7 @@
 "seal.grasas_sat": "Excès de graisses saturées",
 "seal.grasas_trans": "Excès de graisses trans",
 "seal.sodio": "Excès de sodium",
-"seals.computed": "Calculés à partir du tableau nutritionnel (Rés. 810/2021 et 2492/2022).",
+"seals.computed": "Calculés à partir du tableau nutritionnel (Res. 810 de 2021 et 2492 de 2022). Le sceau officiel est celui de l'emballage.",
 "seals.mismatch": "Étiquette obsolète ou incorrecte : les sceaux calculés ne correspondent pas aux sceaux imprimés.",
 "seals.nodata": "Sans tableau nutritionnel nous ne pouvons pas calculer les sceaux.",
 "seals.none": "Aucun sceau ne s'applique.",
