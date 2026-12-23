@@ -115,7 +115,7 @@ for mi, m in enumerate(months):
         t_ = te[(propv[te] == s) & (leg_s[te] >= 0)]
         if not len(t_): continue
         ytr = G[s].values[gtr].astype(float); okg = np.isfinite(ytr) & (gsr[gtr] >= 0)
-        Xg = statm(kg[gtr][okg], gsr[gtr][okg], s); yg = np.maximum(ytr[okg], 0)
+        Xg = san(statm(kg[gtr][okg], gsr[gtr][okg], s)); yg = np.maximum(ytr[okg], 0)
         rgm = GBR(loss="poisson", max_iter=120, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=200, early_stopping=False).fit(Xg, yg)
         Xl = statm(ki[t_], leg_s[t_], s); mu = np.clip(rgm.predict(Xl), 0.02, 80)
         mtr = np.clip(rgm.predict(Xg), 0.02, 80); ex = ((yg - mtr) ** 2 - mtr)
