@@ -151,7 +151,11 @@ def prepare(legs, sig, game, logs):
     a = a.merge(keys, on=["pid", "prop", "d"], how="left")
     a["per"] = np.where(a.season == "2024-25", "2425", np.where(a.season == "2025-26", "2526",
                         np.where(a.d <= A_END, "26A", "26B")))
-    cur = ~a.app.isin(HIST)
+    # a prop with no earlier season on a history app (period props, some stat props) uses the current-season split
+    h = a[a.app.isin(HIST) & (a.season != "2026-27") & a.won.notna()].groupby(["app", "prop"]).size()
+    newp = a.app.isin(HIST) & ~pd.MultiIndex.from_arrays([a.app, a["prop"]]).isin(list(h[h >= MIN_SEL_N].index))
+    emit("SPLIT", "current-season split for: " + ", ".join(sorted((a.app[newp] + ":" + a["prop"][newp]).unique())))
+    cur = ~a.app.isin(HIST) | newp
     a["sel"] = np.where(cur, (a.season == "2026-27") & (a.d <= CUR_SEL_END), a.season != "2026-27")
     a["oos"] = np.where(cur, a.d > CUR_SEL_END, a.season == "2026-27")
     a["gkey"] = a.game_id.fillna(a.team).fillna(a.name_key)
