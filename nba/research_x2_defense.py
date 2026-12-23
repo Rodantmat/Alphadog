@@ -88,8 +88,8 @@ def load():
                   hr10::float8 hr10, hr20::float8 hr20, hr_season::float8 hr_season, min10::float8 min10, gp
                 FROM nba_research.x2_legs WHERE prop = ANY(%s) AND app = ANY(%s) AND playable AND line_type <> 'promo'""",
              (list(DEF + NEIGH), list(APPS)))
-    logs = q("""SELECT player_id, game_date::text d FROM nba_stats.player_game_log WHERE game_date >= '2023-10-01'
-                UNION SELECT player_id, game_date::text FROM nba_stats.player_game_log_postseason WHERE game_date >= '2023-10-01'""")
+    logs = q("""SELECT replace(player_id, 'nba_', '') player_id, game_date::text d FROM nba_stats.player_game_log WHERE game_date >= '2023-10-01'
+                UNION SELECT replace(player_id, 'nba_', ''), game_date::text FROM nba_stats.player_game_log_postseason WHERE game_date >= '2023-10-01'""")
     sig = q("""SELECT game_date::text d, player_id::text pid, starter_share_l10::float8 st, opp_pace_l10::float8 pace
                FROM nba_research.x2_signals_player""")
     close = q("""SELECT game_date::text d, bookmaker book, market_key, player, side, line::float8 line, multiplier::float8 multiplier,
