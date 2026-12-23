@@ -13,6 +13,7 @@ from listing_ingredients_job import extract
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
 N = int(sys.argv[1])
 LOCK = threading.Lock()
+RAW = os.environ.get("RAW") == "1"
 
 
 def probe(src, links):
@@ -48,6 +49,17 @@ def probe(src, links):
             c["http_%d" % r.status_code] += 1
             continue
         c["pages"] += 1
+        if RAW and c["pages"] <= 3:
+            seen = 0
+            last = -2000
+            for m in re.finditer(r"(?i)ingrediente|\bINCI\b", r.text):
+                if m.start() - last < 1500:
+                    continue
+                last = m.start()
+                ex.append(f"  RAW {u} :: " + re.sub(r"\s+", " ", r.text[max(0, m.start() - 120):m.start() + 420]))
+                seen += 1
+                if seen >= 3:
+                    break
         vis = html_to_text(r.text)
         if re.search(r"(?im)ingredientes\s*:|^\s*ingredientes\s*$", vis):
             c["heading_visible"] += 1
