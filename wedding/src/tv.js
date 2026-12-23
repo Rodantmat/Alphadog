@@ -7,8 +7,8 @@ const HOLD=9000,$=i=>document.getElementById(i),S=[...document.querySelectorAll(
 try{KEY=KEY||localStorage.getItem("wallword")||(prompt("Type the wall word")||"").trim().toLowerCase();localStorage.setItem("wallword",KEY)}catch{}let items=[],shown={},cur=0,last=null,ready=false;
 async function load(){try{const r=await fetch("/api/wall?k="+encodeURIComponent(KEY),{cache:"no-store"});if(r.status===403){try{localStorage.removeItem("wallword")}catch{}return}if(!r.ok)return;const d=await r.json();items=d.items;fresh(items);const t=d.hint||"";$("h").textContent=items.length?t:"";$("ep").textContent=t;if(!ready){ready=true}}catch{}}
 // play the server's order (it holds the mix); photos that just arrived jump in every other turn
-let pos=0,queue=[],known=null,jumped=false;
-function fresh(list){const ids=new Set(list.map(x=>x.id));if(known){for(const x of list)if(!known.has(x.id)&&!queue.some(q=>q.id===x.id))queue.push(x)}known=ids;queue=queue.filter(q=>ids.has(q.id))}
+let pos=0,queue=[],newest=null,first="",jumped=false;
+function fresh(list){const ids=new Set(list.map(x=>x.id));if(newest!==null)for(const x of list)if(x.at>newest&&!queue.some(q=>q.id===x.id))queue.push(x);newest=Math.max(newest||0,...list.map(x=>x.at||0));const f=list.map(x=>x.id).join();if(f!==first){first=f;pos=0}queue=queue.filter(q=>ids.has(q.id))}
 function next(){if(!items.length)return null;if(queue.length&&!jumped){jumped=true;return queue.shift()}jumped=false;let it=items[pos++%items.length];if(it.id===last&&items.length>1)it=items[pos++%items.length];return it}
 async function step(){const it=next();if(!it){S.forEach(s=>s.classList.remove("on"));$("e").hidden=false;$("e").style.display="";$("u").textContent="";return setTimeout(step,4000)}
  const n=S[1-cur],im=n.querySelector("img"),src="/w/"+it.id;if(it.id===last&&S[cur].classList.contains("on"))return setTimeout(step,4000);

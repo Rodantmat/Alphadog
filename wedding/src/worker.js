@@ -87,6 +87,7 @@ async function serve(req, env, key, cache) {
 // ---- the couple's own computer copies everything down and frees the cloud when it gets full
 async function mover(req, env, url, a) {
   if (!same(await sha(req.headers.get("x-mover") || ""), env.MOVER_HASH)) return json({ error: "key" }, 403);
+  if (a === "rejudge" && req.method === "POST") { await env.MEDIA.delete(["private/photos.json", "private/people.json", "private/photo-fails.json", "private/show.json"]); return json({ ok: true }); }
   if (a === "judged") return json({ photos: (await getJson(env, "private/photos.json", [])).map(({ vec, ...p }) => p), wall: await wallItems(env), status: await getJson(env, "private/wall-status.json", null) });
   if (a === "run" && req.method === "POST") return json(await processUploads(env, listAll, 25000));
   if (a === "forget" && req.method === "POST") { const { srcs } = await req.json(), all = await getJson(env, "private/photos.json", []), gone = all.filter(p => (srcs || []).includes(p.src)); await dropFromWall(env, gone.map(p => p.src)); return json({ forgot: gone.length }); }

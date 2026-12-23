@@ -1,7 +1,8 @@
 sub init()
     m.host = "https://jessi-rodo.rodolfoaamattos.workers.dev"
     m.items = []
-    m.known = invalid
+    m.newest = invalid
+    m.sig = ""
     m.queue = []
     m.jumped = false
     m.pos = 0
@@ -27,12 +28,20 @@ sub onData()
     d = m.feed.data
     if d = invalid or d.items = invalid then return
     m.items = d.items
-    now = {}
+    top = 0&
+    sig = ""
     for each x in d.items
-        if m.known <> invalid and not m.known.doesExist(x.id) and not now.doesExist(x.id) then m.queue.push(x)
-        now[x.id] = true
+        sig = sig + x.id
+        at = 0&
+        if x.at <> invalid then at = x.at
+        if m.newest <> invalid and at > m.newest then m.queue.push(x)
+        if at > top then top = at
     end for
-    m.known = now
+    if m.newest = invalid or top > m.newest then m.newest = top
+    if sig <> m.sig then
+        m.sig = sig
+        m.pos = 0
+    end if
     hint = ""
     if d.hint <> invalid and d.hint <> "" then hint = d.hint
     m.top.findNode("hint").text = hint

@@ -22,6 +22,7 @@ const QUESTIONS = {
     food_drink: "Food, drinks, cocktails, cake", details: "Wedding details: flowers, decorations, rings, dress, table setting",
     screenshot: "Screenshot, document, meme, poster, receipt or mostly text", other: "A random object or anything else" } },
   awkward: noul("Would a person in this photo be unhappy to see it on a big screen: a weird face, a strange or forced smile, mouth open mid-word or chewing, or an awkward pose?"),
+  shop: noul("Is this mainly goods on sale in a shop or display case: price tags, shelves, packaging or a store aisle?"),
   nice: { type: "score", instructions: "How good would this look on a big screen as a wedding memory?", criteria: ["poor", "fair", "good", "great"] },
 };
 const prob = a => typeof a === "number" ? a : a == null ? 0 : typeof a.noul === "number" ? a.noul : typeof a.probability === "number" ? a.probability : typeof a.value === "number" ? a.value : 0;
@@ -35,6 +36,7 @@ const clef = async (env, images, state, questions) => {
 export function verdict(a) {
   const kind = picked(a.kind);
   if (prob(a.private) > 0.4) return "not for the family TV";
+  if (prob(a.shop) > 0.5) return "a shop display, not a wedding moment";
   if (kind === "screenshot") return "screenshot or text";
   if (prob(a.blurry) > 0.5) return "blurry";
   if (prob(a.eyes) > 0.55) return "eyes closed";
@@ -65,7 +67,7 @@ export function knowPeople(faces, people, refs) {
 const unit = v => { const n = Math.hypot(...v) || 1; return v.map(x => Math.round(x / n * 127)); };
 export const cosine = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return d / (Math.sqrt(x * y) || 1); };
 // "If it looks alike at all, don't show it": near-identical by the numbers, or the judge says it is the same shot again.
-const SURE = 0.93, ASK = 0.70;
+const SURE = 0.9, ASK = 0.70;
 async function looksLike(env, me, dataUri, others) {
   const near = others.map(o => ({ o, c: cosine(me.vec, o.vec) })).filter(x => x.c >= ASK).sort((a, b) => b.c - a.c).slice(0, 4);
   if (!near.length) return { twin: null, near: 0 };
@@ -74,7 +76,7 @@ async function looksLike(env, me, dataUri, others) {
     const o = await env.MEDIA.get("wall/" + n.o.id); if (!o) continue;
     const a = await clef(env, [dataUri, "data:image/jpeg;base64," + b64(await o.arrayBuffer())], "Two photos from the same wedding.", {
       same: noul("Do these two photos look alike: the same people in a similar pose or place, the same view, or the same dish or object, so that showing both on a slideshow would feel repeated?") });
-    if (prob(a.same) > 0.5) return { twin: n.o, near: n.c };
+    if (prob(a.same) > 0.35) return { twin: n.o, near: n.c };
   }
   return { twin: null, near: near[0].c };
 }
@@ -154,7 +156,7 @@ export function choose(photos, over, now = Date.now()) {
 // while no guest keeps coming back more than the others.
 export const MIX = { us: 35, group: 40, small: 17, other: 8 };
 export const bucket = p => (p.who || []).some(w => w === "rodo" || w === "jessi") ? "us" : p.n >= 3 ? "group" : p.n >= 1 || p.kind === "people" ? "small" : "other";
-export function playlist(pool, max = 240, repeat = 3) {
+export function playlist(pool, max = 240, repeat = 3, shown = {}) {
   const by = {}; for (const p of pool) (by[bucket(p)] ||= []).push(p);
   const uses = new Map(), seen = {}, given = {}, out = [], gap = Math.min(12, Math.floor(pool.length / 2));
   while (out.length < max) {
@@ -169,18 +171,26 @@ export function playlist(pool, max = 240, repeat = 3) {
     const last3 = out.slice(-3);
     const alike = p => Math.max(0, ...last3.map(q => p.vec && q.vec ? cosine(p.vec, q.vec) : 0));          // similar scene just now
     const again = p => prev ? guests(p).filter(w => (prev.who || []).includes(w)).length + (p.user && p.user === prev.user ? 1 : 0) : 0; // same guest or same camera
-    const cost = p => (uses.get(p.id) || 0) * 1000 + guests(p).reduce((s, w) => s + (seen[w] || 0), 0) / Math.max(1, guests(p).length) + alike(p) * 20 + again(p) * 8;
+    const cost = p => (uses.get(p.id) || 0) * 1000 + (shown[p.id] || 0) * 100 + guests(p).reduce((s, w) => s + (seen[w] || 0), 0) / Math.max(1, guests(p).length) + alike(p) * 20 + again(p) * 8;
     const p = free(k).sort((a, b) => cost(a) - cost(b) || b.at - a.at)[0];
     out.push(p); uses.set(p.id, (uses.get(p.id) || 0) + 1); given[k] = (given[k] || 0) + 1; for (const w of guests(p)) seen[w] = (seen[w] || 0) + 1;
     if (Object.keys(by).every(x => by[x].every(q => uses.get(q.id)))) if (out.length >= Math.min(max, 60)) break; // every photo has had a turn
   }
   return out;
 }
-export async function rebuild(env) {
+// The TVs get one hand of photos at a time, about 5 minutes of it. Every 5 minutes, or when new photos arrive,
+// a new hand is dealt that favours photos not shown yet today.
+export const SLOT = 300000, HAND = 34;
+export async function rebuild(env, now = Date.now()) {
   const [photos, over] = await Promise.all([getJson(env, "private/photos.json", []), getJson(env, "private/override.json", {})]);
-  const items = playlist(choose(photos, over)).map(p => ({ id: p.id, user: p.user === "Guest" ? "" : p.user, fill: !!p.fill }));
-  const before = await getJson(env, "private/show.json", null);
-  if (!before || before.day !== dayStart() || JSON.stringify(before.items) !== JSON.stringify(items)) await putJson(env, "private/show.json", { day: dayStart(), items });
+  const day = dayStart(now), slot = Math.floor(now / SLOT), pool = choose(photos, over, now);
+  const sig = pool.map(p => p.id + (p.who || []).join("")).sort().join();
+  const before = await getJson(env, "private/show.json", null), same = before && before.day === day;
+  if (same && before.slot === slot && before.sig === sig) return;
+  const shown = same ? before.shown || {} : {};
+  if (same && before.slot !== slot) for (const id of new Set(before.items.map(x => x.id))) shown[id] = (shown[id] || 0) + 1;
+  const items = playlist(pool, HAND, 3, shown).map(p => ({ id: p.id, user: p.user === "Guest" ? "" : p.user, fill: !!p.fill, at: p.at }));
+  await putJson(env, "private/show.json", { day, slot, sig, shown, items });
 }
 export async function wallItems(env) {
   const s = await getJson(env, "private/show.json", { items: [] });
