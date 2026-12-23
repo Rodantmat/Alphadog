@@ -78,7 +78,8 @@ export function computeSeals(p100 = {}, ingredients = '', liquid = false) {
 }
 
 /* ---- precios ---- */
-export const CLOSED_STORES = ['colsubsidio', 'spid', 'merqueo'];
+// same ids as closed_sources in src/price_rules.json; drogueriascolsubsidio.com ('colsubsidio') is open
+export const CLOSED_STORES = ['colsubsidio_mercado', 'spid', 'merqueo'];
 export const STORE_NAMES = { d1: 'D1', ara: 'Ara', olimpica: 'Olímpica', exito: 'Éxito', jumbo: 'Jumbo', carulla: 'Carulla', alkosto: 'Alkosto', ktronix: 'Ktronix', makro: 'Makro', pricesmart: 'PriceSmart', farmatodo: 'Farmatodo', cruzverde: 'Cruz Verde', locatel: 'Locatel', la14: 'La 14', surtimax: 'Surtimax', metro: 'Metro', colsubsidio: 'Colsubsidio', spid: 'Spid', merqueo: 'Merqueo', rappi: 'Rappi', isimo: 'Ísimo' };
 export function storeKey(source) { return String(source || '').toLowerCase().replace(/[^a-z0-9]/g, ''); }
 export function storeName(source) {
