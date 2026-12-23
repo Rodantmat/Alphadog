@@ -40,10 +40,6 @@ def board_rows(conn, app, lts):
     # build days before the live grading table existed (historical parity runs only): the base table's last 3 days
     if not graded: graded = {r[0] for r in conn.execute("""select distinct prop from nba_research.legs_graded where app=%s and game_date<%s and game_date>=%s::date - 3""", (app, D, D)).fetchall()}
     rows = [r for r in rows if r[2] in graded]
-    if LIVE:   # still offered: only lines on the latest board build
-        cur = {(x[0], x[1], x[2], x[3], float(x[4])) for x in conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line from nba_score.board_roi
-            where app=%s and game_date=%s and built_at=(select max(built_at) from nba_score.board_roi where app=%s and game_date=%s)""", (app, D, app, D)).fetchall()}
-        rows = [r for r in rows if (r[7], r[2], r[1], r[3], float(r[10])) in cur]
     f = lambda x: None if x is None else float(x)
     if LIVE:
         import final_slips_build as B
@@ -136,7 +132,7 @@ def main():
     if WRITE: write(built)
 
 
-UD_DAY_CAP, UD_UNIT, PP_STAKE = 1.5, 0.3, 0.1
+UD_DAY_SLIPS, UD_UNIT, PP_STAKE = 5, 0.3, 0.1   # day cap 5 slips = the earlier 1.5u at 0.3u a slip ($10 at the $2 flat stake)
 def lkey(legs): return tuple(sorted((str(l["pid"]), l["prop"], l["side"], float(l["line"])) for l in legs))
 
 
@@ -159,7 +155,6 @@ def write(built):
         prim = [(c, legs, float(st)) for n, app, c, sk, legs, note, st in rows if app == "underdog" and note.startswith("PRIMARY")]
     pk = {}
     for c, legs, st in prim: pk.setdefault(lkey(legs), (set(str(l["pid"]) for l in legs), st, c))
-    used = sum(v[1] for v in pk.values())
     names = B.names_map(conn); ev = B.event_index(conn, d); ppr, _ = B.pp_run(conn, bt)
     info = {}
     for app in ("underdog", "prizepicks"):
@@ -189,13 +184,12 @@ def write(built):
         legs = legs_of("underdog", s)
         if legs is None: continue
         acc.append(ps); keep.append((s, legs))
-    room = max(0.0, UD_DAY_CAP - used); nom = sum(UD_UNIT * s["w"] for s, _ in keep); f = min(1.0, room / nom) if nom else 0.0
-    print(f"BOOKW|{d}|UD cap {UD_DAY_CAP}u: primary {len(pk)} slips {used:.3f}u, room {room:.3f}u, book slips {len(keep)} nominal {nom:.3f}u, scale {f:.3f}")
+    room = max(0, UD_DAY_SLIPS - len(pk))
+    print(f"BOOKW|{d}|UD day cap {UD_DAY_SLIPS} slips: primary {len(pk)}, room {room}, compliant book slips {len(keep)}")
     out = []
-    for s, legs in keep:
-        stake = int(UD_UNIT * s["w"] * f * 1000) / 1000
-        if stake <= 0: st["ud_no_room_under_cap"] += 1; continue
-        out.append(("underdog", f"BKUD_{len(out) + 1}", s, legs, stake, s["books"]))
+    for i, (s, legs) in enumerate(keep):
+        if i >= room: st["ud_no_room_under_cap"] += 1; print(f"BOOKW|{d}|over the UD cap, not written: books={'+'.join(s['books'])} " + ",".join(f"{l['side']}.{l['prop']}:{l['pid']}@{l['line']}" for l in legs)); continue
+        out.append(("underdog", f"BKUD_{len(out) + 1}", s, legs, round(UD_UNIT * s["w"], 3), s["books"]))
     n = 0
     for s in built.get("PPCORE", []):
         legs = legs_of("prizepicks", s)
@@ -206,7 +200,7 @@ def write(built):
     for app, cand, s, legs, stake, bk in out:
         for l in legs: B.enrich(l, app, d, names, ev, ppr)
         struct = ("F" if s["kind"] == "F" else "S") + str(len(legs))
-        note = f"PLAY/BOOK books={'+'.join(bk)} w={s['w']}" + (f" nominal={UD_UNIT * s['w']:.3f}u" if app == "underdog" else "") + (" BACKFILL" if d != today else "")
+        note = f"PLAY/BOOK books={'+'.join(bk)} w={s['w']}" + (" BACKFILL" if d != today else "")
         ins = "DRY" if DRY else "logged=" + str(conn.execute("""insert into nba_score.final_slips(game_date,app,cand,structure,legs,payout_note,board_built_at,stake)
             values(%s,%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", (d, app, cand, struct, json.dumps(legs), note, bt, stake)).rowcount)
         print(f"BOOKW|{d}|{app}|{cand}|{struct}|{'+'.join(bk)}|stake={stake}|{ins}|" + ",".join(f"{l['side']}.{l['prop']}:{l['pid']}@{l['line']}" for l in legs))
