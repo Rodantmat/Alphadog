@@ -1,4 +1,8 @@
-"""FINAL SLIPS BUILDER v3.7-composition (v3.6-hygiene + v3.5; owner 2026-12-22: wire the final candidates; rule: positive in 2025-26 AND 2026-27).
+"""FINAL SLIPS BUILDER v3.8-shadow-forward (v3.7-composition + SHADOW-only stake-0 forward-test sets; owner 2026-12-22: wire the final candidates; rule: positive in 2025-26 AND 2026-27).
+v3.8 ADDS ONLY (every v3.7 set, leg, note, stake and summary line stays byte-identical; record: nba/research/AGENT_BUILDER_V38_LOG.md). SHADOW, stake 0, never placeable:
+  UDG2 (2P x10) / UDG4 (4F x6) T.535 RK7 key hier:p player cap 10 = ROI r12 frozen gate tr10>=.6 (tr10 = mean of daily mean(won) of the same player/prop/side over the last 10 EARLIER appearance days,
+  game_date < build date, any line_type, >=6 days else fail; applied after ranking/RK cut); UDG2N / UDG4N = ungated twins (tr10 only logged);
+  UDB59/UDH59 (T.59 P3L2G6), UDB57/UDH57 (T.57 P4L3G8), UDBD/UDHD (depth-aware T .59/.57/.55, D=20, P4L3G8) = structure r13. New-set log fields: first_tip, pool_depth, T_used, depth_by_T, gated/ungated pool.
 Builds daily slips from the LIVE board (nba_score.board_roi, built after the injury reports) into the NEW table
 nba_score.final_slips only. First snapshot per (game_date, app, cand) wins. Grades after games from nba_stats.player_game_log.
 POOL METHOD (research ADDENDUM72, evaluator nba/research_pool_slips.py): a bucket (side, prop, line_type, rank-in-day by
@@ -48,7 +52,22 @@ SPECS = [
     dict(name="PP5F57", app="prizepicks", src="prizepicks", lts=["regular"], role="SHADOW", stake=0.1, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .57, 5, "sr")]),  # structure r10
     dict(name="SL5", app="sleeper", src="underdog", lts=["regular"], role="SHADOW", stake=0.0, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .55, 5, "sr")]),   # tracked only: payouts unconfirmed
     dict(name="FL5", app="fliff", src="underdog", lts=["regular"], role="SHADOW", stake=0.0, veto=True, caps=(2, 99, 99), prior=[], stages=[(5, 3, .55, 5, "sr")]),     # tracked only: payouts unconfirmed
+    # --- v3.8 SHADOW (stake 0): ROI r12 frozen tr10 gate (S1-S7)
+    dict(name="UDG2", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.0, veto=False, caps=(10, 99, 99), prior=[], gate=dict(w=10, minp=6, thr=.6, apply=True), stages=[(2, 10, .535, 7, "ph")]),
+    dict(name="UDG4", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.0, veto=False, caps=(10, 99, 99), prior=[], gate=dict(w=10, minp=6, thr=.6, apply=True), stages=[(4, 6, .535, 7, "ph")]),
+    dict(name="UDG2N", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.0, veto=False, caps=(10, 99, 99), prior=[], gate=dict(w=10, minp=6, thr=.6, apply=False), stages=[(2, 10, .535, 7, "ph")]),  # ungated twin
+    dict(name="UDG4N", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.0, veto=False, caps=(10, 99, 99), prior=[], gate=dict(w=10, minp=6, thr=.6, apply=False), stages=[(4, 6, .535, 7, "ph")]),   # ungated twin
+    # --- structure r13 forward test (SPEC_STRUCTURE_R13_FORWARD.md)
+    dict(name="UDB59", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.0, veto=False, caps=(2, 2, 6), prior=[], stages=[(2, 2, .59, 5, "sr"), (4, 1, .59, 3, "sr")]),
+    dict(name="UDH59", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.0, veto=False, caps=(3, 2, 6), prior=["UDB59"], stages=[(2, 2, .59, 5, "rav_hand_shr"), (4, 1, .59, 3, "rav_hand_shr")]),
+    dict(name="UDB57", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.0, veto=False, caps=(3, 3, 8), prior=[], stages=[(2, 2, .57, 5, "sr"), (4, 1, .57, 3, "sr")]),
+    dict(name="UDH57", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.0, veto=False, caps=(4, 3, 8), prior=["UDB57"], stages=[(2, 2, .57, 5, "rav_hand_shr"), (4, 1, .57, 3, "rav_hand_shr")]),
+    dict(name="UDBD", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.0, veto=False, caps=(3, 3, 8), prior=[], stages=[(2, 2, .55, 5, "sr"), (4, 1, .55, 3, "sr")], tdepth=(20, [.59, .57, .55])),
+    dict(name="UDHD", app="underdog", src="underdog", lts=RL, role="SHADOW", stake=0.0, veto=False, caps=(4, 3, 8), prior=["UDBD"], stages=[(2, 2, .55, 5, "rav_hand_shr"), (4, 1, .55, 3, "rav_hand_shr")], tdepth=(20, [.59, .57, .55])),
 ]
+V38 = {"UDG2", "UDG4", "UDG2N", "UDG4N", "UDB59", "UDH59", "UDB57", "UDH57", "UDBD", "UDHD"}   # v3.8 shadow sets (own counters)
+V38_CHAIN = {"UDH59": "UDB59", "UDH57": "UDB57", "UDHD": "UDBD"}
+LAST38 = {}   # counters of the last plan() for the v3.8 sets
 PAY = {("underdog", 2): ("S", {2: 3.5}), ("underdog", 4): ("F", {4: 7.2, 3: 1.5}),
        ("prizepicks", 4): ("F", {4: 6.0, 3: 1.5}),
        ("prizepicks", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4}), ("sleeper", 5): ("F", {5: 10.0, 4: 2.0, 3: 0.4}),
@@ -394,13 +413,57 @@ def hier_model(conn, d, k=150.0):
     return model
 
 
+# ---------------- v3.8 helpers: trailing hit-rate gate (ROI r12 S1), first tip, pool depth ----------------
+_TR = {}   # per-process cache: build date -> {(pid, prop, side): [(game_date, daily mean won)] ascending}
+
+
+def trail_index(conn, d):
+    """per (player, prop, side): ascending [(game_date, mean won that day)] over UD graded legs STRICTLY BEFORE d (SQL predicate game_date < d: the build day or later never reaches the gate).
+    History = legs_graded UNION legs_graded_live (qualify_full's dedupe), any line / line_type, non-null won, regular season only."""
+    if d in _TR: return _TR[d]
+    rows = conn.execute("""select game_date, pid, prop, side, avg(won::float8) from (
+        select distinct on (game_date, player_id, prop, line, side, line_type) game_date, replace(player_id,'nba_','') as pid, prop, side, won from (
+          select 1 as pri, game_date, player_id, prop, line, side, line_type, won from nba_research.legs_graded
+            where app='underdog' and game_date>=date '2025-07-01' and game_date<%s and won is not null
+          union all
+          select 2 as pri, game_date, player_id, prop, line, side, line_type, won from nba_research.legs_graded_live
+            where app='underdog' and game_date>=date '2025-07-01' and game_date<%s and won is not null
+              and not coalesce(voided, false) and not coalesce(is_playoff, false) and not coalesce(is_playin, false)
+        ) u order by game_date, player_id, prop, line, side, line_type, pri) x group by 1,2,3,4 order by 2,3,4,1""", (d, d)).fetchall()
+    ix = collections.defaultdict(list)
+    for gd, pid, prop, side, m in rows:
+        if playoff_day(gd): continue
+        ix[(pid, prop, side)].append((gd, float(m)))
+    _TR[d] = ix
+    return ix
+
+
+def tr_value(ix, pid, prop, side, d, w=10, minp=6):
+    """mean of the last w earlier appearance-day means (days < d only); None when fewer than minp (fails the gate). Same as research_atlas.roll_prior."""
+    L = [m for gd, m in ix.get((pid, prop, side), ()) if gd < d]
+    L = L[-w:]
+    if len(L) < minp: return None
+    return sum(L) / len(L)
+
+
+def tips_for(conn, d):
+    """team_id -> tip (UTC datetime) from nba_calendar.games; {} when unavailable (logging only, never affects a slip)."""
+    t = {}
+    try:
+        for h, a, ts in conn.execute("select home_team_id, away_team_id, game_datetime_utc from nba_calendar.games where game_date=%s and game_datetime_utc is not null", (d,)):
+            t[h] = ts; t[a] = ts
+    except Exception as e:
+        print(f"WARNING: tip times unavailable: {e}")
+    return t
+
+
 def plan(conn, d, bt, log=print):
-    """pure planning step: returns [(name, app, cand, structure_key, legs, note, stake)] and counters. Writes nothing.
-    v3.7: SPECS (primary UDBR/UDHR + shadows); availability veto + UD flag removal BEFORE ranking; stage chains share caps / the <=1 shared player rule with their prior sets."""
+    """pure planning step: returns [(name, app, cand, structure_key, legs, note, stake)] and counters. Writes nothing. SPECS; availability veto + UD flag removal BEFORE ranking; chains share caps / the <=1 shared player rule with prior sets."""
     team = team_map(conn, d); names = names_map(conn)
     flags = ud_flags(conn, d); ppr, ppf = pp_run(conn, bt); ev = event_index(conn, d)
     av = avail_veto(conn, d)
     st = collections.Counter(); out = []; made = {}; veto_seen = set(); hm = None
+    st38 = collections.Counter(); veto38 = set(); LAST38.clear(); LAST38["st"] = st38; tips = None   # v3.8 sets: own counters
     log(f"FINAL|{d}|ud_flag_keys={len(flags)}|pp_run={ppf}|event_keys={len(ev)}|avail_veto_players={len(set(av.values())) if av else 0}|avail_keys={len(av)}")
     if playoff_day(d):
         log(f"FINAL|{d}|SKIP playoff / play-in window: no slips"); st["playoff_skip"] += 1; return out, st
@@ -408,17 +471,26 @@ def plan(conn, d, bt, log=print):
         name, app, src, lts, props = sp["name"], sp["app"], sp["src"], sp["lts"], sp.get("props")
         def keep(pid, prop, line, _n=name, _src=src):
             nm = names.get(pid)
+            _st, _vs = (st38, veto38) if _n in V38 else (st, veto_seen)
             if av and nm and norm(nm) in av:  # AVAILABILITY LAYER: Out/Doubtful on the latest official report, removed BEFORE ranking
-                st[f"{_n}_avail_vetoed"] += 1; veto_seen.add((_src, pid, prop, round(float(line), 2))); return False
+                _st[f"{_n}_avail_vetoed"] += 1; _vs.add((_src, pid, prop, round(float(line), 2))); return False
             if _src == "underdog":  # HYGIENE 1: Prediction / hidden UD legs are removed BEFORE ranking (RK cut and within-bucket rank are among placeable legs only);
                 r = ud_reason(flags, nm, prop, line)  # qualify() history stays untouched; unverifiable legs are kept and counted
-                if r: st[f"{_n}_ud_{r}_removed"] += 1; return False
-                if r is None: st[f"{_n}_ud_unverified"] += 1
+                if r: _st[f"{_n}_ud_{r}_removed"] += 1; return False
+                if r is None: _st[f"{_n}_ud_unverified"] += 1
             return True
         by = board_legs(conn, d, src, lts, keep)
         prior = [S for pn in sp["prior"] for S in made.get(pn, [])]; mine = []
         multi = len(sp["stages"]) > 1
         for size, ns, T, RK, key in sp["stages"]:
+            xinfo = {}   # v3.8 log fields (new sets only)
+            if sp.get("tdepth"):  # r13 depth-aware T: first T (highest first) with stage pool >= D legs, else last
+                D_, Ts_ = sp["tdepth"]; dep = {}
+                for tt in Ts_:
+                    qbt = qualify_full(conn, src, lts, tt, RK, sp["veto"])[0]
+                    dep[tt] = sum(min(r, len(by.get(b, []))) for b, r in qbt.items())
+                T = next((tt for tt in Ts_[:-1] if dep[tt] >= D_), Ts_[-1])
+                xinfo["depth_by_T"] = "/".join(f"{tt:g}:{dep[tt]}" for tt in Ts_); xinfo["tdepth"] = f"D{D_}"
             qb, pv = qualify_full(conn, src, lts, T, RK, sp["veto"])
             if props: qb = {b: r for b, r in qb.items() if b[1] in props}
             cands = []
@@ -439,11 +511,20 @@ def plan(conn, d, bt, log=print):
                 ab = board_legs(conn, d, app, lts); own = {(c["pid"], c["prop"], c["side"]): c for L in ab.values() for c in L}
                 cands = [dict(c, line=own[(c["pid"], c["prop"], c["side"])]["line"], mult=None, factor=own[(c["pid"], c["prop"], c["side"])]["factor"],
                               lt=own[(c["pid"], c["prop"], c["side"])]["lt"]) for c in cands if (c["pid"], c["prop"], c["side"]) in own]
+            if name in V38:
+                xinfo["pool_depth"] = len(cands)   # qualified placeable pool at the T used, before any gate
+            if sp.get("gate"):  # ROI r12 S1/S2 tr10 gate after ranking / RK cut; apply=False = twin, logs only
+                gt = sp["gate"]; tix = trail_index(conn, d); kept = []
+                for c in cands:
+                    c["tr10"] = tr_value(tix, c["pid"], c["prop"], c["side"], d, gt["w"], gt["minp"])
+                    if not gt["apply"] or (c["tr10"] is not None and c["tr10"] >= gt["thr"]): kept.append(c)
+                xinfo["gate"] = f"tr{gt['w']}>={gt['thr']:g}/min{gt['minp']}" + ("" if gt["apply"] else "(log only)"); xinfo["ungated_pool"] = len(cands); xinfo["gated_pool"] = len(kept)
+                cands = kept
             if key == "ph":  # roi r7 hier:p calibrated key
                 if hm is None:
                     try: hm = hier_model(conn, d)
                     except Exception as e: hm = False; print(f"WARNING: hier model failed: {e}")
-                if not hm: st[f"{name}_hier_unavailable"] += 1; continue
+                if not hm: (st38 if name in V38 else st)[f"{name}_hier_unavailable"] += 1; continue
                 for c in cands: c["ph"] = hm(c["prop"], c["side"], c["lt"], c["line"], c["hre"])
             for c in cands:  # event / game key before building (game cap), enrich again after
                 enrich(c, app, d, names, ev, ppr); c["game"] = c.get("event_id") or f"{d}-{team.get(c['pid'])}"
@@ -451,15 +532,26 @@ def plan(conn, d, bt, log=print):
             slips = build_with_prior(cs, size, ns, team, prior + mine, sp["caps"])
             mine += slips
             sk = f"{PAY[(app, size)][0]}{size}"
-            log(f"FINAL|{d}|{name}|{sk}|T={T} RK={RK} key={key}|qualified_buckets={len(qb)}|cands_pre_hygiene={n0}|cands={len(cands)}|slips={len(slips)}")
+            log(f"FINAL|{d}|{name}|{sk}|T={T} RK={RK} key={key}|qualified_buckets={len(qb)}|cands_pre_hygiene={n0}|cands={len(cands)}|slips={len(slips)}"
+                + (("|" + "|".join(f"{k}={v}" for k, v in xinfo.items())) if name in V38 else ""))
             for i, legs in enumerate(slips, 1):
                 for l in legs: enrich(l, app, d, names, ev, ppr)
+                xnote = ""
+                if name in V38:  # v3.8 log fields: first tip, pool depth, T used, gate; per-leg tr10 / tip
+                    if tips is None: tips = tips_for(conn, d)
+                    tl = [tips[l["team"]] for l in legs if l.get("team") in tips]
+                    ft = min(tl).strftime("%Y-%m-%dT%H:%MZ") if tl else "na"
+                    for l in legs:
+                        l["tip_utc"] = tips[l["team"]].strftime("%Y-%m-%dT%H:%MZ") if l.get("team") in tips else None
+                        if "tr10" in l: l["tr10"] = None if l["tr10"] is None else round(l["tr10"], 4)
+                    xnote = f" T_used={T:g} first_tip={ft} " + " ".join(f"{k}={v}" for k, v in xinfo.items())
                 desc = (f"{name} set={size}x{ns}@T{T:g}/RK{RK} key={key} lt={'+'.join(lts) if lts else 'all'} qual_veto={'season' if sp['veto'] else 'none'} caps=P{sp['caps'][0]}L{sp['caps'][1]}G{sp['caps'][2]}"
                         + (f" props={','.join(props)}" if props else "") + (" over_drop" if sp.get("over_drop") else "") + (f" prior={'+'.join(sp['prior'])}" if sp["prior"] else ""))
-                note = f"{sp['role']}/" + ("UNCONFIRMED Flex pricing (PP table proxy) " if app in UNCONF else f"{PAY[(app, size)][0]} pool ") + desc
+                note = f"{sp['role']}/" + ("UNCONFIRMED Flex pricing (PP table proxy) " if app in UNCONF else f"{PAY[(app, size)][0]} pool ") + desc + xnote
                 out.append((name, app, f"{name}_{sk}_{i}" if multi else f"{name}_{i}", sk, legs, note, sp["stake"]))
         made[name] = mine
     st["avail_vetoed_unique_legs"] = len(veto_seen)
+    st38["avail_vetoed_unique_legs"] = len(veto38)
     return out, st
 
 
@@ -494,7 +586,7 @@ def snapshot(conn):
     if backfill: print(f"FINAL|{d}|BACKFILL (guards bypassed or non-today): " + "; ".join(why))
     dry = bool(os.environ.get("DRY"))
     rows, st = plan(conn, d, bt)
-    total = 0
+    total = 0; total38 = 0
     for name, app, cand, struct, legs, note, stake in rows:
         if backfill: note = "BACKFILL/" + note
         if dry:
@@ -502,11 +594,16 @@ def snapshot(conn):
         else:
             cur = conn.execute("""insert into nba_score.final_slips(game_date,app,cand,structure,legs,payout_note,board_built_at,stake)
                 values(%s,%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", (d, app, cand, struct, json.dumps(legs), note, bt, stake))
-            total += cur.rowcount
+            if name in V38: total38 += cur.rowcount
+            else: total += cur.rowcount
         print(f"FINAL|{d}|{app}|{cand}|{'DRY' if dry else 'logged=' + str(cur.rowcount)}|" + ",".join(f"{l['side']}.{l['prop']}.{l['line_type'][:1]}:{l['pid']}@{l['line']}" for l in legs))
-    print(f"FINAL|{d}|hygiene={dict(st)}")
-    print(f"FINAL|{d}|per_set_slips=" + json.dumps(dict(collections.Counter(r[0] for r in rows))))
+    old_rows = [r for r in rows if r[0] not in V38]; new_rows = [r for r in rows if r[0] in V38]
+    print(f"FINAL|{d}|hygiene={dict(st)}")   # v3.7 sets only
+    print(f"FINAL|{d}|per_set_slips=" + json.dumps(dict(collections.Counter(r[0] for r in old_rows))))
     print(f"FINAL|{d}|inserted={total}{'|DRY' if dry else ''}|board_built={bt}")
+    print(f"FINAL|{d}|v38_shadow_hygiene={dict(LAST38.get('st', {}))}")
+    print(f"FINAL|{d}|v38_shadow_per_set_slips=" + json.dumps(dict(collections.Counter(r[0] for r in new_rows))))
+    print(f"FINAL|{d}|v38_shadow_inserted={total38}{'|DRY' if dry else ''}")
 
 
 # ---------------- selfcheck (MODE=selfcheck): rules asserted on a dry run, plus a read-only audit of final_slips ----------------
@@ -567,7 +664,9 @@ def selfcheck(conn):
             print(f"SELFCHECK|{'PASS' if ok else ('FAIL' if nm != 'Sharpe' else 'INFO')} known-flagged {nm} {prop} {line} -> {r!r}")
     # dry run of the builder output
     rows, st = plan(conn, d, bt, log=lambda s: None)
-    print(f"SELFCHECK|dry run slips={len(rows)}|hygiene counters={dict(st)}")
+    rows38 = [r for r in rows if r[0] in V38]; st38 = dict(LAST38.get("st", {}))
+    print(f"SELFCHECK|dry run slips={len([r for r in rows if r[0] not in V38])}|hygiene counters={dict(st)}")
+    print(f"SELFCHECK|v3.8 shadow dry run slips={len(rows38)}|counters={st38}")
     av = avail_veto(conn, d)
     print(f"SELFCHECK|availability layer players={len(set(av.values())) if av else 0} keys={len(av)} unique vetoed legs={st.get('avail_vetoed_unique_legs', 0)}")
     cnt = collections.Counter(); grp = collections.defaultdict(list)
@@ -577,7 +676,7 @@ def selfcheck(conn):
             pass
         for x in v: bad += 1; print(f"SELFCHECK|VIOLATION dry {app} {cand}: {x}")
         cnt[(name, "PRIMARY" if note.startswith("PRIMARY") else "SHADOW", app)] += 1
-        if app == "underdog": grp["PRIMARY" if note.startswith("PRIMARY") else name].append((cand, {l["pid"] for l in legs}))
+        if app == "underdog": grp["PRIMARY" if note.startswith("PRIMARY") else V38_CHAIN.get(name, name)].append((cand, {l["pid"] for l in legs}))
     for g, L in grp.items():  # <=1 shared player between UD slips of one pool (primary = UDBR + UDHR together; every shadow set is its own pool)
         for i in range(len(L)):
             for j in range(i + 1, len(L)):
@@ -585,6 +684,7 @@ def selfcheck(conn):
                 if len(sh) > 1: bad += 1; print(f"SELFCHECK|VIOLATION UD pool {g}: {L[i][0]} and {L[j][0]} share {len(sh)} players {sorted(sh)}")
     for (name, role, app), n in sorted(cnt.items()): print(f"SELFCHECK|PERSET {name} {role} {app} slips={n}")
     print(f"SELFCHECK|dry run builder violations total={bad}")
+    bad += selfcheck38(conn, d, bt, rows38, names, av)
     # read-only audit of what is already in nba_score.final_slips
     tot = collections.Counter(); shown = 0
     cache = {}
@@ -604,6 +704,78 @@ def selfcheck(conn):
     print(f"AUDIT|summary {dict(tot)} (field-missing rows are expected for pre-v3.6 inserts)")
     print(f"SELFCHECK|RESULT {'FAIL' if bad else 'OK'} violations={bad}")
     return bad
+
+
+def selfcheck38(conn, d, bt, rows38, names, av):
+    """v3.8 asserts: stake 0 + SHADOW, UD only, gate (independent SQL tr10, game_date < d), no as-of leakage (poison test), depth-aware T, caps."""
+    bad = 0
+    by = collections.defaultdict(list)
+    for r in rows38: by[r[0]].append(r)
+    for name, app, cand, struct, legs, note, stake in rows38:
+        if stake != 0 or not note.startswith("SHADOW/") or app != "underdog": bad += 1; print(f"SELFCHECK|VIOLATION v38 {cand}: stake={stake} note={note[:20]!r} app={app}")
+        if len(legs) < 2: bad += 1; print(f"SELFCHECK|VIOLATION v38 {cand}: single-leg slip")
+        if struct.startswith("S") and len(legs) > 2: bad += 1; print(f"SELFCHECK|VIOLATION v38 {cand}: Power >2 picks")
+        for l in legs:
+            if "tip_utc" not in l: bad += 1; print(f"SELFCHECK|VIOLATION v38 {cand}: missing tip_utc")
+        if "first_tip=" not in note or "pool_depth=" not in note: bad += 1; print(f"SELFCHECK|VIOLATION v38 {cand}: missing first_tip/pool_depth log fields")
+    # gate legs re-verified by independent SQL
+    nleg = nfail = 0
+    for name in ("UDG2", "UDG4"):
+        for _, app, cand, struct, legs, note, stake in by.get(name, []):
+            for l in legs:
+                nleg += 1
+                v = tr_independent(conn, d, l["pid"], l["prop"], l["side"])
+                if v is None or v < .6 - 1e-12 or l.get("tr10") is None or abs(round(v, 4) - l["tr10"]) > 1e-9:
+                    nfail += 1; bad += 1; print(f"SELFCHECK|VIOLATION v38 gate {cand} {l['pid']} {l['prop']} {l['side']}: independent tr10={v} logged={l.get('tr10')}")
+    print(f"SELFCHECK|v3.8 gate: {nleg} gated legs re-verified by independent SQL, failures={nfail}")
+    # poison test: flipping all results on/after d must not move any tr10
+    rawrows = conn.execute("""select game_date, replace(player_id,'nba_','') pid, prop, side, won from nba_research.legs_graded where app='underdog' and game_date>=date '2025-07-01' and won is not null
+        union all select game_date, replace(player_id,'nba_','') pid, prop, side, won from nba_research.legs_graded_live where app='underdog' and game_date>=date '2025-07-01' and won is not null
+        and not coalesce(voided,false) and not coalesce(is_playoff,false) and not coalesce(is_playin,false)""").fetchall()
+    def mk(poison):
+        dd = collections.defaultdict(lambda: collections.defaultdict(list))
+        for gd, pid, prop, side, won in rawrows:
+            if playoff_day(gd): continue
+            w = float(won)
+            if poison and gd >= d: w = 1.0 - w
+            dd[(pid, prop, side)][gd].append(w)
+        return {k: sorted((gd, sum(v) / len(v)) for gd, v in g.items()) for k, g in dd.items()}
+    a, b = mk(False), mk(True)
+    keys = {(l["pid"], l["prop"], l["side"]) for name in ("UDG2", "UDG4", "UDG2N", "UDG4N") for _, _, _, _, legs, _, _ in by.get(name, []) for l in legs}
+    diff = [k for k in keys if tr_value(a, *[k[0], k[1], k[2]], d) != tr_value(b, k[0], k[1], k[2], d)]
+    if diff: bad += 1; print(f"SELFCHECK|VIOLATION v38 leakage: {len(diff)} tr10 values changed when results on/after {d} are poisoned")
+    n_future = sum(1 for k in keys for gd, _ in trail_index(conn, d).get(k, ()) if gd >= d)
+    if n_future: bad += 1; print(f"SELFCHECK|VIOLATION v38 leakage: trail_index({d}) holds {n_future} rows on/after the build day")
+    print(f"SELFCHECK|v3.8 leakage poison test on {len(keys)} leg keys: changed={len(diff)} future rows in index={n_future}")
+    # depth-aware T re-derived from the logged depth_by_T
+    for name in ("UDBD", "UDHD"):
+        for _, app, cand, struct, legs, note, stake in by.get(name, []):
+            m = re.search(r"depth_by_T=(\S+)", note); t = re.search(r"T_used=([0-9.]+)", note)
+            if not m or not t: bad += 1; print(f"SELFCHECK|VIOLATION v38 {cand}: no depth_by_T/T_used"); continue
+            dep = [(float(x.split(":")[0]), int(x.split(":")[1])) for x in m.group(1).split("/")]
+            want = next((tt for tt, n in dep[:-1] if n >= 20), dep[-1][0])
+            if abs(float(t.group(1)) - want) > 1e-9: bad += 1; print(f"SELFCHECK|VIOLATION v38 {cand}: T_used={t.group(1)} but depth rule gives {want} ({m.group(1)})")
+    # per-day player caps per chain
+    CAPS = {"UDB59": 3, "UDB57": 4, "UDBD": 4, "UDG2": 10, "UDG4": 10, "UDG2N": 10, "UDG4N": 10}
+    chains = collections.defaultdict(list)
+    for name, app, cand, struct, legs, note, stake in rows38: chains[V38_CHAIN.get(name, name)].append(legs)
+    for ch, SL in chains.items():
+        pc = collections.Counter(l["pid"] for legs in SL for l in legs)
+        if pc and max(pc.values()) > CAPS[ch]: bad += 1; print(f"SELFCHECK|VIOLATION v38 {ch}: player cap {CAPS[ch]} exceeded {pc.most_common(1)}")
+    for (name,), n in sorted(collections.Counter((r[0],) for r in rows38).items()): print(f"SELFCHECK|PERSET38 {name} SHADOW underdog slips={n}")
+    return bad
+
+
+def tr_independent(conn, d, pid, prop, side, w=10, minp=6):
+    """independent tr10 in plain SQL (game_date < d)."""
+    rows = conn.execute("""select game_date, avg(won::float8) from (
+        select game_date, won from nba_research.legs_graded where app='underdog' and replace(player_id,'nba_','')=%s and prop=%s and side=%s and game_date>=date '2025-07-01' and game_date<%s and won is not null
+        union all
+        select game_date, won from nba_research.legs_graded_live where app='underdog' and replace(player_id,'nba_','')=%s and prop=%s and side=%s and game_date>=date '2025-07-01' and game_date<%s and won is not null
+          and not coalesce(voided,false) and not coalesce(is_playoff,false) and not coalesce(is_playin,false)) u group by 1 order by 1 desc limit %s""", (pid, prop, side, d, pid, prop, side, d, w)).fetchall()
+    rows = [r for r in rows if not playoff_day(r[0])]
+    if len(rows) < minp: return None
+    return sum(float(r[1]) for r in rows) / len(rows)
 
 
 def build_with_prior(cands, size, ns, team, prior, caps=None):
@@ -701,4 +873,5 @@ if __name__ == "__main__":
     if not os.environ.get("DRY"): ensure(conn)
     if MODE in ("snapshot", "both"): snapshot(conn)
     if MODE in ("grade", "both") and not os.environ.get("DRY"): grade(conn)
+
 
