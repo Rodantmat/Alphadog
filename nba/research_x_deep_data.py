@@ -87,6 +87,10 @@ L["d"] = pd.to_datetime(L.d).astype("datetime64[ns]")
 L["mult"] = pd.to_numeric(L.mult, errors="coerce"); L["mult"] = L.mult.fillna(L.app.map(REF))
 L = L.drop_duplicates(["d", "app", "pid", "prop", "line", "side", "lt"])
 L = L[~((L.app == "prizepicks") & (L["lt"] != "regular") & (L.side == "Under"))]
+_pp = L.app == "prizepicks"; _ud = L.app == "underdog"
+bad = (_pp & (L["lt"] == "goblin") & (L.mult > 1.80)) | (_pp & (L["lt"] == "demon") & (L.mult < 1.77)) | (_ud & (L["lt"] == "lower_payout") & (L.mult > 1.79)) | (_ud & (L["lt"] == "higher_payout") & (L.mult < 1.78))
+log(f"dropped {int(bad.sum())} legs whose multiplier contradicts the line type")
+L = L[~bad]
 L["void"] = False; L["derived"] = False
 log(f"graded legs {len(L)}")
 DFS = ("prizepicks", "underdog", "sleeper", "fliff", "betr", "betr_us_dfs")
