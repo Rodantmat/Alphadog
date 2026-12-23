@@ -36,6 +36,8 @@ The generated report starts after section D. Everything below is research only.
 15. legs_graded_live app 'fliff' mixes pick'em and sportsbook prices: all 2,195 multiplier differences there equal the x2 fliff_sb price, and the 224 live-only rows are sportsbook lines.
 
 ## D. Unresolved / open
+- NOT BUILT: median of the stat over last 10 and 20 games (mean10, sd10, mean20, sd20 exist; median10, median20 do not).
+- 59 Underdog multiplier differences against legs_graded_live are not individually explained.
 - ROI cells outside the -8%..-28% band (not build errors in the 48 hand checks, but not proven correct either): PrizePicks demon 2026-27 -34.6% quoted / -36.2% modelled, goblin 2026-27 quoted -7.9%, Sleeper alternate -32.9%, Pick6 higher_payout 2025-26 -30.4%. Longshot-heavy ladders are the likely reason; not tested.
 - Fliff and Sleeper hand checks are 4 legs each (one season); 48 legs in total.
 - Per-app payout constants (1.7857) are a single-leg reporting convention, not a slip table; older Underdog tables differed.
