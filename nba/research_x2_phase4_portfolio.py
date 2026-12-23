@@ -50,6 +50,8 @@ def decode(strategies, daily, sets, legs, app):
         day, lg = cache[r.set_id]
         pay = X.unpack(r.blob)["pay"].astype(float)
         m = meta.loc[r.strategy_id]
+        if app == "underdog" and m.structure == "standard" and int(m.n) >= 4:     # weighed in Phase 3, not owner-approved to play
+            continue
         rows.append(dict(app=app, strategy_id=r.strategy_id, set_id=r.set_id, pool=m.pool, composition=m.composition,
                          structure=m.structure, n=int(m.n), preferred=bool(m.preferred),
                          note=str(getattr(m, "grading_note", "") or "")))
