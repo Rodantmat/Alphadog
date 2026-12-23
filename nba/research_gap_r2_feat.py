@@ -22,7 +22,17 @@ def main():
             "A20": (["mdis_sa"], "hdc", True), "N01gap": (["gap_sa"], "hdc", None), "N02move": (["move_sa"], "hdc", None), "N03mdis": (["mdis_sa"], "hdc", None),
             "N04minsd": (["min_sd_sa", "min_tr_sa"], "hdc", None), "N05rest": (["b2b_sa", "g3in4_sa", "rest_sa"], "hdc", None), "N06ret": (["ret_sa"], "hdc", None), "N07homesp": (["homesp_sa", "home_sa"], "hdc", None),
             "N08matchup": (["pace_sa", "oppdef_sa"], "hdc", None), "N09ref": (["crew_pf_sa", "crew_pts_sa"], "hdc", None), "N10form": (["form_sa", "emp_sa"], "hdc", None)}
-    L["pmk"] = M.pmk.values; rows = []; coefrows = []; slip_MT = []; slip_PD = []; plac = []
+    L["pmk"] = M.pmk.values
+    if os.environ.get("POOLED") == "1":
+        rr = []
+        for col in Z.columns:
+            for seas in ["25/26", "26/27"]:
+                m = (L.season.values == seas) & Z[col].notna().values
+                if m.sum() < 300: rr.append(dict(app=app, feat=col, season=seas, n=int(m.sum()))); continue
+                z = Z[col].values[m]; z = (z - z.mean()) / max(z.std(), 1e-9); res = (L.won.values[m] - L.hdc.values[m]); d = L.d.values[m]
+                b = day_boot(d, res * z, z * z); rr.append(dict(app=app, feat=col, season=seas, n=int(m.sum()), slope_pp_per_sd=100 * b["mean"], p5=100 * b["p5"], p95=100 * b["p95"]))
+        R = pd.DataFrame(rr); pr(R, f"POOLED residual slope (won-hd on standardised side-aligned feature), {app}", 3); save_table(c, f"r2_pooled_{tag}", R); P("DONE POOLED"); return
+    rows = []; coefrows = []; slip_MT = []; slip_PD = []; plac = []
     for nm, (cols, base, cellflag) in SPEC.items():
         if sets != ["all"] and nm not in sets: continue
         Zs = Z[cols]
