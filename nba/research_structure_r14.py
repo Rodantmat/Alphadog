@@ -326,22 +326,29 @@ def stage_PORT():
 
 # ------------------------------------------------------------------ TIP
 TEAMNAMES = {"Atlanta Hawks": ["ATL"], "Boston Celtics": ["BOS"], "Brooklyn Nets": ["BKN", "BRK"], "Charlotte Hornets": ["CHA", "CHO"], "Chicago Bulls": ["CHI"], "Cleveland Cavaliers": ["CLE"], "Dallas Mavericks": ["DAL"],
-             "Denver Nuggets": ["DEN"], "Detroit Pistons": ["DET"], "Golden State Warriors": ["GSW", "GS"], "Houston Rockets": ["HOU"], "Indiana Pacers": ["IND"], "Los Angeles Clippers": ["LAC"], "LA Clippers": ["LAC"],
+             "Denver Nuggets": ["DEN"], "Detroit Pistons": ["DET"], "Golden State Warriors": ["GSW", "GS"], "Houston Rockets": ["HOU"], "Indiana Pacers": ["IND"], "Los Angeles Clippers": ["LAC"], "LA Clippers": ["LAC"], "L.A. Clippers": ["LAC"],
              "Los Angeles Lakers": ["LAL"], "Memphis Grizzlies": ["MEM"], "Miami Heat": ["MIA"], "Milwaukee Bucks": ["MIL"], "Minnesota Timberwolves": ["MIN"], "New Orleans Pelicans": ["NOP", "NO"], "New York Knicks": ["NYK", "NY"],
              "Oklahoma City Thunder": ["OKC"], "Orlando Magic": ["ORL"], "Philadelphia 76ers": ["PHI"], "Phoenix Suns": ["PHX", "PHO"], "Portland Trail Blazers": ["POR"], "Sacramento Kings": ["SAC"], "San Antonio Spurs": ["SAS", "SA"],
              "Toronto Raptors": ["TOR"], "Utah Jazz": ["UTA", "UTAH"], "Washington Wizards": ["WAS", "WSH"]}
 
 
 def load_tips():
-    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); conn2 = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     rows = conn.execute("select game_date, home_team, away_team, min(commence_time) from nba_market.board_snapshots where game_date>=date '2026-01-01' and commence_time is not null group by 1,2,3").fetchall(); conn.close()
     tip = {}; bad = collections.Counter()
     for d, h, a, ct in rows:
         for nm in (h, a):
+            if nm is None: continue
             al = TEAMNAMES.get(nm)
             if not al: bad[nm] += 1; continue
             for x in al:
                 if (d, x) not in tip or ct < tip[(d, x)]: tip[(d, x)] = ct
+    tm = conn2.execute("select distinct team_id, split_part(matchup,' ',1) from nba_stats.player_game_log where game_date>=date '2026-01-01'").fetchall(); conn2.close()
+    a2id = collections.defaultdict(set)
+    for tid, ab in tm: a2id[ab].add(tid)
+    for (d, ab), ct in list(tip.items()):
+        for tid in a2id.get(ab, ()): tip[(d, tid)] = ct
+    tee(f"R14|TIPMAP team ids {sum(len(v) for v in a2id.values())} abbreviations {len(a2id)}")
     tee(f"R14|TIPMAP games-rows {len(rows)} (date,alias) keys {len(tip)} unmapped team names {dict(bad)}")
     return tip
 
