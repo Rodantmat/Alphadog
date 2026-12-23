@@ -306,7 +306,7 @@ def main():
     conn, raw, lines, ppraw = Y.setup12(); tee(f"START15|APP {APPN} QUAL {Y.QUAL} TRAIL {TRAIL} modes {MODES} NPL {NPL} FAMSET {FAMSET}")
     cr, cl = Y.canon(raw, lines); legs = Y.build_state(cr, cl, ppraw); G = S.GDAYS
     tee(f"DIAG|leg keys {sorted(legs[0].keys())[:40]}; raw row sample {cr[0]}")
-    want_keep = FAMSET in ("keep", "all")
+    FS = set(FAMSET.replace("+", ",").split(",")); want_keep = bool(FS & {"keep", "all"})
     F13, F, EXF = attach_all(conn, cr, cl, legs, want_keep)
     tee(f"DATA|last graded day in state {max(G)}; days {len(G)}; OOS5 days {sum(1 for d in G if d >= D('2026-12-17'))}; HO9 days {sum(1 for d in G if d >= D('2026-12-13'))}")
     cells = [(T, RK) for T in (.535, .545) for RK in (3, 5, 7)]
@@ -316,10 +316,10 @@ def main():
         elif m == "FROZEN": frozen(legs)
         elif m == "FAM":
             spec = {}; head = {}
-            if FAMSET in ("new", "all"): spec.update(grid_new()); head.update(HEAD_NEW)
-            if FAMSET in ("old", "all"): spec.update(grid_old()); head.update(HEAD_OLD)
-            if FAMSET in ("keep", "all"): spec.update(grid_keep()); head.update(HEAD_KEEP)
-            if FAMSET in ("lm", "all"): spec.update(grid_lm()); head.update(HEAD_LM)
+            if FS & {"new", "all"}: spec.update(grid_new()); head.update(HEAD_NEW)
+            if FS & {"old", "all"}: spec.update(grid_old()); head.update(HEAD_OLD)
+            if FS & {"keep", "all"}: spec.update(grid_keep()); head.update(HEAD_KEEP)
+            if FS & {"lm", "all"}: spec.update(grid_lm()); head.update(HEAD_LM)
             R14.HEAD = head; R14.VETO = True
             R14.grid_spec = lambda: spec
             R14.study(legs, spec, cells, NPL)
