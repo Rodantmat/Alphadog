@@ -479,7 +479,7 @@ def parse_text(txt):
     m = re.search(r"(cont(?:enido)?\.?\s*neto|peso neto|net wt)\s*:?\s*(\d+[.,]?\d*)\s*(kg|g|ml|l|oz)\b", t)
     if m:
         out["net_quantity"] = f"{m.group(2)} {m.group(3)}"
-    m = re.search(r"(tamano de (la )?porcion|porcion|serving size)\s*:?\s*([^,;]{0,40}?\(?\s*(?:aprox\.?\s*)?(\d+[.,]?\d*)\s*(g|ml)\)?)", t)
+    m = re.search(r"(tamano de (la )?porcion|porcion|serving size)\s*:?\s*([^,;]{0,40}?\(?\s*(?:aprox\.?\s*)?(\d+[.,]?\d*)\s*(g|grs?|ml)\b\)?)", t)
     if m:
         out["serving_size"] = m.group(3).strip()
         out["serving_g"] = to_num(m.group(4))
