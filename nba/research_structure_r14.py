@@ -506,7 +506,43 @@ def stage_APP():
     tee("R14|APP done")
 
 
-STAGES = {"ASOF": stage_ASOF, "PORT": stage_PORT, "TIP": stage_TIP, "APP": stage_APP}
+# ------------------------------------------------------------------ SEQ (feasible same-night sequencing)
+def stage_SEQ():
+    ds = ud_ctx(); nonpo = M["nonpo"]; tip = load_tips()
+    SETTLE = dt.timedelta(hours=2.5); LEAD = dt.timedelta(minutes=5)
+    tee("R14|PREREG SEQ (frozen before any run): feasible same-night sequencing. A slip j can be HELD and decided after earlier slips settle only if all slips used to decide have settled (last leg tip + 2.5h) before j's first leg tip minus 5 min. Rule(k): skip slip j if at least k slips of the day have settled before that moment and ALL of them lost (k=1,2,3); also rule N: skip j if >=2 settled and their net profit < 0. Book = depth primary + T.57 (BD,HD,B57,H57) P4L3G8, 1u/slip. Effect = profit of the skipped slips with sign flipped (positive = rule saves money). Placebo = 400 shuffles of slip outcomes (pr) within each day keeping every slip's tip times, rule re-applied; z = (real - placebo mean)/sd. In-sample, one season-and-a-half, day-block dependence ignored in the placebo (it keeps day structure).")
+    byn, slips, order = build_port(ds)
+    kept = [x for x in cap_select(slips, {"BD", "HD", "B57", "H57"}, (4, 3, 8)) if nonpo[x["di"]]]
+    byd = collections.defaultdict(list)
+    for x in kept:
+        t = slip_tips(x, tip)
+        if t is None: continue
+        x["ft"], x["lt"] = t; byd[x["di"]].append(x)
+    tee(f"R14|SEQ slips with tips {sum(len(v) for v in byd.values())}/{len(kept)} on {len(byd)} days")
+    def apply(rule, prs=None):
+        saved = 0.0; skipped = 0; held = 0; trig_days = set(); tot = 0
+        for di, L in byd.items():
+            pr = [x["pr"] for x in L] if prs is None else prs[di]
+            for j, x in enumerate(L):
+                tot += 1; settled = [i for i, y in enumerate(L) if y["lt"] + SETTLE <= x["ft"] - LEAD]
+                if not settled: continue
+                held += 1
+                res = [pr[i] for i in settled]
+                if rule[0] == "k": hit = len(res) >= rule[1] and all(v < 0 for v in res)
+                else: hit = len(res) >= 2 and sum(res) < 0
+                if hit: saved -= pr[j]; skipped += 1; trig_days.add(di)
+        return saved, skipped, held, len(trig_days), tot
+    rng = np.random.default_rng(14)
+    for rule in (("k", 1), ("k", 2), ("k", 3), ("N",)):
+        real, sk, held, td, tot = apply(rule); pl = []
+        for _ in range(400):
+            prs = {di: list(rng.permutation([x["pr"] for x in L])) for di, L in byd.items()}; pl.append(apply(rule, prs)[0])
+        pl = np.array(pl)
+        tee(f"R14|SEQRULE {rule}: slips {tot}, holdable (some slip settled before its first tip) {held} ({100*held/max(tot,1):.0f}%), skipped {sk} on {td} days | profit saved by skipping {real:+.1f}u (per skipped slip {real/max(sk,1):+.2f}u) | placebo mean {pl.mean():+.1f}u sd {pl.std():.1f}u -> z {(real-pl.mean())/max(pl.std(),1e-9):+.1f}, P(placebo>=real) {np.mean(pl>=real):.3f}")
+    tee("R14|SEQ done")
+
+
+STAGES = {"ASOF": stage_ASOF, "PORT": stage_PORT, "TIP": stage_TIP, "APP": stage_APP, "SEQ": stage_SEQ}
 if __name__ == "__main__":
     t0 = time.time(); tee(f"R14|START stage {STG} run {RUN} procs {R8.PROCS} limit {LIMIT}")
     STAGES[STG](); tee(f"R14|DONE stage {STG} in {time.time()-t0:.0f}s")
