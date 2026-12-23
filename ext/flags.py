@@ -382,12 +382,22 @@ FOOD_NAME = re.compile(r"^(dulce|caramelo|galletas?|chocolates?|gomitas?|chicles
                        r"\bcafe\b.*\bcolonia\b")
 
 
+# "limpiador"/"blanqueador"/"suavizante" name a household product unless the rest says it goes on a person
+BODY_CUE = re.compile(r"\b(facial|cara|rostro|piel|cutane[oa]|poros|puntos negros|espinillas|acne|dental|dientes|encias|protesis|brochas?|"
+                      r"maquillaje|desmaquill\w*|micelar|pestanas|parpados|axilas|capilar|cabello|syndet|cerave|cetaphil|pond'?s|some by mi|pure active)\b")
+PAINT_NAME = re.compile(r"\besmalte\b.*\b(sintetico|anticorrosivo|alquidico|interiores|exteriores|\d* ?gal(on)?)\b")
+
+
 def toiletry_by_name(name):
     """'personal_care' / 'cleaning' when the product name alone settles it, else None."""
     if FOOD_NAME.search(name) or SUPP_PET_CAT.search(name) or re.search(r"\bcanin[oa]s?\b|\bfelin[oa]s?\b", name):
         return None
-    if CLEAN_NAME.search(name):
+    if PAINT_NAME.search(name):
+        return "other"
+    if re.search(r"\btoallitas? desinfectantes?\b", name):
         return "cleaning"
+    if CLEAN_NAME.search(name):
+        return "personal_care" if BODY_CUE.search(name) else "cleaning"
     return "personal_care" if PC_NAME.search(name) else None
 
 

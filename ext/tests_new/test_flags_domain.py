@@ -35,3 +35,13 @@ def test_food_names_stay_food():
         assert dom(n, "/despensa/") == "food", n
 def test_single_food_invima_still_wins():
     assert flags.domain_of({"name": "Avena en hojuelas", "category": "", "invima_group": "ALIMENTOS"}) == "food"
+
+
+def test_cosmetic_cleansers_are_not_household_and_paint_is_not_a_nail_polish():
+    for n in ["Limpiador facial PONDS fruity hydra fresh", "Cerave Limpiador Facial Espumoso 562Ml",
+              "Limpiador de encías Rebebitos", "Limpiador De Brochas Masterly 250Ml"]:
+        assert flags.domain_of({"name": n}) == "personal_care", n
+    for n in ["Limpiapisos FABULOSO violeta", "LIMPIADOR 1000 ml", "Toallitas desinfectantes Sanytol (30 u)"]:
+        assert flags.domain_of({"name": n}) == "cleaning", n
+    assert flags.domain_of({"name": "Esmalte Sintético Interiores Exteriores Tabaco Claro x1gal"}) == "other"
+    assert flags.domain_of({"name": "Esmalte Nude Puro X 13Ml"}) == "personal_care"
