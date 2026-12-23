@@ -45,10 +45,15 @@ def locs(u, depth=0):
     urls = []
     for f in re.findall(rb"<loc>\s*(?:<!\[CDATA\[)?\s*([^<\]]+?)\s*(?:\]\]>)?\s*</loc>", b):
         f = f.decode("utf-8", "ignore")
+        if HIT[0] >= MAX or SM_FETCHED[0] >= SM_CAP:   # enough product URLs, or sitemap budget spent: stop walking
+            break
         if depth < 3 and (f.split("?")[0].endswith((".xml", ".xml.gz")) or "sitemap" in f.lower()):
+            SM_FETCHED[0] += 1
             urls += locs(f, depth + 1)
         else:
             urls.append(f)
+            if rx.search(f):
+                HIT[0] += 1
     return urls
 
 
