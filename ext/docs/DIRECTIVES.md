@@ -8,7 +8,7 @@ Re-read every hour; all work must stay aligned with this file.
 4. Storage must be **free**:
    - Code + docs: public GitHub repo `Rodantmat/colombia-product-db` (free Actions minutes).
    - Facts: his DigitalOcean database, staying under ~5 GB.
-   - Photos: never stored in the database, only links. **Each product keeps 3 photo link sources, each falling back to the next, plus Cloudflare R2 ("D2") thumbnails as the 4th fallback**, kept inside the free tier.
+   - Photos: never stored in the database, only links. **Each product keeps 3 photo link sources, each falling back to the next.** UPDATED 2026-12-23 00:56 (owner): NO photo storage on Cloudflare R2 ("D2"), too expensive; keep the links, and store photo files somewhere else (the D: drive backup below).
    - A **full backup copy on his computer** (D: drive) that he can upload elsewhere.
 5. Stay within his paid plans: Cloudflare $5/month, GitHub $4/month, no extra costs. Gemini runs on his Paid Tier 2 billing account (usage is billed; measure cost before big runs).
 6. After the ingredient/nutrition database exists: internal scoring and app features (later phase).
