@@ -70,6 +70,11 @@ MKTK = PUREK + ["p_mkt", "mkt_exact", "books", "mkt_sd", "n_lines", "gap_book", 
 propc = pd.factorize(L.prop)[0].astype(np.float32); ltn = pd.factorize(L["lt"])[0].astype(np.float32)
 extra = [line, over.astype(np.float32), propc, ltn]
 def matrix(keys, ix): return np.column_stack([X[k][ix] for k in keys] + [e[ix] for e in extra]).astype(np.float32)
+def san(A_):
+    for j in range(A_.shape[1]):
+        v = A_[:, j]; v = v[np.isfinite(v)]
+        if not len(v) or v.min() == v.max(): A_[0, j] = 0.0; A_[1, j] = 1.0
+    return A_
 first = ~L.duplicated(["d", "pid", "prop", "line", "side"]).values
 trainable = first & (~void)
 months = [m for m in yms if m >= 2025 * 12 + 12]
