@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Feed" extends="Task">
+  <interface>
+    <field id="host" type="string" />
+    <field id="key" type="string" />
+    <field id="data" type="assocarray" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="pkg:/components/Feed.brs" />
+</component>

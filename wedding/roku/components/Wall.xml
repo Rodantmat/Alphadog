@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="Wall" extends="Scene">
+  <script type="text/brightscript" uri="pkg:/components/Wall.brs" />
+  <children>
+    <Rectangle width="1920" height="1080" color="0x0B241BFF" />
+    <Poster id="p0" translation="[0,0]" width="1920" height="1080" loadWidth="1920" loadHeight="1440" loadDisplayMode="scaleToFit" opacity="0" />
+    <Poster id="p1" translation="[0,0]" width="1920" height="1080" loadWidth="1920" loadHeight="1440" loadDisplayMode="scaleToFit" opacity="0" />
+    <Label id="empty" translation="[0,480]" width="1920" horizAlign="center" font="font:LargeBoldSystemFont" text="Jessi &amp; Rodo" />
+    <Label id="user" translation="[80,1000]" width="860" font="font:MediumBoldSystemFont" />
+    <Label id="hint" translation="[960,1000]" width="880" horizAlign="right" font="font:MediumSystemFont" />
+    <Animation id="fade" duration="1.2">
+      <FloatFieldInterpolator id="fin" key="[0,1]" keyValue="[0,1]" />
+      <FloatFieldInterpolator id="fout" key="[0,1]" keyValue="[1,0]" />
+    </Animation>
+    <Timer id="hold" duration="9" />
+    <Timer id="stuck" duration="20" />
+  </children>
+</component>

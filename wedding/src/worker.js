@@ -1,7 +1,9 @@
-// Wedding: (1) private guest uploads to R2, resumable; (2) Instagram wall for the hotel TVs. Two separate features, one Worker.
+// Wedding: (1) private guest uploads to R2, resumable; (2) a TV wall made from those uploads. Two separate features, one Worker.
 import { guestPage } from "./guest.js";
 import { adminPage } from "./admin.js";
 import { tvPage } from "./tv.js";
+import { processUploads, wallItems, rebuild, addRef } from "./wall.js";
+import faceWasm from "../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm";
 
 // Only hashes live in the code. The real guest link and setup code are never committed.
 const MB = 1024 * 1024;
@@ -82,68 +84,12 @@ async function serve(req, env, key, cache) {
   h.set("content-length", o.size); return new Response(o.body, { headers: h });
 }
 
-// ---- Instagram wall -------------------------------------------------------------------------------------------
-const F = "id,media_type,media_url,permalink,timestamp,username,caption,thumbnail_url";
-export async function ingest(env) {
-  const cfg = await getJson(env, "private/ig.json", null); if (!cfg || !cfg.token) return { skipped: true };
-  const base = env.IG_BASE || "https://graph.instagram.com";
-  const call = async (p, q) => { const r = await fetch(`${base}/${p}?` + new URLSearchParams({ ...q, access_token: cfg.token })); const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error((b.error && b.error.message) || "HTTP " + r.status); return b; };
-  const status = { at: Date.now(), ok: true, added: 0 }; let changed = false;
-  try {
-    if (Date.now() - (cfg.refreshed || 0) > 7 * 864e5) { try { const t = await call("refresh_access_token", { grant_type: "ig_refresh_token" }); if (t.access_token) cfg.token = t.access_token; } catch {} cfg.refreshed = Date.now(); changed = true; }
-    if (!cfg.username) { cfg.username = (await call("me", { fields: "username" })).username; changed = true; }
-    if (changed) await putJson(env, "private/ig.json", cfg);
-    const idx = await getJson(env, "private/wall.json", []); const have = new Set(idx.map(x => x.src));
-    let after = "", fresh = [];
-    for (let page = 0; page < 5; page++) {
-      const q = { limit: "50", ...(after && { after }) }; let b;
-      try { b = await call("me/tags", { ...q, fields: F + ",children{media_type,media_url,thumbnail_url}" }); } catch { b = await call("me/tags", { ...q, fields: F }); }
-      const news = (b.data || []).filter(m => !have.has(m.id)); fresh.push(...news);
-      after = b.paging && b.paging.next && b.paging.cursors && b.paging.cursors.after; if (!after || !news.length) break;
-    }
-    for (const m of fresh.reverse().slice(0, 25)) {                         // oldest first; the rest arrive next minute
-      const kids = m.children && m.children.data && m.children.data.length ? m.children.data : [m]; let n = 0, got = 0, seen = 0;
-      for (const c of kids) {
-        const src = c.media_type === "VIDEO" ? c.thumbnail_url : c.media_url || c.thumbnail_url; if (!src) continue; seen++;
-        const r = await fetch(src); if (!r.ok || !/^image\//.test(r.headers.get("content-type") || "")) continue;
-        const id = (await sha(m.id + ":" + n++)).slice(0, 20); // copied, because Instagram's own image links expire
-        await env.MEDIA.put("wall/" + id, await r.arrayBuffer(), { httpMetadata: { contentType: r.headers.get("content-type") } });
-        idx.push({ id, src: m.id, user: m.username || "", text: (m.caption || "").slice(0, 160), at: m.timestamp, link: m.permalink || "" }); got++;
-      }
-      if (got) { status.added += got; await putJson(env, "private/wall.json", idx); }
-    }
-  } catch (e) { status.ok = false; status.error = e.message.replaceAll(cfg.token, "***").slice(0, 200); }
-  await putJson(env, "private/ig-status.json", status); return status;
-}
-// Hashtag posts through Walls.io, which has Instagram's approval for hashtags. Pictures are copied, so they stay even after the service ends.
-export async function ingestWalls(env) {
-  const cfg = await getJson(env, "private/walls.json", null); if (!cfg || !cfg.token) return { skipped: true };
-  const status = { at: Date.now(), ok: true, added: 0, seen: 0, noPicture: 0 };
-  try {
-    const q = new URLSearchParams({ access_token: cfg.token, limit: "300", fields: "id,type,comment,external_name,external_fullname,post_image,post_image_cdn,created,permalink,state" });
-    const r = await fetch(`${env.WALLS_BASE || "https://api.walls.io/v1"}/posts?${q}`); const b = await r.json().catch(() => ({}));
-    if (!r.ok || !Array.isArray(b.data)) throw new Error((b.error && (b.error.message || b.error)) || b.message || "HTTP " + r.status);
-    const idx = await getJson(env, "private/wall.json", []), have = new Set(idx.map(x => x.src));
-    const ok = b.data.filter(p => !p.state || p.state === "visible"); status.seen = ok.length;
-    for (const p of ok.filter(p => !have.has("walls" + p.id)).reverse()) {
-      if (status.added >= 25) break; const src = p.post_image_cdn || p.post_image; if (!src) { status.noPicture++; continue; }
-      const im = await fetch(src); if (!im.ok || !/^image\//.test(im.headers.get("content-type") || "")) { status.noPicture++; continue; }
-      const id = (await sha("walls" + p.id)).slice(0, 20); await env.MEDIA.put("wall/" + id, await im.arrayBuffer(), { httpMetadata: { contentType: im.headers.get("content-type") } });
-      idx.push({ id, src: "walls" + p.id, user: (p.external_name || p.external_fullname || "").replace(/^@/, ""), text: (p.comment || "").slice(0, 160), at: p.created || "", link: p.permalink || "" }); status.added++;
-      await putJson(env, "private/wall.json", idx);
-    }
-  } catch (e) { status.ok = false; status.error = String(e.message).replaceAll(cfg.token, "***").slice(0, 200); }
-  await putJson(env, "private/walls-status.json", status); return status;
-}
-async function wall(env) {
-  const [idx, hidden, cfg, wl] = await Promise.all([getJson(env, "private/wall.json", []), getJson(env, "private/hidden.json", []), getJson(env, "private/ig.json", {}), getJson(env, "private/walls.json", {})]);
-  const hint = wl.token && wl.tag ? "Post with #" + wl.tag : cfg.username ? "Tag @" + cfg.username : "";
-  const h = new Set(hidden); return { account: cfg.username || "", hint, items: idx.filter(x => !h.has(x.id)).map(({ id, user, text, at }) => ({ id, user, text, at })) };
-}
-
 // ---- the couple's own computer copies everything down and frees the cloud when it gets full
 async function mover(req, env, url, a) {
   if (!same(await sha(req.headers.get("x-mover") || ""), env.MOVER_HASH)) return json({ error: "key" }, 403);
+  if (a === "judged") return json({ photos: (await getJson(env, "private/photos.json", [])).map(({ vec, ...p }) => p), wall: await wallItems(env), status: await getJson(env, "private/wall-status.json", null) });
+  if (a === "run" && req.method === "POST") return json(await processUploads(env, listAll, 25000));
+  if (a === "forget" && req.method === "POST") { const { srcs } = await req.json(), all = await getJson(env, "private/photos.json", []), gone = all.filter(p => (srcs || []).includes(p.src)); await dropFromWall(env, gone.map(p => p.src)); return json({ forgot: gone.length }); }
   if (a === "list") { const f = await listAll(env, "uploads/"); return json({ total: f.reduce((s, o) => s + o.size, 0), files: f }); }
   if (a === "file") { const k = url.searchParams.get("key") || ""; return k.startsWith("uploads/") ? serve(req, env, k, "no-store") : json({ error: "key" }, 400); }
   if (a === "delete" && req.method === "POST") {                       // only if the computer reports the exact same size
@@ -152,6 +98,14 @@ async function mover(req, env, url, a) {
     await env.MEDIA.delete(key); usage.at = 0; return json({ ok: true });
   }
   return json({ error: "?" }, 404);
+}
+
+async function dropFromWall(env, srcs) {
+  const all = await getJson(env, "private/photos.json", []), gone = all.filter(p => srcs.includes(p.src));
+  if (!gone.length) return;
+  await putJson(env, "private/photos.json", all.filter(p => !srcs.includes(p.src))); 
+  const ids = gone.filter(p => p.id).map(p => "wall/" + p.id); if (ids.length) await env.MEDIA.delete(ids);
+  await rebuild(env);
 }
 
 async function adminApi(req, env, url, a) {
@@ -173,31 +127,30 @@ async function adminApi(req, env, url, a) {
   if (!(await isAdmin(req, env))) return json({ error: "signin" }, 401);
   if (a === "files") return json({ files: await listAll(env, "uploads/") });
   if (a === "file") { const k = url.searchParams.get("key") || ""; return k.startsWith("uploads/") ? serve(req, env, k, "private, max-age=3600") : json({ error: "key" }, 400); }
-  if (a === "delete" && req.method === "POST") { const { keys } = await req.json(); const ok = (keys || []).filter(k => typeof k === "string" && k.startsWith("uploads/")).slice(0, 1000); if (ok.length) await env.MEDIA.delete(ok); usage.at = 0; return json({ deleted: ok.length }); }
-  if (a === "wall") return json({ ...(await wall(env)), hidden: await getJson(env, "private/hidden.json", []), status: await getJson(env, "private/ig-status.json", null), walls: await getJson(env, "private/walls-status.json", null), connected: !!(await env.MEDIA.head("private/ig.json")) });
-  if (a === "hide" && req.method === "POST") { const { id } = await req.json(); const h = await getJson(env, "private/hidden.json", []); if (!h.includes(id)) h.push(id); await putJson(env, "private/hidden.json", h); return json({ ok: true }); }
-  if (a === "tvurl" && req.method === "POST") { const { url: t } = await req.json(); if (t && !/^https:\/\/[^\s]+$/.test(t)) return json({ error: "Paste a full https:// address." }, 400); await putJson(env, "private/tv.json", { url: t || "" }); return json({ ok: true }); }
-  if (a === "walls" && req.method === "POST") { const { token, tag } = await req.json(); await putJson(env, "private/walls.json", { token: (token || "").trim(), tag: (tag || "").replace(/[^\p{L}\p{N}_]/gu, "") }); return json(await ingestWalls(env)); }
-  if (a === "clearwall" && req.method === "POST") { await putJson(env, "private/hidden.json", [...new Set([...(await getJson(env, "private/hidden.json", [])), ...(await getJson(env, "private/wall.json", [])).map(x => x.id)])]); return json({ ok: true }); }
-  if (a === "token" && req.method === "POST") { const { token } = await req.json(); await putJson(env, "private/ig.json", { token: (token || "").trim(), refreshed: Date.now() }); return json(await ingest(env)); }
+  if (a === "delete" && req.method === "POST") { const { keys } = await req.json(); const ok = (keys || []).filter(k => typeof k === "string" && k.startsWith("uploads/")).slice(0, 1000); if (ok.length) { await env.MEDIA.delete(ok); await dropFromWall(env, ok); } usage.at = 0; return json({ deleted: ok.length }); }
+  if (a === "wall") { const over = await getJson(env, "private/override.json", {}); return json({ photos: (await getJson(env, "private/photos.json", [])).filter(p => p.id).map(p => ({ id: p.id, user: p.user, why: p.why, on: over[p.id] ?? p.ok })), status: await getJson(env, "private/wall-status.json", null), tv: "/tv/" }); }
+  if (a === "ref" && req.method === "POST") { const who = url.searchParams.get("who"); return who === "rodo" || who === "jessi" ? json(await addRef(env, who, await req.arrayBuffer())) : json({ error: "who" }, 400); }
+  if (a === "judged") return json({ photos: (await getJson(env, "private/photos.json", [])).map(({ vec, faces, ...p }) => p), status: await getJson(env, "private/wall-status.json", null), refs: Object.fromEntries(Object.entries(await getJson(env, "private/refs.json", {})).map(([k, v]) => [k, v.length])), wall: await wallItems(env) });
+  if (a === "show" && req.method === "POST") { const { id, on } = await req.json(); const o = await getJson(env, "private/override.json", {}); o[id] = !!on; await putJson(env, "private/override.json", o); await rebuild(env); return json({ ok: true }); }
   return json({ error: "?" }, 404);
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env0) {
+    const env = { ...env0, FACE_WASM: faceWasm };
     const url = new URL(req.url), p = url.pathname.split("/").filter(Boolean);
     try {
       if (!p.length || p[0] === "g") return html(guestPage(env.NAMES));
-      if (p[0] === "api" && p[1] === "wall") return json(await wall(env), 200, { "access-control-allow-origin": "*" });
+      if (p[0] === "api" && p[1] === "wall") return (env.GUEST_HASHES || "").split(",").includes(await sha(url.searchParams.get("k") || "")) ? json(await wallItems(env)) : json({ error: "link" }, 403);
       if (p[0] === "api") return await guestApi(req, env, url, p[1]);
       if (p[0] === "admin" && p[1] === "api") return await adminApi(req, env, url, p[2]);
       if (p[0] === "admin" || p[0] === "setup") return html(adminPage(env.NAMES));
-      if (p[0] === "tv") { const ext = (await getJson(env, "private/tv.json", {})).url; return ext ? Response.redirect(ext, 302) : html(tvPage(env.NAMES)); }
+      if (p[0] === "tv") return html(tvPage(env.NAMES));
       if (p[0] === "mover") return await mover(req, env, url, p[1]);
-      if (p[0] === "w" && /^[0-9a-f]{20}$/.test(p[1] || "")) { if ((await getJson(env, "private/hidden.json", [])).includes(p[1])) return new Response("not found", { status: 404 }); return serve(req, env, "wall/" + p[1], "public, max-age=86400"); }
+      if (p[0] === "w" && /^[0-9a-f]{20}$/.test(p[1] || "")) return serve(req, env, "wall/" + p[1], "private, max-age=86400");
       if (p[0] === "robots.txt") return new Response("User-agent: *\nDisallow: /\n");
       return new Response("Please scan the QR code again.", { status: 404 });
     } catch (e) { console.error(e.stack); return json({ error: "retry" }, 500); }
   },
-  async scheduled(_e, env, ctx) { ctx.waitUntil((async () => { await ingest(env); await ingestWalls(env); })()); },
+  async scheduled(_e, env, ctx) { ctx.waitUntil(processUploads({ ...env, FACE_WASM: faceWasm }, listAll)); },
 };

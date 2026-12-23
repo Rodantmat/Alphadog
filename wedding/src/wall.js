@@ -1,0 +1,198 @@
+// TV wall made from guests' uploads: each photo is turned into a sharp TV copy, judged, and compared with what is already on the wall.
+import { facesIn } from "./faces.js";
+const MB = 1024 * 1024;
+const PHOTO = /\.(jpe?g|png|gif|webp|avif|heic|heif)$/i;
+const NOON_UTC = 17;                                  // 12:00 in Taganga (UTC-5, no summer time)
+export const dayStart = (now = Date.now()) => { const d = new Date(now); d.setUTCHours(NOON_UTC, 0, 0, 0); return d.getTime() > now ? d.getTime() - 864e5 : d.getTime(); };
+const getJson = async (env, k, d) => { const o = await env.MEDIA.get(k); return o ? o.json() : d; };
+const putJson = (env, k, v) => env.MEDIA.put(k, JSON.stringify(v), { httpMetadata: { contentType: "application/json" } });
+const b64 = buf => { const a = new Uint8Array(buf); let s = ""; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
+const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, "0")).join("");
+
+const noul = t => ({ type: "noul", instructions: t });
+const QUESTIONS = {
+  blurry: noul("Is the main subject of this photo blurry, out of focus or smeared by movement?"),
+  eyes: noul("Does any main person in this photo have their eyes closed or caught mid-blink? Sunglasses and happy squinting while laughing do not count."),
+  cut: noul("Is any main person badly cut off by the edge of the photo, for example part of the head or face is outside the frame?"),
+  bad: noul("Is this a bad or accidental photo: very dark, washed out, a finger over the lens, the floor, or a strange unflattering moment?"),
+  private: noul("Would this photo be inappropriate or embarrassing on a family TV at a wedding (nudity, vomiting, toilet, someone passed out)?"),
+  edge: noul("Is any person's head or face very close to the top or bottom edge of the photo?"),
+  kind: { type: "choice", instructions: "What is this photo mainly of?", criteria: {
+    people: "People: portraits, groups, dancing, smiles, celebration", scenery: "Landscape, beach, sea, sunset, mountains, town views",
+    food_drink: "Food, drinks, cocktails, cake", details: "Wedding details: flowers, decorations, rings, dress, table setting",
+    screenshot: "Screenshot, document, meme, poster, receipt or mostly text", other: "A random object or anything else" } },
+  awkward: noul("Would a person in this photo be unhappy to see it on a big screen: a weird face, a strange or forced smile, mouth open mid-word or chewing, or an awkward pose?"),
+  nice: { type: "score", instructions: "How good would this look on a big screen as a wedding memory?", criteria: ["poor", "fair", "good", "great"] },
+};
+const prob = a => typeof a === "number" ? a : a == null ? 0 : typeof a.noul === "number" ? a.noul : typeof a.probability === "number" ? a.probability : typeof a.value === "number" ? a.value : 0;
+const picked = a => (a && (a.choice ?? a.value ?? a.answer ?? a.selected)) || "other";
+const scored = a => typeof a === "number" ? a : a ? (a.score ?? a.value ?? 0) : 0;
+const clef = async (env, images, state, questions) => {
+  const r = await env.AI.run("@cf/cloudflare/clef-flash", { model: "clef-flash", state, images, questions });
+  return (r.result || r).answers;
+};
+
+export function verdict(a) {
+  const kind = picked(a.kind);
+  if (prob(a.private) > 0.4) return "not for the family TV";
+  if (kind === "screenshot") return "screenshot or text";
+  if (prob(a.blurry) > 0.5) return "blurry";
+  if (prob(a.eyes) > 0.55) return "eyes closed";
+  if (prob(a.cut) > 0.55) return "someone is cut off";
+  if (prob(a.bad) > 0.55) return "bad or accidental shot";
+  if (prob(a.awkward) > 0.55 || prob(a.weirdFace) > 0.6) return "awkward face or pose";
+  if (prob(a.shutEyes) > 0.55) return "eyes closed";
+  if (kind === "other") return "no people, view, food or wedding detail";
+  return "";
+}
+
+const CLOSEUPS = {
+  shutEyes: noul("These are close-ups of the faces in one photo. Does any of them have closed or half-closed eyes? Sunglasses and happy squinting while laughing do not count."),
+  weirdFace: noul("These are close-ups of the faces in one photo. Does any of them have a strange, distorted or unflattering expression?"),
+};
+// Same person? InsightFace fingerprints of one person usually score well above this; strangers score near zero.
+const SAME_PERSON = 0.42;
+export const whoIs = (v, refs) => ["rodo", "jessi"].find(n => (refs[n] || []).some(r => cosine(v, r) >= SAME_PERSON)) || null;
+export function knowPeople(faces, people, refs) {
+  return faces.map(f => {
+    const us = whoIs(f.v, refs); if (us) return us;
+    let best = null, c = 0; for (const p of people) { const x = cosine(f.v, p.v); if (x > c) { c = x; best = p; } }
+    if (c >= SAME_PERSON) return best.id;
+    const id = "g" + (people.length + 1); people.push({ id, v: f.v }); return id;
+  });
+}
+
+const unit = v => { const n = Math.hypot(...v) || 1; return v.map(x => Math.round(x / n * 127)); };
+export const cosine = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return d / (Math.sqrt(x * y) || 1); };
+// "If it looks alike at all, don't show it": near-identical by the numbers, or the judge says it is the same shot again.
+const SURE = 0.93, ASK = 0.70;
+async function looksLike(env, me, dataUri, others) {
+  const near = others.map(o => ({ o, c: cosine(me.vec, o.vec) })).filter(x => x.c >= ASK).sort((a, b) => b.c - a.c).slice(0, 4);
+  if (!near.length) return { twin: null, near: 0 };
+  if (near[0].c >= SURE) return { twin: near[0].o, near: near[0].c };
+  for (const n of near) {
+    const o = await env.MEDIA.get("wall/" + n.o.id); if (!o) continue;
+    const a = await clef(env, [dataUri, "data:image/jpeg;base64," + b64(await o.arrayBuffer())], "Two photos from the same wedding.", {
+      same: noul("Do these two photos look alike: the same people in a similar pose or place, the same view, or the same dish or object, so that showing both on a slideshow would feel repeated?") });
+    if (prob(a.same) > 0.5) return { twin: n.o, near: n.c };
+  }
+  return { twin: null, near: near[0].c };
+}
+
+const MIN_FACE_SHARP = 12;
+let queue = Promise.resolve(); // the face models take one photo at a time
+const oneAtATime = f => (queue = queue.catch(() => {}).then(f));
+
+async function look(env, f) {
+  const base = { src: f.key, at: new Date(f.at).getTime(), user: f.key.split("/")[1] || "" };
+  if (f.size > 20 * MB) return { ...base, ok: false, why: "file over 20 MB" };
+  const obj = await env.MEDIA.get(f.key); if (!obj) return null;
+  const jpg = await (await env.IMAGES.input(obj.body).transform({ width: 1920, height: 1440, fit: "scale-down" }).output({ format: "image/jpeg", quality: 90 })).response().arrayBuffer();
+  const { width: w, height: h } = await env.IMAGES.info(new Blob([jpg]).stream());
+  const uri = "data:image/jpeg;base64," + b64(jpg);
+  const [a, e] = await Promise.all([
+    clef(env, [uri], "A photo a guest took at a wedding by the sea.", QUESTIONS),
+    env.AI.run("@cf/google/embeddinggemma-2", { messages: [[{ role: "user", content: [{ type: "image_url", image_url: { url: uri } }] }]], dimensions: 256 }),
+  ]);
+  const faces = await oneAtATime(() => facesIn(env, jpg, env.FACE_WASM));
+  if (faces.sheet) Object.assign(a, await clef(env, ["data:image/jpeg;base64," + b64(faces.sheet)], "Face close-ups from a wedding photo.", CLOSEUPS));
+  const id = hex(10); await env.MEDIA.put("wall/" + id, jpg, { httpMetadata: { contentType: "image/jpeg" } });
+  const why = Math.min(w, h) < 600 ? "too small to be sharp on a TV" : faces.sharp != null && faces.sharp < MIN_FACE_SHARP ? "blurry faces" : verdict(a), kind = picked(a.kind);
+  return { ...base, id, w, h, kind, why, ok: !why, score: +scored(a.nice).toFixed(2), fill: w / h >= 1.25 && !(kind === "people" && prob(a.edge) > 0.4),
+    vec: unit((e.result || e).data[0].embedding), raw: a, n: faces.count, faces: faces.faces, sharp: faces.sharp };
+}
+
+export async function processUploads(env, list, budgetMs = 45000) {
+  const t0 = Date.now(), lock = await getJson(env, "private/wall-lock.json", { until: 0 });
+  if (lock.until > t0) return { busy: true };
+  await putJson(env, "private/wall-lock.json", { until: t0 + 90000 });
+  const status = { at: t0, done: 0, waiting: 0, error: "" };
+  try {
+    const idx = await getJson(env, "private/photos.json", []), fails = await getJson(env, "private/photo-fails.json", {});
+    const have = new Set(idx.map(x => x.src));
+    const people = await getJson(env, "private/people.json", []), refs = await getJson(env, "private/refs.json", {});
+    const todo = (await list(env, "uploads/")).filter(f => PHOTO.test(f.key) && !have.has(f.key) && (fails[f.key] || 0) < 5).sort((a, b) => new Date(a.at) - new Date(b.at));
+    status.waiting = todo.length;
+    while (todo.length && Date.now() - t0 < budgetMs) {
+      const got = await Promise.all(todo.splice(0, 4).map(f => look(env, f).catch(e => { fails[f.key] = (fails[f.key] || 0) + 1; status.error = String(e.message).slice(0, 200); return null; })));
+      for (const p of got.filter(Boolean).sort((a, b) => (b.score || 0) - (a.score || 0))) {
+        if (p.ok) {
+          const jpg = await env.MEDIA.get("wall/" + p.id);
+          try {
+            const { twin, near } = await looksLike(env, p, "data:image/jpeg;base64," + b64(await jpg.arrayBuffer()), idx.filter(x => x.ok));
+            p.near = +near.toFixed(3);
+            if (twin) {
+              if (p.score > twin.score + 0.5 && dayStart(p.at) === dayStart(twin.at)) { twin.ok = false; twin.why = "a better similar photo replaced it"; }
+              else { p.ok = false; p.why = "looks like one already on the wall"; }
+            }
+          } catch (e) { fails[p.src] = (fails[p.src] || 0) + 1; status.error = String(e.message).slice(0, 200); continue; }
+        }
+        if (p.ok) p.who = knowPeople(p.faces || [], people, refs);
+        idx.push(p); status.done++;
+      }
+      await putJson(env, "private/photos.json", idx); await putJson(env, "private/people.json", people);
+    }
+    status.waiting = todo.length;
+    await putJson(env, "private/photo-fails.json", fails);
+    await putJson(env, "private/wall-status.json", status);
+    await rebuild(env);
+  } finally { await putJson(env, "private/wall-lock.json", { until: 0 }); }
+  return status;
+}
+
+// the same order all day, so the TVs don't see a "new" list every time they ask
+const rank = (id, seed) => { let h = seed >>> 0; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+export function choose(photos, over, now = Date.now()) {
+  const since = dayStart(now), on = photos.filter(p => p.id && (over[p.id] ?? p.ok));
+  const fresh = on.filter(p => p.at >= since).sort((a, b) => a.at - b.at);
+  if (fresh.length >= 5) return fresh;
+  const seed = since / 36e5, older = on.filter(p => p.at < since).sort((a, b) => rank(a.id, seed) - rank(b.id, seed)).slice(0, 30);
+  return [...older, ...fresh];
+}
+
+// The order the TVs play: about 35% Rodo and Jessi, 40% groups, 17% one or two people, 8% views, food and details,
+// while no guest keeps coming back more than the others.
+export const MIX = { us: 35, group: 40, small: 17, other: 8 };
+export const bucket = p => (p.who || []).some(w => w === "rodo" || w === "jessi") ? "us" : p.n >= 3 ? "group" : p.n >= 1 || p.kind === "people" ? "small" : "other";
+export function playlist(pool, max = 240, repeat = 3) {
+  const by = {}; for (const p of pool) (by[bucket(p)] ||= []).push(p);
+  const uses = new Map(), seen = {}, given = {}, out = [], gap = Math.min(12, Math.floor(pool.length / 2));
+  while (out.length < max) {
+    const recent = out.slice(out.length - gap).map(p => p.id);
+    const free = k => by[k].filter(p => (uses.get(p.id) || 0) < (k === "us" ? 8 : repeat) && !recent.includes(p.id));
+    const open = Object.keys(by).filter(k => free(k).length); if (!open.length) break;
+    const prev = out[out.length - 1], due = k => (given[k] || 0) / MIX[k];
+    open.sort((a, b) => due(a) - due(b) || MIX[b] - MIX[a]);
+    // don't play the same sort of picture twice running if another sort is nearly as due
+    const k = prev && open[1] && open[0] === bucket(prev) && due(open[1]) - due(open[0]) < 0.12 ? open[1] : open[0];
+    const guests = p => (p.who || []).filter(w => w !== "rodo" && w !== "jessi");
+    const last3 = out.slice(-3);
+    const alike = p => Math.max(0, ...last3.map(q => p.vec && q.vec ? cosine(p.vec, q.vec) : 0));          // similar scene just now
+    const again = p => prev ? guests(p).filter(w => (prev.who || []).includes(w)).length + (p.user && p.user === prev.user ? 1 : 0) : 0; // same guest or same camera
+    const cost = p => (uses.get(p.id) || 0) * 1000 + guests(p).reduce((s, w) => s + (seen[w] || 0), 0) / Math.max(1, guests(p).length) + alike(p) * 20 + again(p) * 8;
+    const p = free(k).sort((a, b) => cost(a) - cost(b) || b.at - a.at)[0];
+    out.push(p); uses.set(p.id, (uses.get(p.id) || 0) + 1); given[k] = (given[k] || 0) + 1; for (const w of guests(p)) seen[w] = (seen[w] || 0) + 1;
+    if (Object.keys(by).every(x => by[x].every(q => uses.get(q.id)))) if (out.length >= Math.min(max, 60)) break; // every photo has had a turn
+  }
+  return out;
+}
+export async function rebuild(env) {
+  const [photos, over] = await Promise.all([getJson(env, "private/photos.json", []), getJson(env, "private/override.json", {})]);
+  const items = playlist(choose(photos, over)).map(p => ({ id: p.id, user: p.user === "Guest" ? "" : p.user, fill: !!p.fill }));
+  const before = await getJson(env, "private/show.json", null);
+  if (!before || before.day !== dayStart() || JSON.stringify(before.items) !== JSON.stringify(items)) await putJson(env, "private/show.json", { day: dayStart(), items });
+}
+export async function wallItems(env) {
+  const s = await getJson(env, "private/show.json", { items: [] });
+  return { hint: "Scan the QR code to add your photos", items: s.items };
+}
+// A photo of Rodo or Jessi alone teaches the wall what they look like.
+export async function addRef(env, who, bytes) {
+  const jpg = await (await env.IMAGES.input(new Blob([bytes]).stream()).transform({ width: 1280, height: 1280, fit: "scale-down" }).output({ format: "image/jpeg", quality: 90 })).response().arrayBuffer();
+  const f = await oneAtATime(() => facesIn(env, jpg, env.FACE_WASM)); if (f.count !== 1) return { ok: false, faces: f.count };
+  const refs = await getJson(env, "private/refs.json", {}); (refs[who] ||= []).push(f.faces[0].v); await putJson(env, "private/refs.json", refs);
+  const photos = await getJson(env, "private/photos.json", []), people = await getJson(env, "private/people.json", []);
+  for (const p of photos) if (p.who) p.who = p.who.map((w, i) => whoIs(p.faces[i].v, refs) || w);
+  await putJson(env, "private/photos.json", photos); await rebuild(env);
+  return { ok: true, count: refs[who].length };
+}
