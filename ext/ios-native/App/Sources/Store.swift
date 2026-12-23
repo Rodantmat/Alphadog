@@ -26,6 +26,7 @@ final class AppStore: ObservableObject {
     @Published var consent = false { didSet { UserDefaults.standard.set(consent, forKey: "consent") } }
     @Published var history: [HistoryItem] = [] { didSet { save(history, "history") } }
     @Published var favorites: [HistoryItem] = [] { didSet { save(favorites, "favorites") } }
+    @Published var lists = ProductList.initial { didSet { save(lists, "lists") } }
     @Published var langPref = "auto" { didSet { UserDefaults.standard.set(langPref, forKey: "lang"); applyLang() } }
     @Published var theme = "auto" { didSet { UserDefaults.standard.set(theme, forKey: "theme") } }
     @Published var langTick = 0
@@ -41,6 +42,7 @@ final class AppStore: ObservableObject {
         profile = load("profile") ?? Profile()
         history = load("history") ?? []
         favorites = load("favorites") ?? []
+        lists = load("lists") ?? ProductList.initial
         consent = d.bool(forKey: "consent")
         langPref = d.string(forKey: "lang") ?? "auto"
         theme = d.string(forKey: "theme") ?? "auto"
@@ -144,6 +146,7 @@ final class AppStore: ObservableObject {
         consent = false
         history = []
         favorites = []
+        lists = ProductList.initial
         Cache.clear()
         showToast(tr("set.deleted"))
     }

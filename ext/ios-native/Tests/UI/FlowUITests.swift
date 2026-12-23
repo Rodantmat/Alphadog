@@ -152,6 +152,40 @@ final class FlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["nodata.add"].exists)
     }
 
+    private func scrollTo(_ e: XCUIElement) {
+        for _ in 0..<12 where !(e.exists && e.isHittable) { app.swipeUp() }
+    }
+
+    func testListsAndWhyForYou() throws {
+        try launchFixture("why_food")
+        let list = app.buttons["act.list"]
+        XCTAssertTrue(list.exists, "list button missing")
+        list.tap()
+        let row = app.buttons["list.row"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        if !row.isSelected { row.tap() }
+        sleep(1); shot("70-list-picker")
+        app.buttons["list.close"].tap(); sleep(1)
+        let why = app.buttons["more.why_you"]
+        scrollTo(why)
+        XCTAssertTrue(why.exists, "why-for-you button missing")
+        why.tap(); sleep(1); shot("71-why-for-you")
+        app.buttons["Cerrar"].firstMatch.tap(); sleep(1)
+        app.buttons["result.close"].tap(); sleep(1)
+        tab(3)
+        app.segmentedControls.buttons["Listas"].tap()
+        XCTAssertTrue(app.buttons["list.item"].firstMatch.waitForExistence(timeout: 10), "product not in the list")
+        shot("72-history-lists")
+    }
+
+    func testResultPetFood() throws {
+        try launchFixture("real_petfood")
+        shot("73-pet-food")
+        XCTAssertFalse(app.staticTexts["Tus alertas"].exists, "pet food must not show the human profile")
+        for _ in 0..<6 { app.swipeUp() }
+        XCTAssertFalse(app.buttons["more.why_you"].exists)
+    }
+
     func testEnglish() {
         app.launchArguments += ["-uiLang", "en", "-skipIntro"]
         app.launch()

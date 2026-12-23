@@ -1,0 +1,1 @@
+{"personal":{"hard_fail":false,"summary":"Encaja con tu perfil. Revisa siempre el empaque.","counts":{"check":1},"rows":[{"key":"al_milk","layer":"allergy","severity":"grave","status":"not_detected","level":"check","headline":"No encontramos leche en los ingredientes. Revisa siempre el empaque.","reasons":[]}],"has_profile":true,"conditions_evaluated":false}}

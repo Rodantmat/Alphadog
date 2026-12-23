@@ -265,18 +265,22 @@ struct SearchView: View {
 
 struct HistoryView: View {
     @EnvironmentObject var store: AppStore
-    @State private var favs = false
+    @State private var tab = 0      // 0 history, 1 favourites, 2 lists
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                Picker("", selection: $favs) {
-                    Text(tr("hist.history")).tag(false)
-                    Text(tr("hist.favs")).tag(true)
+                Picker("", selection: $tab) {
+                    Text(tr("hist.history")).tag(0)
+                    Text(tr("hist.favs")).tag(1)
+                    Text(tr("hist.lists")).tag(2)
                 }
                 .pickerStyle(.segmented).padding(16)
                 .accessibilityIdentifier("hist.picker")
+                let favs = tab == 1
                 let items = favs ? store.favorites : store.history
-                if items.isEmpty {
+                if tab == 2 {
+                    ListsView()
+                } else if items.isEmpty {
                     VStack(spacing: 8) {
                         Spacer()
                         Text(tr(favs ? "fav.empty_t" : "hist.empty_t")).font(.headline)
@@ -303,6 +307,37 @@ struct HistoryView: View {
             .navigationTitle(tr("nav.history"))
             .navigationBarTitleDisplayMode(.inline)
         }
+    }
+}
+
+struct ListsView: View {
+    @EnvironmentObject var store: AppStore
+    var body: some View {
+        List {
+            ForEach(store.lists) { l in
+                Section {
+                    if l.items.isEmpty { Text(tr("list.empty")).foregroundColor(Theme.muted) }
+                    ForEach(l.items) { e in
+                        Button { store.open(e.ean) } label: {
+                            HStack(spacing: 12) {
+                                Thumb(raw: e.img.map { [$0] } ?? [], size: 52)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(e.name.niceName(brand: e.brand)).font(.subheadline.weight(.semibold)).foregroundColor(Theme.ink).lineLimit(2)
+                                    if !e.brand.isEmpty { Text(e.brand).font(.caption).foregroundColor(Theme.muted) }
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("list.item")
+                    }
+                    .onDelete { idx in
+                        guard let i = store.lists.firstIndex(where: { $0.id == l.id }) else { return }
+                        store.lists[i].items.remove(atOffsets: idx)
+                    }
+                } header: { Text(l.name) }
+            }
+        }
+        .listStyle(.insetGrouped)
     }
 }
 

@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { store } from './state.js';
-import { deriveGoodBad, parseQty, kindOf } from './score.js';
+import { deriveGoodBad, parseQty, kindOf, isLiquid } from './score.js';
 
 const TIMEOUT = 9000;
 async function req(method, path, body, { timeout = TIMEOUT } = {}) {
@@ -84,7 +84,7 @@ export function normalize(resp) {
   const p = resp.product || {}, nut = resp.nutrition || {}, p100 = nut.per_100 || {}, pServ = nut.per_serving || {};
   const hasNutrition = Object.keys(p100).length > 0;
   const ing = resp.ingredients || {};
-  const liquid = /\b(ml|l|lt|litros?)\b/i.test(p.quantity || '') && !/\b(kg|g|gr)\b/i.test(p.quantity || '');
+  const liquid = isLiquid(p.quantity, p.name);
   const sc = resp.score || {};
   const score = sc.value != null ? { value: Math.round(sc.value), band: bandKey(sc.band), parts: sc.parts || null, caps: sc.caps || [], confidence: sc.confidence, label: sc.confidence_label, reasons: sc.reasons || [] } : null;
   const d = hasNutrition ? deriveGoodBad(p100, liquid) : { good: [], bad: [] };

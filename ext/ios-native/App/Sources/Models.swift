@@ -224,7 +224,8 @@ enum Parse {
             let level = r["level"].string ?? "check"
             let key = r["key"].string ?? ""
             if level == "unknown" { res.unknown.append(key); continue }
-            if level == "ok" { continue }
+            // "Not found in the ingredients" is not a clash (the server sends it as level "check").
+            if level == "ok" || r["status"].string == "not_detected" { continue }
             res.rows.append(PersonalRow(key: key, layer: r["layer"].string ?? "", status: r["status"].string ?? "",
                                         level: level, headline: r["headline"].string ?? "", reasons: r["reasons"].strings))
         }
@@ -252,6 +253,13 @@ enum Parse {
         return WhyInfo(status: j["status"].string ?? "scored", kind: j["kind"].string ?? "", summary: j["summary"].string, items: items)
     }
 
+    /// Volume units in the quantity; most products carry no quantity, so then the size written in the name ("1.5LT").
+    static func isLiquid(quantity: String, name: String) -> Bool {
+        func has(_ s: String, _ p: String) -> Bool { s.lowercased().range(of: p, options: .regularExpression) != nil }
+        if !quantity.isEmpty { return has(quantity, "\\b(ml|l|lt|litros?)\\b") && !has(quantity, "\\b(kg|g|gr)\\b") }
+        return has(name, "\\d\\s?(ml|l|lt|litros?|cc)\\b") && !has(name, "\\d\\s?(kg|g|gr|grs|gramos)\\b")
+    }
+
     static func product(_ root: J) -> Product? {
         let p = root["product"]
         guard let ean = p["ean"].string ?? root["ean"].string else { return nil }
@@ -259,8 +267,6 @@ enum Parse {
         let per100 = numMap(nut["per_100"])
         let qty = p["quantity"].string ?? ""
         let q = qty.lowercased()
-        let hasMl = q.range(of: "\\b(ml|l|lt|litros?)\\b", options: .regularExpression) != nil
-        let hasG = q.range(of: "\\b(kg|g|gr)\\b", options: .regularExpression) != nil
         let sc = root["score"]
         var score: ScoreInfo? = nil
         if let v = sc["value"].double {
@@ -305,7 +311,7 @@ enum Parse {
             images: imgs, score: score, flags: flags, sealsComputed: seals, sealsMismatch: sealsJ["mismatch"].bool ?? false,
             noSealsNote: sealsJ["no_seals_note"].exists, price: price, stores: root["stores"].strings,
             per100: per100, perServing: numMap(nut["per_serving"]), servingG: nut["serving_g"].double, basis: nut["basis"].string ?? "",
-            liquid: hasMl && !hasG, ingredientsText: ing["text"].string ?? "", ingredientList: ing["list"].strings, additives: adds,
+            liquid: isLiquid(quantity: qty, name: p["name"].string ?? ""), ingredientsText: ing["text"].string ?? "", ingredientList: ing["list"].strings, additives: adds,
             alerts: alerts, dataSource: src, attributionOFF: root["attribution"].exists, personal: personal(root["personal"]),
             disclaimer: root["disclaimer"].string,
             kind: kind(model: whyKind ?? sc["model"].string, domain: p["domain"].string), why: whyInfo,
@@ -398,7 +404,7 @@ enum Matcher {
                 let k = "c_" + key, (s, r) = get(k)
                 if s == "avoid" {
                     res.rows.append(PersonalRow(key: k, layer: "condition", status: s, level: "danger", headline: "", reasons: r))
-                    if key == "celiac" { res.hardFail = true }
+                    if key == "celiac" || key == "pku" { res.hardFail = true }
                 } else if s == "caution" { res.rows.append(PersonalRow(key: k, layer: "condition", status: s, level: "warning", headline: "", reasons: r)) }
                 else if s == "unknown" { res.unknown.append(k) }
             }
@@ -414,6 +420,80 @@ enum Matcher {
         let order = ["danger": 0, "warning": 1, "notice": 2, "check": 3]
         res.rows.sort { (order[$0.level] ?? 9) < (order[$1.level] ?? 9) }
         return res
+    }
+}
+
+// MARK: - Personal layer and "why it does / doesn't fit you"
+
+extension Matcher {
+    /// A person's allergies and diets say nothing about pet food (the server answers `personal: null` for it,
+    /// which must not fall back to on-device matching).
+    static func personal(server: PersonalResult?, _ p: Product, profile: Profile, consent: Bool) -> PersonalResult {
+        if p.kind == "pet" || profile.filterCount(consent: consent) == 0 { return PersonalResult() }
+        return server ?? match(p, profile: profile, consent: consent)
+    }
+
+    /// Allergens of the profile that the ingredient list does not show.
+    static func notFound(_ p: Product, profile: Profile) -> [String] {
+        profile.allergies.keys.sorted().map { "al_" + $0 }.filter { ["not_detected", "free"].contains(p.flags[$0]?.0 ?? "") }
+    }
+
+    /// One line per selected filter (same rules as the web compatDrawer), plus the user's own terms that appear.
+    static func compat(_ p: Product, profile: Profile, consent: Bool) -> [CompatRow] {
+        var keys = profile.allergies.keys.sorted().map { "al_" + $0 }
+        keys += profile.intolerances.map { "in_" + $0 } + profile.diets.map { "d_" + $0 }
+        if consent { keys += profile.conditions.map { "c_" + $0 } }
+        var rows = keys.map { k -> CompatRow in
+            let (s, r) = p.flags[k] ?? ("unknown", [])
+            let kind = ["contains", "avoid", "no"].contains(s) ? "bad" : (["traces", "caution"].contains(s) ? "warn" : (s == "unknown" ? "unk" : "ok"))
+            return CompatRow(key: k, kind: kind, reasons: r)
+        }
+        let mine = Profile(custom: profile.custom)
+        rows += match(p, profile: mine, consent: false).rows.map { CompatRow(key: $0.key, kind: "warn", reasons: []) }
+        return rows
+    }
+
+    /// Title of the button: it only claims "it is for you" when every selected filter was checked and none clashes.
+    static func compatTitleKey(_ per: PersonalResult) -> String {
+        if per.hardFail || !per.rows.isEmpty { return "more.why_not" }
+        return per.selected == 0 || !per.unknown.isEmpty ? "more.why_unk" : "more.why_yes"
+    }
+}
+
+struct CompatRow: Identifiable {
+    var id: String { key }
+    var key: String
+    var kind: String       // ok | warn | bad | unk
+    var reasons: [String]
+}
+
+// MARK: - Named lists (stored on the device only)
+
+struct ListEntry: Codable, Identifiable, Equatable {
+    var id: String { ean }
+    var ean: String
+    var name: String
+    var brand: String
+    var img: String?
+}
+
+struct ProductList: Codable, Identifiable, Equatable {
+    var id: String
+    var name: String
+    var items: [ListEntry]
+
+    static let initial = [ProductList(id: "compras", name: "Mi lista de compras", items: [])]
+
+    static func toggling(_ lists: [ProductList], id: String, _ e: ListEntry) -> [ProductList] {
+        var out = lists
+        guard let i = out.firstIndex(where: { $0.id == id }) else { return out }
+        if out[i].items.contains(where: { $0.ean == e.ean }) { out[i].items.removeAll { $0.ean == e.ean } } else { out[i].items.insert(e, at: 0) }
+        return out
+    }
+
+    static func adding(_ lists: [ProductList], name: String, id: String = UUID().uuidString) -> [ProductList] {
+        let n = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))
+        return n.isEmpty ? lists : lists + [ProductList(id: id, name: n, items: [])]
     }
 }
 

@@ -157,7 +157,7 @@ export function matchProfile(flags, profile, consent, ingredients = '') {
   if (consent) for (const key of (profile && profile.conditions) || []) {
     selected++;
     const k = 'c_' + key, { s, r } = get(k);
-    if (s === 'avoid') { rows.push({ lvl: key === 'celiac' ? 'danger' : 'danger', kind: 'condition', key: k, reasons: r, status: s }); if (key === 'celiac') hardFail = true; }
+    if (s === 'avoid') { rows.push({ lvl: key === 'celiac' ? 'danger' : 'danger', kind: 'condition', key: k, reasons: r, status: s }); if (key === 'celiac' || key === 'pku') hardFail = true; }
     else if (s === 'caution') rows.push({ lvl: 'warn', kind: 'condition', key: k, reasons: r, status: s });
     else if (s === 'unknown') unknown.push(k); else okCount++;
   }
@@ -183,7 +183,7 @@ export function fromServerPersonal(per) {
   for (const r of (per && per.rows) || []) {
     selected++;
     if (r.level === 'unknown') { unknown.push(r.key); continue; }
-    if (r.level === 'ok') continue;
+    if (r.level === 'ok' || r.status === 'not_detected') continue; // "no lo encontramos" no es un choque
     rows.push({ lvl: LV[r.level] || 'check', kind: r.layer, key: r.key, status: r.status, reasons: r.reasons || [], headline: r.headline });
   }
   const order = { danger: 0, warn: 1, check: 2 };
@@ -194,6 +194,12 @@ export function fromServerPersonal(per) {
 /* ---- tipo de producto, estado del puntaje y confianza (pantalla de resultado) ---- */
 const KIND_BY_DOMAIN = { personal_care: 'care', cleaning: 'clean', supplement: 'supp', medicine: 'supp', pet: 'pet', tobacco: 'none' };
 /** food | care | clean | supp | pet | none. Manda el modelo del motor; el dominio es solo respaldo (datos en caché). */
+/** Unidad de volumen en la cantidad; casi ningún producto la trae, así que entonces se mira el tamaño en el nombre. */
+export function isLiquid(quantity, name) {
+  const q = String(quantity || ''), n = String(name || '');
+  if (q) return /\b(ml|l|lt|litros?)\b/i.test(q) && !/\b(kg|g|gr)\b/i.test(q);
+  return /\d\s?(ml|l|lt|litros?|cc)\b/i.test(n) && !/\d\s?(kg|g|gr|grs|gramos)\b/i.test(n);
+}
 export function kindOf(model, domain) { return model || KIND_BY_DOMAIN[domain] || 'food'; }
 /** scored | unrated | info | not_applicable */
 export function scoreState(vm) {
