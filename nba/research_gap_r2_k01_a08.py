@@ -19,12 +19,12 @@ def asof_val(L, RK=5, k=150, min_n=30, valcol="v"):
 def k01(c):
     L = load_legs(c, lts=("regular", "lower_payout", "higher_payout")); L = L[L.rk <= 5].reset_index(drop=True); tmm = team_map(c)
     L["cv"] = asof_val(L).values; L["qual"] = (L.cv >= 0.55).values
-    P("legs", len(L), "by lt", L.lt.value_counts().to_dict(), "qualified by lt", L[L.qual].lt.value_counts().to_dict())
+    P("legs", len(L), "by lt", L["lt"].value_counts().to_dict(), "qualified by lt", L[L.qual]["lt"].value_counts().to_dict())
     # leg-level: realised leg value by lt among qualified, by season
     rows = []
     for lt in ["regular", "lower_payout", "higher_payout"]:
         for s in ["25/26", "26/27"]:
-            h = L[(L.lt == lt) & L.qual & (L.season == s)]
+            h = L[(L["lt"] == lt) & L.qual & (L.season == s)]
             if len(h) >= 100: b = day_boot(h.d, (h.v - 1.0).values); rows.append(dict(lt=lt, season=s, n=len(h), value_minus1_pct=100 * b["mean"], p5=100 * b["p5"], p95=100 * b["p95"], hit=float(h.won.mean()), mm=float(h.mm.mean())))
     LV = pd.DataFrame(rows); pr(LV, "K01 qualified leg value-1 by line type (pct)", 2)
     # one rung per (d,pid,prop,side): highest as-of cell value among qualified rungs
@@ -37,7 +37,7 @@ def k01(c):
         h = G[G.season == s]; a = h[h.chosen].groupby("d").v.mean(); b_ = h[~h.chosen].groupby("d").v.mean(); j = pd.concat([a, b_], axis=1, keys=["c", "o"]).dropna()
         if len(j) > 15: bb = day_boot(j.index, (j.c - j.o).values); rows.append(dict(season=s, n_groups=int(h.grp.nunique()), days=len(j), diff_pp=100 * bb["mean"], p5=100 * bb["p5"], p95=100 * bb["p95"]))
     GD = pd.DataFrame(rows); pr(GD, "K01 G1: chosen rung (highest as-of cell value) minus other qualified rung, leg value per day (pct pts)", 2)
-    base_m = (L.qual & L.lt.isin(["regular", "lower_payout"])).values
+    base_m = (L.qual & L["lt"].isin(["regular", "lower_payout"])).values
     L["kcv"] = L.cv.fillna(L.hre)
     V = {"add_higher": (L.qual.values, "hre"), "one_rung_best_cv": (L.qual.values & onebest, "hre"), "fill_by_cv": (base_m, "kcv"), "add_higher_fill_cv": (L.qual.values & onebest, "kcv")}
     MT, PD, _ = slip_family(L, tmm, (base_m, "hre"), V, "underdog", tag="K01"); pr(PD, "K01 paired vs BASE (regular+lower, fill hre)", 2); pr(MT, "K01 metrics", 2)
