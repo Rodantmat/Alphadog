@@ -2,7 +2,7 @@ import { notFound, bad, json } from "./lib/http.js";
 import { normalizeOffNutrition } from "./scoring/index.js";
 import { scoreProduct, verdictFor } from "./scoring/index.js";
 import { applyProfile } from "./fit.js";
-import { buildPriceBlock } from "./price.js";
+import { buildPriceBlock, PRICE_RULES } from "./price.js";
 import { buildSeals } from "./seals.js";
 import { parsePgArray } from "./lib/db.js";
 import { buildWhy, whyStatus } from "./why.js";
