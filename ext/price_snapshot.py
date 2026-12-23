@@ -96,10 +96,14 @@ def run(con):
     cur = con.cursor()
     cur.execute(SQL_EXTEND); ext = cur.rowcount
     cur.execute(SQL_NEW); new = cur.rowcount
-    cur.execute(SQL_VIEW)
+    try:
+        cur.execute(SQL_VIEW)
+        view = "price_summary refreshed"
+    except psycopg.errors.InsufficientPrivilege:  # only the view's owner may replace it; the history is already saved
+        view = "price_summary NOT refreshed (role does not own the view)"
     cur.execute("SELECT count(*), count(DISTINCT ean) FROM cpdb.price_obs")
     totals = cur.fetchone()
-    print(f"price_snapshot: extended {ext}, new price rows {new}; total rows/products {totals}; price_summary refreshed", flush=True)
+    print(f"price_snapshot: extended {ext}, new price rows {new}; total rows/products {totals}; {view}", flush=True)
     return ext, new
 
 
