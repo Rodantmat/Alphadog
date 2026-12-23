@@ -133,3 +133,74 @@ Max at 1.80x per leg: product (2: 3.24, 3: 5.83, 4: 10.49, 5: 18.89, 6: 34.01), 
 
 ## Not done
 No new online research in this front beyond X2_ONLINE_R1. No settled slip with a payout amount was found to test void handling. MLB-era `score.slip_entries` multipliers carry no per-leg data and were not used.
+
+---
+
+# v2 (2026-12-23): module brought in line with the payouts read in the apps
+
+Sources: `X2_APP_QUOTES_READ_2026-12-23.md`, `X2_FLIFF_PAYOUT_READ_2026-12-23.md`, plus read-only queries of `nba_market.betr_quote` and `nba_market.ud_payout_quotes`. Where v2 and the sections above differ, v2 is current. Tests: `python research_x2_pricing.py` (function `app_read_tests` holds the readings) and `python research_x2_engine.py` both pass.
+
+## v2.1 What changed
+
+| App | Rule now in the module | Status |
+|---|---|---|
+| Underdog same team, 2-pick | refused (`NotAllowed`): it is a "Prediction", no Flex. `opts={"ud_same_team_2pick":True}` pays x 2.87/3.5 = 2.87x | Pair price NOT MAPPED (read 2.87 / 3.35 / 3.55 / 3.33). The bound is the lowest of 4 reads, not a proven floor |
+| Underdog same-team pair in a larger slip | Standard unchanged, every Flex tier x0.90 (2.92 / 0.98; 6.48 / 1.26) | 2 pairs, 3 readings. 5-6 picks, two pairs, three team-mates (0.90^(m-1)) are MODELLED |
+| Underdog opposing teams, same game | Standard x0.963 (central 0.975), Flex x1.0. `opts={"ud_sg_factor":0.86}` restores the old flat haircut | ONE reading session, UNCONFIRMED, and contradicted below |
+| Underdog modifiers | table x product (6.21 / 3.10 / 1.14) | Confirmed on a 3-pick. Flex partial tiers use the HIT picks' modifiers: unconfirmed |
+| Betr all-LESS | conservative keeps the lower table; central pays the normal table | See v2.3 |
+| Fliff | Max only; Flex / SuperFlex raise `NotOffered`. Same game refused; `opts={"fliff_same_game":True}` pays floor2(product x 0.89^(k-1)) | Different games 5/5 exact. Same-game bound below all 8 quotes read |
+
+Interface: `slip_payout` / `breakeven` signatures are unchanged. New: `NotAllowed` and `NotOffered` (both `ValueError`). The team rules need `leg["team"]` and `leg["game_id"]`. `research_x2_engine.grade_slips` passes no team, so it cannot see a same-team pair (its Underdog default is one player per team; with `max_per_team=None` such slips are priced as opposing teams).
+
+Fliff bound: the eight same-game quotes (one of the nine cells was not read) allow a per-extra-pick factor of at most 0.8947 (DET-ATL 4-pick, 6.91 against 9.65). 0.89^(k-1) = 0.89 / 0.792 / 0.705 for 2 / 3 / 4 picks. Above 4 picks is extrapolation. 0.72^(k-1) was not used: it would be far below every quote.
+
+## v2.2 WARNING: the Underdog same-game factors are not a floor
+
+`nba_market.ud_payout_quotes` holds Underdog's own quoted multipliers (dates 2026-10-21 and 2026-12-23), 32 same-game slips without Prediction legs. Ratio = quote / (table x product of modifiers):
+
+| Set | quotes | ratio range | below the module's conservative value |
+|---|---|---|---|
+| Standard, opposing teams only | 13 | 0.862 - 1.000 | 2 (0.862, 0.931) under 0.963 |
+| Standard, with a same-team pair (all 3+ picks) | 7 | 0.855 - 1.000 | 2 (0.855, 0.941) under 0.963; module applies 1.0 if no opposing pair, so up to +17% over |
+| Flex all-correct, opposing teams only | 21 | 0.998 - 1.000 | none below 0.998 (rounding) |
+| Flex all-correct, with a same-team pair | 11 | 0.870 - 1.000 | 1 (0.870) under 0.90; the other 10 are 0.996 or higher |
+
+So the cut depends on the specific pair. The v2 conservative Standard values are the ones requested from the single app reading; they can OVERSTATE a same-game Standard slip. A backtest that allows same-game Underdog legs should also run `ud_sg_factor=0.855`. The Flex x0.90 is on the cautious side for 10 of 11 quotes.
+
+## v2.3 Betr all-LESS, by date
+
+| Date | Source | All-LESS result |
+|---|---|---|
+| 2026-10-19 | `betr_quote` (probe_betr_quote) | lower table at every size 2-10: Perfect 2.75 / 5.5 / 9 / 18 / 31.5 / 45 / 90 / 180 / 270, Dynamic to match |
+| 2026-10-27 | `betr_quote` (probe_betr_quote_direct) | lower table again, sizes 2-6 (status SUCCESS at 2-3; 4-6 were priced on games already live, not SUCCESS) |
+| 2026-12-23 | app screen | NORMAL table: 3-pick Perfect 6, Flex 3 / 1; 5-pick Perfect 20, Flex 10 / 2 / 0.4 |
+
+There is no `betr_quote` row after 2026-10-27. Whether Betr dropped the discount, or the app screen shows the normal table and prices differently at placement, is not determined. The 912/912 test in section 5 now applies to conservative mode only. One fresh `probe_betr_quote_less.py` run would settle it.
+
+## v2.4 Break-even per leg after the changes (%, independent regular legs, different games, no team-mates)
+
+Conservative and central are equal unless two rows are shown. Sleeper at 1.78x, Fliff at 1.80x.
+
+| App, structure | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|
+| PrizePicks Power | 57.74 | 55.03 | 56.23 | 54.93 | 54.66 | | | | |
+| PrizePicks Flex | 61.80 | 57.74 | 55.03 | 54.25 | 54.21 | | | | |
+| Underdog Standard | 53.45 | 53.58 | 53.73 | 54.93 | 55.29 | 55.08 | 54.97 | | |
+| Underdog Flex | - | 55.39 | 53.70 | 54.75 | 53.82 | 55.42 | 55.07 | | |
+| Sleeper Max, conservative | 56.25 | 56.21 | 56.19 | 56.19 | 56.18 | 56.18 | 56.18 | | |
+| Sleeper Max, central | 56.25 | 54.79 | 55.63 | 54.90 | 55.13 | 56.18 | 56.18 | | |
+| Sleeper Flex, conservative | - | 57.27 | 54.98 | 55.14 | 54.84 | 56.18 | 56.18 | | |
+| Sleeper Flex, central | - | 56.29 | 54.77 | 54.13 | 54.20 | 56.18 | 56.18 | | |
+| Fliff Max | 55.56 | 55.56 | 55.57 | 55.56 | 55.56 | | | | |
+| Fliff Flex / SuperFlex | not offered | | | | | | | | |
+| Betr Perfect | 57.74 | 55.03 | 56.23 | 54.93 | 55.29 | 57.19 | 56.23 | 55.50 | 56.53 |
+| Betr Flex (dynamic) | 61.80 | 57.74 | 55.03 | 54.25 | 54.56 | 55.26 | 54.08 | 55.36 | 54.09 |
+| Betr Perfect all-LESS, conservative (central = normal) | 60.30 | 56.65 | 57.74 | 56.10 | 56.27 | 58.05 | 56.98 | 56.16 | 57.13 |
+| Betr Flex all-LESS, conservative (central = normal) | 66.67 | 59.21 | 57.40 | 56.63 | 55.71 | 56.10 | 55.12 | 56.17 | 54.70 |
+
+Sizes not read in any app: Underdog 7-8, Sleeper 7-8, Betr 7-10.
+
+Underdog team cases, conservative (correlation between legs ignored): opposing 2-pick 54.47; opposing pair inside a 3-pick Standard 54.29; same-team 2-pick at the 2.87 bound 59.03; 3-Flex with a same-team pair 58.44; 4-Flex with a same-team pair 55.53.
+
+Section 7 owner checks now answered: 1 (4-Flex = 7.2 / 1.4) and, for Fliff, 3-4 (no Flex; same-game read). PrizePicks was not read.
