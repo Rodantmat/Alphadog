@@ -3,11 +3,21 @@
 itself (research_structure_r17 -> r6, imported unchanged) with the build day's legs taken from the live board (nba_score.board_roi).
 Read-only on production: prints BOOK| lines (one JSON per slip); writes nothing to nba_score.
 Env: DATABASE_URL, D=YYYY-MM-DD (build day), REF=1 -> no as-of patch, print the engine's own slips for DATES=d1,d2 (parity reference),
-LIVE=1 -> also remove availability-vetoed players from today's rows before ranking."""
+LIVE=1 -> also remove availability-vetoed players and hidden / prediction UD lines from today's rows before ranking,
+WRITE=1 -> build today's books (D defaults to today PT, LIVE implied) and INSERT them into nba_score.final_slips AFTER the builder; first snapshot
+wins, today only, builder guards apply. DRY=1 (with WRITE=1) prints the rows instead (FORCE=1 allows a past date)."""
 import os, sys, json, collections, datetime as dt
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-REF = bool(os.environ.get("REF")); LIVE = bool(os.environ.get("LIVE"))
+REF = bool(os.environ.get("REF")); WRITE = bool(os.environ.get("WRITE")); DRY = bool(os.environ.get("DRY")); LIVE = bool(os.environ.get("LIVE")) or WRITE
+if WRITE:
+    if os.environ.get("MODE", "both") not in ("snapshot", "both"): print("BOOKW|not a snapshot run"); sys.exit(0)
+    import psycopg
+    D0 = os.environ.get("DATE") or os.environ.get("D")
+    with psycopg.connect(os.environ["DATABASE_URL"]) as _c:
+        if not D0: D0 = str(_c.execute("select (now() at time zone 'America/Los_Angeles')::date").fetchone()[0])
+        if not _c.execute("select 1 from nba_score.board_roi where game_date=%s limit 1", (D0,)).fetchone(): print(f"BOOKW|{D0}|no board"); sys.exit(0)
+    os.environ["D"] = D0; os.environ.pop("DATES", None)
 DATES = [x for x in (os.environ.get("DATES") or os.environ.get("D", "")).split(",") if x]
 os.environ["DEND"] = max(DATES) if REF else os.environ["D"]
 import research_structure_r17 as Z
@@ -37,10 +47,12 @@ def board_rows(conn, app, lts):
     f = lambda x: None if x is None else float(x)
     if LIVE:
         import final_slips_build as B
-        av = B.avail_veto(conn, D); names = B.names_map(conn)
-        veto = set(str(x) for x in av) if not isinstance(av, dict) else set(str(k) for k in av)
-        n0 = len(rows); rows = [r for r in rows if r[7] not in veto and B.norm(names.get(r[7])) not in veto]
+        av = B.avail_veto(conn, D) or {}; names = B.names_map(conn)
+        n0 = len(rows); rows = [r for r in rows if B.norm(names.get(r[7])) not in av]
         print(f"BOOKINFO|avail veto removed {n0 - len(rows)} {app} rows", flush=True)
+        if app == "underdog":   # builder hygiene 1: hidden / Prediction lines are removed before ranking
+            flags = B.ud_flags(conn, D); n0 = len(rows); rows = [r for r in rows if not B.ud_reason(flags, names.get(r[7]), r[2], r[10])]
+            print(f"BOOKINFO|UD hidden/prediction removed {n0 - len(rows)} rows", flush=True)
     return [(d, s, p, l, None, float(m), float(h), f(hd), pid, f(rf), f(sr), True, float(ln), f(ce)) for d, s, p, l, m, h, hd, pid, rf, sr, ln, ce in rows]
 
 
@@ -99,7 +111,7 @@ def main():
     srcs = [k for k in cfg if k in byn]
     sl = R14.collect2(byn, {k: cfg[k] for k in srcs}, srcs, R14.pr_scale("PP", 1.0))
     books["PPCORE"] = [(x, PPW[x["set"]]) for x in Z.cap_select(sl, set(srcs), (6, 5, 12)) if nonpo[x["di"]]]
-    want = set(DATES)
+    want = set(DATES); built = collections.OrderedDict()
     for b, L in books.items():
         per = collections.defaultdict(list)
         for x, w in L:
@@ -119,7 +131,87 @@ def main():
                 legs = [dict(pid=l[0], prop=l[1], side=l[2], line=l[3], team=l[4]) for l in x["legs"]]
                 size = len(legs)
                 kind = x.get("kind") or ("F" if size > 2 else "P")
+                built.setdefault(b, []).append(dict(w=w, size=size, kind=kind, legs=legs))
                 print("BOOK|" + json.dumps(dict(d=d, book=b, k=k, src=x["set"], w=w, size=size, kind=kind, legs=legs)), flush=True)
+    if WRITE: write(built)
+
+
+UD_DAY_CAP, UD_UNIT, PP_STAKE = 1.5, 0.3, 0.1
+def lkey(legs): return tuple(sorted((str(l["pid"]), l["prop"], l["side"], float(l["line"])) for l in legs))
+
+
+def write(built):
+    import psycopg
+    import final_slips_build as B
+    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); conn.execute("SET statement_timeout = 0")
+    d = D; today = B.pt_today(conn)
+    bt = conn.execute("select max(built_at) from nba_score.board_roi where game_date=%s", (d,)).fetchone()[0]
+    why = B.guards(conn, d, bt, today)
+    age = conn.execute("select extract(epoch from (now()-%s))/3600", (bt,)).fetchone()[0]
+    if age > float(os.environ.get("MAXAGEH", "6")): why.append(f"board stale age_h={age:.1f}")
+    if why and not (DRY and os.environ.get("FORCE")):   # books are never backfilled
+        print(f"BOOKW|{d}|SKIP guard: " + "; ".join(why)); return
+    have = conn.execute("select app, cand, legs, stake, payout_note from nba_score.final_slips where game_date=%s", (d,)).fetchall()
+    if any(r[1].startswith("BK") for r in have) and not DRY: print(f"BOOKW|{d}|books already logged (first snapshot wins)"); return
+    prim = [(r[1], r[2], float(r[3])) for r in have if r[0] == "underdog" and str(r[4]).startswith("PRIMARY")]
+    if not prim:   # nothing stored (dry date / builder made none): the builder's own plan, so the cap and the share rule see the same primary slips
+        rows, _ = B.plan(conn, d, bt, log=lambda *a: None)
+        prim = [(c, legs, float(st)) for n, app, c, sk, legs, note, st in rows if app == "underdog" and note.startswith("PRIMARY")]
+    pk = {}
+    for c, legs, st in prim: pk.setdefault(lkey(legs), (set(str(l["pid"]) for l in legs), st, c))
+    used = sum(v[1] for v in pk.values())
+    names = B.names_map(conn); ev = B.event_index(conn, d); ppr, _ = B.pp_run(conn, bt)
+    info = {}
+    for app in ("underdog", "prizepicks"):
+        for pid, prop, side, line, lt, mult, hre in conn.execute("""select distinct on (replace(player_id,'nba_',''), prop, side, line) replace(player_id,'nba_',''), prop, side, line, line_type, mult, hit_rate_est
+                from nba_score.board_roi where app=%s and game_date=%s order by replace(player_id,'nba_',''), prop, side, line, (line_type='regular') desc, built_at desc""", (app, d)).fetchall():
+            info[(app, pid, prop, side, float(line))] = (lt, None if mult is None else float(mult), None if hre is None else float(hre))
+    st = collections.Counter()
+
+    def legs_of(app, s):
+        out = []
+        for l in s["legs"]:
+            lt, mult, hre = info[(app, str(l["pid"]), l["prop"], l["side"], float(l["line"]))]
+            out.append(dict(l, pid=str(l["pid"]), lt=lt, mult=mult, hre=hre))
+        if len({l["team"] for l in out}) < 2: st[f"{app}_dropped_one_team"] += 1; return None
+        if any(l["lt"] in ("goblin", "demon") for l in out): st[f"{app}_dropped_goblin_demon"] += 1; return None
+        return out
+
+    uniq = collections.OrderedDict()
+    for b in ("P4", "CAP6", "CAP10"):
+        for s in built.get(b, []):
+            u = uniq.setdefault(lkey(s["legs"]), dict(s, books=[], w=0)); u["books"].append(b); u["w"] = max(u["w"], s["w"])
+    acc = [v[0] for v in pk.values()]; keep = []
+    for key, s in uniq.items():
+        if key in pk: st["ud_same_as_primary"] += 1; print(f"BOOKW|{d}|same slip as primary {pk[key][2]} (books {'+'.join(s['books'])}), not written twice"); continue
+        ps = set(str(l["pid"]) for l in s["legs"])
+        if any(len(ps & a) > 1 for a in acc): st["ud_dropped_share2"] += 1; continue
+        legs = legs_of("underdog", s)
+        if legs is None: continue
+        acc.append(ps); keep.append((s, legs))
+    room = max(0.0, UD_DAY_CAP - used); nom = sum(UD_UNIT * s["w"] for s, _ in keep); f = min(1.0, room / nom) if nom else 0.0
+    print(f"BOOKW|{d}|UD cap {UD_DAY_CAP}u: primary {len(pk)} slips {used:.3f}u, room {room:.3f}u, book slips {len(keep)} nominal {nom:.3f}u, scale {f:.3f}")
+    out = []
+    for s, legs in keep:
+        stake = int(UD_UNIT * s["w"] * f * 1000) / 1000
+        if stake <= 0: st["ud_no_room_under_cap"] += 1; continue
+        out.append(("underdog", f"BKUD_{len(out) + 1}", s, legs, stake, s["books"]))
+    n = 0
+    for s in built.get("PPCORE", []):
+        legs = legs_of("prizepicks", s)
+        if legs is None: continue
+        if not ppr or any(l["lt"] != "regular" or B.pp_kind(ppr, names.get(l["pid"]), l["prop"], l["line"]) != "standard" for l in legs): st["pp_dropped_not_standard_on_pp_board"] += 1; continue
+        n += 1; out.append(("prizepicks", f"BKPP_{n}", s, legs, PP_STAKE, ["PPCORE"]))
+    if not DRY: B.ensure(conn)
+    for app, cand, s, legs, stake, bk in out:
+        for l in legs: B.enrich(l, app, d, names, ev, ppr)
+        struct = ("F" if s["kind"] == "F" else "S") + str(len(legs))
+        note = f"PLAY/BOOK books={'+'.join(bk)} w={s['w']}" + (f" nominal={UD_UNIT * s['w']:.3f}u" if app == "underdog" else "") + (" BACKFILL" if d != today else "")
+        ins = "DRY" if DRY else "logged=" + str(conn.execute("""insert into nba_score.final_slips(game_date,app,cand,structure,legs,payout_note,board_built_at,stake)
+            values(%s,%s,%s,%s,%s,%s,%s,%s) on conflict do nothing""", (d, app, cand, struct, json.dumps(legs), note, bt, stake)).rowcount)
+        print(f"BOOKW|{d}|{app}|{cand}|{struct}|{'+'.join(bk)}|stake={stake}|{ins}|" + ",".join(f"{l['side']}.{l['prop']}:{l['pid']}@{l['line']}" for l in legs))
+    print(f"BOOKW|{d}|per_book_built=" + json.dumps({b: len(v) for b, v in built.items()}))
+    print(f"BOOKW|{d}|written=" + json.dumps(dict(collections.Counter(o[0] for o in out))) + f"|dry={int(DRY)}|notes={json.dumps(dict(st))}")
 
 
 if __name__ == "__main__": main()
