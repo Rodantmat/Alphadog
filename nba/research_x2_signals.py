@@ -551,6 +551,35 @@ for m in MONTHS:
         MKT.setdefault(d, {})[name] = r
     del M
 
+# PrizePicks main (anchor) line, morning and window boards, both taken before tip (morning boards exist 2026-27 only)
+PPM = {}
+for m in MONTHS:
+    ms = [d for d in DATES if d.startswith(m) and season_of(d) == "2026-27"]
+    if not ms:
+        continue
+    A = q("""SELECT game_date, snapshot_label, nm, base_market, percentile_cont(0.5) WITHIN GROUP (ORDER BY anchor_line::float8) al
+             FROM nba_market.board_tiers_v2 WHERE game_date = ANY(%s::date[]) AND bookmaker='prizepicks'
+               AND snapshot_label IN ('morning','window') AND base_market = ANY(%s) GROUP BY 1,2,3,4""", (ms, list(MK)))
+    for x in A.itertuples():
+        if x.al is not None:
+            PPM.setdefault(ds(x.game_date), {}).setdefault(x.nm, {})[(MK[x.base_market], x.snapshot_label)] = float(x.al)
+    del A
+
+# ---------------------------------------------------------------- environment (league to date vs last full season)
+REG = TG[TG.game_id.str[:3] == "002"].sort_values("d")
+
+
+def env_feats(season, d):
+    y = int(season[:4]); prev = f"{y - 1}-{str(y)[2:]}"
+    cur = REG[(REG.season == season) & (REG.d < d)]; last = REG[REG.season == prev]
+    out = {"env_games_todate": len(cur) // 2}
+    if len(cur) >= 30 and len(last):
+        for c, nm in (("pts", "pts"), ("pace", "pace"), ("fta", "fta"), ("fg3a", "fg3a"), ("pf", "pf")):
+            out[f"env_{nm}_todate"] = cur[c].mean()
+            out[f"env_{nm}_ratio"] = cur[c].mean() / last[c].mean()
+    return out
+
+
 # ---------------------------------------------------------------- build rows
 game_rows, player_rows = [], []
 unmatched_inj, unmatched_mkt = defaultdict(int), defaultdict(int)
