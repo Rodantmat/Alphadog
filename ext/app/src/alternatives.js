@@ -126,8 +126,10 @@ export async function alternativesHandler(ctx, eanRaw, url) {
   if (cur.score === null) return json({ ean: p.ean, shown: false, reason: "sin_datos", alternatives: [], message: "Aún no hay datos suficientes para comparar." });
 
   // food-like domains share one scorer; the rest (care/clean/supp) are scored from ingredients and need no nutrition table
-  const foodish = domain === "food" || domain === "other" || domain === "alcohol" ? "y" : "n";
-  const domains = foodish === "y" ? "food,other" : domain;
+  // decided by the model that actually scored it (a shampoo filed under "food" must not require a nutrition table from its peers)
+  const foodish = cur.model === "food" ? "y" : "n";
+  const NONFOOD_DOMAINS = { care: "personal_care", clean: "cleaning", supp: "supplement", pet: "pet" };
+  const domains = foodish === "y" ? "food,other" : [...new Set([domain, NONFOOD_DOMAINS[cur.model]].filter(Boolean))].join(",");
   const cat = p.category;
   const parent = parentCategory(cat);
   const pt = ptypeOf(p);
