@@ -232,8 +232,14 @@ def mode_grid12(conn, raw, lines, ppraw):
             Pn, Sn, pk = nested(pool, n, G); picks_all[nm] = (Pn, Sn)
             tee(X.mline(f"GRID12|NEST {sn} {nm}", Pn, Sn)); tee(f"GRID12|NEST {sn} {nm} picks: " + "; ".join(f"{y}-{m:02d} {cfmt(b[1]) if b else 'none'}" + ("" if not b else f" (prior {100*b[2]:+.1f}% on {b[3]:.0f})") for (y, m), b in pk))
             if nm.startswith("N2"): tee(f"GRID12|NEST {sn} N2 months choosing a gated cell: {sum(1 for _, b in pk if b and b[1][2] != 0)}/{sum(1 for _, b in pk if b)}")
+        n3 = {c: v for c, v in gated.items() if c[2] == 10 and c[3] == .6}
+        if n3:
+            Pn3, Sn3, pk3 = nested(n3, n, G); picks_all["N3 fixed tr10>=.6"] = (Pn3, Sn3); tee(X.mline(f"GRID12|NEST {sn} N3 fixed tr10>=.6 (T,RK chosen nested)", Pn3, Sn3))
+            tee(f"GRID12|NEST {sn} N3 picks: " + "; ".join(f"{y}-{m:02d} {cfmt(b[1]) if b else 'none'}" for (y, m), b in pk3))
+        for nm_, (Pm, Sm) in picks_all.items():
+            tee(f"GRID12|MONTHLY {sn} {nm_}: " + "; ".join(f"{y}-{m:02d} {Sm[[i for i, d in enumerate(G) if (d.year, d.month) == (y, m)]].sum():.0f} slips {roi(Pm, Sm, np.array([(d.year, d.month) == (y, m) for d in G])):+.1f}%" for (y, m) in sorted(set((d.year, d.month) for d in G if d >= D('2026-03-01')))))
         P0, S0 = picks_all["N0 ungated"]
-        for nm in ("N1 gated", "N2 gated+ungated"):
+        for nm in [k for k in ("N1 gated", "N2 gated+ungated", "N3 fixed tr10>=.6") if k in picks_all]:
             P1, S1 = picks_all[nm]; tee(f"GRID12|NEST {sn} {nm} minus N0 (IS days, paired day-block bootstrap): {R9.pf(R9.pair_days(P0, S0, P1, S1, is_ & ((S0 > 0) | (S1 > 0))))}")
             tee(f"GRID12|NEST {sn} {nm} minus N0 on extended HO 12-10..12-21: {pf2(pbs(P0, S0, P1, S1, hox & ((S0 > 0) | (S1 > 0)), 2))}; strict HO 12-13..12-21: {pf2(pbs(P0, S0, P1, S1, ho13 & ((S0 > 0) | (S1 > 0)), 2))}")
         if sn == STR[0][0] and rr:
