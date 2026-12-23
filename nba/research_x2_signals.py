@@ -784,6 +784,8 @@ for di, d in enumerate(DATES):
             r["pf_l20"] = mean(pf); r["foul_trouble_rate_l20"] = float((pf >= 5).mean())
             r["pf_per36_l20"] = float(np.nansum(pf) * 36 / np.nansum(mn[max(0, i - 20):i]))
             r["plus_minus_l10"] = mean(a["v"]["plus_minus"][max(0, i - 10):i])
+            for c_ in ("fga", "fg3a", "fta", "pfd"):
+                r[f"{c_}_l10"] = mean(a["v"][c_][max(0, i - 10):i])
             # absences: team games of the current team between the player's appearances
             sd = [x[0] for x in SCHED[tid] if season_of(x[0]) == season and x[0] < d]
             mine = set(a["d"][k] for k in cur)
