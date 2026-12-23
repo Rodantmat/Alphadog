@@ -4,6 +4,7 @@
   "window_days": 45,
   "foreign_suffix": "_(ar|cl|mx|es|pe)$",
   "foreign_sources": ["dl_mecdermafarmacia_com", "dl_caretobeauty_com", "dl_rightangled_com", "dl_mexicum_store"],
+  "closed_sources": ["colsubsidio_mercado", "spid", "merqueo"],
   "aliases": {
     "metro": "jumbo",
     "dl_alpina_com": "alpina",
