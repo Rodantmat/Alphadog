@@ -574,7 +574,7 @@ struct CompatView: View {
             }
             .background(Theme.bg.ignoresSafeArea())
             .navigationTitle(tr(Matcher.compatTitleKey(per))).navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("compat.close") } }
         }
     }
     private func row(_ r: CompatRow) -> some View {
@@ -675,7 +675,7 @@ struct ConfidenceView: View {
             }
             .navigationTitle(tr("confd.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("compat.close") } }
         }
         .presentationDetents([.medium, .large])
     }
@@ -730,7 +730,7 @@ struct WhyView: View {
             }
             .navigationTitle(tr("why.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("compat.close") } }
         }
     }
 }
@@ -748,7 +748,7 @@ struct MethodView: View {
             }
             .navigationTitle(tr("method.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("compat.close") } }
         }
     }
 
@@ -814,7 +814,7 @@ struct StoresView: View {
             }
             .navigationTitle(tr("stores.title"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("compat.close") } }
         }
     }
 }

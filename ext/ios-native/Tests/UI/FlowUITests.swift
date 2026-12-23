@@ -170,7 +170,7 @@ final class FlowUITests: XCTestCase {
         scrollTo(why)
         XCTAssertTrue(why.exists, "why-for-you button missing")
         why.tap(); sleep(1); shot("71-why-for-you")
-        app.buttons["Cerrar"].firstMatch.tap(); sleep(1)
+        app.buttons["compat.close"].tap(); sleep(1)
         app.buttons["result.close"].tap(); sleep(1)
         tab(3)
         app.segmentedControls.buttons["Listas"].tap()
