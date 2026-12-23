@@ -863,6 +863,13 @@ for di, d in enumerate(DATES):
             tip = TIP[gid]
             if wts is None or tip is None or wts < tip:
                 r.update(mk_pid[p])
+        if p in pp_pid and (wts is None or TIP[gid] is None or wts < TIP[gid]):
+            for (s_, lab), v in pp_pid[p].items():
+                if lab == "window":
+                    r[f"pp_{s_}_line"] = v
+                    mv = pp_pid[p].get((s_, "morning"))
+                    if mv is not None:
+                        r[f"pp_{s_}_move"] = v - mv
         player_rows.append(r)
     if di % 25 == 0:
         print("built", d, len(player_rows), flush=True)
