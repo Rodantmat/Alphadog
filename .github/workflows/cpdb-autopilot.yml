@@ -124,3 +124,10 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=listing-ing-auto -f cmd="python ../ext/listing_ingredients_job.py --show 10"
             echo "listing-ingredients job started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Ingredient lists from product pages that publish them, weekly (strict gates, logged, empty products only)
+        run: |
+          . "$RUNNER_TEMP/due.sh"
+          if due pageing-auto 168; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=pageing-auto -f cmd="python ../ext/page_ingredients_job.py apply dl_magnacosmetics_co,dl_amigales_cl,depelos,dl_depelos_co,dl_angelcare_ma,dl_beandcare_com,dl_farmacianautic_com,dl_lares_com_co,lares,dl_loi_com_uy,dl_mibelleza_uy,dl_lorealparis_cl,dl_lorealparis_uy,dl_marimontcuidaonline_com,dl_perfumesclub_com,pawsplace,dl_cosmeticosvogue_com_co,dl_kiyobeauty_com,dl_lorealparis_centroamerica_com,dl_garnier_centroamerica_com,dl_mifarmaciapremium_es,dl_garnier_com_pe,zubu"
+            echo "page ingredient capture started" >> $GITHUB_STEP_SUMMARY
+          fi
