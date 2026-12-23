@@ -1495,7 +1495,35 @@ def run_tests():
     same["game_id"] = "g"
     s, _ = build_slips(Legs(same.assign(app="fliff"), "fliff"), pool, 2, "chunk", app_rules("fliff"))
     assert len(s) == 0                                       # one leg per game
+    mates = df.assign(team="T")
+    s, _ = build_slips(Legs(mates, "underdog"), pool, 2, "chunk", app_rules("underdog"))
+    assert len(s) == 0                                       # Underdog: one player per team
+    s, _ = build_slips(Legs(mates, "underdog"), pool, 2, "chunk", app_rules("underdog", max_per_team=None, min_teams=1))
+    assert len(s) == 4
+    pair = df.assign(team=["A", "A", "B", "C"] * 2)
+    for comp in COMPOSITIONS:
+        s, _ = build_slips(Legs(pair, "underdog"), pool, 3, comp, app_rules("underdog"))
+        assert all(len({pair.team[i] for i in x}) == 3 for x in s.tolist())
     print("ok  compositions and exposure rules")
+
+    # pricing module agrees with the tables confirmed in the apps on 2026-12-23
+    def table(app, structure, n):
+        legs = [dict(line_type="standard", mult=1.0, side="more", game_id=i) for i in range(n)]
+        return [slip_payout(app, structure, legs, ["hit"] * (n - m) + ["miss"] * m) for m in range(3)]
+
+    for n, v in zip(range(2, 7), (3.5, 6.5, 12, 20, 35)):
+        eq(table("underdog", "standard", n)[0], v)
+    for n, v in {3: (3.25, 1.09), 4: (7.2, 1.4), 5: (10, 2.5), 6: (25, 2.6, .25)}.items():
+        assert table("underdog", "flex", n)[:len(v)] == list(map(float, v))
+    for n, v in zip(range(2, 7), (3, 6, 10, 20, 35)):
+        eq(table("betr", "perfect", n)[0], v)
+    for n, v in {2: (2, .5), 3: (3, 1), 4: (6, 1.5), 5: (10, 2, .4), 6: (20, 1.5, 1)}.items():
+        assert table("betr", "dynamic", n)[:len(v)] == list(map(float, v))
+    two = [dict(mult=1.85, game_id=i) for i in range(2)]
+    eq(slip_payout("fliff", "max", two, ["hit", "hit"]), 3.42)
+    eq(APP_CFG["underdog"]["base_dec"], math.sqrt(3.5), 1e-6)
+    eq(1 / APP_CFG["prizepicks"]["base_dec"], 0.5421, 1e-4)
+    print("ok  pricing tables and per-leg equivalents")
 
     # drawdown / drought / streak
     pnl = np.array([[1], [-1], [-1], [0], [.5], [-2], [3], [-1]], float)
