@@ -35,10 +35,10 @@ def check(name, ok, detail=""):
 
 def is_new_line(ln, V38):
     f = ln.split("|")
-    if len(f) < 4: return False
     if "v38_shadow" in ln: return True
+    if len(f) < 4: return False
     if f[2] in V38: return True                                       # plan log line FINAL|d|NAME|...
-    return bool(re.match(r"^(%s)_\d" % "|".join(sorted(V38, key=len, reverse=True)), f[3]))   # FINAL|d|app|cand|DRY|...
+    return bool(re.match(r"^(%s)_" % "|".join(sorted(V38, key=len, reverse=True)), f[3]))   # FINAL|d|app|cand|DRY|...
 
 def core():
     OLD = load("old_build", "final_slips_build.py"); NEW = load("new_build", "research_x_v38_cand_build.py")
