@@ -11,29 +11,20 @@ Rules (audit 2026-12-23):
 
 Usage: python price_snapshot.py      Env: DATABASE_URL
 """
+import json
 import os
 import psycopg
 
-MIN_COP = 100
-OUTLIER_X = 4
-FOREIGN_SUFFIX = r"_(ar|cl|mx|es|pe)$"
-FOREIGN_SOURCES = ("dl_mecdermafarmacia_com", "dl_caretobeauty_com", "dl_rightangled_com", "dl_mexicum_store")
+# shared with the product page (ext/app/src/price.js), so both apply the same rules
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "app", "src", "price_rules.json"), encoding="utf-8") as _f:
+    RULES = json.load(_f)
+MIN_COP = RULES["min_cop"]
+OUTLIER_X = RULES["outlier_x"]
+WINDOW_DAYS = RULES["window_days"]
+FOREIGN_SUFFIX = RULES["foreign_suffix"]
+FOREIGN_SOURCES = tuple(RULES["foreign_sources"])
 # source id -> store id, only where both ids were seen crawling the same host
-ALIASES = {
-    "metro": "jumbo",
-    "dl_alpina_com": "alpina",
-    "dl_cocinemosjuntos_com_co": "alpina",
-    "dl_depelos_co": "depelos",
-    "dl_dislicores_com": "dislicores",
-    "dl_drogueriasunoa_com": "unoa",
-    "dl_farmaciaspasteur_com_co": "pasteur",
-    "dl_farmalisto_com_co": "farmalisto",
-    "dl_licoresmedellin_com": "licoresmedellin",
-    "dl_mercasur_com_co": "mercasur",
-    "dl_monterojo_co": "monterojo",
-    "dl_super3_co": "super3",
-    "dl_surtibaby_com": "surtibaby",
-}
+ALIASES = RULES["aliases"]
 
 
 def _valid(price_col):
