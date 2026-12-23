@@ -577,9 +577,12 @@ P4S = ["BD", "HD", "B57", "H57", "F4", "F4b", "B55", "H55"]
 def posw(j): return 1.0 if j <= 3 else (.6 if j <= 6 else (.3 if j <= 12 else (.15 if j <= 20 else .08)))
 
 
+FMODE = os.environ.get("FMODE", "EXP"); BASE = {}
+
+
 def stage_FRONT():
     ds, rawu = ud_ctx16(); nonpo = M["nonpo"]; G = R6.GDAYS; nd = len(G)
-    tee("R16|PREREG FRONT (frozen before any run): max slips/day N in 6,8,10,12,15,18,20,24,27,30 with joint exposure caps (N, round(.8N), 2N) [R14: P6L5G12, P8L6G16, P12L10G24]; tiers = stake weights: W0 (1/.5/.25/.1 by source), W2 (1/.75/.75/.4/.2), W1 core-heavy (1/.5/.25/.1/.05), P4only (W0 on the 8 core+fill sources, no volume tier), POS (weight by admission position within the day: 1-3 1.0, 4-6 .6, 7-12 .3, 13-20 .15, 21+ .08, any source). All ungated, all UD, P5 family, all regular days (no nested selection: static configs). SD-parity scale per core unit = 0.3 x (primary day-pnl sd / book day-pnl sd); daily stake and DD are reported at that scale. Flag POS-DEFL = deflated ROI > 0 and 25/26 > 0 and 26/27 > 0 and hold-out 12-10..12-21 > 0; flag CI = boot90 lower bound of ROI > 8 (deflated lower bound > 0).")
+    tee("R16|PREREG FRONT (frozen before any run): max slips/day N in 6,8,10,12,15,18,20,24,27,30 FMODE EXP = exposure-cap family: joint caps (N, round(.8N), 2N) = (player, leg, game) exposure caps NOT a slips/day cap [R14: P6L5G12, P8L6G16, P12L10G24]; FMODE TRUNC = explicit max-slips-per-day: the day list built under exposure caps (16,12,32) is cut to its first N slips in priority order (source order, then build sequence); tiers = stake weights: W0 (1/.5/.25/.1 by source), W2 (1/.75/.75/.4/.2), W1 core-heavy (1/.5/.25/.1/.05), P4only (W0 on the 8 core+fill sources, no volume tier), POS (weight by admission position within the day: 1-3 1.0, 4-6 .6, 7-12 .3, 13-20 .15, 21+ .08, any source). All ungated, all UD, P5 family, all regular days (no nested selection: static configs). SD-parity scale per core unit = 0.3 x (primary day-pnl sd / book day-pnl sd); daily stake and DD are reported at that scale. Flag POS-DEFL = deflated ROI > 0 and 25/26 > 0 and 26/27 > 0 and hold-out 12-10..12-21 > 0; flag CI = boot90 lower bound of ROI > 8 (deflated lower bound > 0).")
     byn, slips, order, fixed = build_port16(ds); av = set(order); ordr = [k for k in PORDER if k in av]
     kept0 = [x for x in cap_select(slips, {"B55", "H55"}, (3, 2, 6)) if nonpo[x["di"]]]; p0, s0, n0 = arr_w(kept0); bm0 = nonpo & (s0 > 0); sd_ref = float(np.std(p0[bm0]))
     tee(f"R16|FRONTREF T.55 primary: sd of day pnl {sd_ref:.2f}u at 1u core; (0.3u -> {.3*sd_ref:.2f}u)")
@@ -589,7 +592,16 @@ def stage_FRONT():
         cap = (N, int(round(.8 * N)), 2 * N)
         for tier in ("W0", "W2", "W1", "P4only", "POS"):
             srcs = set(P4S) & av if tier == "P4only" else set(ordr)
-            kept = [x for x in cap_select(slips, srcs, cap) if nonpo[x["di"]]]
+            if FMODE == "TRUNC":
+                ck = (tier == "P4only")
+                if ck not in BASE: BASE[ck] = [x for x in cap_select(slips, srcs, (16, 12, 32)) if nonpo[x["di"]]]
+                bd = collections.defaultdict(list)
+                for x in BASE[ck]: bd[x["di"]].append(x)
+                kept = []
+                for di, L in bd.items(): kept.extend(sorted(L, key=lambda z: (z["prio"], z["seq"]))[:N])
+                cap = ("max", N, "exp 16/12/32")
+            else:
+                kept = [x for x in cap_select(slips, srcs, cap) if nonpo[x["di"]]]
             if tier == "POS":
                 byd = collections.defaultdict(list)
                 for x in kept: byd[x["di"]].append(x)
@@ -599,17 +611,17 @@ def stage_FRONT():
                 wf = lambda x, wm=wm: wm[id(x)]
             else:
                 Wm = {"W0": W0, "W2": W2, "W1": W1, "P4only": W0}[tier]; wf = lambda x, Wm=Wm: Wm[x["set"]]
-            p, s, n = arr_w(kept, wf); r = R13.full(p, s, f"N{N} {tier}", "FRONT", n=n, save=False)
+            p, s, n = arr_w(kept, wf); r = R13.full(p, s, f"{FMODE} N{N} {tier}", "FRONT", n=n, save=False)
             if r is None: continue
             bm = nonpo & (s > 0); sdb = float(np.std(p[bm])); scale = .3 * sd_ref / sdb if sdb > 0 else NAN; st = s[bm]
             ok = r["defl"] > 0 and r["h1"] > 0 and r["h2"] > 0 and r["ho"] == r["ho"] and r["ho"] > 0; okci = (r["lo"] - 8) > 0
             dr = drought_is(p, s)
-            tee(f"R16|FRONTROW N{N} {tier} cap {cap}: spd {r['spd']:.2f} slips {r['nsl']} ROI {fx(r['roi'])} (defl {fx(r['defl'])}) boot90 [{fx(r['lo'])},{fx(r['hi'])}] 25/26 {fx(r['h1'])} 26/27 {fx(r['h2'])} HO {fx(r['ho'])} (n {r['ho_n']}) | lose {r['lose']:.0f}% run {r['run']} drought {dr}d dd1u {r['dd']:.1f}u | SD-parity scale {scale:.3f}u/core unit -> daily stake mean {scale*st.mean():.2f}u p95 {scale*np.percentile(st,95):.2f}u, dd {scale*r['dd']:.1f}u | {'POS-DEFL' if ok else 'not-pos-defl'}{' +CI' if (ok and okci) else ''}")
-            save_cell("FRONT", f"N{N} {tier}", r, json.dumps(dict(cap=cap, scale=scale, drought=dr, ok=bool(ok), okci=bool(okci), stake_mean=float(scale * st.mean()), stake_p95=float(scale * np.percentile(st, 95))))); rows.append((N, tier, r, ok, okci))
-            if tier in ("W0", "POS") and N in (6, 12, 20, 30): save_series(f"FRONT_N{N}_{tier}", p, s, n)
+            tee(f"R16|FRONTROW {FMODE} N{N} {tier} cap {cap}: spd {r['spd']:.2f} slips {r['nsl']} ROI {fx(r['roi'])} (defl {fx(r['defl'])}) boot90 [{fx(r['lo'])},{fx(r['hi'])}] 25/26 {fx(r['h1'])} 26/27 {fx(r['h2'])} HO {fx(r['ho'])} (n {r['ho_n']}) | lose {r['lose']:.0f}% run {r['run']} drought {dr}d dd1u {r['dd']:.1f}u | SD-parity scale {scale:.3f}u/core unit -> daily stake mean {scale*st.mean():.2f}u p95 {scale*np.percentile(st,95):.2f}u, dd {scale*r['dd']:.1f}u | {'POS-DEFL' if ok else 'not-pos-defl'}{' +CI' if (ok and okci) else ''}")
+            save_cell("FRONT", f"{FMODE} N{N} {tier}", r, json.dumps(dict(cap=cap, scale=scale, drought=dr, ok=bool(ok), okci=bool(okci), stake_mean=float(scale * st.mean()), stake_p95=float(scale * np.percentile(st, 95))))); rows.append((N, tier, r, ok, okci))
+            if tier in ("W0", "POS") and N in (6, 12, 20, 30): save_series(f"FRONT_{FMODE}_N{N}_{tier}", p, s, n)
     # compact verdict: for each tier, which N are positive deflated
     for tier in ("W0", "W2", "W1", "P4only", "POS"):
-        tee(f"R16|FRONTVERDICT {tier}: " + " ".join(f"N{N}:{'POS' if ok else 'neg'}{'+CI' if (ok and okci) else ''}({r['spd']:.1f}spd,{fx(r['defl'])})" for N, t, r, ok, okci in rows if t == tier))
+        tee(f"R16|FRONTVERDICT {FMODE} {tier}: " + " ".join(f"N{N}:{'POS' if ok else 'neg'}{'+CI' if (ok and okci) else ''}({r['spd']:.1f}spd,{fx(r['defl'])})" for N, t, r, ok, okci in rows if t == tier))
     # marginal ROI by admission position (uncapped-ish list N=30)
     kept = [x for x in cap_select(slips, set(ordr), (30, 24, 60)) if nonpo[x["di"]]]; byd = collections.defaultdict(list)
     for x in kept: byd[x["di"]].append(x)
