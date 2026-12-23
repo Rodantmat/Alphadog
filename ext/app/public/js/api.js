@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import { store } from './state.js';
-import { deriveGoodBad, parseQty } from './score.js';
+import { deriveGoodBad, parseQty, kindOf } from './score.js';
 
 const TIMEOUT = 9000;
 async function req(method, path, body, { timeout = TIMEOUT } = {}) {
