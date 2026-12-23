@@ -81,6 +81,30 @@ struct InvimaAlert {
     var learnMoreOnly: Bool
 }
 
+struct WhyItem: Identifiable {
+    let id = UUID()
+    var tone: String       // bad | good | info
+    var title: String
+    var detail: String?
+    var source: String?
+    var sourceURL: URL?    // https only
+}
+
+/// "Why this score", as built by the server. It only explains; the app computes nothing from it.
+struct WhyInfo {
+    var status: String     // scored | unrated | info | not_applicable
+    var kind: String
+    var summary: String?
+    var items: [WhyItem]
+}
+
+struct Confidence: Equatable {
+    var level: String      // alta | media | baja | sin
+    var missing: [String]  // i18n suffixes of missing.*
+    var contribute: Bool
+    var key: String { "badge." + level }
+}
+
 struct PersonalRow {
     var key: String
     var layer: String      // allergy | intolerance | diet | condition | custom
@@ -129,12 +153,46 @@ struct Product {
     var dataSource: String?
     var attributionOFF: Bool
     var personal: PersonalResult?
-    var dqMissing: [String] = []
     var disclaimer: String? = nil
+    var kind: String = "food"                  // food | care | clean | supp | pet | none
+    var why: WhyInfo? = nil
+    var updatedAt: String? = nil
+    var canContribute: Bool = false
 
     var hasNutrition: Bool { !per100.isEmpty }
     var hasIngredients: Bool { !ingredientsText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     var isEstimated: Bool { (score?.confidence ?? 1) < 0.5 }
+    /// Food-only sections (seals, good/bad, nutrition table, food additives) are hidden for everything else.
+    var isFood: Bool { kind == "food" }
+
+    /// scored | unrated | info | not_applicable (same rules as the web score.js).
+    var scoreState: String {
+        if score != nil { return "scored" }
+        if let s = why?.status, s != "scored" { return s }
+        return kind == "none" ? "not_applicable" : "unrated"
+    }
+
+    var confidence: Confidence {
+        let state = scoreState
+        let askable = state == "scored" || state == "unrated"
+        let full = hasIngredients && (hasNutrition || !isFood)
+        var level = "sin"
+        if state == "scored" {
+            if let c = score?.confidence { level = c >= 0.8 ? "alta" : (c >= 0.5 ? "media" : "baja") }
+            else { level = full ? "alta" : "media" }
+        }
+        var missing: [String] = []
+        if !hasIngredients { missing.append("ingredients") }
+        if isFood && !hasNutrition { missing.append("nutrition") }
+        if state == "unrated" && missing.isEmpty { missing.append(isFood ? "nutrition_values" : "ingredients_clear") }
+        return Confidence(level: level, missing: askable ? missing : [], contribute: askable && (!missing.isEmpty || canContribute))
+    }
+
+    /// The WHO cap notice only when that cap really held the score back.
+    var whoCapApplied: Bool {
+        guard let s = score else { return false }
+        return s.caps.contains("who_gate<=74") && s.value >= 69
+    }
 }
 
 enum Parse {
@@ -174,6 +232,24 @@ enum Parse {
         res.rows.sort { (order[$0.level] ?? 9) < (order[$1.level] ?? 9) }
         res.hardFail = j["hard_fail"].bool ?? false
         return res
+    }
+
+    static func kind(model: String?, domain: String?) -> String {
+        if let m = model, !m.isEmpty { return m }
+        let byDomain = ["personal_care": "care", "cleaning": "clean", "supplement": "supp", "medicine": "supp", "pet": "pet", "tobacco": "none"]
+        return byDomain[domain ?? ""] ?? "food"
+    }
+
+    static func why(_ j: J) -> WhyInfo? {
+        guard j.exists else { return nil }
+        let items: [WhyItem] = j["items"].array.compactMap { i in
+            guard let title = i["title"].string else { return nil }
+            var url: URL? = nil
+            if let u = i["source"]["url"].string, u.hasPrefix("https://") { url = URL(string: u) }
+            return WhyItem(tone: i["tone"].string ?? "info", title: title, detail: i["detail"].string,
+                           source: i["source"]["label"].string, sourceURL: url)
+        }
+        return WhyInfo(status: j["status"].string ?? "scored", kind: j["kind"].string ?? "", summary: j["summary"].string, items: items)
     }
 
     static func product(_ root: J) -> Product? {
@@ -222,6 +298,8 @@ enum Parse {
                         url: $0["pdf"].string ?? $0["url"].string, learnMoreOnly: $0["learn_more_only"].bool ?? false)
         }
         let src = p["data_source"].string
+        let whyInfo = why(root["why"])
+        let whyKind = (whyInfo?.kind).flatMap { $0.isEmpty ? nil : $0 }
         return Product(
             ean: ean, name: (p["name"].string ?? "").niceName(brand: p["brand"].string ?? ""), brand: p["brand"].string ?? "", quantity: qty, category: p["category"].string ?? "",
             images: imgs, score: score, flags: flags, sealsComputed: seals, sealsMismatch: sealsJ["mismatch"].bool ?? false,
@@ -229,7 +307,9 @@ enum Parse {
             per100: per100, perServing: numMap(nut["per_serving"]), servingG: nut["serving_g"].double, basis: nut["basis"].string ?? "",
             liquid: hasMl && !hasG, ingredientsText: ing["text"].string ?? "", ingredientList: ing["list"].strings, additives: adds,
             alerts: alerts, dataSource: src, attributionOFF: root["attribution"].exists, personal: personal(root["personal"]),
-            dqMissing: root["data_quality"]["missing"].strings, disclaimer: root["disclaimer"].string)
+            disclaimer: root["disclaimer"].string,
+            kind: kind(model: whyKind ?? sc["model"].string, domain: p["domain"].string), why: whyInfo,
+            updatedAt: root["data_quality"]["updated_at"].string ?? p["updated_at"].string, canContribute: root["data_quality"]["can_contribute"].bool ?? false)
     }
 }
 
