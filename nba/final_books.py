@@ -25,6 +25,14 @@ def board_rows(conn, app, lts):
         replace(player_id,'nba_',''), roi_floor, score_roi, line, score_certified from nba_score.board_roi
         where app=%s and game_date=%s and hit_rate_est is not null and mult is not null{lt}
         order by replace(player_id,'nba_',''), prop, side, line_type, line, built_at desc""", [app, D] + ([list(lts)] if lts else [])).fetchall()
+    # only props the grading pipeline grades (quarter / half / fantasy / double-double lines are on the board but not in the research history)
+    graded = {r[0] for r in conn.execute("""select distinct prop from nba_research.legs_graded_live where app=%s and game_date<%s and game_date>=%s::date - 14""", (app, D, D)).fetchall()}
+    if not graded: graded = {r[0] for r in conn.execute("""select distinct prop from nba_research.legs_graded where app=%s and game_date<%s and game_date>=%s::date - 30""", (app, D, D)).fetchall()}
+    rows = [r for r in rows if r[2] in graded]
+    if LIVE:   # still offered: only lines on the latest board build
+        cur = {(x[0], x[1], x[2], x[3], float(x[4])) for x in conn.execute("""select replace(player_id,'nba_',''), prop, side, line_type, line from nba_score.board_roi
+            where app=%s and game_date=%s and built_at=(select max(built_at) from nba_score.board_roi where app=%s and game_date=%s)""", (app, D, app, D)).fetchall()}
+        rows = [r for r in rows if (r[7], r[2], r[1], r[3], float(r[10])) in cur]
     f = lambda x: None if x is None else float(x)
     if LIVE:
         import final_slips_build as B
