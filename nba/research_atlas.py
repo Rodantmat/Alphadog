@@ -348,12 +348,13 @@ def pay_vec(app, size, struct, hits, mmall, mmw):
     if struct == "P":
         if app == "prizepicks": return np.where(h == size, PPP[size], 0.0) - 1.0
         if app == "betr": return (np.where(h == size, BETR[size], 0.0) - 1.0) if size in BETR else None
-        if app == "fliff": return np.where(h == size, CP ** size, 0.0) - 1.0
-        if app == "sleeper": return np.where(h == size, CP ** size * SLB.get(size, 1.0), 0.0) - 1.0
+        if app == "fliff": return np.where(h == size, CP ** size * mmall, 0.0) - 1.0   # mm = native leg mult / CP: real per-leg prices, no flat proxy
+        if app == "sleeper": return np.where(h == size, CP ** size * mmall * SLB.get(size, 1.0), 0.0) - 1.0
     tab = PPF.get(size)
     if tab is None: return None
     out = np.zeros_like(h, dtype=float)
-    for k, v in tab.items(): out = out + np.where(h == k, v, 0.0)
+    scale_full = mmall if app in ("sleeper", "fliff") else 1.0; scale_part = mmw if app in ("sleeper", "fliff") else 1.0
+    for k, v in tab.items(): out = out + np.where(h == k, v * (scale_full if k == size else scale_part), 0.0)
     return out - 1.0
 
 def build_day(cands, size, CAP=2, SHARE=1, NSMAX=30):
@@ -425,7 +426,7 @@ def compose(u, ranks, conn_team):
                 if avg_legs < 2: continue
                 idx = np.nonzero(m)[0]; order = np.lexsort((u.pid[idx], -keyv[idx], u.di[idx])); idx = idx[order]
                 dd = u.di[idx]; bounds = np.searchsorted(dd, np.arange(u.ND + 1))
-                mm = (u.mult / 1.7857) if APP == "underdog" else np.ones(u.n)
+                mm = (u.mult / 1.7857) if APP == "underdog" else ((u.mult / CP) if APP in ("sleeper", "fliff") else np.ones(u.n))
                 for size in sizes:
                     H = np.full((u.ND, 30), np.nan); MA = np.ones((u.ND, 30)); MW = np.ones((u.ND, 30))
                     for d in range(u.ND):
