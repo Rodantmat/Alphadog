@@ -106,6 +106,7 @@ export function buildProductResponse(p, bundle, { profile = null, healthConsent 
       confidence_label: confidenceLabel, model: score.model, version: score.version, reasons: score.reasons.slice(0, 12), detail: score.detail ?? null },
     verdict,
     personal: fit,
+    why: buildWhy(score, { per100, missing }),
     flags: { version: bundle.flags?.version || null, has_ingredients: bundle.flags?.has_ingredients ?? null, claims: bundle.flags?.claims || [], raw: rawFlags },
     seals: sealsBlock,
     price,
