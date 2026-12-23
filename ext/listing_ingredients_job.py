@@ -12,6 +12,8 @@ import argparse, collections, json, os, random, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from inci_parse import fold, html_to_text
 
+# stores whose "Ingredientes" block is a highlighted-actives blurb, not the label list
+BAD_SOURCE = {"dl_dermaexpress_com_mx"}
 # keys whose text is never a full ingredient list
 BAD_KEY = re.compile(r"(?i)principio|activo|material|nutri|allergen|alergen|label|receta")
 
@@ -44,8 +46,8 @@ NOT_FULL = re.compile(r"\b(excipientes?|c\.?s\.?p|c\.?b\.?p|cada (?:\d|tableta|c
 
 BASE = re.compile(r"\b(agua|aqua|water|sal|salt|azucar\w*|sugar|glucosa|harina|flour|leche|milk|carne|pollo|salmon|cerdo|maiz|arroz|trigo|mani|"
                   r"aceite vegetal|oleina|conservant\w*|preservant\w*|antioxidante\w*|sorbato|benzoato|estearato|fragan\w*|parfum|perfume|"
-                  r"phenoxyethanol|fenoxietanol|glicerina|glycerin|ci \d+|emulsi\w+|regulador|acidulante|dimethicone|talc\w*|wax|isododecane|"
-                  r"sorbitol|celulosa|cellulose|maltodextrina|cacao|cloruro\\w*|sulfato\\w*|carbonato|taurina)\b")
+                  r"phenoxyethanol|fenoxietanol|ci \d+|emulsi\w+|regulador|acidulante|dimethicone|talc\w*|wax|isododecane|"
+                  r"celulosa|cellulose|maltodextrina|cacao|cloruro\\w*|sulfato\\w*|carbonato|taurina)\b")
 
 
 def split_items(s):
@@ -186,7 +188,7 @@ def similar(a, b):
 def best_per_ean(rows):
     by, why = collections.defaultdict(list), collections.Counter()
     for r in rows:
-        if BAD_KEY.search(r["k"]) or not r.get("v"):
+        if r["source"] in BAD_SOURCE or BAD_KEY.search(r["k"]) or not r.get("v"):
             continue
         got, reason = extract(r["v"])
         why[reason] += 1
@@ -231,7 +233,7 @@ def main():
     out, why = best_per_ean(rows)
     print(f"listing-ingredients: rows {len(rows)}, products with a clean list {len(out)}, reasons {dict(why)}", flush=True)
     for ean in random.Random(7).sample(sorted(out), min(a.show, len(out))):
-        print("SAMPLE", ean, out[ean][1], out[ean][2], "||", out[ean][0][:700])
+        print("SAMPLE", ean, out[ean][1], "||", len(out[ean][0]), out[ean][0][:110], "~~", out[ean][0][-70:])
     if a.dry or a.input:
         return
     applied, items = 0, sorted(out.items())
