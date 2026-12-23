@@ -52,6 +52,8 @@ def board_rows(conn, app, lts):
             rows = [r for r in rows if r[3] != "regular" or (ppr and B.pp_kind(ppr, names.get(r[7]), r[2], r[10]) == "standard")]
             print(f"BOOKINFO|PP regular rows not 'standard' on PP board removed {n0 - len(rows)}", flush=True)
         if app == "underdog":   # builder hygiene 1: hidden / Prediction lines are removed before ranking
+            n0 = len(rows); rows = [r for r in rows if not B.ud_bad_mult(r[3], r[4])]
+            print(f"BOOKINFO|UD mispriced rows removed {n0 - len(rows)}", flush=True)
             flags = B.ud_flags(conn, D); n0 = len(rows); rows = [r for r in rows if not B.ud_reason(flags, names.get(r[7]), r[2], r[10])]
             print(f"BOOKINFO|UD hidden/prediction removed {n0 - len(rows)} rows", flush=True)
     return [(d, s, p, l, None, float(m), float(h), f(hd), pid, f(rf), f(sr), True, float(ln), f(ce)) for d, s, p, l, m, h, hd, pid, rf, sr, ln, ce in rows]
@@ -169,6 +171,7 @@ def main():
     if WRITE: write(built)
 
 
+UD_BOOKS_HOLD = True   # 2026-12-22: Underdog lower_payout history was mispriced (SEASON_BAR_P4); no UD book is written until re-graded on clean prices
 UD_DAY_SLIPS, UD_UNIT, PP_STAKE = 5, 0.3, 0.1   # day cap 5 slips = the earlier 1.5u at 0.3u a slip ($10 at the $2 flat stake)
 def lkey(legs): return tuple(sorted((str(l["pid"]), l["prop"], l["side"], float(l["line"])) for l in legs))
 
@@ -221,6 +224,8 @@ def write(built):
         legs = legs_of("underdog", s)
         if legs is None: continue
         acc.append(ps); keep.append((s, legs))
+    if UD_BOOKS_HOLD:
+        print(f"BOOKW|{d}|UD books HELD until re-graded on clean prices: {len(keep)} slips not written"); st["ud_held"] = len(keep); keep = []
     room = max(0, UD_DAY_SLIPS - len(pk))
     print(f"BOOKW|{d}|UD day cap {UD_DAY_SLIPS} slips: primary {len(pk)}, room {room}, compliant book slips {len(keep)}")
     out = []
