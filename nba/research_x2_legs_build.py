@@ -82,10 +82,18 @@ class Logs:
         df = df.dropna(subset=["pid", "game_date"]).drop_duplicates(["pid", "game_date"])
         log(f"game logs: {len(df):,} rows {df.game_date.min()} .. {df.game_date.max()}")
         nm = q(conn, "SELECT player_id::bigint pid, display_name, norm_name FROM nba_ref.player_name_map")
-        self.name_of = {int(p): NN.norm_name(d or n) for p, d, n in zip(nm.pid, nm.display_name, nm.norm_name)}
+        # a player has one register row plus "alias -> X" rows under the same player_id: keep EVERY name, never let an alias row
+        # replace the register name (its display_name is the text "alias -> ...", its norm_name is the alias spelling)
+        self.names_of = defaultdict(set)
+        for p, d, n in zip(nm.pid, nm.display_name, nm.norm_name):
+            alias = str(d or "").startswith("alias ->")
+            for x in (n, None if alias else d):
+                if x and NN.norm_name(x):
+                    self.names_of[int(p)].add(NN.norm_name(x))
         self.global_pid = defaultdict(set)
-        for p, n in self.name_of.items():
-            self.global_pid[n].add(p)
+        for p, ns in self.names_of.items():
+            for n in ns:
+                self.global_pid[n].add(p)
         # quarters (repo files, same source the grader uses)
         quarter = {}
         for slug in ("2023_24", "2024_25", "2025_26", "2026_27"):
@@ -125,8 +133,7 @@ class Logs:
                     rec[f"{col}_H2"] = (qs[3].get(col) or 0) + (qs[4].get(col) or 0)
             self.rec[(pid, d)] = rec
             self.by_player[pid].append((d, rec))
-            n = self.name_of.get(pid)
-            if n:
+            for n in self.names_of.get(pid, ()):
                 self.season_names[season_of(d)].setdefault(n, set()).add(pid)
             if team:
                 self.team_day[(team, d)] = (opp, home, r.game_id)
