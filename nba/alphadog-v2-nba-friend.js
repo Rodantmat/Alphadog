@@ -9,6 +9,7 @@ import { apiCurrent, apiFilters } from "./main_ui/board.js";
 import { apiDossier } from "./main_ui/dossier.js";
 import { apiPlayerSearch, apiPlayerProfile } from "./main_ui/profile.js";
 import { overlayLive } from "./main_ui/livecheck.js";
+import { oldSlipsOn } from "./main_ui/old_slips.js";
 import * as PRICING from "./main_ui/pricing.js";
 import LOGO_B64 from "./main_ui/client/logo.png.b64.txt";
 
