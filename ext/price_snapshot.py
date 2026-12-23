@@ -68,7 +68,7 @@ FROM (
   FROM (
     SELECT DISTINCT ON (ean, {STORE}) ean, {STORE} AS store, price_cop, last_seen
     FROM cpdb.price_obs
-    WHERE last_seen > (CURRENT_DATE - 45) AND {_valid("price_cop")}
+    WHERE last_seen > (CURRENT_DATE - {WINDOW_DAYS}) AND {_valid("price_cop")}
     ORDER BY ean, {STORE}, last_seen DESC, first_seen DESC, price_cop
   ) latest
   GROUP BY ean
