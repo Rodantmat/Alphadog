@@ -1,0 +1,17 @@
+name = "jessi-rodo"
+main = "src/worker.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+preview_urls = false
+
+[triggers]
+crons = ["* * * * *"]
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "wedding-media"
+
+[vars]
+NAMES = "Jessi & Rodo"
+GUEST_HASH = "8868a807b81a5ed878d1b1ab87385d21876c5c2711bb6d8ccdbaf3212b99a080"
+SETUP_HASH = "94911989aceee5a0ba15845e3c39cb36cfc916b645015fabd0bbfb84444845cc"
