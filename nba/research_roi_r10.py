@@ -303,7 +303,7 @@ def build(L, k, nmax, cap, share=1, gcap=2, team=True):
 def eval_day(X, L, slips, price, k, kind):
     x = 0.0
     for sl in slips:
-        legs = [L[c]["i"] for c in sl]; mm = [1.0 if price == "PP" else float(X.MM[i]) for i in legs]  # PM/UD/GD use leg mult; won = [float(X.W[i]) for i in legs]
+        legs = [L[c]["i"] for c in sl]; mm = [1.0 if price == "PP" else float(X.MM[i]) for i in legs]; won = [float(X.W[i]) for i in legs]  # PM/UD/GD use leg mult
         x += slip_ev(price, k, kind, mm, won) - 1.0
     return x
 
