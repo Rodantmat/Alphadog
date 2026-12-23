@@ -41,6 +41,7 @@ out AS MATERIALIZED (SELECT DISTINCT nba_ref.norm_name(CASE WHEN position(',' in
    FROM inj WHERE lower(status) IN ('out', 'doubtful')),
 tip AS MATERIALIZED (SELECT game_id::text gid, min(game_datetime_utc) t FROM nba_calendar.games WHERE game_date = %(d)s GROUP BY 1),
 lv AS MATERIALIZED (SELECT app, player_id, prop, line, side, won, voided, is_playin, is_playoff, board_built_at FROM nba_research.legs_graded_live WHERE game_date = %(d)s),
+ct AS MATERIALIZED (SELECT player_id, prop, line, side, won FROM nba_score.cal_truth WHERE game_date = %(d)s),
 j AS (
   SELECT br.*, COALESCE(lv.won, t.won) w_, bs.player pl, w.mult wm, (w.np IS NOT NULL) inw,
          (w.np IS NOT NULL AND w.snapshot_ts < COALESCE(tip.t, w.commence_time, 'infinity')) pre,
@@ -52,7 +53,7 @@ j AS (
   LEFT JOIN out o ON o.np = bs.np
   LEFT JOIN tip ON tip.gid = bs.game_id::text
   LEFT JOIN lv ON lv.app = br.app AND lv.player_id = br.player_id AND lv.prop = br.prop AND lv.line = br.line AND lv.side = br.side
-  LEFT JOIN nba_score.cal_truth t ON t.game_date = br.game_date AND t.player_id = br.player_id AND t.prop = br.prop AND t.line = br.line AND t.side = br.side)
+  LEFT JOIN ct t ON t.player_id = br.player_id AND t.prop = br.prop AND t.line = br.line AND t.side = br.side)
 SELECT game_date, app, player_id, prop, line, side, line_type, hit_prob, score_certified, hit_rate_est, hit_rate_d, roi, roi_floor, score_roi,
   CASE WHEN app = 'underdog' AND wm > 0 THEN 1.0 / (1.785714285714286 * wm) ELSE breakeven END,
   CASE WHEN app = 'underdog' AND wm > 0 THEN 1.785714285714286 * wm ELSE mult END,
