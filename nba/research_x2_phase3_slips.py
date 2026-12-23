@@ -3,15 +3,21 @@
 X2 Phase 3 driver (research only): composition and structure. From walk-forward leg pools (Phase 2 recipes, thresholds rebuilt
 from days before each test window) it builds real slips day by day for every structure 2-6 the app offers, under the confirmed
 rules, grades every slip through research_x2_pricing (conservative) and measures each strategy by period.
-Writes ONLY nba_research.x2_slips_strategies, x2_slips_daily, x2_slips_sets, x2_slips_legs, x2_slips_runs (rows of this APP + TAG
-are replaced), and only when WRITE=1.
+Pools: walk-forward base bands (Phase 2 recipes), PLUS fixed pre-declared pools that need no selection (daily top N by a short
+list of ranks, for all legs / Unders / Overs / each prop family), PLUS a random-leg control (same structure and exposure rules,
+RANDOM_SEEDS seeds) that every strategy is read against. Every structure 2-6 is attempted and reported, losing ones included;
+a run never ends without results.
+Writes ONLY nba_research.x2_slips_strategies, x2_slips_daily, x2_slips_sets, x2_slips_legs, x2_slips_runs, x2_slips_pools,
+x2_slips_structures (rows of this APP + TAG are replaced), and only when WRITE=1.
 
 Run: workflow nba-research-run.yml, script=research_x2_phase3_slips.py, env="APP=underdog WRITE=1".
 All env options: nba/research/X2_ENGINE_SPEC_P2.md.
 """
 import json
 import os
+import random
 import re
+import time
 import warnings
 import zlib
 
@@ -27,20 +33,64 @@ ENV = os.environ
 log = P1.log
 
 DEFAULTS = dict(ks=(6, 10, 16), comps=X.COMPOSITIONS + ("addleg",), max_policies=60, mixes=True, pull_rate="measured", pull_seed=11,
-                fallbacks=("sub",), p_source="blend", max_slips_strategy_day=0, max_avg_spread=0, min_slips_store=20, mode="conservative",
-                boot_b=500, same_game=False, haircut=P2.UD_DEFAULT_HAIRCUT)
+                fallbacks=("sub",), p_source="blend", max_slips_strategy_day=0, max_avg_spread=0, min_slips_store=1, mode="conservative",
+                boot_b=500, same_game=False, haircut=P2.UD_DEFAULT_HAIRCUT, min_days_store=1, low_sample_slips=100, fixed=True,
+                fixed_comps=("chunk", "wheel", "addleg"), random_seeds=200, test_days=None)
 PREFERRED = {"power": (2, 3), "max": (2, 3), "perfect": (2, 3), "standard": (2, 3), "flex": (2, 3, 4), "dynamic": (2, 3, 4)}
+# pre-declared, never chosen from results: rank name in the registry -> label
+FIXED_RANKS = (("p_mkt", "p_mkt"), ("p_minus_be", "edge"), ("hr10", "hr10"), ("hr20", "hr20"), ("z_mean10", "z"))
+PROP_FAMILIES = (("points", ("points",)), ("rebounds", ("rebounds", "oreb", "dreb")), ("assists", ("assists",)),
+                 ("threes", ("threes_made", "threes_attempted")), ("combos", ("pra", "pts_reb", "pts_ast", "reb_ast")),
+                 ("defense", ("steals", "blocks", "stocks")))
+FAMILIES = {"prizepicks": ("power", "flex"), "underdog": ("standard", "flex"), "sleeper": ("max", "flex"), "fliff": ("max", "flex"),
+            "betr": ("perfect", "dynamic")}
+CONTROL = "random:control"
+REASONS = ("no_leg_in_pool", "too_few_legs", "too_few_players", "one_per_game", "exposure_or_team_caps")
 
 
 # ====================================================================================== pools
+def market_p(ctx):
+    """leg probability that needs no selection: market, else the flat price's break-even."""
+    p = ctx.df.p_mkt.values.astype(float)
+    return np.where(np.isfinite(p), p, np.clip(1 / ctx.dec, 0.02, 0.95))
+
+
+def fixed_policies(ctx, days, progress=None):
+    """{name: pool} of the pre-declared pools. days: bool over the calendar (the same test days the walk-forward pools use)."""
+    side = ctx.df.side.values
+    prop = ctx.df["prop"].astype(str).values
+    known = {x for _, props in PROP_FAMILIES for x in props}
+    filters = [("all", np.ones(ctx.N, bool)), ("unders", side == "U"), ("overs", side == "O")]
+    filters += [(name, np.isin(prop, props)) for name, props in PROP_FAMILIES]
+    filters += [("other", ~np.isin(prop, sorted(known)))]
+    live, p, out, missing = days[ctx.d], market_p(ctx), {}, []
+    for rank, label in FIXED_RANKS:
+        if rank not in ctx.R:
+            missing.append(rank)
+            continue
+        for fname, m in filters:
+            score = np.where(m & live, ctx.R[rank], np.nan)
+            if np.isfinite(score).any():
+                out[f"fixed:{label}|{fname}"] = dict(score=score, p=p, roi_train=np.nan, choice=-1, fixed=True)
+    if progress:
+        progress(f"fixed pools: {len(out)}" + (f"; ranks not available on this board: {missing}" if missing else ""))
+    return out
+
+
 def build_policies(ctx, names, M, layers, o, progress=None):
     """layers: x2_layers rows. A policy is (slot, choice): in every fold the base band of that fold plus its filters, with
     thresholds taken from days before the fold. Returns {name: dict(score, p, roi_train, choice)}; score NaN = leg not in pool."""
     col = {c: k for k, c in enumerate(names)}
+    if not len(layers):
+        return {}
     rows = layers[(layers.fold != "WF") & (layers.slot != "__RUN__")]
-    rank = rows.groupby(["slot", "choice"]).roi_train.mean().reset_index()
-    rank = rank.sort_values(["choice", "roi_train", "slot"], ascending=[True, False, True])
-    # leak-free order (training ROI only): layered recipes first, then the plain bases, alternating
+    if not len(rows):
+        return {}
+    # leak-free order: the first fold a (slot, choice) exists in, then its training ROI IN THAT FOLD (no later fold is read).
+    # Ordering by the mean over all folds put one-fold outliers first and looked into later training windows.
+    rank = rows.sort_values("test_from", kind="stable").groupby(["slot", "choice"], as_index=False).first()
+    rank = rank[["slot", "choice", "test_from", "roi_train"]]
+    rank = rank.sort_values(["choice", "test_from", "roi_train", "slot"], ascending=[True, True, False, True])
     rank["r"] = rank.groupby("choice").cumcount()
     rank = rank.sort_values(["r", "choice"])
     chosen = list(zip(rank.slot, rank.choice.astype(int)))[: o["max_policies"]]
@@ -125,6 +175,153 @@ def grade(ctx, L, items, Y, mode):
     return pay
 
 
+def random_control(ctx, L, app, structure, n, kind, k, fb, rules, gone, rate, days, day_legs, p, mode, draws):
+    """K seeds of random legs under the same structure, exposure and leg-gone rules. -> (profit K x D, slips K x D).
+    Every seed draws k random legs of the day (common draws for all structures) and builds slips exactly as a strategy does."""
+    K, D = len(draws), ctx.D
+    seeds, items = [], []
+    special = app == "underdog" and structure == "standard" and n == 3
+    for s in range(K):
+        for day in days:
+            key = (day, k, special)
+            order = draws[s].get(key)
+            if order is None:
+                legs = X.pool_filter(L, app, structure, n, day_legs[day]) if special else day_legs[day]
+                rng = random.Random(f"{s}|{day}|{k}|{int(special)}")
+                order = draws[s][key] = rng.sample(legs, min(k, len(legs)))
+            slips = build_day_slips(L, app, order, structure, n, kind, k, rules, p, mode)
+            if not slips:
+                continue
+            res = (X.resolve_gone(L, app, structure, slips, order, gone, fb, rules) if rate > 0 else [(structure, x) for x in slips])
+            for st, legs in res:
+                items.append((day, st, legs))
+                seeds.append(s)
+    P, N = np.zeros((K, D)), np.zeros((K, D))
+    if items:
+        pay = grade(ctx, L, items, ctx.Y[:1], mode)[0]
+        flat = np.array(seeds, np.int64) * D + np.array([it[0] for it in items], np.int64)
+        P = np.bincount(flat, weights=pay - 1, minlength=K * D).reshape(K, D)
+        N = np.bincount(flat, minlength=K * D).reshape(K, D).astype(float)
+    return P, N
+
+
+def compare_random(ctx, st, keys, P, S, controls, months):
+    """every strategy against random slips of the same structure ON THE DAYS IT BET, weighted by its own slips per day."""
+    V = len(keys)
+    cols = {c: np.full(V, np.nan) for c in ("rand_roi", "rand_roi_2526", "rand_roi_26A", "rand_roi_26B", "rand_roi_wf",
+                                            "rand_roi_p05", "rand_roi_p95", "rand_p")}
+    # the walk-forward gate of past_positive_roi as a day mask per strategy
+    play = np.zeros(S.shape, bool)
+    cp, cs = np.zeros(V), np.zeros(V)
+    for f in months:
+        _, te = X.fold_days(ctx.dates, f)
+        play[te] = (cs > 0) & (cp > 0)
+        cp += P[te].sum(0)
+        cs += S[te].sum(0)
+    periods = (("rand_roi", None), ("rand_roi_2526", (1,)), ("rand_roi_26A", (2,)), ("rand_roi_26B", (3, 4)))
+    groups = {}
+    for v, key in enumerate(keys):
+        groups.setdefault(control_key(key), []).append(v)
+    real = st.roi.values
+    for ck, ix in groups.items():
+        if ck not in controls:
+            continue
+        Pr, Nr = controls[ck]
+        K = len(Pr)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            per_slip = np.where(Nr > 0, Pr / np.maximum(Nr, 1), 0.0)
+        has = (Nr > 0).astype(float)
+        for name, ps in periods + (("rand_roi_wf", "wf"),):
+            W = S[:, ix].astype(float)
+            if ps == "wf":
+                W = W * play[:, ix]
+            elif ps is not None:
+                W = W * np.isin(ctx.day_per, ps)[:, None]
+            with np.errstate(invalid="ignore", divide="ignore"):
+                r = (per_slip @ W) / (has @ W)                    # K x v
+            ok = np.isfinite(r).any(0)
+            mean = np.full(len(ix), np.nan)
+            mean[ok] = np.nanmean(r[:, ok], axis=0)
+            cols[name][ix] = mean
+            if ps is None and ok.any():
+                j = np.array(ix)[ok]
+                cols["rand_roi_p05"][j] = np.nanquantile(r[:, ok], 0.05, axis=0)
+                cols["rand_roi_p95"][j] = np.nanquantile(r[:, ok], 0.95, axis=0)
+                cols["rand_p"][j] = ((r[:, ok] >= real[j] - 1e-12).sum(0) + 1) / (K + 1)
+    for c, v in cols.items():
+        st[c] = v
+    st["beats_random"] = np.nan_to_num(st.roi.values - st.rand_roi_p95.values, nan=-1.0) > 0
+    return st
+
+
+def control_key(key):
+    """(structure, n, kind, pool width, fallback) of the random control a strategy key is read against."""
+    _, k, comp, structure, n, fb, _ = key
+    return (structure, n, "addleg" if comp == "addleg" else "chunk", k, fb)
+
+
+def control_rows(ctx, app, controls):
+    """one row per control: mean ROI and median risk figures over the seeds."""
+    rows = []
+    for (structure, n, kind, k, fb), (Pr, Nr) in controls.items():
+        if not Nr.sum():
+            continue
+        m = X.period_metrics(Pr.T, Nr.T, ctx.day_per)
+        row = dict(strategy_id=X.short_id(app, "random", k, kind, structure, n, fb), pool=CONTROL, pool_width=k, composition=kind,
+                   structure=structure, n=n, fallback=fb, layers_choice=-1, preferred=bool(n and n in PREFERRED[structure]),
+                   pricing_flag=X.structure_flag(app, structure, n))
+        for c in m.columns:
+            x = m[c].values.astype(float)
+            x = x[np.isfinite(x)]
+            row[c] = float((x.mean() if c.startswith(("roi", "profit")) else np.median(x))) if len(x) else np.nan
+        roi = m.roi.values[np.isfinite(m.roi.values)]
+        row.update(rand_roi=row["roi"], rand_roi_2526=row.get("roi_2526"), rand_roi_26A=row.get("roi_26A"),
+                   rand_roi_26B=row.get("roi_26B"), rand_roi_p05=float(np.quantile(roi, 0.05)),
+                   rand_roi_p95=float(np.quantile(roi, 0.95)), beats_random=False, low_sample=False, slips_wf=0)
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def skip_reason(L, app, structure, n, k, rules, order):
+    """why a day with pool legs produced no slip."""
+    legs = X.pool_filter(L, app, structure, n, order)[:k]
+    need = n or 2
+    if len(legs) < need:
+        return "too_few_legs"
+    if len({L.player[i] for i in legs}) < need:
+        return "too_few_players"
+    if rules["one_per_game"] and len({L.game[i] for i in legs}) < need:
+        return "one_per_game"
+    return "exposure_or_team_caps"
+
+
+def structure_table(app, st, low):
+    """every structure 2-6 of both families: what was built and how it did, or why nothing was."""
+    rows = []
+    for structure in FAMILIES[app]:
+        for n in range(2, 7):
+            offered = (structure, n) in X.structures_for(app)
+            row = dict(structure=structure, n=n, offered=offered, preferred=n in PREFERRED[structure],
+                       note=X.structure_flag(app, structure, n), strategies=0, strategies_full_sample=0, positive=0, beat_random=0,
+                       best_roi=np.nan, best_roi_wf=np.nan, median_roi=np.nan, random_roi=np.nan)
+            if not offered:
+                row["note"] = ("Fliff is Max only (owner rules)" if app == "fliff" else f"the app has no {n}-pick {structure}")
+            elif len(st):
+                m = st[(st.structure == structure) & (st.n == n)]
+                s, c = m[m.pool != CONTROL], m[(m.pool == CONTROL) & (m.composition == "chunk")]
+                full = s[s.slips >= low]
+                row.update(strategies=len(s), strategies_full_sample=len(full), positive=int((full.roi > 0).sum()),
+                           beat_random=int(full.beats_random.sum()) if len(full) else 0,
+                           best_roi=float(full.roi.max()) if len(full) else np.nan,
+                           best_roi_wf=float(full.roi_wf.max()) if len(full) else np.nan,
+                           median_roi=float(full.roi.median()) if len(full) else np.nan,
+                           random_roi=float(c.roi.mean()) if len(c) else np.nan)
+                if not len(s):
+                    row["note"] = (row["note"] + "; " if row["note"] else "") + "no strategy: no slips, or below the store threshold (see x2_slips_pools)"
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def period_roi(ctx, day, pay, prefix):
     """ROI of one strategy's slips (day index, payout multiple) over all / 2025-26 / 2026-27 A / B."""
     out, per = {}, ctx.day_per[day]
@@ -155,12 +352,13 @@ def _strategy_rows(app, keys):
         pname, k_, comp, structure, n, fb, choice = k
         rows.append(dict(strategy_id=X.short_id(app, *k[:6]), pool=pname, pool_width=k_, composition=comp, structure=structure, n=n,
                          fallback=fb, layers_choice=choice, preferred=bool(n and n in PREFERRED[structure]),
-                         pricing_flag=X.structure_flag(app, structure)))
+                         pricing_flag=X.structure_flag(app, structure, n)))
     return rows
 
 
 def run_slips(ctx, names, M, layers, app, opts=None, progress=None):
-    """-> dict(strategies, daily, sets, legs, runs) frames."""
+    """-> dict(strategies, daily, sets, legs, runs, pools, structures) frames. Never empty-handed: the fixed pools and the random
+    control need no selection, and pools / structures say why anything is missing."""
     o = dict(DEFAULTS, **(opts or {}))
     mode = o["mode"]
     same_game = bool(o["same_game"]) and app == "underdog"
@@ -177,7 +375,20 @@ def run_slips(ctx, names, M, layers, app, opts=None, progress=None):
             L2.mult = [m * (1 - o["haircut"]) if h else m for m, h in zip(L2.mult, is_def)]
             alts.append(("roi_haircut", L2, mode))
     alt_rows = []
+    test = o["test_days"]
+    if test is None:                                   # the walk-forward test windows of the layers, else every day
+        test = np.zeros(ctx.D, bool)
+        if len(layers):
+            for a, b in layers[(layers.fold != "WF") & (layers.slot != "__RUN__")][["test_from", "test_to"]].drop_duplicates().values:
+                test |= X.fold_days(ctx.dates, dict(test_from=a, test_to=b))[1]
+        if not test.any():
+            test[:] = True
     policies = build_policies(ctx, names, M, layers, o, progress)
+    if o["fixed"]:
+        policies.update(fixed_policies(ctx, test, progress))
+    test_list = [int(x) for x in np.flatnonzero(test)]
+    pool_rows, below = [], 0
+    kmax = max(o["ks"])
     rate = X.MEASURED_PULL[app] if o["pull_rate"] == "measured" else float(o["pull_rate"])
     gone = X.gone_mask(ctx.tie, ctx.d, rate, o["pull_seed"])
     kw = {}
@@ -196,9 +407,13 @@ def run_slips(ctx, names, M, layers, app, opts=None, progress=None):
         pools = day_pools(ctx, pol["score"])
         p = np.where(np.isfinite(pol["p"]), pol["p"], 0.5)
         seen_slips = set()
+        comps = o["comps"]
+        if pol.get("fixed"):
+            comps = tuple(c for c in comps if c in o["fixed_comps"]) or comps
+        why, got, by_struct, kept = dict.fromkeys(REASONS + ("removed_by_pull",), 0), set(), {}, len(keys)
         for k in o["ks"]:
             cache = {}
-            for comp in o["comps"]:
+            for comp in comps:
                 variants = [(s, 0) for s in dict.fromkeys(s for s, _ in structs)] if comp == "addleg" else structs
                 for structure, n in variants:
                     ck = (comp, n, structure if (comp == "addleg" or (app == "underdog" and structure == "standard" and n >= 3)) else "")
@@ -206,6 +421,17 @@ def run_slips(ctx, names, M, layers, app, opts=None, progress=None):
                         cache[ck] = {day: build_day_slips(L, app, order, structure, n, comp, k, rules, p, mode)
                                      for day, order in pools.items()}
                     built = cache[ck]
+                    diag = k == kmax and comp == comps[0]
+                    if diag:
+                        label = f"{structure}{n}" if n else f"{structure}:addleg"
+                        by_struct[label] = sum(bool(built.get(d)) for d in test_list)
+                        for d in test_list:
+                            if built.get(d):
+                                got.add(d)
+                            elif d not in pools:
+                                why["no_leg_in_pool"] += 1
+                            else:
+                                why[skip_reason(L, app, structure, n, k, rules, pools[d])] += 1
                     if not any(built.values()):
                         continue
                     for fb in fallbacks:
@@ -217,7 +443,10 @@ def run_slips(ctx, names, M, layers, app, opts=None, progress=None):
                             res = (X.resolve_gone(L, app, structure, slips, pools[day], gone, fb, rules) if rate > 0
                                    else [(structure, s) for s in slips])
                             items += [(day, st, legs) for st, legs in res]
-                        if len(items) < o["min_slips_store"]:
+                            if diag and fb == fallbacks[0] and not res:
+                                why["removed_by_pull"] += 1
+                        if len(items) < max(1, o["min_slips_store"]) or len({it[0] for it in items}) < o["min_days_store"]:
+                            below += 1
                             continue
                         fp = hash((structure, fb, tuple((d, st, tuple(l)) for d, st, l in items)))
                         if fp in seen_slips:                       # another pool width / composition built the same slips
@@ -248,23 +477,83 @@ def run_slips(ctx, names, M, layers, app, opts=None, progress=None):
                         sets[sid] = blob
                         daily.append(dict(strategy_id=X.short_id(app, *key[:6]), set_id=sid, slips=len(items),
                                           pnl=float(pnl[0].sum()), blob=X.pack(dict(pay=pay[0].astype(np.float32)))))
+        pool_rows.append(dict(pool=pname, test_days=len(test_list), days_with_legs=sum(d in pools for d in test_list),
+                              days_with_slip=len(got), strategies=len(keys) - kept, width_checked=kmax,
+                              days_by_structure=json.dumps(by_struct), **{f"skip_{r}": v for r, v in why.items()}))
+        if progress:
+            progress(f"pool {pname}: slip on {len(got)}/{len(test_list)} test days; {len(keys) - kept} strategies; skipped "
+                     f"day x structure (width {kmax}): " + (", ".join(f"{r} {v}" for r, v in why.items() if v) or "none"))
         if progress and (pi % 10 == 9 or pi == len(policies) - 1):
             progress(f"slips: {pi + 1}/{len(policies)} pools, {len(keys):,} strategies")
-    if not keys:
-        return dict(strategies=pd.DataFrame(), daily=pd.DataFrame(), sets=pd.DataFrame(), legs=pd.DataFrame(), runs=pd.DataFrame())
-    st, runs = measure(ctx, app, keys, np.array(P).T, np.array(S).T, plc, o, policies)
-    if alts:
-        st = pd.concat([st, pd.DataFrame(alt_rows)], axis=1)
-    if same_game:
-        st["pricing_flag"] = [(f + "; " if f else "") + f"same-game sensitivity, ud_sg_factor {X.UD_SG_SENSITIVITY}" for f in st.pricing_flag]
-    st["grading_note"] = P2.UD_DEFAULT_NOTE if n_default else ""
-    st["roi_nopull"] = PN
-    st["pull_rate"] = rate
+
+    # ---- random-leg control: same structures, exposure and pull rules, on the same test days
+    controls = {}
+    if o["random_seeds"]:
+        live = test[ctx.d]
+        order = np.lexsort((ctx.tie, ctx.d))
+        order = order[live[order]]
+        cut = np.flatnonzero(np.r_[True, ctx.d[order][1:] != ctx.d[order][:-1], True]) if len(order) else []
+        day_legs = {int(ctx.d[order[a]]): order[a:b].tolist() for a, b in zip(cut[:-1], cut[1:])}
+        days = sorted(day_legs)
+        p_rand = market_p(ctx)
+        draws = [dict() for _ in range(o["random_seeds"])]
+        jobs = []
+        for structure, n in structs:
+            jobs += [(structure, n, "chunk")]
+        if "addleg" in o["comps"]:
+            jobs += [(s_, 0, "addleg") for s_ in dict.fromkeys(s_ for s_, _ in structs)]
+        t0 = time.time()
+        for j, (structure, n, kind) in enumerate(jobs):
+            for k in o["ks"]:
+                for fb in fallbacks:
+                    Pr, Nr = random_control(ctx, L, app, structure, n, kind, k, fb, rules, gone, rate, days, day_legs, p_rand, mode,
+                                            draws)
+                    controls[(structure, n, kind, k, fb)] = (Pr, Nr)
+            if progress:
+                progress(f"random control {structure}{n or ':addleg'}: {j + 1}/{len(jobs)} ({o['random_seeds']} seeds, "
+                         f"{time.time() - t0:.0f}s)")
+
+    low = o["low_sample_slips"]
+    months = X.month_folds(ctx.dates, 0) or [dict(test_from=ctx.dates[0], test_to=ctx.dates[-1])]
+    if keys:
+        Pm, Sm = np.array(P).T, np.array(S).T
+        st, runs = measure(ctx, app, keys, Pm, Sm, plc, o, policies)
+        if alts:
+            st = pd.concat([st, pd.DataFrame(alt_rows)], axis=1)
+        st["roi_nopull"] = PN
+        st["low_sample"] = st.slips < low
+        st = compare_random(ctx, st, keys, Pm, Sm, controls, months)
+        full = st[~st.low_sample]
+        extra = [dict(metric="strategies_full_sample", value=float(len(full)), null_mean=np.nan, p=np.nan),
+                 dict(metric="beat_random_p95", value=float(full.beats_random.sum()), null_mean=0.05 * len(full), p=np.nan),
+                 dict(metric="beat_random_p95_and_positive", value=float((full.beats_random & (full.roi > 0)).sum()),
+                      null_mean=np.nan, p=np.nan)]
+        if "placebo_p" in st.columns:
+            extra.append(dict(metric="beat_every_placebo_shuffle", value=float((full.placebo_p <= 1 / (K + 1) + 1e-9).sum()),
+                              null_mean=len(full) / (K + 1), p=np.nan))
+        runs = pd.concat([runs, pd.DataFrame(extra)], ignore_index=True)
+    else:
+        st, runs = pd.DataFrame(), pd.DataFrame([dict(metric="strategies", value=0.0, null_mean=np.nan, p=np.nan)])
+    runs = pd.concat([runs, pd.DataFrame([dict(metric="below_store_threshold", value=float(below), null_mean=np.nan, p=np.nan)])],
+                     ignore_index=True)
+    ctl = control_rows(ctx, app, controls)
+    if len(ctl):
+        st = pd.concat([st, ctl], ignore_index=True) if len(st) else ctl
+    if len(st):
+        if same_game:
+            st["pricing_flag"] = [(f + "; " if f else "") + f"same-game sensitivity, ud_sg_factor {X.UD_SG_SENSITIVITY}"
+                                  for f in st.pricing_flag]
+        st["grading_note"] = P2.UD_DEFAULT_NOTE if n_default else ""
+        st["pull_rate"] = rate
+        for c in ("beats_random", "low_sample", "preferred", "bar_pass", "pos_2526", "pos_both"):
+            if c in st.columns:                    # the controls have no gate flags: keep the column boolean
+                st[c] = st[c].eq(True)
     idx = sorted(used_legs, key=used_legs.get)
     legs = [[L.player[i], L.game[i], L.prop[i], L.side[i], float(ctx.df.line.values[i]), L.line_type[i]] for i in idx]
     return dict(strategies=st, daily=pd.DataFrame(daily),
                 sets=pd.DataFrame(dict(set_id=list(sets), blob=list(sets.values()))),
-                legs=pd.DataFrame(dict(part=[0], blob=[zlib.compress(json.dumps(legs).encode(), 6)])), runs=runs)
+                legs=pd.DataFrame(dict(part=[0], blob=[zlib.compress(json.dumps(legs).encode(), 6)])) if legs else pd.DataFrame(),
+                runs=runs, pools=pd.DataFrame(pool_rows), structures=structure_table(app, st, low))
 
 
 def measure(ctx, app, keys, P, S, plc, o, policies):
@@ -339,12 +628,16 @@ def options_from_env():
     if ENV.get("FALLBACKS"):
         o["fallbacks"] = tuple(x for x in ENV["FALLBACKS"].split(",") if x in ("sub", "shrink", "drop"))
     for env, key in (("MAX_POLICIES", "max_policies"), ("MIN_SLIPS_STORE", "min_slips_store"), ("BOOT", "boot_b"),
-                     ("MAX_SLIPS_STRATEGY_DAY", "max_slips_strategy_day"), ("MAX_AVG_SPREAD", "max_avg_spread"), ("PULL_SEED", "pull_seed")):
+                     ("MAX_SLIPS_STRATEGY_DAY", "max_slips_strategy_day"), ("MAX_AVG_SPREAD", "max_avg_spread"), ("PULL_SEED", "pull_seed"),
+                     ("MIN_DAYS_STORE", "min_days_store"), ("LOW_SAMPLE_SLIPS", "low_sample_slips"), ("RANDOM_SEEDS", "random_seeds")):
         if ENV.get(env):
             o[key] = int(ENV[env])
     for env, key in (("PULL_RATE", "pull_rate"), ("P_SOURCE", "p_source"), ("MODE", "mode")):
         if ENV.get(env):
             o[key] = ENV[env]
+    if ENV.get("FIXED_COMPS"):
+        o["fixed_comps"] = tuple(x for x in ENV["FIXED_COMPS"].split(",") if x in DEFAULTS["comps"])
+    o["fixed"] = P1.flag("FIXED_POOLS", True)
     o["mixes"] = P1.flag("MIXES", True)
     o["same_game"] = P1.flag("UD_SAME_GAME", False)
     if ENV.get("UD_DEFAULT_HAIRCUT"):
@@ -378,47 +671,108 @@ def main():
         raise SystemExit("UD_SAME_GAME=1 is a sensitivity run: give it its own TAG (e.g. p3sg) so Phase 4 does not mix it in")
     conn = psycopg.connect(ENV["DATABASE_URL"], autocommit=True)
     conn.execute("SET statement_timeout = '900s'")
-    ctx = P2.prepare_context(conn, app, opts)
-    names, M = P2.load_signal_matrix(conn, ctx)
+    started, prepare = {}, E.prepare_legs
+
+    def spy(*args, **kw):                   # keep the gate counts (legs of already started games) for the summary
+        df, info = prepare(*args, **kw)
+        started.update(info)
+        return df, info
+
+    E.prepare_legs = spy
+    try:
+        ctx = P2.prepare_context(conn, app, opts)
+    finally:
+        E.prepare_legs = prepare
+    log(f"legs excluded because their game had started: {started.get('excluded_started', 0):,}")
     source = ENV.get("LAYERS", "table")
+    folds = X.month_folds(ctx.dates, int(ENV.get("WF_TRAIN_DAYS", 40)))
+    names, M = [], None
     if source == "table":
         ltag = ENV.get("LAYERS_TAG", "p2")
         if not re.fullmatch(r"[A-Za-z0-9_-]+", ltag):
             raise SystemExit("bad LAYERS_TAG")
+        names, M = P2.load_signal_matrix(conn, ctx)
         layers = read_layers(conn, app, ltag)
     else:                                   # base = walk-forward bands without layers; inline = run phase 2 here (smoke tests)
         o2 = P2.options_from_env()
-        folds = X.month_folds(ctx.dates, int(ENV.get("WF_TRAIN_DAYS", 40)))
         specs = X.select_bases_recompute(ctx, folds, o2["levels"], None, o2["min_n"], o2["min_days"], o2["maxn"], o2["per_group"],
                                          o2["max_slots"], log=log)
+        per_fold = {f["fold"]: sum(c["fold"] == f["fold"] for c in specs) for f in folds}
+        empty = [f for f, v in per_fold.items() if not v]
+        log(f"base bands: {len(specs)} over {len(folds)} folds; folds with none: {empty or 'none'} (the fixed pools cover every test day)")
         if not specs:
-            raise SystemExit("no walk-forward base bands: more history or lower MIN_N / MIN_DAYS")
-        if source == "base":
-            o2["beam"], o2["top"] = 1, 0
-        layers = P2.run_layers(ctx, names, M, specs, folds, o2, progress=log)
+            layers = pd.DataFrame()
+        elif source == "base":
+            layers = base_layers(specs)
+        else:
+            names, M = P2.load_signal_matrix(conn, ctx)
+            layers = P2.run_layers(ctx, names, M, specs, folds, o2, progress=log)
+    if folds:
+        o["test_days"] = np.zeros(ctx.D, bool)
+        for f in folds:
+            o["test_days"] |= X.fold_days(ctx.dates, f)[1]
+    else:
+        log("too little history for a walk-forward fold: fixed pools and random control on every day")
     res = run_slips(ctx, names, M, layers, app, o, progress=log)
-    st = res["strategies"]
-    if not len(st):
-        raise SystemExit("no strategy produced enough slips")
-    log(f"{len(st):,} strategies, {int(st.slips.sum()):,} graded slips; pull rate {st.pull_rate.iloc[0]:.3f}")
-    pd.set_option("display.width", 260)
-    print(res["runs"].to_string(index=False), flush=True)
-    cols = ["pool", "pool_width", "composition", "structure", "n", "slips", "spd", "roi", "roi_2526", "roi_26A", "roi_26B", "maxdd",
-            "streak", "drought", "roi_ex3", "placebo_p", "p_by"]
-    cols += [c for c in ("roi_central", "roi_haircut", "all_less_share") if c in st.columns]
-    print(st.sort_values("boot_lo", ascending=False).head(20)[cols].round(3).to_string(index=False), flush=True)
-    log(f"bar pass {int(st.bar_pass.sum())}, positive 2025-26 and 2026-27 {int(st.pos_both.sum())}; blobs "
-        f"{(res['daily'].blob.map(len).sum() + res['sets'].blob.map(len).sum()) / 1e6:.1f} MB")
+    conn.close()
+    report(res, o, log)
     if P1.flag("WRITE", False):
-        for table, frame in (("x2_slips_strategies", st), ("x2_slips_daily", res["daily"]), ("x2_slips_sets", res["sets"]),
-                             ("x2_slips_legs", res["legs"]), ("x2_slips_runs", res["runs"])):
-            frame = frame.copy()
+        conn = psycopg.connect(ENV["DATABASE_URL"], autocommit=True)         # fresh: the compute above takes long
+        conn.execute("SET statement_timeout = '900s'")
+        for table, key in (("x2_slips_strategies", "strategies"), ("x2_slips_daily", "daily"), ("x2_slips_sets", "sets"),
+                           ("x2_slips_legs", "legs"), ("x2_slips_runs", "runs"), ("x2_slips_pools", "pools"),
+                           ("x2_slips_structures", "structures")):
+            frame = res[key].copy()
+            if not len(frame):
+                log(f"nothing to write to {table}")
+                continue
             frame.insert(0, "app", app)
             frame.insert(0, "tag", tag)
-            X.write_table(conn, table, frame, app, tag, log)
+            for attempt in range(4):                    # several apps may create the same table at the same moment
+                try:
+                    X.write_table(conn, table, frame, app, tag, log)
+                    break
+                except psycopg.Error as err:
+                    if attempt == 3:
+                        raise
+                    log(f"write to {table} failed ({type(err).__name__}), retrying")
+                    time.sleep(15 * (attempt + 1))
     else:
         log("dry run (WRITE=1 to store)")
     log("DONE")
+
+
+def base_layers(specs):
+    """the plain walk-forward bands as layer rows (choice 0, no filters): no layer search at all."""
+    return pd.DataFrame([dict(fold=c["fold"], test_from=c["test_from"], test_to=c["test_to"], slot=c["slot"], choice=0,
+                              level=c["level"], prop=c["prop"], side=c["side"], line_type=c["line_type"], rank_key=c["rank_key"],
+                              i=c["i"], j=c["j"], layers="[]", roi_train=c["roi_train"]) for c in specs])
+
+
+def report(res, o, say):
+    """plain summary; ends the same way whether or not anything qualified."""
+    o = dict(DEFAULTS, **o)
+    st = res["strategies"]
+    pd.set_option("display.width", 320)
+    print(res["runs"].to_string(index=False), flush=True)
+    print("\nevery structure (full-sample = at least LOW_SAMPLE_SLIPS slips):", flush=True)
+    print(res["structures"].round(3).to_string(index=False), flush=True)
+    if not len(st):
+        say("SUMMARY: no slip could be built for any structure; see x2_slips_pools for the reasons")
+        return
+    s = st[st.pool != CONTROL]
+    full = s[~s.low_sample] if len(s) else s
+    if not len(full):
+        say(f"SUMMARY: {len(s):,} strategies, none with {o['low_sample_slips']} slips; {len(st) - len(s)} random controls")
+        return
+    cols = ["pool", "pool_width", "composition", "structure", "n", "slips", "spd", "roi", "rand_roi", "rand_roi_p95", "roi_wf",
+            "rand_roi_wf", "roi_2526", "roi_26A", "roi_26B", "losing_days", "streak", "maxdd", "drought", "placebo_p", "p_by"]
+    cols = [c for c in cols + ["roi_central", "roi_haircut", "all_less_share"] if c in st.columns]
+    print("\nbest 20 by walk-forward ROI (then ROI):", flush=True)
+    print(full.sort_values(["roi_wf", "roi"], ascending=False).head(20)[cols].round(3).to_string(index=False), flush=True)
+    say(f"SUMMARY: {len(s):,} strategies ({len(full):,} full sample), {int(s.slips.sum()):,} graded slips; positive "
+        f"{int((full.roi > 0).sum())}; above random p95 {int(full.beats_random.sum())} (about {0.05 * len(full):.0f} expected by "
+        f"chance); positive 2025-26 and 2026-27 {int(full.pos_both.sum())}; bar pass {int(full.bar_pass.sum())}")
 
 
 # ====================================================================================== unit tests
@@ -432,13 +786,14 @@ def run_tests():
     specs = X.select_bases_recompute(ctx, folds, ("sl",), per_group=1, max_slots=4)
     names, M = P2.feature_matrix(ctx)
     lay = P2.run_layers(ctx, names, M, specs, folds, dict(min_layer_n=30, beam=6, top=1))
-    o = dict(max_policies=4, ks=(8,), pull_rate=0.0, comps=("chunk", "wheel", "addleg"), min_slips_store=5, boot_b=50)
+    o = dict(max_policies=4, ks=(8,), pull_rate=0.0, comps=("chunk", "wheel", "addleg"), min_slips_store=5, boot_b=50, random_seeds=8)
     res = run_slips(ctx, names, M, lay, "underdog", o)
     st, daily = res["strategies"], res["daily"]
-    assert len(st) and st.strategy_id.is_unique and set(daily.strategy_id) == set(st.strategy_id)
-    assert set(st.structure) <= {"standard", "flex"} and st[(st.structure == "standard")].n.max() <= 3
-    assert (st[(st.structure == "standard") & (st.n == 3)].shape[0] == 0 or
-            st[(st.structure == "standard") & (st.n == 3)].pool.str.contains("rebounds|mix").all())
+    assert st.strategy_id.is_unique
+    ctl, st = st[st.pool == CONTROL], st[st.pool != CONTROL]
+    assert len(st) and set(daily.strategy_id) == set(st.strategy_id) and len(ctl)
+    assert set(st.structure) <= {"standard", "flex"}
+    assert st.pool.str.startswith("fixed:").any() and st.pool.str.startswith("fixed:p_mkt|unders").any()
     # every stored slip regrades to the stored profit, legal and only on test days
     legs = json.loads(zlib.decompress(res["legs"].blob.iloc[0]))
     sets = dict(zip(res["sets"].set_id, res["sets"].blob))
@@ -459,9 +814,18 @@ def run_tests():
             assert n >= 2 and len({L.player[i] for i in ix}) == n and len({L.team[i] for i in ix}) == n
             v = X.payout_of(L, stt.structure, ix, [int(L.y[i]) for i in ix])
             assert abs(v - pay[s]) < 1e-5
+    # Underdog 3-pick Standard stays rebound Unders only, whatever the pool
+    blob_of = dict(zip(daily.strategy_id, daily.set_id))
+    for sid in st[(st.structure == "standard") & (st.n == 3)].strategy_id:
+        z, off = X.unpack(sets[blob_of[sid]]), 0
+        for n in map(int, z["size"][:100]):
+            g = [legs[k] for k in z["legs"][off:off + n]]
+            off += n
+            assert n < 3 or all(x[2] == "rebounds" and x[3] == "less" for x in g)
     # pulls: fewer or equal slips, never a single leg, and the no-pull figure is the no-pull run's
     res2 = run_slips(ctx, names, M, lay, "underdog", dict(o, pull_rate=0.3, fallbacks=("sub", "drop")))
     s2 = res2["strategies"]
+    s2 = s2[s2.pool != CONTROL]
     assert set(s2.fallback) == {"sub", "drop"} and (s2.pull_rate == 0.3).all()
     for b in res2["sets"].blob:
         assert X.unpack(b)["size"].min() >= 2
@@ -487,15 +851,38 @@ def run_tests():
     # default-line haircut and the two-table / two-mode figures
     ctx.df["ud_def"] = 1.0
     hc = run_slips(ctx, names, M, lay, "underdog", o)["strategies"]
+    hc = hc[hc.pool != CONTROL]
     assert (hc.roi_haircut <= hc.roi + 1e-12).all() and (hc.roi_haircut < hc.roi - 1e-4).any() and hc.grading_note.str.len().gt(0).all()
     ctx.df.drop(columns="ud_def", inplace=True)
     bt = E.prepare_legs(raw.assign(app="betr", mult=np.nan, mult_src="missing", line_type="regular"), "betr", E.Opts(), trailing=False)[0]
     cb = X.Ctx(bt, info["dates"], {k: ctx.R[k] for k in ("p_mkt", "hr10")}, 2)
     sb = X.select_bases_recompute(cb, folds, ("sl",), per_group=1, max_slots=4)
     bres = run_slips(cb, names, M, P2.run_layers(cb, names, M, sb, folds, dict(min_layer_n=30, beam=4, top=1)), "betr", o)["strategies"]
+    bres = bres[bres.pool != CONTROL]
     assert {"roi_central", "all_less_share", "roi_allless", "roi_allless_central"} <= set(bres.columns)
     m = bres.roi_allless.notna()
     assert (bres.roi_central >= bres.roi - 1e-12).all() and (bres.roi_allless_central[m] >= bres.roi_allless[m] - 1e-12).all()
+    # random control: every strategy is read against it; same structure, same days
+    assert {"rand_roi", "rand_roi_p95", "rand_p", "beats_random", "low_sample", "rand_roi_wf"} <= set(st.columns)
+    assert st.rand_roi.notna().all() and ((st.rand_p > 0) & (st.rand_p <= 1)).all() and (ctl.slips > 0).all()
+    assert (st.beats_random == (st.roi > st.rand_roi_p95)).all()
+    # all sizes of both structures are attempted and reported, losing or not
+    tab = res["structures"]
+    assert len(tab) == 10 and set(tab[~tab.offered].n) == {2} and (tab[tab.offered].strategies > 0).all()
+    assert {"days_with_slip", "skip_too_few_legs", "skip_one_per_game"} <= set(res["pools"].columns)
+    # no base band at all: the fixed pools and the random control still give results
+    none = run_slips(ctx, names, M, pd.DataFrame(), "underdog", dict(o, ks=(6,), comps=("chunk",)))
+    assert len(none["strategies"]) and none["strategies"].pool.str.match("fixed:|random:").all()
+    # nothing qualifies: still results, no exception
+    nil = run_slips(ctx, names, M, lay, "underdog", dict(o, ks=(6,), comps=("chunk",), min_slips_store=10 ** 9))
+    assert set(nil["strategies"].pool) == {CONTROL} and len(nil["structures"]) == 10 and len(nil["pools"])
+    report(nil, o, lambda *a: None)
+    # training-ROI ordering never reads a later fold
+    cut = lay[(lay.fold != "WF") & (lay.slot != "__RUN__")]
+    later = cut.assign(roi_train=np.where(cut.test_from > cut.test_from.min(), 99.0, cut.roi_train))
+    first = build_policies(ctx, names, M, cut, dict(DEFAULTS, max_policies=2, mixes=False))
+    assert list(first) == list(build_policies(ctx, names, M, later, dict(DEFAULTS, max_policies=2, mixes=False)))
+    print("ok  random control, fixed pools, all structures reported, empty selection and empty result handled")
     print("ok  slips: legal, regrade to stored P&L, test days only, pull rules, metrics and run-level gates")
     print("ok  slips: one leg per game by default, same-game sensitivity flagged, haircut and conservative/central figures")
 
