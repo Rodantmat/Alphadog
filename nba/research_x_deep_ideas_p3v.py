@@ -8,7 +8,12 @@ def q(sql, p=None):
     cur = C.execute(sql, p); return pd.DataFrame(cur.fetchall(), columns=[x.name for x in cur.description])
 C.execute("create table if not exists nba_research.x_deep_ideas_log(run text, ts timestamptz default now(), app text, kind text, m jsonb)")
 C.execute("delete from nba_research.x_deep_ideas_log where run='p3v'")
+def clean(o):
+    if isinstance(o, dict): return {str(k): clean(v) for k, v in o.items()}
+    if isinstance(o, float) and not np.isfinite(o): return None
+    return o
 def log(kind, m):
+    m = clean(m)
     C.execute("insert into nba_research.x_deep_ideas_log(run,app,kind,m) values('p3v','underdog',%s,%s)", (kind, json.dumps(m, default=str)))
     print(kind, json.dumps(m, default=str), flush=True)
 STD = 1 / 0.56
