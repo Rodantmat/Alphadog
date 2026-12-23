@@ -1599,7 +1599,20 @@ def run_tests():
     g.loc[1, "mult"], g.loc[1, "mult_model"] = np.nan, 0.8
     assert prepare_legs(g, "underdog", Opts())[1]["rows_used"] == 5
     assert prepare_legs(g, "underdog", Opts(include_modelled=True))[1]["rows_used"] == 6
-    print("ok  default / missing / modelled / promo gates")
+    g.loc[3, "mult_src"] = "price_derived"
+    assert prepare_legs(g, "underdog", Opts())[1]["rows_used"] == 4
+    assert prepare_legs(g, "underdog", Opts(include_modelled=True))[1]["rows_used"] == 6
+    b = _toy().assign(app="betr", mult=np.nan, mult_src="missing")
+    b.loc[0, "line_type"] = "alternate"
+    bf = prepare_legs(b, "betr", Opts())[0]
+    assert len(bf) == 7 and (bf.mult == 1).all()
+    for other in ("fliff_sb", "pick6"):
+        try:
+            prepare_legs(_toy(), other, Opts())
+            raise AssertionError(other)
+        except ValueError:
+            pass
+    print("ok  default / missing / modelled / price_derived / promo gates, Betr without multiplier, excluded apps")
 
     # multiplicity and bootstrap
     q = by_adjust(np.array([0.001, 0.5]), 100)
