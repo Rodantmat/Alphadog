@@ -450,27 +450,27 @@ def fit_models(K, F, D, y, folds, rounds, info):
         tr = (ym < m) & graded
         te = ym == m
         start = folds.start[m]
-        sc_c = standardise(D.C[:, D.Cn:], tr)
-        sc_d = standardise(D.D[:, D.Dn:], tr)
 
         def scaled(M, nfix, sc, rows):
             Z = M[rows]
             Z[:, nfix:] = np.nan_to_num((Z[:, nfix:] - sc[0]) / sc[1], nan=0.0, posinf=0.0, neginf=0.0)
             np.clip(Z[:, nfix:], -8, 8, out=Z[:, nfix:])
             return Z
+        # the logistic on everything is fitted separately on priced and unpriced legs
         specs = [("mkt_cal", None, D.A, has_m, off0, 5.0), ("books", None, D.B, priced, off0, 50.0),
-                 ("proj", (D.Cn, sc_c), D.C, np.ones(n, bool), D.off_proj, 100.0),
-                 ("lr", (D.Dn, sc_d), D.D, np.ones(n, bool), D.off_all, 100.0)]
-        for name, sc, M, rows, off, lam in specs:
+                 ("proj", D.Cn, D.C, np.ones(n, bool), D.off_proj, 100.0),
+                 ("lr", D.Dn, D.D, priced, D.off_all, 100.0), ("lr", D.Dn, D.D, ~priced, D.off_all, 100.0)]
+        for si, (name, nfix, M, rows, off, lam) in enumerate(specs):
             a, b = tr & rows, te & rows
             if a.sum() < 1000 or not b.any():
                 continue
-            Xa = scaled(M, sc[0], sc[1], a) if sc else M[a]
-            Xb = scaled(M, sc[0], sc[1], b) if sc else M[b]
+            sc = standardise(M[:, nfix:], a) if nfix else None
+            Xa = scaled(M, nfix, sc, a) if nfix else M[a]
+            Xb = scaled(M, nfix, sc, b) if nfix else M[b]
             ya, oa = y[a].astype(float), off[a].astype(float)
             for h, hl in enumerate(HL_LR):
                 w = wr[a] * 0.5 ** ((start - d[a]) / hl)
-                key = (name, h)
+                key = (si, h)
                 beta = fit_logit(Xa, ya, oa, w, lam, warm.get(key), iters=4 if key in warm else 12)
                 warm[key] = beta
                 raw[name][h][b] = pred_logit(Xb, beta, off[b].astype(float))
