@@ -89,7 +89,8 @@ L = L.drop_duplicates(["d", "app", "pid", "prop", "line", "side", "lt"])
 L = L[~((L.app == "prizepicks") & (L["lt"] != "regular") & (L.side == "Under"))]
 _pp = L.app == "prizepicks"; _ud = L.app == "underdog"
 bad = (_pp & (L["lt"] == "goblin") & (L.mult > 1.80)) | (_pp & (L["lt"] == "demon") & (L.mult < 1.77)) | (_ud & (L["lt"] == "lower_payout") & (L.mult > 1.79)) | (_ud & (L["lt"] == "higher_payout") & (L.mult < 1.78))
-log(f"dropped {int(bad.sum())} legs whose multiplier contradicts the line type")
+bad = bad | ((_pp | _ud) & (L["lt"] != "regular") & ((L.mult - 1.7857).abs() < 0.006))
+log(f"dropped {int(bad.sum())} legs whose multiplier contradicts the line type or is the 1.7857 default")
 L = L[~bad]
 L["void"] = False; L["derived"] = False
 log(f"graded legs {len(L)}")
