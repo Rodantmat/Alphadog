@@ -142,3 +142,12 @@ One row out of 33,290. It fails 24/25 badly and has a 98-unit 25/26 drawdown: no
 ## Other limits
 - 24/25 Underdog is not usable as evidence: 310k of its 311k graded legs carry one flat 1.79 multiplier, so the 24/25 returns (here and in the section above) are likely inflated.
 - Leg universe is still the rebuilt board (which lines existed). Payout caveats above still apply.
+
+## Placebo for the second generation (20 iterations each)
+| count of rows | observed | shuffle mean / max | model-null mean / max |
+|---|---|---|---|
+| A>30 and B>45 | 75 | 77 / 124 | 31 / 68 |
+| plus 25/26 not negative (rows with no 25/26 slips count here) | 39 | 20 / 38 | 14 / 32 |
+| strict | 1 | 3.1 / 7 | 4.0 / 12 |
+
+The one strict row is within chance. The second row's excess is mostly PrizePicks band pools with no 25/26 slips, so it is not evidence of 25/26 support. No set on any app is supported on pre-tip inputs.
