@@ -27,7 +27,7 @@ def flush():
     if not OUT: return
     with conn.transaction():
         for s in OUT: conn.execute("insert into nba_research.x_rank_lines(tag, ts, line) values (%s, now(), %s)", (TAG, s[:3900]))
-    OUT.clear()
+    conn.commit(); OUT.clear()
 
 
 STATS = {"points": ("pts",), "rebounds": ("reb",), "assists": ("ast",), "threes_made": ("fg3m",), "steals": ("stl",), "blocks": ("blk",), "turnovers": ("tov",),
