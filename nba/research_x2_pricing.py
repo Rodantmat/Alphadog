@@ -319,13 +319,16 @@ def _fliff(structure, legs, res, mode):
         return 1.0
     ms = [_mult(l) for l, _ in live]
     miss = sum(x == "miss" for _, x in live)
+    games = [l.get("game_id") for l, _ in live if l.get("game_id") not in (None, "")]
+    # same-game picks are priced below the product: 0.85-0.95 on 7 of 19 stored entries, per game with 2+ picks
+    sg = FL_SG[mode] ** sum(1 for g in set(games) if games.count(g) > 1)
     if structure == "max":
-        return floor2(math.prod(ms)) if miss == 0 else 0.0
+        return floor2(math.prod(ms) * sg) if miss == 0 else 0.0
     c = fliff_offer(ms, structure)
     if c is None:
         raise ValueError("Fliff %s not offered on these multipliers" % structure)
     allowed = 1 if structure == "flex" else 2
-    return floor2(c * FL_FLEX_HAIRCUT[mode]) if miss <= allowed else 0.0
+    return floor2(c * FL_FLEX_HAIRCUT[mode] * sg) if miss <= allowed else 0.0
 
 
 # ------------------------------------------------------------------ Betr
