@@ -365,6 +365,53 @@ def mode_band(conn):
                 rr = f(*real[n]); pp = np.array([f(*pr[t][n]) for t in ptasks if t in pr]); du = real[n][0][is_].mean(); pdu = np.array([pr[t][n][0][is_].mean() for t in ptasks if t in pr])
                 tee(f"BAND|PLACEBO {sn} {tf} trail bands T{T} RK{RK} n{n}: real ROI {rr:+.1f} du/day {du:+.3f} spd {real[n][1][is_].mean():.1f} | placebo ROI mean {pp.mean():+.1f} sd {pp.std():.1f} du/day mean {pdu.mean():+.3f} sd {pdu.std():.3f} | real beats {100*(pp<rr).mean():.0f}% (du: {100*(pdu<du).mean():.0f}%) of {len(pp)} shuffles")
 
+def mode_gate(conn):
+    """task 3b: trailing-form gate (gl10/tr10 >= thr) on top of the builder pool, sweep + placebo (tf shuffled within month x bucket, same sweep, max-statistic)"""
+    attach_trailing(conn); ex = "hi" if TA == "UD" else "none"
+    SN = ["UD2", "UD3F", "UD4", "UD5F", "UD6F"] if TA == "UD" else ["PP2P", "PP3F", "PP4F", "PP5F"]; cfgs = [(.535, 5), (.545, 5), (.535, 7), (.545, 3)]; NL = (6, 10, 30); THR_ = (.5, .6, .7, .8); tasks = []; cap = "o10"
+    for sn in SN:
+        for (T, RK) in cfgs:
+            tasks.append((sn, ("S", T, RK, "none", ex), "p_hier", cap, "S:A:r0", NL, ""))
+            for tf in ("tr10", "gl10"):
+                for th in THR_: tasks.append((sn, ("S", T, RK, "none", ex), "p_hier", cap, "S:A:r0", NL, f"g:{tf}:{th}"))
+    tee(f"GATE|{TA} tasks {len(tasks)}"); res = prun(tasks); is_ = R9.gmasks()[0]
+    for t, o in sorted(res.items(), key=lambda kv: str(kv[0])):
+        for n in NL: tee(mline(f"GATE|{t[0]} T{t[1][1]} RK{t[1][2]} {t[6] or 'builder'} n{n}", *o[n]))
+    def stat(r, t, n):
+        b = res[(t[0], t[1], t[2], t[3], t[4], t[5], "")] if r is res else r[(t[0], t[1], t[2], t[3], t[4], t[5], "")]
+        return b
+    for t, o in sorted(res.items(), key=lambda kv: str(kv[0])):
+        if not t[6]: continue
+        b = res[(t[0], t[1], t[2], t[3], t[4], t[5], "")]
+        for n in (10,): pairline(f"GATE|PAIR {t[0]} T{t[1][1]} RK{t[1][2]} {t[6]} n{n} minus builder", b[n][0], b[n][1], o[n][0], o[n][1])
+    # real max statistic over the gate sweep per (struct, cfg), du/day (IS) at n10
+    def sweep_stat(rs):
+        out = {}
+        for sn in SN[:3]:
+            for cfg in cfgs:
+                sp = ("S", cfg[0], cfg[1], "none", ex); b = rs[(sn, sp, "p_hier", cap, "S:A:r0", NL, "")][10][0][is_].mean(); best = -9
+                for tf in ("tr10", "gl10"):
+                    for th in THR_: best = max(best, rs[(sn, sp, "p_hier", cap, "S:A:r0", NL, f"g:{tf}:{th}")][10][0][is_].mean() - b)
+                out[(sn, cfg)] = best
+        return out
+    real = sweep_stat(res); legs = S.DS[UDK]["legs"]; n_ = len(legs); mon = np.array([l["d"].year * 12 + l["d"].month for l in legs]); Bc = np.array([hash(l["b"]) % 1000003 for l in legs]); g = mon * 1000003 + Bc
+    orig = {a: np.array([l[a] for l in legs]) for a in ("tr10", "gl10")}; o1 = np.lexsort((np.arange(n_), g)); pl = []
+    for seed in range(NPL):
+        rng = np.random.default_rng(100 + seed); o2 = np.lexsort((rng.random(n_), g))
+        for a in ("tr10", "gl10"):
+            new = np.empty(n_); new[o1] = orig[a][o2]
+            for l, v in zip(legs, new): l[a] = float(v)
+        S.PC.clear(); PCX.clear(); pt = []
+        for sn in SN[:3]:
+            for (T, RK) in cfgs:
+                pt.append((sn, ("S", T, RK, "none", ex), "p_hier", cap, "S:A:r0", NL, ""))
+                for tf in ("tr10", "gl10"):
+                    for th in THR_: pt.append((sn, ("S", T, RK, "none", ex), "p_hier", cap, "S:A:r0", NL, f"g:{tf}:{th}"))
+        pl.append(sweep_stat(prun(pt)))
+    for k, v in real.items():
+        arr = np.array([p[k] for p in pl]); tee(f"GATE|PLACEBO {k[0]} T{k[1][0]} RK{k[1][1]}: real best-of-8 gate du/day gain {v:+.3f} | placebo best-of-8 mean {arr.mean():+.3f} sd {arr.std():.3f} max {arr.max():+.3f} | real exceeds {100*(arr<v).mean():.0f}% of {len(arr)} placebo sweeps")
+    allr = np.mean(list(real.values())); allp = np.array([np.mean(list(p.values())) for p in pl]); tee(f"GATE|PLACEBO pooled mean best-of-8 gain over {len(real)} (struct,cfg): real {allr:+.3f} vs placebo {allp.mean():+.3f} sd {allp.std():.3f}; real exceeds {100*(allp<allr).mean():.0f}% of {len(allp)}")
+
 
 def main():
     conn = setup11(); tee(f"START|APP {APPN} modes {MODES} QUAL {QUAL} procs {PROCS}")
@@ -375,6 +422,7 @@ def main():
         elif m == "ADD72": mode_add72()
         elif m == "LP": mode_lp()
         elif m == "BAND": mode_band(conn)
+        elif m == "GATE": mode_gate(conn)
         tee(f"{m}|DONE {time.time()-t1:.0f}s")
     tee(f"ALL|DONE {time.time()-T0:.0f}s")
 
