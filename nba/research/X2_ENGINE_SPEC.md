@@ -63,9 +63,10 @@ Gates applied by `prepare_legs`:
   (PrizePicks 6-pick Flex 1.845, Underdog 2-pick Standard sqrt(3.5) = 1.871, Betr 5-pick Flex 1.843, Sleeper and Fliff 1). Flat leg ROI is
   a leg yardstick only; slip ROI comes from slip_payout.
 
-**Coverage consequence of the gates:** Underdog rows with mult_src `default` include the regular lines of 2024-25 and many of 2025-26, and PP
-goblin/demon rows before the captured quotes are `modelled`. The base run therefore has little or no prior-season evidence there; compare with
-the p1def / p1mod runs and label such findings as sensitivity only.
+**Coverage consequence of the gates:** Underdog `default` rows are almost all of its regular lines (232,942 of 252,097 on 2026-12-23), and
+2024-25 apart from about 1,000 captured rows is `default` or `price_derived`. PP goblin/demon rows are mostly `modelled`. The base run
+therefore has little prior-season evidence there; compare with the p1def / p1mod runs (2024-25 Underdog needs both switches) and label such
+findings as sensitivity only.
 
 ## 3. Method
 - **Ranks** (`rank_registry`, about 260-330 names, higher = better): market probability and edge; multiplier both ways; each book's
