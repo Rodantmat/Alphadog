@@ -319,20 +319,25 @@ def bucket_of(v):
         if lo <= v < hi: return f"{lo}-{hi}"
     return "31+"
 def deflate(R, nulls):
-    """deflated ROI = ROI - (best null ROI - mean null ROI) inside the same slips/day bucket; the null = SAME search run on label-shuffled results (cell-day shuffle)."""
+    """Placebo = the SAME search (same weights/margins/rank variants/sizes/ns) run on label-shuffled results (cell-day shuffle, NSEEDS seeds), same slips/day bucket, same days_s2>=15 filter.
+    null_mean = no-skill baseline (negative: house edge). defl_roi = roi_dev - (null_best - null_mean) = expected forward ROI if the whole edge were best-of-N luck (conservative).
+    excess_best = roi_dev - null_best (>0 = beats the best placebo config). p_null = share of placebo configs with roi_dev >= this config."""
     if not len(R): return R
     R = R.copy(); R["bucket"] = [bucket_of(v) for v in R.slips_day]
-    R["null_best"] = np.nan; R["null_mean"] = np.nan; R["defl_roi"] = np.nan; R["p_null"] = np.nan; R["n_null"] = 0
+    for c in ("null_best", "null_mean", "null_p95", "defl_roi", "excess_best", "p_null"): R[c] = np.nan
+    R["n_null"] = 0
     ne = [n for n in nulls if len(n)]
     if not ne: return R
     N = pd.concat(ne, ignore_index=True); N = N[N.days_s2 >= 15].copy(); N["bucket"] = [bucket_of(v) for v in N.slips_day]
     for bk in R.bucket.unique():
         nb = N[N.bucket == bk]; m = (R.bucket == bk).values
         if not len(nb): continue
-        srt = np.sort(nb.roi_all.dropna().values)
-        R.loc[m, "null_best"] = float(srt[-1]); R.loc[m, "null_mean"] = float(srt.mean()); R.loc[m, "n_null"] = len(srt)
-        R.loc[m, "defl_roi"] = R.loc[m, "roi_all"] - (float(srt[-1]) - float(srt.mean()))
-        R.loc[m, "p_null"] = 1 - np.searchsorted(srt, R.loc[m, "roi_all"].values, side="left") / len(srt)
+        srt = np.sort(nb.roi_dev.dropna().values)
+        if not len(srt): continue
+        best, mean = float(srt[-1]), float(srt.mean())
+        R.loc[m, "null_best"] = best; R.loc[m, "null_mean"] = mean; R.loc[m, "null_p95"] = float(np.quantile(srt, 0.95)); R.loc[m, "n_null"] = len(srt)
+        R.loc[m, "defl_roi"] = R.loc[m, "roi_dev"] - (best - mean); R.loc[m, "excess_best"] = R.loc[m, "roi_dev"] - best
+        R.loc[m, "p_null"] = 1 - np.searchsorted(srt, R.loc[m, "roi_dev"].values, side="left") / len(srt)
     return R
 
 # ------------------------------------------------------------------ depth + gates
@@ -435,7 +440,7 @@ def main():
                 y = x[x.both & (x.days_s2 >= 15)].sort_values("roi_dev", ascending=False).head(8)
                 log(f"STRAT|{APP}|{ver}|slips/day {bk}: configs {len(x)} both-seasons-positive {int(x.both.sum())}")
                 for r in y.itertuples():
-                    log(f"STRATROW|{APP}|{ver}|{bk}|{r.wset}|m{r.marg}|{r.rv}|{r.lts}|{r.struct}|ns{r.ns}|sd={r.slips_day:.1f}|days={r.days}|roi_all={r.roi_all:+.1f}|dev={r.roi_dev:+.1f}|s1={r.roi_s1:+.1f}|s2={r.roi_s2:+.1f}|post={r.roi_post:+.1f}|ho={r.roi_ho:+.1f}({r.ho_days}d)|defl={getattr(r,'defl_roi',float('nan')):+.1f}|p={getattr(r,'p_null',float('nan')):.3f}|lose%={r.lose_day_pct:.0f}|run={r.lose_run}|drought={r.drought}|dd={r.max_dd:.0f}")
+                    log(f"STRATROW|{APP}|{ver}|{bk}|{r.wset}|m{r.marg}|{r.rv}|{r.lts}|{r.struct}|ns{r.ns}|sd={r.slips_day:.1f}|days={r.days}|roi_all={r.roi_all:+.1f}|dev={r.roi_dev:+.1f}|s1={r.roi_s1:+.1f}|s2={r.roi_s2:+.1f}|post={r.roi_post:+.1f}|ho={r.roi_ho:+.1f}({r.ho_days}d)|defl={getattr(r,'defl_roi',float('nan')):+.1f}|xs={getattr(r,'excess_best',float('nan')):+.1f}|p={getattr(r,'p_null',float('nan')):.3f}|lose%={r.lose_day_pct:.0f}|run={r.lose_run}|drought={r.drought}|dd={r.max_dd:.0f}")
     log("DONE")
 
 if __name__ == "__main__":
