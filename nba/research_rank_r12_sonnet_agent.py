@@ -43,6 +43,44 @@ def store12(key, days, XV, C):
                   (TAG12, key, json.dumps([int(d) for d in days]), json.dumps([round(float(v), 5) for v in XV]), json.dumps([round(float(v), 3) for v in C])))
 
 
+
+# ====================================================================================== B01 cache (the per-book exact-line query takes 10-30 min under load; compute once, reuse across runs)
+_orig_b01 = R11.b01_feats
+
+
+def b01_cached(conn, b):
+    tbl = "nba_research.x_rank_r12_b01_" + APP.lower(); df = b.df.reset_index(drop=True); n = len(df)
+    key = pd.DataFrame({"d": df.d.values, "pid": df.pid.values, "prop": df.prop.values, "side": df.side.values, "line": df.line.values.astype(float), "ltp": df.ltp.values})
+    kc = ["d", "pid", "prop", "side", "line", "ltp"]
+    try:
+        rows = conn.execute(f"select d,pid,prop,side,line::float,ltp,pm_m,pm_p,pm_w,bk,wused from {tbl}").fetchall()
+    except Exception:
+        try: conn.rollback()
+        except Exception: pass
+        rows = []
+    if rows:
+        C = pd.DataFrame(rows, columns=kc + ["pm_m", "pm_p", "pm_w", "bk", "wused"]).drop_duplicates(kc)
+        M_ = key.merge(C, on=kc, how="left"); share = M_.wused.notna().mean()
+        tee(f"R12B01|cache {tbl} rows={len(C)} matched share={share:.4f}")
+        if share >= .997:
+            pm = {"m": M_.pm_m.astype(float).values, "p": M_.pm_p.astype(float).values, "w": M_.pm_w.astype(float).values}
+            return pm, M_.bk.astype(float).values, M_.wused.fillna(0).astype(float).values > 0
+    pm, bkx, wused = _orig_b01(conn, b)
+    try:
+        w2 = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+        w2.execute(f"create table if not exists {tbl}(d date, pid text, prop text, side text, line float, ltp text, pm_m float, pm_p float, pm_w float, bk float, wused int)")
+        w2.execute(f"delete from {tbl}")
+        f_ = lambda v: None if not np.isfinite(v) else float(v)
+        with w2.cursor() as cur:
+            with cur.copy(f"copy {tbl} from stdin") as cp:
+                for i in range(n): cp.write_row([key.d.values[i], key.pid.values[i], key.prop.values[i], key.side.values[i], float(key.line.values[i]), key.ltp.values[i], f_(pm["m"][i]), f_(pm["p"][i]), f_(pm["w"][i]), f_(bkx[i]), int(bool(wused[i]))])
+        tee(f"R12B01|cache written {tbl} rows={n}")
+    except Exception as e: tee(f"R12ERR|b01 cache write {type(e).__name__} {e}")
+    return pm, bkx, wused
+
+
+R11.b01_feats = b01_cached
+
 # ====================================================================================== trailing hit-rate gate (tr5 / tr10), as-of, strictly earlier appearance-days
 def tr_feats(b, won):
     df = b.df.reset_index(drop=True)
