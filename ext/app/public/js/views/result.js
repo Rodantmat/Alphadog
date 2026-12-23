@@ -483,6 +483,7 @@ function methodDrawer(vm, pm, ingr) {
     ingr.adds.filter((a) => ['A2', 'A3'].includes(a.add.cls)).forEach((a) => bad.push(t('gb.bad.additive', { x: a.add.n[L()] })));
     add(b, h('h3', null, t('method.costs')), bad.length ? h('ul', null, bad.map((x) => h('li', null, x))) : h('p', { class: 'muted' }, t('method.nocosts')));
     add(b, h('h3', null, t('method.improve')), h('p', null, bad.length ? t('method.improve_body') : t('method.improve_none')));
+    if (why.length) add(b, h('h3', null, t('why.title')), langNote(), whyList(why));
     add(b, h('p', { class: 'small muted' }, t('method.opinion')), h('p', { class: 'small muted' }, t('method.lifestyle')), h('p', { class: 'small muted' }, t('disc.neutral')));
   } });
 }
