@@ -1,10 +1,39 @@
 # SEASON BAR, PART 4: independent check of Part 3 (2026-12-23, research only)
 
-## Underdog (Part 3) - verdict (full re-run with corrected prices to be appended)
+## Underdog (Part 3) - verdict: all three sets FAILED
 **Part 3 Underdog 2-pick sets (Top EV 2P, Wheel 2P, All Over 2P rich board): FAILED. Do not use them.**
 The board rows they select are priced wrongly: discounted "lower_payout" lines carry the standard multiplier (1.7857) instead of the real discounted one.
 
 Stronger proof (8,487 such legs, 26/27): 0.0% exist in the decision-window snapshot (0.0% morning, 27.6% close). Every other Underdog leg class matches the window price 99.8-99.9% of the time.
+
+### Underdog re-run (run='p3v', own code, player cap 2)
+ROI in percent; (n) = slips. A = 10-20..11-08, B = 11-09..12-21, B1 = 11-09..11-30, B2 = 12-01..12-21. ex-3 = 26/27 ROI without the best 3 days. p = placebo share, A / B.
+
+| Set | Inputs | A (n) | B (n) | B1 / B2 | 25/26 | ex-3 | placebo p | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| Top EV 2P | as stored (reproduction) | 27.9 (57) | 65.3 (120) | 78.0 / 51.2 | 1.1 | 42.7 | .048/.048 | - |
+| Top EV 2P | default-priced lower legs dropped | -52.1 | -17.8 (105) | -25.8 / -5.9 | 1.1 | -40.2 | 1.0/1.0 | |
+| Top EV 2P | decision-window board and price | 3.3 (57) | 4.6 (105) | 1.5 / 9.3 | 1.1 | -10.1 | .38/.43 | FAILED |
+| Wheel 2P | as stored (reproduction) | 49.3 (109) | 76.0 (225) | 103.4 / 43.6 | 3.2 | 58.7 | .048/.048 | - |
+| Wheel 2P | default-priced lower legs dropped | -35.1 | -8.7 (199) | -8.9 / -8.4 | 3.2 | -25.0 | 1.0/.76 | |
+| Wheel 2P | decision-window board and price | -3.8 (106) | -4.9 (198) | -21.3 / 19.4 | 3.2 | -14.7 | .52/.91 | FAILED |
+| All Over 2P rich board | as stored (reproduction) | 83.4 (42) | 80.1 (69) | 82.1 / 71.0 | 11.1 | 66.5 | - | - |
+| All Over 2P rich board | default-priced lower legs dropped | -43.1 | -17.2 (72) | -21.0 / -2.5 | 11.1 | -48.9 | - | |
+| All Over 2P rich board | decision-window board and price | -14.1 (39) | -37.9 (78) | -51.0 / -8.3 | 11.1 | -52.9 | - | FAILED |
+
+Regular lines only: Top EV -43.0 / 17.3 (25/26 4.6), Wheel -19.6 / 18.1 (-5.7), All Over -7.6 / 15.4 (-10.3). None meets the bar.
+
+Neighbour settings (stake count, skip, threshold, wheel size, calibration off), number that pass A>30 and B>45:
+
+| Set | as stored | lower dropped | window board and price |
+|---|---|---|---|
+| Top EV 2P | 4 of 7 | 0 of 7 | 0 of 7 |
+| Wheel 2P | 6 of 9 | 0 of 9 | 0 of 9 |
+| All Over 2P rich board | 5 of 7 | 0 of 7 | 0 of 7 |
+
+On corrected inputs the best B of any neighbour is +21.5 (Top EV), +18.6 (Wheel) and +9.8 (All Over). Drawdown and runs on the lower-dropped Top EV 2P: max drawdown 52, longest losing run 19, losing days 40 of 54.
+
+Other checks. Stored hit_rate_d matches a recomputation from as-of roi_coef on 100% of A legs, 94.8% of B and 100% of 25/26 (0% on the 12-17..12-21 rows built by live code). hit_rate_est differs from it because layer F is applied on top. Correlation of the estimate with tonight's minutes surprise on regular legs is negative (A -0.11, B -0.19), so no sign that it knows the outcome. The failure is the price, not the estimate. Pre-tip days (12-17..12-21) are too few to decide anything on their own.
 
 ## Evidence (read-only SQL on nba_research.legs_graded / legs_graded_live / nba_market.board_snapshots)
 Underdog lower_payout legs priced at exactly the standard multiplier (a discounted line cannot pay the standard price):
