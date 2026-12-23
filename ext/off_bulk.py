@@ -63,7 +63,7 @@ def main():
     cur.execute(
         """select ean, (ingredients is null) from cpdb.products p
            where length(ean) in (8,12,13) and ean ~ '^[0-9]+$'
-             and coalesce(nutrition->'per_100'->>'energy-kcal_100g','')=''
+             and coalesce(nutrition->'per_100'->>'energy-kcal_100g', nutrition->'per_100'->>'energy_kcal','')=''
              and not exists (select 1 from cpdb.agent_facts a where a.ean=p.ean)
            order by (ingredients is not null) desc, random() limit %s""", (N,))
     rows = cur.fetchall()
