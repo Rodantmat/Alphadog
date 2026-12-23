@@ -23,6 +23,7 @@ const QUESTIONS = {
     screenshot: "Screenshot, document, meme, poster, receipt or mostly text", other: "A random object or anything else" } },
   awkward: noul("Would a person in this photo be unhappy to see it on a big screen: a weird face, a strange or forced smile, mouth open mid-word or chewing, or an awkward pose?"),
   shop: noul("Is this mainly goods on sale in a shop or display case: price tags, shelves, packaging or a store aisle?"),
+  paper: noul("Is this a phone screenshot, chat messages, a receipt, a ticket, a menu or a page of text, instead of a camera photo of people, a place, food or decorations? A wedding sign or a cake with writing does not count."),
   nice: { type: "score", instructions: "How good would this look on a big screen as a wedding memory?", criteria: ["poor", "fair", "good", "great"] },
 };
 const prob = a => typeof a === "number" ? a : a == null ? 0 : typeof a.noul === "number" ? a.noul : typeof a.probability === "number" ? a.probability : typeof a.value === "number" ? a.value : 0;
@@ -37,7 +38,7 @@ export function verdict(a) {
   const kind = picked(a.kind);
   if (prob(a.private) > 0.4) return "not for the family TV";
   if (prob(a.shop) > 0.5) return "a shop display, not a wedding moment";
-  if (kind === "screenshot") return "screenshot or text";
+  if (kind === "screenshot" || prob(a.paper) > 0.5) return "screenshot or text";
   if (prob(a.blurry) > 0.5) return "blurry";
   if (prob(a.eyes) > 0.55) return "eyes closed";
   if (prob(a.cut) > 0.55) return "someone is cut off";
@@ -81,6 +82,14 @@ async function looksLike(env, me, dataUri, others) {
   return { twin: null, near: near[0].c };
 }
 
+// Between two takes of the same moment, keep the one the people in it would pick.
+async function firstIsBetter(env, first, second) {
+  const a = await clef(env, [first, second], "Two takes of the same moment at a wedding.", { best: {
+    type: "choice", instructions: "Which photo would the people in it rather see on a big screen: more of them facing the camera, eyes open, natural smiles, sharp and well framed?",
+    criteria: { first: "The first photo is clearly better", second: "The second photo is clearly better", equal: "About the same" } } });
+  return (a.best?.probabilities?.first || 0) > 0.6;
+}
+
 const MIN_FACE_SHARP = 12;
 let queue = Promise.resolve(); // the face models take one photo at a time
 const oneAtATime = f => (queue = queue.catch(() => {}).then(f));
@@ -121,10 +130,12 @@ export async function processUploads(env, list, budgetMs = 45000) {
         if (p.ok) {
           const jpg = await env.MEDIA.get("wall/" + p.id);
           try {
-            const { twin, near } = await looksLike(env, p, "data:image/jpeg;base64," + b64(await jpg.arrayBuffer()), idx.filter(x => x.ok));
+            const uri = "data:image/jpeg;base64," + b64(await jpg.arrayBuffer());
+            const { twin, near } = await looksLike(env, p, uri, idx.filter(x => x.ok));
             p.near = +near.toFixed(3);
             if (twin) {
-              if (p.score > twin.score + 0.5 && dayStart(p.at) === dayStart(twin.at)) { twin.ok = false; twin.why = "a better similar photo replaced it"; }
+              const old = p.n && dayStart(p.at) === dayStart(twin.at) ? await env.MEDIA.get("wall/" + twin.id) : null;
+              if (old && await firstIsBetter(env, uri, "data:image/jpeg;base64," + b64(await old.arrayBuffer()))) { twin.ok = false; twin.why = "a better similar photo replaced it"; }
               else { p.ok = false; p.why = "looks like one already on the wall"; }
             }
           } catch (e) { fails[p.src] = (fails[p.src] || 0) + 1; status.error = String(e.message).slice(0, 200); continue; }
@@ -161,7 +172,10 @@ export function playlist(pool, max = 240, repeat = 3, shown = {}) {
   const uses = new Map(), seen = {}, given = {}, out = [], gap = Math.min(12, Math.floor(pool.length / 2));
   while (out.length < max) {
     const recent = out.slice(out.length - gap).map(p => p.id);
-    const free = k => by[k].filter(p => (uses.get(p.id) || 0) < (k === "us" ? 8 : repeat) && !recent.includes(p.id));
+    // nothing comes round again while other photos are still waiting; Rodo and Jessi's may be one turn ahead
+    const least = Math.min(...pool.map(p => uses.get(p.id) || 0));
+    const may = (k, strict) => by[k].filter(p => (uses.get(p.id) || 0) < (k === "us" ? 8 : repeat) && !recent.includes(p.id) && (!strict || (uses.get(p.id) || 0) <= (k === "us" ? Math.min(least + 1, ...by.us.map(q => uses.get(q.id) || 0)) : least)));
+    const strict = Object.keys(by).some(k => may(k, true).length), free = k => may(k, strict);
     const open = Object.keys(by).filter(k => free(k).length); if (!open.length) break;
     const prev = out[out.length - 1], due = k => (given[k] || 0) / MIX[k];
     open.sort((a, b) => due(a) - due(b) || MIX[b] - MIX[a]);
@@ -176,6 +190,8 @@ export function playlist(pool, max = 240, repeat = 3, shown = {}) {
     out.push(p); uses.set(p.id, (uses.get(p.id) || 0) + 1); given[k] = (given[k] || 0) + 1; for (const w of guests(p)) seen[w] = (seen[w] || 0) + 1;
     if (Object.keys(by).every(x => by[x].every(q => uses.get(q.id)))) if (out.length >= Math.min(max, 60)) break; // every photo has had a turn
   }
+  // the TVs loop the list, so it must not end on what it starts with
+  while (out.length > 2 && out.slice(0, Math.min(3, gap)).some(p => p.id === out[out.length - 1].id)) out.pop();
   return out;
 }
 // The TVs get one hand of photos at a time, about 5 minutes of it. Every 5 minutes, or when new photos arrive,
