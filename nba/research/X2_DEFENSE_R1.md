@@ -96,7 +96,7 @@ Sensitivities (all data): no games gate, regular lines only, and DNP legs left i
 Sleeper/Fliff are a one-window effect (Nov 9-30), not a plateau over time. Cells meeting the owner's bar: 0 on every app.
 
 ### Why this differs from the earlier positive runs
-The stored runs do reproduce as stored (`x2_slips_strategies`): Sleeper hr10 top 6 chunk +8.6% no-pull (26A +31, 26B +12); Fliff hr20 top 6 chunk +18.9%. Under this rule: Sleeper -10.4%, Fliff hr20 K=6 +3.8%. The cut at rank 6 is decided by ties: on the median day **7 legs are tied at the 6th leg's hr10 (0.8)**. Neither the games gate, line type nor DNP handling explains the gap, so the tie-break and engine details are the likely cause (not isolated further). A result that moves about 19 points with the tie-break is not a stable edge.
+The stored figures were read from `x2_slips_strategies`, not re-run: Sleeper hr10 top 6 chunk +8.6% without pulls (its 26A +31 and 26B +12 include simulated pulls); Fliff hr20 top 6 chunk +18.9% without pulls. Under this rule: Sleeper -10.4%, Fliff hr20 K=6 +3.8%. The cut at rank 6 is decided by ties: on the median day **7 legs are tied at the 6th leg's hr10 (0.8)**. Neither the games gate, line type nor DNP handling explains the gap, so the tie-break and engine details are the likely cause (not isolated further). A result that moves about 19 points with the tie-break is not a stable edge.
 
 ## 4. Pooled cross-app test (pre-registered top-6 legs)
 
