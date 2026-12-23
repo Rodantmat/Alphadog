@@ -89,8 +89,9 @@ export function buildProductResponse(p, bundle, { profile = null, healthConsent 
   const missing = [];
   if (!p.ingredients) missing.push("ingredientes");
   if (score.model === "food" && !Object.keys(per100).length) missing.push("tabla nutricional");
+  if (status === "unrated" && score.model === "food" && !missing.length) missing.push("datos de la tabla nutricional");
   const dataQuality = { level: score.score === null ? "sin_datos" : score.confidence >= 0.8 ? "alta" : score.confidence >= 0.5 ? "media" : "baja", missing, updated_at: p.updated_at ?? null,
-    can_contribute: missing.length > 0 };
+    can_contribute: missing.length > 0 && status !== "not_applicable" && status !== "info" };
   const disclaimer = score.model === "pet" ? "Información de la etiqueta; no reemplaza a tu veterinario. Es una opinión informativa y otras apps pueden calificar distinto."
     : score.band === "Informacion" ? "Información de referencia; no reemplaza la consulta con tu médico o farmacéutico. Verifica el registro en INVIMA."
     : "Información del empaque y fuentes públicas; no reemplaza el consejo médico. Es una opinión informativa y otras apps pueden calificar distinto. Si tienes alergia severa, confirma siempre en la etiqueta.";
