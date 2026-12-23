@@ -123,6 +123,8 @@ def prepare_legs(raw, app, opts=None, colmap=None, trailing=True):
     Board trailings are computed on the FULL app history (before the multiplier gates), strictly from earlier days.
     Returns (frame, info)."""
     o = opts or Opts()
+    if app not in APP_CFG:
+        raise ValueError("app %r is not run: only %s" % (app, sorted(APP_CFG)))
     df = standardise(raw, colmap)
     df = df[df.app == app].reset_index(drop=True)
     info = dict(rows_app=len(df))
