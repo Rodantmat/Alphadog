@@ -117,6 +117,7 @@ async function data(env, token, save = true) {
       const pl = typeof sn.payload === "string" ? JSON.parse(sn.payload) : sn.payload;
       date = sn.d; out.generated_slips.push(...(pl.slips || [])); out.backup_pool.push(...(pl.pool || []));
     }
+    if (!(await oldSlipsOn(sql))) out.generated_slips = [];   // owner 2026-12-22: old strategies off (pairings below stay; history and grading stay)
     if (date && date === today) {
       try {
         const pr = await q(sql, "SELECT app, kind, p::float p, leg FROM nba_jessi.pairs WHERE game_date = $1::date ORDER BY app, rank", [today], 6000);
