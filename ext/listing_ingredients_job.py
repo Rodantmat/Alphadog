@@ -116,7 +116,7 @@ def check(seg):
         return None, "length"
     if seg.count("(") != seg.count(")") or seg.count("[") != seg.count("]"):
         return None, "brackets"
-    if re.search(r"&\w+|\w- \w|\bpreparacion\b", f):
+    if re.search(r"&[a-z]+;|\w- \w|\bpreparacion\b", f):
         return None, "dirty_or_recipe"
     # a full list names at least one base ingredient / additive; "highlighted actives" blurbs do not
     if not BASE.search(f):
