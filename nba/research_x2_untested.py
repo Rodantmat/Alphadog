@@ -539,7 +539,7 @@ def phi_tables(a):
     out = {}
     for cond, m in acc.items():
         n, sa, sb, sab = m
-        for key in np.flatnonzero(n >= 500):
+        for key in np.flatnonzero(n >= 50):
             pa, pb = sa[key] / n[key], sb[key] / n[key]
             den = np.sqrt(pa * (1 - pa) * pb * (1 - pb))
             if den > 0:
