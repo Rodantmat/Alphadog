@@ -97,6 +97,7 @@ export function normalize(resp) {
     p100, pServ, servingG: nut.serving_g || null, basis: nut.basis || '', labelIssues: nut.label_issues || [], liquid, hasNutrition, hasIngredients: !!(ing.text && String(ing.text).trim()),
     flags: (resp.flags && resp.flags.raw) || null, claims: (resp.flags && resp.flags.claims) || [],
     seals: (sealsB.computed || []).map((k) => SEAL_KEY[k] || k), sealsPrinted: sealsB.printed || [], sealsMismatch: !!sealsB.mismatch, sealsNote: sealsB.note || null, noSealsNote: sealsB.no_seals_note || null,
+    kind: kindOf((resp.why && resp.why.kind) || sc.model, p.domain), why: resp.why || null, dataQuality: resp.data_quality || null,
     score, verdict: resp.verdict || null, good: d.good, bad: d.bad, personal: resp.personal || null,
     price: resp.price && resp.price.available ? resp.price : null, stores: resp.stores || [],
     alerts: (resp.alerts || []).filter((a) => !a.learn_more_only).map((a) => ({ type: ALERT_TYPE[a.severity] || 'incumplimiento', title: a.title, date: a.date, url: a.pdf || a.url })),
