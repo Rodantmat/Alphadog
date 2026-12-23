@@ -23,6 +23,9 @@ OUTLIER_X = RULES["outlier_x"]
 WINDOW_DAYS = RULES["window_days"]
 FOREIGN_SUFFIX = RULES["foreign_suffix"]
 FOREIGN_SOURCES = tuple(RULES["foreign_sources"])
+CLOSED_SOURCES = tuple(RULES["closed_sources"])
+# closed stores are never in the summary (so none is named the cheapest); their price history is kept
+_OPEN = "source NOT IN (" + ",".join(f"'{s}'" for s in CLOSED_SOURCES) + ")"
 # source id -> store id, only where both ids were seen crawling the same host
 ALIASES = RULES["aliases"]
 
