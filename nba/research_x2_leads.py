@@ -496,6 +496,9 @@ def lead3(conn):
             if zz > bz:
                 best, bz = c, zz
         chosen[a] = best
+        if best is None:
+            rows.append(dict(chosen_on=a, cell="no cell with n>=100 on this season", part="none", season=a, n=0))
+            continue
         for part, s in (("choose", a), ("test", b)):
             rows.append(flat(df, mask(*best) & ssn[s], ret, st,
                              dict(chosen_on=a, cell=f"p>={best[0]} books>={best[1]} {best[2]} {best[3]}", part=part, season=s), nd[s]))
