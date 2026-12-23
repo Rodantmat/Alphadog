@@ -1,7 +1,9 @@
 name: wedding-deploy
-# Deploys only the wedding Worker (wedding/) and its short address. Manual run only; does not touch AlphaDog.
+# Deploys only the wedding Worker (wedding/). Manual run only; does not touch AlphaDog.
 on:
   workflow_dispatch:
+    inputs:
+      short: { type: boolean, default: false, description: "Create the short links (once)" }
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -17,8 +19,12 @@ jobs:
         with: { node-version: "22" }
       - run: npx --yes wrangler@4 deploy
         working-directory: wedding
-      - name: Short address (jessiyrodo.pages.dev)
+      - name: Short links
+        if: inputs.short
+        env: { CLOUDFLARE_API_TOKEN: "", CLOUDFLARE_ACCOUNT_ID: "" }
         run: |
-          mkdir -p /tmp/short && cp wedding/short/_redirects /tmp/short/ && echo "Jessi y Rodo" > /tmp/short/404.html && cd /tmp/short
-          npx --yes wrangler@4 pages project create jessiyrodo --production-branch main || true
-          npx --yes wrangler@4 pages deploy . --project-name jessiyrodo --branch main
+          U=https://jessi-rodo.rodolfoaamattos.workers.dev/
+          echo "tinyurl: $(curl -sS "https://tinyurl.com/api-create.php?alias=jessiyrodo&url=$U")"
+          echo "tinyurl tv: $(curl -sS "https://tinyurl.com/api-create.php?alias=jessiyrodotv&url=${U}tv")"
+          echo "is.gd: $(curl -sS "https://is.gd/create.php?format=simple&shorturl=jessiyrodo&url=$U")"
+          for l in https://tinyurl.com/jessiyrodo https://tinyurl.com/jessiyrodotv https://is.gd/jessiyrodo; do echo "$l -> $(curl -sSI "$l" | grep -iE '^(HTTP|location)' | tr -d '\r' | tr '\n' ' ')"; done
