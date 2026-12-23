@@ -40,7 +40,7 @@ jobs:
         with:
           repository: Rodantmat/colombia-product-db
           path: cpdb
-      - run: pip install requests "psycopg[binary]" pypdf
+      - run: pip install requests "psycopg[binary]" pypdf pillow
       - name: Crawl
         env:
           JOB: ${{ github.event.inputs.job }}
