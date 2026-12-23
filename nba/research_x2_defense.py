@@ -123,8 +123,8 @@ def prepare(legs, logs, sig):
     a["be"] = 1.0 / (np.sqrt(table) * a.m)
     days = {p: np.sort(pd.to_datetime(g.d).values) for p, g in logs.groupby("player_id")}
     dd = pd.to_datetime(a.d).values
-    a["n_prior"] = [int(np.searchsorted(days[p], x)) if p in days else 0 for p, x in zip(a.player_id, dd)]
     a["pid"] = a.player_id.map(lambda v: "" if pd.isna(v) else str(int(v)))
+    a["n_prior"] = [int(np.searchsorted(days[p], x)) if p in days else 0 for p, x in zip(a.pid, dd)]     # log ids are text
     a = a.merge(sig.drop_duplicates(["d", "pid"]), on=["d", "pid"], how="left")
     a["gkey"] = a.game_id.fillna(a.team).fillna(a.name_key)
     return a.reset_index(drop=True)
