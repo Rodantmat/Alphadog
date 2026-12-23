@@ -12,6 +12,7 @@ concurrency:
   group: cpdb-thumbs
 jobs:
   thumbs:
+    if: false  # disabled: owner says no photo storage on R2 (2026-12-23)
     runs-on: ubuntu-latest
     timeout-minutes: 350
     steps:
