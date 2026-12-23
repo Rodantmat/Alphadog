@@ -102,6 +102,20 @@ def norm_unit(key, val, unit):
     return val
 
 
+# "Por 100 g" is a column header, never an energy value (2026-12-23: ~200 stored tables had kcal=100 from it)
+HDR100_RX = re.compile(r"(?:\b(?:por|per|cada)\s*)?\b100\s*(?:g|gr|grs|ml)\b|\b(?:por|per)\s*(?:1009|100\b(?!\s*k?cal))|\(\s*100\s?9\s*\)")
+NOT_KCAL_AFTER = r"(?!\s*(?:g|gr|grs|ml|mg)\b)"
+
+
+def drop_unproven_kcal100(d):
+    """kcal=100 is only believed when the macros prove it: |4*protein + 4*carbs + 9*fat - 100| <= 5."""
+    if d.get("energy_kcal") == 100:
+        p, c, f = d.get("protein_g"), d.get("carbohydrates_g"), d.get("fat_g")
+        if p is None or c is None or f is None or abs(4 * p + 4 * c + 9 * f - 100) > 5:
+            del d["energy_kcal"]
+    return d
+
+
 def parse_inline(txt):
     """'Información Nutricional (100 g): Calorías 292 kcal, Grasa 20 g, ...' and the (porción) twin."""
     t = strip_acc(txt).lower().replace("\n", " ")
@@ -117,11 +131,16 @@ def parse_inline(txt):
     for name, seg in segs:
         d = {}
         for key, rx in NUTR:
-            m = re.search(r"(" + rx + r")[^0-9<]{0,20}" + NUM, seg)
+            src = HDR100_RX.sub(" ", seg) if key == "energy_kcal" else seg   # basis is already known from the heading
+            m = re.search(r"(" + rx + r")[^0-9<]{0,20}" + NUM, src)
+            if m and key == "energy_kcal" and (m.group("u") in ("g", "mg", "ug", "mcg")
+                                               or re.match(r"\s*(?:g|gr|grs|ml|mg)\b", src[m.end("v"):])):
+                m = None
             if m:
                 v = norm_unit(key, to_num(m.group("v")), m.group("u") or ("mg" if key.endswith("_mg") else "g"))
                 if v is not None:
                     d[key] = v
+        drop_unproven_kcal100(d)
         if len(d) >= 3:
             out[name] = d
     return out
@@ -137,13 +156,16 @@ def parse_serving_text(txt):
     if not m:
         return {}, None, None
     seg = t[m.end():m.end() + 1500]
+    # basis first (new-format labels put the per-100 column FIRST: then the first values are per 100 g/ml)
+    basis = "per_100" if re.search(r"\b100\s*(g|ml)\b|por 100", seg[:300]) else "per_serving"
+    cal = HDR100_RX.sub(" ", seg)
     sg = None
     ms = re.search(r"porcion[^()]{0,40}?\((?:aprox\.?\s*)?(\d+[.,]?\d*)\s*(g|ml)\s*\)", seg) \
         or re.search(r"porcion\s*:?\s*(\d+[.,]?\d*)\s*(g|ml)\b", seg)
     if ms:
         sg = to_num(ms.group(1))
     d = {}
-    m_e = re.search(r"\((\d{1,4})\s*kcal\)", seg) or re.search(r"calorias(?! de grasa)(?! \(kcal\) —)[^0-9]{0,25}(\d{1,4})\b", seg)
+    m_e = re.search(r"\((\d{1,4})\s*kcal\)", cal) or re.search(r"calorias(?! de grasa)(?! \(kcal\) —)[^0-9]{0,25}(\d{1,4})\b" + NOT_KCAL_AFTER, cal)
     if m_e:
         d["energy_kcal"] = float(m_e.group(1))
     for key, rx in NUTR:
@@ -156,8 +178,7 @@ def parse_serving_text(txt):
             if v is not None:
                 d[key] = v
             break
-    # new-format labels put the per-100 column FIRST: then these first values are per 100 g/ml
-    basis = "per_100" if re.search(r"\b100\s*(g|ml)\b|por 100", seg[:300]) else "per_serving"
+    drop_unproven_kcal100(d)
     return (d if len(d) >= 3 else {}), sg, basis
 
 
@@ -202,6 +223,7 @@ def parse_table(a):
                     if npor is not n100:
                         outpor[key] = npor[1]
     r = {}
+    drop_unproven_kcal100(out100); drop_unproven_kcal100(outpor)
     if len(out100) >= 3:
         r["per_100"] = out100
     if len(outpor) >= 3:

@@ -24,3 +24,14 @@ def test_pet_food_spirulina_not_supplement():
     assert dom("Alimento para perros adultos con spirulina 2 kg") != "supplement"
 def test_cooking_oil_multiusos_not_cleaning():
     assert dom("Aceite multiusos de cocina 1 L") != "cleaning"
+def test_toiletries_not_food_even_with_wrong_invima():
+    for n in ["Shampoo H&S limpieza renovadora (375 ml)", "Crema dental ORALB 3d white (53 ml)", "Acondicionador Pantene 200 Ml",
+              "Protector Labial Cero Frutti Mix", "Gel Antibacterial", "Toallitas Zeudkid Humedas 99.9% Agua 30 Und"]:
+        assert flags.domain_of({"name": n, "category": "/Supermercado/", "invima_group": "ALIMENTOS"}) == "personal_care", n
+    assert dom("Detergente liquido 1 L", "/supermercado/") == "cleaning"
+def test_food_names_stay_food():
+    for n in ["Dulce TOOTH BRUSH cepillo de dientes x13 g", "DULCE CEPILLO DE DIENTES *24", "Arroz La Colonia 500 g",
+              "Blanqueador para cafe 400 g"]:
+        assert dom(n, "/despensa/") == "food", n
+def test_single_food_invima_still_wins():
+    assert flags.domain_of({"name": "Avena en hojuelas", "category": "", "invima_group": "ALIMENTOS"}) == "food"

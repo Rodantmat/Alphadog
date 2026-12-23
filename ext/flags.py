@@ -345,7 +345,7 @@ SUPP_TOPICAL_PET = re.compile(r"\b(crema|shampoo|champu|acondicionador|serum|loc
                               r"facial|corporal|capilar|cabello|rostro|piel|ojos|labios|mascara|corrector|sombra|rubor|base liquida|lavaloza\w*|lava loza|loza|lavaplatos|"
                               r"ducha|filtro|cleansing|foam|skincare|espuma|tratamiento|canin[oe]s?|felin[oe]s?|kitten|puppy|dogs?|cats?)\b")
 SUPP_FOOD = re.compile(r"\b(huevos?|infusion|agua|hierbas?|condimentos?|vinagre|aceites?|huile|shot|especias?|sazonador|leche|yogur\w*|galletas?|cereal|jugo|gaseosa|bebida|nectar|gelatina|harina|arroz|snack|barra|chocolate|cafe|te|fruta|salsa|aceite de (oliva|girasol|coco)|mantequilla)\b")
-CLEAN_STRONG_NAME = re.compile(r"\b(detergente|lavaloza\w*|lavaplatos|lavavajillas|suavizante de ropa|blanqueador|limpiavidrios|desengrasante|quitamanchas|"
+CLEAN_STRONG_NAME = re.compile(r"\b(detergente|lavaloza\w*|lavaplatos|lavavajillas|suavizante de ropa|blanqueador(?! (de |para )?cafe)|limpiavidrios|desengrasante|quitamanchas|"
                                r"ambientador|insecticida|limpiador (multiusos|de pisos|de superficies|de vidrios)|cloro)\b")
 
 
@@ -367,12 +367,40 @@ INVIMA_DOMAIN = {"ALIMENTOS": "food", "BEBIDAS ALCOHOLICAS": "alcohol", "COSMETI
                  "SUPLEMENTO DIETARIO": "supplement", "PLAGUICIDAS": "cleaning", "MEDICAMENTOS": "medicine"}
 
 
+# Unmistakable toiletry / household NAMES. They beat a "food" verdict: INVIMA links are sometimes wrong ("ALIMENTOS" on a
+# shampoo) and supermarket aisles put these under "supermercado" (2026-12-23: ~100 shampoos, toothpastes... flagged food).
+PC_NAME = re.compile(r"\b(shampoo|champu|acondicionador|desodorante|antitranspirante|crema (dental|corporal|facial|de manos|para peinar|exfoliante)|"
+                     r"pasta dental|enjuague bucal|cepillo (de dientes|dental)|protector solar|(protector|balsamo|aceite) labial|^labial|esmalte|"
+                     r"maquillaje|desmaquillante|mascarilla (capilar|facial)|exfoliante|toallitas (humedas|desmaquill\w*|\w+ humedas)|^toallitas|"
+                     r"panales?|^colonia|colonia (para|infantil|bebe)|perfume|^locion|locion (capilar|corporal|facial|tonica?)|tonico facial|serum|"
+                     r"gel (antibacterial|de ducha|fijador)|removedor de (cuticula|esmalte)|limpiador facial|aceite limpiador|repelente|"
+                     r"tinte (capilar|para (el )?cabello)|jabon (liquido|de tocador|facial|corporal|intimo|antibacterial))\b")
+CLEAN_NAME = re.compile(r"\b(detergente|lavaloza\w*|lavaplatos|lavavajillas|suavizante (de ropa|textil)|^suavizante|blanqueador(?! (de |para )?cafe)|"
+                        r"limpiavidrios|limpiapisos|^limpiador|limpiador (multiusos|liquido|dielectrico|de (pisos|superficies|vidrios|cocina|banos?))|"
+                        r"desengrasante|quitamanchas|ambientador|insecticida)\b")
+FOOD_NAME = re.compile(r"^(dulce|caramelo|galletas?|chocolates?|gomitas?|chicles?|chupetas?|bombon(es)?|arroz|cafe|leche|queso|salsa|bebida)\b|"
+                       r"\bcafe\b.*\bcolonia\b")
+
+
+def toiletry_by_name(name):
+    """'personal_care' / 'cleaning' when the product name alone settles it, else None."""
+    if FOOD_NAME.search(name) or SUPP_PET_CAT.search(name) or re.search(r"\bcanin[oa]s?\b|\bfelin[oa]s?\b", name):
+        return None
+    if CLEAN_NAME.search(name):
+        return "cleaning"
+    return "personal_care" if PC_NAME.search(name) else None
+
+
 def domain_of(p):
     g = (p.get("invima_group") or "").upper()
-    for k, v in INVIMA_DOMAIN.items():
-        if k in g:
-            return v
     name = norm(p.get("name") or "")
+    found = [v for k, v in INVIMA_DOMAIN.items() if k in g]
+    if not found or found[0] == "food":
+        t = toiletry_by_name(name)
+        if t:
+            return t
+    if found:
+        return found[0]
     # shared store aisles ("licores y cigarrillos") must not decide between alcohol and tobacco: the name does
     for d, r in DOMAIN_RX:
         if d in ("tobacco", "alcohol") and r.search(name):

@@ -81,7 +81,10 @@ CROSS JOIN LATERAL (
          percentile_cont(0.5) WITHIN GROUP (ORDER BY u.p::float8) AS median_cop,
          (array_agg(u.s ORDER BY u.p, u.s))[1] AS cheapest_store, max(u.d) AS last_seen
   FROM unnest(a.stores, a.prices, a.seen) AS u(s, p, d)
-  WHERE a.n < 3 OR u.p::float8 BETWEEN a.med / {OUTLIER_X} AND a.med * {OUTLIER_X}
+  -- two stores more than 20x apart: one is a unit price, a placeholder or a typo and we cannot tell which -> show none
+  WHERE (a.n < 3 OR u.p::float8 BETWEEN a.med / {OUTLIER_X} AND a.med * {OUTLIER_X})
+    AND NOT (a.n = 2 AND a.prices[2] > 20 * a.prices[1])
+  HAVING count(*) > 0
 ) b
 """
 

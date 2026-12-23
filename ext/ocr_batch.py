@@ -286,6 +286,8 @@ def strict_reason(n, res):
         return "decimal_repaired"            # a guessed decimal place is too often a column mix-up
     if n.get("energy_estimated") or kcal is None:
         return "energy_not_read"            # the '100 g' header was read as kcal -> columns are not trustworthy
+    if kcal == 100 and abs(4 * prot + 4 * carb + 9 * fat - 100) > 5:
+        return "kcal_100_unproven"          # covers every reader path and stored reads re-scored by recheck()
     if fat + carb + prot > 100.5:
         return "macros_over_100"
     for part, whole in (("saturated_fat_g", fat), ("sugars_g", carb), ("fiber_g", carb), ("polyols_g", carb)):
