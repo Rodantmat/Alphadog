@@ -57,6 +57,9 @@ def core():
         check(f"{d} control OLD==OLD (DB state stable)", o1 == o2, f"lines={len(L_old)} sha={sha(o1)}")
         check(f"{d} DRY output of every v3.7 line byte-identical (OLD vs NEW minus v3.8 lines)", L_old == L_new, f"old_lines={len(L_old)} new_lines_kept={len(L_new)} old_sha={sha(o1)} new_sha={sha(chr(10).join(L_new)+chr(10))}")
         if L_old != L_new:
+            ex = collections.Counter(L_new) - collections.Counter(L_old); mi = collections.Counter(L_old) - collections.Counter(L_new)
+            for x in list(ex.elements())[:14]: print("V38V|EXTRA_IN_NEW|" + x[:330])
+            for x in list(mi.elements())[:6]: print("V38V|MISSING_IN_NEW|" + x[:330])
             for a, b in list(zip(L_old, L_new))[:6]:
                 if a != b: print("V38V|DIFF|old:", a[:300]); print("V38V|DIFF|new:", b[:300])
         # structural: plan() rows of v3.7 sets
