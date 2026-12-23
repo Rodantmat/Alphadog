@@ -35,7 +35,9 @@ def fetch_union(conn, app):
     return pd.concat([df, lv], ignore_index=True)
 ra.fetch = fetch_union
 _orig_wt = ra.write_table
-def _wt(conn, name, df, app_col=True): return _orig_wt(conn, name.replace("x_atlas2_", "x_atlas3_"), df)
+def _wt(conn, name, df, app_col=True):
+    if name == "x_atlas2_ud_filter": return  # stage-2 table; not re-written (parallel runs race on create)
+    return _orig_wt(conn, name.replace("x_atlas2_", "x_atlas3_"), df)
 ra.write_table = _wt
 
 def emit(tag, **kw):
