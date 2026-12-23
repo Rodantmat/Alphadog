@@ -88,12 +88,53 @@ function renderUnknown(sh, ean, ctx, offline) {
     disclaimer()));
 }
 
-function confidenceLine(vm) {
-  if (!vm.score && !vm.hasNutrition && !vm.hasIngredients) return t('conf.none');
-  if (vm.score && vm.score.confidence != null) return vm.score.confidence >= 0.8 ? t('conf.full') : vm.score.confidence >= 0.5 ? t('conf.partial') : t('conf.estimated');
-  if (vm.estimated) return t('conf.estimated');
-  if (vm.hasNutrition && vm.hasIngredients) return t('conf.full');
-  return t('conf.partial');
+/* ---------- insignia de confianza y “sin calificar” ---------- */
+const missingText = (list) => list.map((m) => t('missing.' + m)).join(t('missing.and'));
+function confidenceBadge(vm) {
+  const c = confidenceOf(vm);
+  return h('button', { class: 'confbadge', type: 'button', 'data-level': c.level, 'aria-haspopup': 'dialog', onclick: () => confidenceDrawer(vm) }, icon(c.level === 'alta' ? 'i-check' : c.level === 'sin' ? 'i-help' : 'i-info'), h('span', null, t(c.key)));
+}
+function confidenceDrawer(vm) {
+  const c = confidenceOf(vm);
+  openSheet({ title: t('confd.title'), drawer: true, body: (b, a) => {
+    add(b, h('p', null, h('b', null, t(c.key))), h('p', null, t('confd.' + c.level + (vm.kind === 'food' ? '' : '_other'))),
+      c.missing.length ? h('p', null, t('confd.missing', { x: missingText(c.missing) })) : null,
+      vm.dataQuality && vm.dataQuality.updated_at ? h('p', { class: 'small muted' }, t('confd.updated', { d: fmtDate(vm.dataQuality.updated_at, lang()) })) : null,
+      c.contribute ? h('button', { class: 'btn primary block', type: 'button', onclick: () => { a.close(); contributeSheet(vm); } }, icon('i-plus'), t('contrib.cta')) : null);
+  } });
+}
+function contributeSheet(vm) {
+  const c = confidenceOf(vm);
+  openSheet({ title: t('contrib.title'), drawer: true, body: (b, a) => {
+    const ta = h('textarea', { id: 'ct-note', rows: 3, maxlength: 300 });
+    add(b, h('p', null, t('contrib.body')), c.missing.length ? h('p', null, t('confd.missing', { x: missingText(c.missing) })) : null,
+      h('p', { class: 'small muted' }, t('contrib.app')),
+      h('div', { class: 'field' }, h('label', { for: 'ct-note' }, t('contrib.note')), ta),
+      h('button', { class: 'btn primary block', type: 'button', onclick: async (e) => {
+        e.currentTarget.disabled = true;
+        const text = `[faltan datos: ${c.missing.join(',') || '-'}] ${ta.value}`.trim().slice(0, 500);
+        const r = await api.sendReport(vm.ean, text);
+        if (!r.ok) { const q = JSON.parse(localStorage.getItem('ads.reports') || '[]'); q.push({ ean: vm.ean, text }); localStorage.setItem('ads.reports', JSON.stringify(q)); }
+        toast(r.ok ? t('contrib.thanks') : t('report.saved_local')); a.close();
+      } }, t('contrib.send')));
+  } });
+}
+
+/* ---------- ¿por qué este puntaje? ---------- */
+const WHY_ICON = { bad: 'i-tri', good: 'i-check', info: 'i-info' };
+function whyList(items) {
+  return h('ul', { class: 'why-list' }, items.map((it) => h('li', { 'data-tone': it.tone }, icon(WHY_ICON[it.tone] || 'i-info'),
+    h('div', null, h('b', null, it.title), it.detail ? h('p', null, it.detail) : null,
+      it.source ? h('p', { class: 'small muted' }, t('why.source') + ' ', it.source.url && it.source.url.startsWith('https://') ? h('a', { href: it.source.url, target: '_blank', rel: 'noopener noreferrer' }, it.source.label) : it.source.label) : null))));
+}
+const langNote = () => (lang() === 'es-CO' ? null : h('p', { class: 'small muted' }, t('why.lang_note')));
+function whyDrawer(items) { openSheet({ title: t('why.title'), drawer: true, body: (b) => { add(b, langNote(), whyList(items), h('p', { class: 'small muted' }, t('disc.neutral'))); } }); }
+function renderWhy(vm) {
+  const items = (vm.why && vm.why.items) || [];
+  if (!items.length) return null;
+  const card = h('section', { class: 'card', 'aria-labelledby': 'why-h' }, h('h2', { id: 'why-h' }, icon('i-info'), t(vm.score ? 'why.title' : 'why.title_info')), langNote(), whyList(items.slice(0, 3)));
+  if (items.length > 3) card.append(h('button', { class: 'link', type: 'button', onclick: () => whyDrawer(items) }, icon('i-chev'), t('why.all', { n: items.length })));
+  return card;
 }
 
 export async function renderResult(sh, vm, ctx, fromScan) {
