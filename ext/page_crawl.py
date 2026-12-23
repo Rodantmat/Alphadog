@@ -160,4 +160,4 @@ with gzip.open(out, "wt", encoding="utf-8") as f:
         if (i + 1) % 200 == 0:
             print(f"[{source}] {i+1}/{len(urls)} pages: {n} products, {n_ean} barcode, {n_ing} ingredients, {n_nut} nutrition text", flush=True)
 stats = {"source": source, "base": base, "skus": n, "with_ean": n_ean, "with_ingredients": n_ing, "with_nutrition_text": n_nut, "finished_at": now}
-print(json.dumps(stats)); json.dump(stats, open(out + ".stats.json", "w"))
+print(f"[{source}] http statuses: {STATUS}"); print(json.dumps(stats)); json.dump(stats, open(out + ".stats.json", "w"))
