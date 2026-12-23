@@ -131,11 +131,23 @@ def read_ingredients(a, size="medium"):
     return cand, blocks(boxes(cr, size)), cr
 
 
-# text that is under an ingredient-like heading but is not an ingredient list (recipes, directions, warnings, marketing,
-# nutrition rows). Only ever REJECTS: these checks come on top of the normal ocr_batch gate.
+# text that is under an ingredient-like heading but is not (only) an ingredient list: recipes, directions, warnings,
+# marketing, nutrition-table rows leaking in from the next column. These only ever REJECT, on top of the normal gate.
 JUNK = re.compile(r"porciones|\btazas?\b|cucharad|hornear|espolvor|indicaciones|dosificacion|posologia|rinse|contact with|keep out|"
                   r"manten\w* fuera|consulte|\?|proceso de|fuente de|nutritiva|disfruta|nuestr[oa]s?\b|\brutina|calorias|kcal|"
-                  r"dietary fib|% ?vd\b|valor diario|www\.|@")
+                  r"dietary fib|% ?vd\b|valor diario|www\.|@|\baprox|\d+ ?(huevos|tiras|arepas)|maximo|minimo|humedad|"
+                  r"grasa (total|saturada|trans)|carbohidrat|contribuye|ingesta|temperatura|conservar|almacen")
+# trailing statements that follow a list on the label: cut there
+TAIL = re.compile(r"[.\s]*\b(empacado|manufacturado|se procesa|elaborado|por porcion|titular|alergenos|contiene:|conservese|no conservar|"
+                  r"almacen|fabricado|importado|distribuido)")
+
+
+def cut_tail(t):
+    if not t:
+        return t
+    f = fold(t)
+    m = TAIL.search(f) if len(f) == len(t) else None
+    return t[:m.start()].strip(" .,:;") if m and m.start() > 15 else t
 
 
 def agree(a, b):
@@ -149,9 +161,46 @@ def strict(full, crop, conf, vocab, lane):
     t = fold(full or "")
     if not full or conf < 0.93 or JUNK.search(t):
         return False
-    if len(re.findall(r"[,;\u2022\u00b7]", full)) < 2 or agree(full, crop) < 0.75:
+    if len(re.findall(r"[,;\u2022\u00b7]", full)) < 2 or agree(cut_tail(full), cut_tail(crop)) < 0.75:
         return False
     w = re.findall(r"[a-z]{3,}", t)
     if lane in ("pc", "clean", "supp"):
         return len(w) >= 3
     return len(w) >= 3 and sum(x in vocab for x in w) / len(w) >= 0.8
+
+
+def read_nutrition(a):
+    """Nutrition table with the PP-OCRv6 reader and the existing table/inline parsers (same record shape as parse_image)."""
+    eng = engine("small")
+
+    def call(img, **kw):
+        r = eng(img)
+        if r is None or r.boxes is None:
+            return None, None
+        return [[p.tolist(), t, float(c)] for p, t, c in zip(r.boxes, r.txts, r.scores)], None
+    old, ocr_reader._RAPID = ocr_reader._RAPID, call
+    try:
+        x, res, _ = ocr_reader.rapid_view(a)
+        if not res:
+            return {}
+        txt = ocr_reader._rapid_lines(res)
+        r = ocr_reader.parse_text(txt)
+        r.pop("ingredients", None)
+        nut = ocr_reader.parse_inline(txt)
+        tab = ocr_reader.parse_table(x, res)
+        sg = tab.pop("serving_g", None) or r.get("serving_g")
+        for k, v in tab.items():
+            if len(v) >= len(nut.get(k) or {}):
+                nut[k] = v
+        if nut.get("per_100"):
+            r["nutrition_per_100"] = nut["per_100"]
+        if nut.get("per_serving"):
+            r["nutrition_per_serving"] = nut["per_serving"]
+            if sg and not nut.get("per_100"):
+                r["nutrition_per_100"] = {k: round(v * 100.0 / sg, 2) for k, v in nut["per_serving"].items()}
+                r["per_100_derived_from_serving"] = True
+        if sg:
+            r["serving_g"] = sg
+        return r
+    finally:
+        ocr_reader._RAPID = old
