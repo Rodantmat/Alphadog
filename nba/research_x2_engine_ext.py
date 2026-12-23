@@ -401,20 +401,24 @@ def rules_for(app, **kw):
 
 def structures_for(app):
     """structures the app offers under the confirmed rules (X2_PRICING_CERT, app quotes 2026-12-23)."""
-    return list(E.APP_CFG[app]["structures"])
+    out = list(E.APP_CFG[app]["structures"])
+    if app == "underdog":                                   # Standard 4-6: research only, weighed because the owner wants all sizes
+        out[2:2] = [("standard", n) for n in (4, 5, 6)]
+    return out
 
 
-def structure_flag(app, structure):
+def structure_flag(app, structure, n=0):
     if app == "sleeper" and structure == "flex":
         return "flex pricing unconfirmed"
     if app == "underdog" and structure == "standard":
-        return "standard 3: owner-approved for rebound unders only"
+        return ("research only: Standard 4-6 not owner-approved" if n >= 4
+                else "standard 3: owner-approved for rebound unders only")
     return ""
 
 
 def pool_filter(L, app, structure, n, order):
     """legs allowed for this structure (Underdog 3-pick Standard: rebound Unders only)."""
-    if app == "underdog" and structure == "standard" and n >= 3:
+    if app == "underdog" and structure == "standard" and n == 3:
         return [i for i in order if L.prop[i] == "rebounds" and L.side[i] == "less"]
     return order
 
