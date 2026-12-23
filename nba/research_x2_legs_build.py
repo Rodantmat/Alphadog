@@ -287,7 +287,8 @@ def process(conn, L, teams, a, b, stats):
         keys = {p: NN.norm_name(p) for p in df.player.unique()}
         df["name_key"] = df.player.map(keys)
         df["season"] = [season_of(d) for d in df.game_date]
-        pids = [L.resolve(k, s) if k else None for k, s in zip(df.name_key, df.season)]
+        # a combo leg ("A + B") has no single player: the suffix alias rule must never see the glued key
+        pids = [L.resolve(k, s) if k and " + " not in str(pl) else None for k, s, pl in zip(df.name_key, df.season, df.player)]
         df["pid"] = pd.Series(pids, index=df.index, dtype="object")
         team, tip = [], []
         for pid, gd, h, aw, ct in zip(pids, df.game_date, df.home_team, df.away_team, df.commence_time):
@@ -296,8 +297,8 @@ def process(conn, L, teams, a, b, stats):
                 pair = {teams.get(h), teams.get(aw)} - {None}
                 t = L.last_team(pid, gd)
                 today = L.rec.get((pid, gd))
-                if today and (t is None or (pair and t not in pair)):
-                    t = today["team"]          # identity only (first game on a team); never used in a form number
+                if today:
+                    t = today["team"]          # identity only (today's club, e.g. after a trade); never used in a form number
                 if pair and t not in pair:
                     t = None
             team.append(t)
@@ -413,6 +414,8 @@ def process(conn, L, teams, a, b, stats):
                 kind = tk.get(k) or (pk.get(k) or (None,))[0]
                 if kind not in ("goblin", "demon"):
                     kind = mk_.get(k, (None,))[0]
+                    if s == "U" and kind in ("goblin", "demon"):   # the quote carries PrizePicks' line label; we label by direction
+                        kind = "demon" if kind == "goblin" else "goblin"
                 if kind not in ("goblin", "demon"):
                     sl = std.get((gd, nk, props[i]))
                     if s == "O":

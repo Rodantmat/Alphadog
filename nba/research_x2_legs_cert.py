@@ -174,6 +174,14 @@ def main():
     md("Cells (n>=200) OUTSIDE the -8% .. -28% band:")
     table(pd.DataFrame(bad, columns=["app", "line_type", "season", "basis", "n", "roi"]))
 
+    md("### PrizePicks modelled factor against the captured quote (same leg)")
+    x = df[(df.app == "prizepicks") & (df.mult_src == "captured") & df.mult_model.notna()].copy()
+    x["diff"] = x.mult.astype(float) - x.mult_model.astype(float)
+    table(x.groupby(["line_type", "side"]).agg(n=("diff", "size"), captured=("mult", "mean"), model=("mult_model", "mean"), bias=("diff", "mean"),
+                                               mae=("diff", lambda z: z.abs().mean())).reset_index())
+    md(f"Legs hidden as not offered (playable = false): " + str(df[~df.playable.fillna(True).astype(bool)].groupby("app").size().to_dict()))
+    md()
+
     md("## 5. Regular lines hit rate by side")
     x = df[df.ok & (df.line_type == "regular")]
     table(x.groupby(["app", "season", "side"]).w.agg(["size", "mean"]).reset_index().rename(columns={"size": "n", "mean": "hit"}))
@@ -233,7 +241,7 @@ def main():
     md("## 8. Hand-checked legs against the raw snapshot and the game log")
     books = {"prizepicks": ["prizepicks", "prizepicks_promo"], "underdog": ["underdog"], "sleeper": ["sleeper"], "betr": ["betr", "betr_us_dfs"],
              "pick6": ["pick6"], "fliff_sb": ["fliff"]}
-    pool = df[df.won.notna() & df.prop.isin(list(STAT)) & df.player_id.notna()].copy()
+    pool = df[df.won.notna() & df.prop.isin(list(STAT)) & df.player_id.notna() & (df.app != "fliff_none")].copy()
     pool["h"] = [hashlib.md5(f"{a}|{b}|{c}|{d}|{e}|{f}".encode()).hexdigest() for a, b, c, d, e, f in
                  zip(pool.game_date, pool.app, pool.name_key, pool.prop, pool.line, pool.side)]
     pool = pool.sort_values("h")
@@ -328,7 +336,7 @@ def main():
     table(d.groupby(["app", "mult_src"])["diff"].agg(n="size", mean="mean", share_over_002=lambda z: (z.abs() > 0.02).mean()).reset_index())
     # classify one-sided rows
     raw = q(conn, """SELECT game_date, bookmaker, market_key, player, side, line::float8 line, snapshot_label, fetched_at FROM nba_market.board_snapshots
-                     WHERE game_date BETWEEN '2026-12-17' AND '2026-12-21' AND bookmaker IN ('prizepicks','underdog','sleeper')""")
+                     WHERE game_date BETWEEN '2026-12-17' AND '2026-12-21' AND bookmaker IN ('prizepicks','underdog','sleeper','fliff')""")
     fr = q(conn, """SELECT game_date, label snapshot_label, player, prop, line::float8 line, option_type FROM nba_market.fliff_pickem_board
                     WHERE game_date BETWEEN '2026-12-17' AND '2026-12-21'""")
     nk2pid = {}
@@ -347,7 +355,8 @@ def main():
 
     for r in raw.itertuples(index=False):
         b_ = r.market_key.replace("_alternate", "").replace("_promo", "").replace("player_", "", 1)
-        add(r.bookmaker, r.game_date, r.player, PR.get(b_, b_), r.line, "O" if r.side.lower()[0] in "oymh" else "U", r.snapshot_label)
+        add(r.bookmaker, r.game_date, r.player, PR.get(b_, b_), r.line, "O" if r.side.lower()[0] in "oymh" else "U",
+            r.snapshot_label + ("/sportsbook" if r.bookmaker == "fliff" else ""))
     for r in fr.itertuples(index=False):
         add("fliff", r.game_date, r.player, r.prop, r.line, "O" if r.option_type == 0 else "U", r.snapshot_label)
     have = {}
@@ -362,20 +371,30 @@ def main():
         labs = seen.get(k)
         if not labs:
             return "not in any raw board snapshot"
+        if "window" not in labs and "window/sportsbook" in labs:
+            return "Fliff SPORTSBOOK line (x2 app fliff_sb), not on the pick'em board"
         if "window" not in labs:
             return "only in another snapshot (" + ",".join(sorted(labs)) + ")"
         if (r.game_date, r.app, r.pid, r.prop) in have:
             return "raw window row exists, x2 kept a different capture or side/line (stale live row)"
         return "raw window row exists, player-prop absent from x2 (capture rule: pulled line / started game)"
 
+    hidden = set(zip(*[x[~x.playable.fillna(True).astype(bool)][c] for c in key]))
+    rungs = lv.groupby(["game_date", "app", "pid", "prop", "s"]).line.apply(set).to_dict()
+
     def cls_x2(r):
+        if (r.game_date, r.app, r.pid, r.prop, r.line, r.s) in hidden:
+            return "hidden by ud_line_flags (playable = false in x2)"
         if (r.game_date, r.app, r.prop) not in live_props:
             return "prop not on the live graded board"
         if (r.game_date, r.app, r.pid) not in live_players:
             return "player not scored by the live board"
         if (r.game_date, r.app, r.pid, r.prop) not in live_pp:
             return "player-prop not scored by the live board"
-        return "line/side not on the live board (line moved or ladder rung not scored)"
+        ls = rungs.get((r.game_date, r.app, r.pid, r.prop, r.s))
+        if not ls:
+            return "side not scored by the live board"
+        return ("live scores one other line for this player-prop-side" if len(ls) == 1 else "live scores other rungs, not this one")
 
     md("Rows only in live, by class:")
     o = m[m._merge == "right_only"]
