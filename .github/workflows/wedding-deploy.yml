@@ -1,0 +1,19 @@
+name: wedding-deploy
+# Deploys only the wedding Worker (wedding/). Manual run only; does not touch AlphaDog.
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: wedding
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npx --yes wrangler@4 deploy
+        working-directory: wedding
