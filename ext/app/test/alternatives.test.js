@@ -54,6 +54,18 @@ describe("rankAlternatives", () => {
   it("parentCategory", () => { expect(parentCategory("/A/B/C/")).toBe("/A/B/"); expect(parentCategory("en:snacks")).toBeNull(); expect(parentCategory("/A/")).toBeNull(); });
 });
 
+describe("alternatives for non-food", () => {
+  it("a shampoo filed under the food domain is still compared without a nutrition table, within care", () => {
+    const sh = (ean, ingredients) => ({ ean, name: "Shampoo " + ean, brand: "B" + ean, quantity: "400 ml", category: "/Cuidado/Shampoo/", domain: "personal_care", flags: {}, ingredients, nutrition: null, min_cop: 9000, cheapest_store: "d1", last_seen: "2026-12-19", n_stores: 2 });
+    const cur = { ...sh("10", "aqua, sodium laureth sulfate, dmdm hydantoin, methylisothiazolinone, parfum, limonene, linalool, triclosan, propylparaben, butylparaben"), domain: "food" };
+    const better = sh("11", "aqua, decyl glucoside, coco-glucoside, glycerin, sodium benzoate, citric acid, panthenol");
+    const curScore = scoreProduct(cur, "food");
+    expect(curScore.model).toBe("care");
+    const { picks } = rankAlternatives({ current: cur, currentScore: curScore, currentPrice: null, candidates: [better], profile: null, healthConsent: false, now: NOW });
+    expect(picks.map((p) => p.c.ean)).toEqual(["11"]);
+  });
+});
+
 describe("alternatives: strictly higher or >=3 pre-cap points, rank_key tie-break", () => {
   it("equal displayed score needs >= 3 more pre-cap points; lower never", () => {
     const c = { ean: "1", score: 40, score_precap: 50 };
