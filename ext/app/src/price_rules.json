@@ -1,0 +1,22 @@
+{
+  "min_cop": 100,
+  "outlier_x": 4,
+  "window_days": 45,
+  "foreign_suffix": "_(ar|cl|mx|es|pe)$",
+  "foreign_sources": ["dl_mecdermafarmacia_com", "dl_caretobeauty_com", "dl_rightangled_com", "dl_mexicum_store"],
+  "aliases": {
+    "metro": "jumbo",
+    "dl_alpina_com": "alpina",
+    "dl_cocinemosjuntos_com_co": "alpina",
+    "dl_depelos_co": "depelos",
+    "dl_dislicores_com": "dislicores",
+    "dl_drogueriasunoa_com": "unoa",
+    "dl_farmaciaspasteur_com_co": "pasteur",
+    "dl_farmalisto_com_co": "farmalisto",
+    "dl_licoresmedellin_com": "licoresmedellin",
+    "dl_mercasur_com_co": "mercasur",
+    "dl_monterojo_co": "monterojo",
+    "dl_super3_co": "super3",
+    "dl_surtibaby_com": "surtibaby"
+  }
+}
