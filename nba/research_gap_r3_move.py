@@ -28,7 +28,7 @@ def get_mv(c, L, app):
     W = B[B.lab == "window"].rename(columns={"ln": "lw"})[["d", "pn", "mk", "lw"]].merge(B[B.lab == "morning"].rename(columns={"ln": "lm"})[["d", "pn", "mk", "lm"]], on=["d", "pn", "mk"], how="inner")
     L = L.copy(); L["mk"] = L.prop.map(MK); X = L.merge(W, on=["d", "pn", "mk"], how="left"); X.index = L.index
     sg = np.where(X.side.str.lower().str.startswith("o"), 1.0, -1.0)
-    return -sg * (X.line.values - X.lm.values)    # moved relative to the line we are graded on (= window line): + = easier for side
+    return -sg * (X.lw.values - X.lm.values)    # v2: MAIN-market window vs morning line (alt rungs live in *_alternate keys; v1 compared the graded rung line with the main morning line = artefact for lower_payout legs). + = easier for side
 
 def walk(L, mv, l2=8.0, min_days=12, scope_rk=12, cutoff=None, perm=None):
     """weekly walk-forward. returns pb, pt, c_coef per row (NaN where untested). mv: array aligned to L. cutoff: if set, fit ONCE on days < cutoff and score days >= cutoff."""
