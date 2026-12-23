@@ -84,10 +84,12 @@ async function looksLike(env, me, dataUri, others) {
 
 // Between two takes of the same moment, keep the one the people in it would pick.
 async function firstIsBetter(env, first, second) {
-  const a = await clef(env, [first, second], "Two takes of the same moment at a wedding.", { best: {
+  const ask = async (one, two) => (await clef(env, [one, two], "Two takes of the same moment at a wedding.", { best: {
     type: "choice", instructions: "Which photo would the people in it rather see on a big screen: more of them facing the camera, eyes open, natural smiles, sharp and well framed?",
-    criteria: { first: "The first photo is clearly better", second: "The second photo is clearly better", equal: "About the same" } } });
-  return (a.best?.probabilities?.first || 0) > 0.6;
+    criteria: { first: "The first photo is clearly better", second: "The second photo is clearly better", equal: "About the same" } } })).best?.probabilities || {};
+  // asked both ways round, because the judge leans towards whichever it sees first
+  const [a, b] = await Promise.all([ask(first, second), ask(second, first)]);
+  return ((a.first || 0) + (b.second || 0)) / 2 > 0.55;
 }
 
 const MIN_FACE_SHARP = 12;
