@@ -34,6 +34,8 @@ APPNAME = {"prizepicks": "prizepicks", "prizepicks_promo": "prizepicks", "underd
 PROP = {"points": "points", "rebounds": "rebounds", "assists": "assists", "threes": "threes_made", "steals": "steals", "blocks": "blocks",
         "turnovers": "turnovers", "blocks_steals": "stocks", "points_rebounds": "pts_reb", "points_assists": "pts_ast",
         "rebounds_assists": "reb_ast", "points_rebounds_assists": "pra"}
+BOOKCOL = {"pinnacle": "p_pin", "draftkings": "p_dk", "fanduel": "p_fd", "betmgm": "p_mgm", "bovada": "p_bov",
+           "novig": "p_nov", "prophetx": "p_px"}
 PERIOD = ("_q1", "_q2", "_q3", "_q4", "_h1", "_h2")
 DEC137 = 1 + 100 / 137
 LOGCOLS = ["pts", "reb", "ast", "fg3m", "stl", "blk", "tov", "ftm", "fta", "fgm", "fga", "fg3a", "oreb", "dreb", "pf"]
@@ -42,7 +44,7 @@ OVERRIDES.update(G.NAME_OVERRIDES)
 
 COLS = ["game_date", "season", "app", "player_id", "name_key", "prop", "line", "side", "line_type", "is_alt", "playable", "mult", "mult_src",
         "mult_model", "mult_quote2", "promo_mult", "team", "opp", "is_home", "game_id", "snapshot_ts", "commence_time", "mins_to_tip",
-        "late_capture", "stat_actual", "won", "void", "void_reason", "p_mkt", "n_books", "p_pin", "hr5", "hr10", "hr20", "hr_season",
+        "late_capture", "stat_actual", "won", "void", "void_reason", "p_mkt", "n_books", "p_pin", "p_dk", "p_fd", "p_mgm", "p_bov", "p_nov", "p_px", "hr5", "hr10", "hr20", "hr_season",
         "mean10", "sd10", "mean20", "sd20", "min5", "min10", "rest_days", "gp", "spread", "total", "gl_src", "b2b", "opp_b2b"]
 INT_COLS = {"player_id", "won", "n_books", "rest_days", "gp"}
 BOOL_COLS = {"is_alt", "playable", "is_home", "late_capture", "void", "b2b", "opp_b2b"}
@@ -51,7 +53,7 @@ DDL = """CREATE TABLE IF NOT EXISTS nba_research.x2_legs (
  side text NOT NULL, line_type text NOT NULL, is_alt boolean, playable boolean, mult real, mult_src text NOT NULL, mult_model real,
  mult_quote2 real, promo_mult real, team text, opp text, is_home boolean, game_id text, snapshot_ts timestamptz, commence_time timestamptz,
  mins_to_tip real, late_capture boolean, stat_actual real, won smallint, void boolean, void_reason text, p_mkt real, n_books smallint,
- p_pin real, hr5 real, hr10 real, hr20 real, hr_season real, mean10 real, sd10 real, mean20 real, sd20 real, min5 real, min10 real,
+ p_pin real, p_dk real, p_fd real, p_mgm real, p_bov real, p_nov real, p_px real, hr5 real, hr10 real, hr20 real, hr_season real, mean10 real, sd10 real, mean20 real, sd20 real, min5 real, min10 real,
  rest_days smallint, gp smallint, spread real, total real, gl_src text, b2b boolean, opp_b2b boolean)"""
 
 
@@ -427,14 +429,17 @@ def process(conn, L, teams, a, b, stats):
 
     apps = df.app.values
     alts, promos = df.is_alt.values, df.promo.values
+    livecap = df.event_id.astype(str).str.startswith("live-").values
     for i in np.flatnonzero(np.isin(apps, ["underdog", "pick6"])):
         if not np.isnan(m[i]):
-            mult[i], src[i] = m[i], "captured"
+            # backfilled main lines are exactly 1.0 with the placeholder price -137 on every row: a feed default, not a quoted multiplier
+            dflt = (not livecap[i]) and (not alts[i]) and (not promos[i]) and m[i] == 1.0 and price[i] == -137
+            mult[i], src[i] = m[i], ("default" if dflt else "captured")
         elif apps[i] == "underdog":
-            if not alts[i] and price[i] == -137:
-                mult[i], src[i] = 1.0, "table_constant"
-            elif price[i] == price[i] and price[i] != -137:
-                mult[i], src[i] = round(float(dec[i]) / DEC137, 2), "price_derived"
+            if price[i] == -137:
+                mult[i], src[i] = 1.0, "default"
+            elif price[i] == price[i]:
+                mult[i], src[i] = round(float(dec[i]) / DEC137, 3), "price_derived"
         if not promos[i] and not np.isnan(mult[i]):
             lt[i] = "regular" if abs(mult[i] - 1) < 0.005 else ("higher_payout" if mult[i] > 1 else "lower_payout")
     for i in np.flatnonzero(np.isin(apps, ["sleeper", "fliff"])):
@@ -443,9 +448,7 @@ def process(conn, L, teams, a, b, stats):
     for i in np.flatnonzero(apps == "fliff_sb"):
         if not np.isnan(dec[i]):
             mult[i], src[i] = dec[i], "captured"
-    for i in np.flatnonzero(apps == "betr"):
-        if not alts[i] and not promos[i]:
-            mult[i], src[i] = 1.0, "table_constant"
+    # Betr: the feed carries no multiplier (live: no price either; 2025-26: the -137 placeholder on every row) -> NULL / missing
 
     # Underdog rows the app does not actually offer (alternate rungs of prediction-market lines)
     if (apps == "underdog").any():
@@ -477,9 +480,9 @@ def process(conn, L, teams, a, b, stats):
             w["p"] = w.O / (w.O + w.U)
             w = w.reset_index()
             agg = w.groupby(["game_date", "who", "base", "line"]).p.agg(["mean", "count"])
-            pin = w[w.book == "pinnacle"].groupby(["game_date", "who", "base", "line"]).p.mean().to_dict()
+            per = {c: w[w.book == bk].groupby(["game_date", "who", "base", "line"]).p.mean().to_dict() for bk, c in BOOKCOL.items()}
             for k, mean, cnt in zip(agg.index, agg["mean"], agg["count"]):
-                mkt[k] = (mean, int(cnt), pin.get(k))
+                mkt[k] = (mean, int(cnt), {c: per[c].get(k) for c in per})
 
     # ---- game lines: the window snapshot, else the morning one; only rows stamped before the tip
     gl = q(conn, """SELECT game_date, snapshot_label, home_team, away_team, commence_time, snapshot_ts, market, outcome, point::float8 point
@@ -501,7 +504,7 @@ def process(conn, L, teams, a, b, stats):
                 lines[(gd, t)] = (v, totals.get((gd, t)), lab)
 
     # ---- outcome, form, context
-    res = {c: [None] * n for c in ("opp", "is_home", "game_id", "stat_actual", "won", "void", "void_reason", "p_mkt", "n_books", "p_pin",
+    res = {c: [None] * n for c in ("opp", "is_home", "game_id", "stat_actual", "won", "void", "void_reason", "p_mkt", "n_books", "p_pin", "p_dk", "p_fd", "p_mgm", "p_bov", "p_nov", "p_px",
                                    "hr5", "hr10", "hr20", "hr_season", "mean10", "sd10", "mean20", "sd20", "min5", "min10", "rest_days", "gp",
                                    "spread", "total", "gl_src", "b2b", "opp_b2b")}
     teams_played = defaultdict(set)
@@ -521,8 +524,9 @@ def process(conn, L, teams, a, b, stats):
         if mm:
             res["p_mkt"][i] = mm[0] if s == "O" else 1 - mm[0]
             res["n_books"][i] = mm[1]
-            if mm[2] is not None:
-                res["p_pin"][i] = mm[2] if s == "O" else 1 - mm[2]
+            for c_, v_ in mm[2].items():
+                if v_ is not None and v_ == v_:
+                    res[c_][i] = v_ if s == "O" else 1 - v_
         if team:
             tg = L.team_day.get((team, gd))
             if tg:
