@@ -83,7 +83,7 @@ jobs:
       - name: Load into Postgres
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: if ls out/*.jsonl.gz >/dev/null 2>&1; then python cpdb/loader/load.py out/*.jsonl.gz; else echo "nothing to load"; fi
+        run: if ls out/*.jsonl.gz >/dev/null 2>&1; then python cpdb/loader/load.py out/*.jsonl.gz || { echo "load retry 1"; sleep 90; python cpdb/loader/load.py out/*.jsonl.gz; } || { echo "load retry 2"; sleep 240; python cpdb/loader/load.py out/*.jsonl.gz; }; else echo "nothing to load"; fi
       - name: Price history
         if: success()
         env:
