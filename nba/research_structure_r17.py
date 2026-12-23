@@ -190,8 +190,8 @@ def stage_POS():
                     mlog[mo] = adm
                 lab = f"POSADMIT {rk} thr{thr:g} {mode}"; p, s, n = arr_w(kept, wf0)
                 d = mkrow(lab, p, s, n, "POSADMIT", nested_=True, ref=ref, ref2=("static N10", n10["p"], n10["s"]))
-                out[(rk, thr, mode)] = d
-                tee(f"R17|POSLOG {lab} admitted buckets by month (bucket idx -> positions {[f'{a}-{b}' for a,b in BK]}): " + " ".join(f"{mo//12}-{mo%12:02d}:{''.join(str(j) for j in adm_)}" for mo, adm_ in sorted(mlog.items())[-8:]))
+                if d: out[(rk, thr, mode)] = d
+                tee(f"R17|POSLOG {lab} admitted buckets by month (bucket idx -> positions {[f'{a}-{b}' for a,b in BK]}): " + " ".join(f"{(mo-1)//12}-{(mo-1)%12+1:02d}:{''.join(str(j) for j in adm_)}" for mo, adm_ in sorted(mlog.items())[-8:]))
     # placebo: random admitted-bucket set with the same expected count per month
     em = CTX["em"]; G = CTX["G"]; rng = np.random.default_rng(17)
     tee("R17|POSPLACEBO skipped (admission uses only as-of data; compare with count caps above)")
@@ -235,7 +235,7 @@ def stage_TIER():
                 us = uscale(pe, se); p95 = float(np.percentile(se[bm], 95)); u = min(us, 1.5 / p95)
                 kc = cap_by_stake(L, wf, u, 1.5, rk); p2, s2, n2 = arr_w(kc, wf)
                 lab = f"TIER {'static' if rk=='spos' else 'asof'} N{N} {kind}"; d = mkrow(lab, p2, s2, n2, "TIER", ref=ref, u_fix=u)
-                rows[(rk, N, kind)] = d
+                if d: rows[(rk, N, kind)] = d
     for rk in ("spos", "apos"):
         for kind in ("W0", "A", "A0", "C", "B"):
             tee(f"R17|TIERPDAY {'static' if rk=='spos' else 'asof'} {kind}: profit/day by N (6/10/15/20/30): " + " ".join(f"N{N}:{rows[(rk,N,kind)]['pday']:+.3f}u(ROI {fx(rows[(rk,N,kind)]['r']['roi'])},defl {fx(rows[(rk,N,kind)]['r']['defl'])},mean stake {rows[(rk,N,kind)]['stake_mean']:.2f})" for N in (6, 10, 15, 20, 30) if (rk, N, kind) in rows))
