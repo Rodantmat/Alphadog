@@ -179,6 +179,8 @@ def parse_serving_text(txt):
         for m in re.finditer(r"(" + rx + r")[^0-9<%]{0,25}" + NUM, seg):
             if m.group("u") in (None, "kcal", "kj"):
                 continue
+            if key == "trans_fat_g" and re.search(r"mono|poli", m.group(0)):
+                break   # empty trans cell: the number belongs to the next row
             v = norm_unit(key, to_num(m.group("v")), m.group("u"))
             if v is not None:
                 d[key] = v
