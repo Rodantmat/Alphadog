@@ -15,8 +15,8 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 | Navigation / settings / freemium / price block | 6 | 0 | open (owner decision pending; numbers added) |
 | Brand / name / icon / tone | 6 | 0 | open (SIC search ALPHADOG 9/42/44 before launch) |
 | Visual theme / colour / dark mode / type | 6 | 0 | colour-blind score scale, glass fallback |
-| Result-screen copy in es-CO (+en/pt/fr) | 6 | 0 | open (banned words, warning+action, voice sheet) |
-| Alternatives / suggestions ranking | 6 | 0 | open (price-matched first, own-label, below-median only) |
+| Result-screen copy in es-CO (+en/pt/fr) | 7 | 0 | open (banned words, warning+action, voice sheet) |
+| Alternatives / suggestions ranking | 7 | 0 | open (price-matched first, own-label, below-median only) |
 | Store availability display | 6 | 2 | open (proof-on-tap, 14-day staleness, PUM exemptions) |
 | Learn-more pages (nutrition, ingredients, fit) | 6 | 0 | open (dose comparison first, common names, reading level) |
 | Notifications / alerts | 6 | 0 | open (Ley 2300 scheduler, alert budget) |
