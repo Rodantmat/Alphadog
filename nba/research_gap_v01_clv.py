@@ -61,7 +61,7 @@ def main():
         b = day_boot(d.d, d.clv.values); sd_c = d.clv.std(); sd_r = d.leg_roi.std()
         return dict(group=name, n=len(d), days=b["ndays"], clv_pp=100 * b["mean"], p5=100 * b["p5"], p95=100 * b["p95"], sd_clv=100 * sd_c, sd_roi=100 * sd_r, var_ratio=(sd_r / sd_c) ** 2, leg_roi_pct=100 * d.leg_roi.mean(), hit=d.won.mean())
     G = [grp(XS, "pool_all_25/26")]
-    for nm, m in [("rk<=5", XS.rk <= 5), ("rk<=3", XS.rk <= 3), ("rk1", XS.rk == 1), ("qual_asof", XS.qual), ("not_qual_rk<=5", (XS.rk <= 5) & ~XS.qual), ("Over", XS.side.str.lower().str.startswith("o")), ("Under", ~XS.side.str.lower().str.startswith("o")), ("lower_payout", XS.lt == "lower_payout"), ("regular", XS.lt == "regular"), ("qual&lower", XS.qual & (XS.lt == "lower_payout")), ("qual&regular", XS.qual & (XS.lt == "regular"))]:
+    for nm, m in [("rk<=5", XS.rk <= 5), ("rk<=3", XS.rk <= 3), ("rk1", XS.rk == 1), ("qual_asof", XS.qual), ("not_qual_rk<=5", (XS.rk <= 5) & ~XS.qual), ("Over", XS.side.str.lower().str.startswith("o")), ("Under", ~XS.side.str.lower().str.startswith("o")), ("lower_payout", XS["lt"] == "lower_payout"), ("regular", XS["lt"] == "regular"), ("qual&lower", XS.qual & (XS["lt"] == "lower_payout")), ("qual&regular", XS.qual & (XS["lt"] == "regular"))]:
         G.append(grp(XS[m], nm))
     for p in sorted(XS.prop.unique()):
         G.append(grp(XS[XS.prop == p], "prop:" + p))
