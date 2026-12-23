@@ -444,7 +444,7 @@ function udAdvice(s, bt) {
   return { label: "PLAY $" + usd.toFixed(2) + " (Underdog)", play_usd: usd };
 }
 function stakeAdvice(s, bt) {
-  if (s.final) return finalAdvice(s, { usd: unitOf(bt, "underdog"), min: bt.unit.min, udPlay: bt.unit.udPlay });   // final_slips rows
+  if (s.final) return finalAdvice(s, { udPlay: bt.unit.udPlay });   // final_slips rows: flat stake per app
   const st = String(s.status || "");
   if (st === "replay_backtest") return { label: "backtest replay", play_usd: null };
   if (s.replay_live) {
