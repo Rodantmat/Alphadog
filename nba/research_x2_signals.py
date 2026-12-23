@@ -95,7 +95,7 @@ def nosuf(s):
 
 
 # ---------------------------------------------------------------- raw pulls (history 2023-24 onwards)
-STATS = ["min", "pts", "reb", "ast", "fg3m", "stl", "blk", "tov", "fga", "fta", "pf", "plus_minus"]
+STATS = ["min", "pts", "reb", "ast", "fg3m", "stl", "blk", "tov", "fga", "fg3a", "fta", "pf", "pfd", "plus_minus"]
 logs = []
 for season in ["2023-24", "2024-25", "2025-26", "2026-27"]:
     for tbl in ["player_game_log", "player_game_log_postseason"]:
