@@ -189,3 +189,29 @@ export function fromServerPersonal(per) {
   rows.sort((a, b) => order[a.lvl] - order[b.lvl]);
   return { rows, unknown, selected, hardFail: !!(per && per.hard_fail), fits: selected > 0 && !rows.length && !unknown.length, server: true };
 }
+
+/* ---- tipo de producto, estado del puntaje y confianza (pantalla de resultado) ---- */
+const KIND_BY_DOMAIN = { personal_care: 'care', cleaning: 'clean', supplement: 'supp', medicine: 'supp', pet: 'pet', tobacco: 'none' };
+/** food | care | clean | supp | pet | none. Manda el modelo del motor; el dominio es solo respaldo (datos en caché). */
+export function kindOf(model, domain) { return model || KIND_BY_DOMAIN[domain] || 'food'; }
+/** scored | unrated | info | not_applicable */
+export function scoreState(vm) {
+  if (vm.score) return 'scored';
+  if (vm.why && vm.why.status && vm.why.status !== 'scored') return vm.why.status;
+  return vm.kind === 'none' ? 'not_applicable' : 'unrated';
+}
+/** El aviso "tope OMS" solo si ese tope de verdad frenó el puntaje. */
+export function whoCapApplied(score) { return !!(score && (score.caps || []).includes('who_gate<=74') && score.value >= 69); }
+/** Insignia de confianza: {level: alta|media|baja|sin, key: clave i18n, missing: [..], contribute: bool} */
+export function confidenceOf(vm) {
+  const state = scoreState(vm), dq = vm.dataQuality || {};
+  const askable = state === 'scored' || state === 'unrated';
+  const c = vm.score && vm.score.confidence;
+  const full = vm.hasIngredients && (vm.hasNutrition || vm.kind !== 'food');
+  const level = state !== 'scored' ? 'sin' : c == null ? (full ? 'alta' : 'media') : c >= 0.8 ? 'alta' : c >= 0.5 ? 'media' : 'baja';
+  const missing = [];
+  if (!vm.hasIngredients) missing.push('ingredients');
+  if (vm.kind === 'food' && !vm.hasNutrition) missing.push('nutrition');
+  if (state === 'unrated' && !missing.length) missing.push(vm.kind === 'food' ? 'nutrition_values' : 'ingredients_clear');
+  return { level, key: 'badge.' + level, missing: askable ? missing : [], contribute: askable && (missing.length > 0 || dq.can_contribute === true) };
+}
