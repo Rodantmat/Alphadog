@@ -96,7 +96,7 @@ def main():
     P("G1 blend passes both seasons (rk<=12, p5>0):", pass_g1)
     PD = pd.DataFrame(); MT = pd.DataFrame()
     if pass_g1 or os.environ.get("FORCE_SLIPS"):
-        U = L[L.lt.isin(["regular", "lower_payout"])].reset_index(drop=True); U["qual"] = asof_qual(U).values; U["kb"] = U.pb.fillna(U.hre); U["dis"] = U.pm - U.hre
+        U = L[L["lt"].isin(["regular", "lower_payout"])].reset_index(drop=True); U["qual"] = asof_qual(U).values; U["kb"] = U.pb.fillna(U.hre); U["dis"] = U.pm - U.hre
         V = {"mask_model_agree": (U.qual.values & (U.dis.fillna(0).values >= -0.02), "hre"), "mask_model_agree4": (U.qual.values & (U.dis.fillna(0).values >= -0.04), "hre"), "fill_blend": (U.qual.values, "kb"), "mask_and_fill": (U.qual.values & (U.dis.fillna(0).values >= -0.02), "kb")}
         MT, PD, _ = slip_family(U, tmm, (U.qual.values, "hre"), V, "underdog", tag="A01"); pr(PD, "A01 PAIRED vs BASE", 2); pr(MT[MT.variant.isin(["BASE", "mask_and_fill"])], "A01 slip metrics", 2)
     for nm, df in [("g1", G1), ("blend", BL), ("paired", PD), ("metrics", MT)]:
