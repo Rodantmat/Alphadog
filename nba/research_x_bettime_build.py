@@ -79,8 +79,9 @@ def main():
             except Exception as e:
                 print(f"BT|retry|{d}|{type(e).__name__}|{str(e)[:300]}", flush=True); err = e; time.sleep(5)
         raise err
-    first = one(days[-30])   # fail fast on a schema error
-    days = [d for d in days if d != days[-30]]
+    days = days[::-1]        # newest season first: interim scoring needs 26/27
+    first = one(days[0])     # fail fast on a schema error
+    days = days[1:]
     with ThreadPoolExecutor(int(os.environ.get("WORKERS", "6"))) as ex: tot = first + sum(ex.map(one, days))
     c.execute("CREATE INDEX x_bettime_legs_i ON nba_research.x_bettime_legs (app, game_date)")
     cols = ",".join(LG)
