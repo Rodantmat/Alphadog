@@ -63,8 +63,8 @@ L = L[L.team.notna() & L.gid.notna()].drop(columns=["d2", "gid2", "pteam"]).rese
 L["per"] = np.where(L.d < D("2026-10-20"), "s25", np.where(L.d <= D("2026-11-08"), "A", np.where(L.d <= D("2026-12-16"), "B", "pretip")))
 log("legs", {"n": len(L), "void": int(L.void.sum())})
 # ---------- audit 1: discounted lines priced at the standard multiplier ----------
-L["lowstd"] = (L.lt == "lower_payout") & ((L.mult - STD).abs() < 0.01)
-log("audit_lower_at_std", {p: {"lower": int(((g.lt == "lower_payout")).sum()), "at_std": int(g.lowstd.sum())} for p, g in L.groupby("per")})
+L["lowstd"] = (L["lt"] == "lower_payout") & ((L.mult - STD).abs() < 0.01)
+log("audit_lower_at_std", {p: {"lower": int(((g["lt"] == "lower_payout")).sum()), "at_std": int(g.lowstd.sum())} for p, g in L.groupby("per")})
 # ---------- audit 2: snapshot multipliers ----------
 S = q("""select distinct on (game_date, snapshot_label, player, market_key, line, side) game_date d, snapshot_label lab, player, market_key mk, line::float8 line, side,
   multiplier::float8 raw, (commence_time::timestamptz > fetched_at) pre from nba_market.board_snapshots where bookmaker='underdog' and game_date between '2026-10-20' and '2026-12-21'
@@ -82,7 +82,7 @@ for lab in ("morning", "window", "close"):
     L = L.merge(snap(lab), on=key, how="left"); L["in_" + lab] = L["in_" + lab].fillna(False).astype(bool)
 log("snapshot_labels", S.lab.value_counts().to_dict())
 cur = L[L.per != "s25"]
-for name, t in (("lower_at_std", cur[cur.lowstd]), ("lower_discounted", cur[(cur.lt == "lower_payout") & ~cur.lowstd]), ("regular", cur[cur.lt == "regular"]), ("higher", cur[cur.lt == "higher_payout"])):
+for name, t in (("lower_at_std", cur[cur.lowstd]), ("lower_discounted", cur[(cur["lt"] == "lower_payout") & ~cur.lowstd]), ("regular", cur[cur["lt"] == "regular"]), ("higher", cur[cur["lt"] == "higher_payout"])):
     log("audit_snapshot_" + name, {"n": len(t), "in_window": round(float(t.in_window.mean()), 3), "in_morning": round(float(t.in_morning.mean()), 3), "in_close": round(float(t.in_close.mean()), 3),
         "med_raw_window": float(t.raw_window.median()), "med_raw_close": float(t.raw_close.median()), "med_stored_over_std": float((t.mult / STD).median()),
         "stored_matches_window": round(float(((t.mult / STD - t.raw_window).abs() < 0.02)[t.raw_window.notna()].mean()), 3)})
@@ -94,14 +94,14 @@ def layer_d(T, mult):
     asofs = sorted(co.asof.unique())
     A = np.array([max([a for a in asofs if a <= d], default=None) or D("1900-01-01") for d in T.d])
     for r in co.itertuples(index=False):
-        ix = (A == r.asof) & (T.lt == r.lt).values & (T.side == r.side).values
+        ix = (A == r.asof) & (T["lt"] == r.lt).values & (T.side == r.side).values
         if ix.any(): out[ix] = 1 / (1 + np.exp(-(r.a + r.b * logit(T.hp.values[ix]) + r.c * logit(be[ix]))))
     return np.clip(out, .005, .995)
 rec = layer_d(L, L.mult)
 log("audit_recompute", {p: {"match_hrd": round(float(np.mean(np.abs(rec[ix] - L.hrd.values[ix]) < 2e-3)), 3), "match_hre": round(float(np.mean(np.abs(rec[ix] - L.hre.values[ix]) < 2e-3)), 3),
     "mean_abs_hre_minus_rec": round(float(np.mean(np.abs(rec[ix] - L.hre.values[ix]))), 4)} for p, ix in L.groupby("per").indices.items()})
 # audit 4: does the model probability know tonight's minutes? (regular legs, played)
-for p, g in L[(L.lt == "regular") & ~L.void & L.tm.notna() & (L.prop.isin(["points", "rebounds", "assists", "pra"]))].groupby("per"):
+for p, g in L[(L["lt"] == "regular") & ~L.void & L.tm.notna() & (L.prop.isin(["points", "rebounds", "assists", "pra"]))].groupby("per"):
     sgn = np.where(g.side == "Over", 1.0, -1.0)
     log("audit_minutes_leak", {"per": p, "n": len(g), "corr_hp_vs_minutes_surprise": round(float(np.corrcoef((g.hp - 0.5) * sgn, g.mn - g.tm)[0, 1]), 4)})
 # ---------- sets ----------
@@ -201,7 +201,7 @@ W.loc[c, "mult"] = STD * W.raw_window[c]
 new = layer_d(W, W.mult); W.loc[c, "hre"] = new[c.values]
 VAR["3_window_board_window_price"] = W[W.mult > 0].reset_index(drop=True)
 # regular lines only (price is certain)
-VAR["4_regular_only"] = L[L.lt == "regular"].reset_index(drop=True)
+VAR["4_regular_only"] = L[L["lt"] == "regular"].reset_index(drop=True)
 rng = np.random.default_rng(5)
 for vn, T in VAR.items():
     B = build(T)
