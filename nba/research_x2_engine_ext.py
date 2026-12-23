@@ -582,7 +582,7 @@ def resolve_gone(L, app, structure, slips, order, gone, fallback, rules):
                 for i in order:
                     if i in used or gone[i] or L.line_type[i] != L.line_type[g] or not ex.leg_ok(i, cur):
                         continue
-                    if structure == "standard" and app == "underdog" and len(s) >= 3 and not (L.prop[i] == "rebounds" and L.side[i] == "less"):
+                    if structure == "standard" and app == "underdog" and len(s) == 3 and not (L.prop[i] == "rebounds" and L.side[i] == "less"):
                         continue
                     cand = cur + [i]
                     if len(cand) == len(s) and not ex.slip_ok(cand):
@@ -591,6 +591,9 @@ def resolve_gone(L, app, structure, slips, order, gone, fallback, rules):
                     used.add(i)
                     break
         st = shrunk_structure(app, structure, len(cur)) if len(cur) >= 2 else None
+        if (st == "standard" and app == "underdog" and len(cur) == 3
+                and not all(L.prop[i] == "rebounds" and L.side[i] == "less" for i in cur)):
+            st = None                                       # a bigger slip may not shrink into a 3-pick Standard that is not allowed
         teams = [L.team[i] for i in cur]
         if st and not (rules.get("min_teams") and rules["min_teams"] > 1 and None not in teams and len(set(teams)) < rules["min_teams"]):
             out.append((st, cur))
