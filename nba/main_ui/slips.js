@@ -1221,6 +1221,12 @@ async function buildHighHit(sql, cfg, url, version) {
     for (const l of all) { const k = pk(l); if (k && l.game_label && /@/.test(l.game_label) && !lab.has(k)) lab.set(k, l.game_label); }
     for (const l of all) if (!l.game_label) { const k = pk(l); if (k) l.game_label = lab.get(k) || (l.team_abbr + " vs " + l.opponent_abbr); }
   } catch (_e) { /* no times: the live check still drops a leg off the board */ }
+  if (!oldOn) {   // no unit table, no engine notes: the new sets carry a flat stake on each card
+    const keep = notes.filter(n => /^(Place by|⚠)/.test(String(n)) && !/UNIT CHANGE/.test(String(n)));
+    hiddenNotes = notes.slice(); unitTable = null; notes.length = 0;
+    notes.push("Old strategies are switched off - only the new sets are shown." + (slips.length ? "" : " No slips from the new sets for this slate yet."));
+    notes.push("Flat stake per slip: PrizePicks $5, Underdog $2 (at most 5 a day), Sleeper $5, Fliff $10, Betr $2.", ...keep);
+  }
   return { ok: true, data_ok: true, version, route: "/api/slips/high-hit", slate, source: eng.source, generated_slips: slips, test_only_recorded: testOnly.length, backup_pool: pool,
     unit_table: unitTable, hidden_notes: hiddenNotes,
     pricing, max_per_game: cfg.ui.backup_pool.max_per_game, notes, board_legs: board.length, stake_unit: bt.unit, timing_ms: (lap("build"), T) };
