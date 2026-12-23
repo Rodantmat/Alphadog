@@ -1007,7 +1007,7 @@ class Legs:
 
 
 DEFAULT_RULES = dict(one_per_game=None, min_teams=None, max_player_slips=None, max_leg_slips=1, max_game_slips=None,
-                     max_shared_players=None, max_slips_day=None, max_avg_spread=None)
+                     max_shared_players=None, max_slips_day=None, max_avg_spread=None, max_per_team=None)
 
 
 def app_rules(app, **kw):
