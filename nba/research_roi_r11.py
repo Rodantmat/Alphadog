@@ -44,11 +44,12 @@ _ORIG_LOAD = R8.load_all8
 
 def ld(conn, app):
     if app == "underdog": return _ORIG_LOAD(conn)
-    cols = "game_date, side, prop, line_type, won, 1.7857::float8, hit_rate_est, hit_rate_d, replace(player_id,'nba_',''), roi_floor, score_roi, line"
+    MC = "mult" if app in ("sleeper", "fliff") else "1.7857::float8"      # Sleeper/Fliff 'regular' rows are ladders priced by native mult: keep native mult (PM pricing), PP stays flat 1.7857
+    cols = f"game_date, side, prop, line_type, won, {MC}, hit_rate_est, hit_rate_d, replace(player_id,'nba_',''), roi_floor, score_roi, line"
     g = conn.execute(f"select {cols} from nba_research.legs_graded where app=%s and line_type='regular' and game_date>=date '2025-07-01' and game_date<=%s and hit_rate_est is not null and won is not null", (app, S.DEND)).fetchall()
     gl = conn.execute(f"select {cols} from nba_research.legs_graded_live where app=%s and line_type='regular' and game_date>=date '2025-07-01' and game_date<=%s and hit_rate_est is not null and won is not null and not coalesce(voided,false)", (app, S.DEND)).fetchall()
     vl = conn.execute(f"select {cols} from nba_research.legs_graded_live where app=%s and line_type='regular' and game_date>=date '2025-07-01' and game_date<=%s and hit_rate_est is not null and coalesce(voided,false)", (app, S.DEND)).fetchall()
-    v = conn.execute("""select distinct on (b.game_date, replace(b.player_id,'nba_',''), b.prop, b.side, b.line) b.game_date, b.side, b.prop, b.line_type, 1.7857::float8, b.hit_rate_est, b.hit_rate_d,
+    v = conn.execute("""select distinct on (b.game_date, replace(b.player_id,'nba_',''), b.prop, b.side, b.line) b.game_date, b.side, b.prop, b.line_type, b.mult::float8, b.hit_rate_est, b.hit_rate_d,
         replace(b.player_id,'nba_',''), b.roi_floor, b.score_roi, b.line from nba_score.board_roi b
         where b.app=%s and b.line_type='regular' and b.game_date>=date '2025-07-01' and b.game_date<=%s and b.hit_rate_est is not null
           and not exists (select 1 from nba_research.legs_graded lg where lg.app=b.app and lg.game_date=b.game_date and replace(lg.player_id,'nba_','')=replace(b.player_id,'nba_','') and lg.prop=b.prop and lg.side=b.side and lg.line_type=b.line_type and lg.line=b.line)
@@ -69,9 +70,22 @@ def ld(conn, app):
     return raw, lines, nv, 0
 
 
+def pay_pm(n, kind, legs):
+    """PP Power/Flex table scaled by the native leg multipliers (mm = mult/1.7857), the 'PM' price of r10 (Sleeper/Fliff payouts UNCONFIRMED)"""
+    h = int(sum(l["won"] for l in legs)); mmall = float(np.prod([l["mm"] for l in legs])); mmw = float(np.prod([l["mm"] for l in legs if l["won"]]))
+    if kind == "P": return R.PPP[n] * mmall if h == n else 0.0
+    return R.PPF[n].get(h, 0.0) * (mmall if h == n else mmw)
+
+
 def slip_profit11(src, size, kind, cur):
-    """real-void evaluator for every app (R7.slip_profit uses iid voids for PP); UD tables for UD, PP Power/Flex proxy otherwise"""
-    price = "UD" if src == "UD" else "PP"; al = [not l["void"] for l in cur]
+    """real-void evaluator for every app (R7.slip_profit uses iid voids for PP); UD tables for UD, PP Power/Flex flat proxy for PP, PM (PP tables x native mm) for Sleeper/Fliff"""
+    al = [not l["void"] for l in cur]
+    if APPN in ("sleeper", "fliff"):
+        if all(al): return pay_pm(size, kind, cur) - 1.0
+        sub = [l for l, a in zip(cur, al) if a]; n2 = len(sub)
+        if n2 < 2: return 0.0
+        return pay_pm(n2, "P" if (kind == "F" and n2 == 2) else kind, sub) - 1.0
+    price = "UD" if src == "UD" else "PP"
     return (R.pay(price, size, kind, cur) if all(al) else R.pay_void(price, size, kind, cur, al)) - 1.0
 
 
