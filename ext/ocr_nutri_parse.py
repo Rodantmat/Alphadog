@@ -81,7 +81,7 @@ def main():
     cur.execute("set statement_timeout=0")
     cur.execute("""select l.ean, l.result->>'ocr_text'
         from cpdb.label_reads l join cpdb.products p on p.ean=l.ean
-        where l.model='ocr-v1' and coalesce(p.nutrition->'per_100'->>'energy-kcal_100g','')=''
+        where l.model='ocr-v1' and coalesce(p.nutrition->'per_100'->>'energy-kcal_100g', p.nutrition->'per_100'->>'energy_kcal','')=''
           and not exists (select 1 from cpdb.agent_facts a where a.ean=l.ean)
           and l.result->>'ocr_text' ilike '%%informaci%%nutri%%100%%'
         order by l.ean limit %s""", (N * 4,))
