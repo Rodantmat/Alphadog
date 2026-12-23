@@ -214,26 +214,25 @@ def build_pv(conn, b, F):
     return pvl, listed, stat, tmq, H, key
 
 
-def live_validate(conn, df, pvl, listed, stat, app_name):
-    """independent validation: observed void rates of the live board 12-17..12-21 vs model, per app, plus per-app calibration factor"""
-    out = {}
+def live_validate(conn, H):
+    """independent validation: observed void rates of the live board 12-17..12-21 (legs_graded_live voided = 'no_game_row') vs the as-of model, per app, plus per-app calibration factor.
+    Uses the injury-listed history table H (pv is as-of: trained on months strictly before the leg's month, so December live days are out of sample)."""
+    out = {}; Hk = H[["pid", "dn", "pv", "status", "late", "m10"]].drop_duplicates(["pid", "dn"])
     for ap in ("underdog", "prizepicks", "sleeper", "fliff"):
         rows = conn.execute("select game_date, replace(player_id,'nba_',''), bool_or(voided) from nba_research.legs_graded_live where app=%s group by 1,2", (ap,)).fetchall()
-        L = pd.DataFrame(rows, columns=["d", "pid", "void"]); L["dn"] = [x.toordinal() for x in L.d]
-        # model prediction for (dn, pid) from the engine legs mapping (legs of this app's pool) -> use a lookup built from df rows
-        lk = pd.DataFrame({"pid": df.pid.values, "dn": df.dn.values, "pv": pvl, "listed": listed, "stat": stat}).drop_duplicates(["pid", "dn"])
-        M = L.merge(lk, on=["pid", "dn"], how="left"); cov = M.pv.notna().mean(); M = M[M.pv.notna()]
-        if len(M) < 100: tee(f"R12LIVE|{ap}|too few matched ({len(M)})"); out[ap] = (1.0, .011); continue
-        fl = M.listed.values.astype(bool); ob = M.void.values.astype(float)
-        cal = ob[fl].sum() / max(M.pv.values[fl].sum(), 1e-9) if fl.sum() >= 30 else 1.0; b0 = ob[~fl].mean() if (~fl).sum() >= 50 else .011
-        tee(f"R12LIVE|{ap}|matched {len(M)} player-days (coverage of app live rows {cov:.2f})|all: observed {ob.mean():.4f} predicted {M.pv.mean():.4f}|listed n={int(fl.sum())} observed {ob[fl].mean() if fl.any() else float('nan'):.4f} predicted {M.pv.values[fl].mean() if fl.any() else float('nan'):.4f}|unlisted n={int((~fl).sum())} observed {b0:.4f} (model const .011)|calibration factor listed {cal:.3f}")
+        L = pd.DataFrame(rows, columns=["d", "pid", "void"]); L["dn"] = [x.toordinal() for x in L.d]; M = L.merge(Hk, on=["pid", "dn"], how="left")
+        fl = M.pv.notna().values; ob = M.void.values.astype(float); pvv = np.where(fl, M.pv.fillna(0).values, 0.011)
+        cal = ob[fl].sum() / max(pvv[fl].sum(), 1e-9) if fl.sum() >= 30 else 1.0; b0 = ob[~fl].mean() if (~fl).sum() >= 50 else .011
+        tee(f"R12LIVE|{ap}|player-days {len(M)}|voided {int(ob.sum())} ({ob.mean():.4f})|listed rotation n={int(fl.sum())} observed {ob[fl].mean() if fl.any() else float('nan'):.4f} predicted {pvv[fl].mean() if fl.any() else float('nan'):.4f}|unlisted n={int((~fl).sum())} observed {b0:.4f} (model const .011)|calibration factor listed {cal:.3f}")
         for stt in ("Questionable", "Doubtful", "Probable", "Available"):
-            m = (M.stat.values == stt)
-            if m.sum() >= 15: tee(f"R12LIVE|{ap}|{stt}|n={int(m.sum())}|observed {ob[m].mean():.3f}|predicted {M.pv.values[m].mean():.3f}")
-        q = (M.stat.values == "Questionable")
-        for lo, hi in ((0, .25), (.25, .4), (.4, .55), (.55, .75), (.75, 1.01)):
-            m = q & (M.pv.values >= lo) & (M.pv.values < hi)
-            if m.sum() >= 15: tee(f"R12LIVE|{ap}|Questionable pv in [{lo},{hi})|n={int(m.sum())}|observed {ob[m].mean():.3f}|predicted {M.pv.values[m].mean():.3f}")
+            m = fl & (M.status.values == stt)
+            if m.sum() >= 10: tee(f"R12LIVE|{ap}|{stt}|n={int(m.sum())}|observed {ob[m].mean():.3f}|predicted {pvv[m].mean():.3f}")
+        q = fl & (M.status.values == "Questionable")
+        for nm, mk in (("late-listed", q & (M.late.values == 1)), ("early-listed", q & (M.late.values == 0))):
+            if mk.sum() >= 10: tee(f"R12LIVE|{ap}|Questionable {nm}|n={int(mk.sum())}|observed {ob[mk].mean():.3f}|predicted {pvv[mk].mean():.3f}")
+        for lo, hi in ((0, .35), (.35, .5), (.5, .65), (.65, 1.01)):
+            m = q & (pvv >= lo) & (pvv < hi)
+            if m.sum() >= 10: tee(f"R12LIVE|{ap}|Questionable pv in [{lo},{hi})|n={int(m.sum())}|observed {ob[m].mean():.3f}|predicted {pvv[m].mean():.3f}")
         out[ap] = (cal, b0)
     return out
 
@@ -258,19 +257,19 @@ def prepare12():
     ev = b.keep & (rkK <= 5) & (df.dn.values >= R5.EVD0)
     tee(f"R12TR|{APP}|tr10 finite {np.isfinite(tr10).mean():.3f}|gate share of K-top5 eval legs passing tr10>=.6: {M['trg6'][ev].mean():.3f}|tr5>=.55: {M['trg5'][ev].mean():.3f}")
     pvl, listed, stat, tmq, H, key = build_pv(conn, b, F)
-    cal = live_validate(conn, df, pvl, listed, stat, APP)
+    cal = live_validate(conn, H)
     apn = {"UD": "underdog", "PP": "prizepicks"}[APP]; c_app, b_app = cal.get(apn, (1.0, .011))
     pv_app = np.where(listed, np.clip(pvl * c_app, .003, .99), b_app)
     b.pv_raw = pvl; b.pv_app = pv_app; b.listed = listed; b.cal = cal
-    for t in (.10, .20, .35): M[f"pvv{int(t * 100)}"] = pvl <= t
+    for t in (.10, .35, .45, .55): M[f"pvv{int(t * 100)}"] = pvl <= t
     M["tmq0"] = tmq < 1
     oq = np.nan_to_num(F.get("ownq", np.zeros(n)), nan=0.0) > 0; M["qover"] = ~(oq & (df.side.values == "Over"))
-    for t in (.10, .20, .35): tee(f"R12MASK|{APP}|pvv{int(t * 100)} vetoes {1 - M[f'pvv{int(t * 100)}'][ev].mean():.3f} of K-top5 eval legs")
+    for t in (.10, .35, .45, .55): tee(f"R12MASK|{APP}|pvv{int(t * 100)} vetoes {1 - M[f'pvv{int(t * 100)}'][ev].mean():.3f} of K-top5 eval legs")
     tee(f"R12MASK|{APP}|a08q vetoes {1 - M['a08q'][ev].mean():.3f}|tmq0 vetoes {1 - M['tmq0'][ev].mean():.3f}|qover vetoes {1 - M['qover'][ev].mean():.3f}")
     K = b.RANKK["K"]; b.RANKK["Kpv"] = K * (1 - pvl); b.hand_pv = b.hand * (1 - pvl)
     # size-matched random placebos
     allc = np.ones(n, bool)
-    for nm, src, sd in (("rand_trg6_s1", "trg6", 81), ("rand_trg6_s2", "trg6", 82), ("rand_pvv20_s1", "pvv20", 83), ("rand_mvw3b2_s1", "mvw3b2", 84)):
+    for nm, src, sd in (("rand_trg6_s1", "trg6", 81), ("rand_trg6_s2", "trg6", 82), ("rand_pvv35_s1", "pvv35", 83), ("rand_mvw3b2_s1", "mvw3b2", 84)):
         if src in M: M[nm] = R11.make_rand(b, M[src], allc, sd)
     # leg-level residuals for Questionable legs (minutes-trim / Over-Under asymmetry), K-top5 eval legs
     sea = df.d.values >= D(2026, 7, 1); days = np.unique(df.dn.values[ev]); di = np.searchsorted(days, df.dn.values); hd = b.hd
@@ -306,22 +305,22 @@ def specs12(app, grp):
     out = [sp("K|K|base|BLD", "K", "K", "base", role="refB"), sp("K|K|rav|BLD", "K", "K", "rav_hand_shr", role="refR")]
     if app == "UD" and grp in ("UA", "DSL", "DFL", "S"):
         ms = ["trg6", "trg5", "mvw3b2", "a08q", "trg6&mvw3b2", "trg6&a08q", "mvw3b2&a08q", "trg6&mvw3b2&a08q"]
-        if grp in ("DSL", "DFL", "S"): ms = ["trg6", "mvw3b2", "a08q", "trg6&mvw3b2", "trg6&mvw3b2&a08q", "pvv20", "trg6&pvv20", "trg6&mvw3b2&pvv20", "mvw3b2&pvv20"]
+        if grp in ("DSL", "DFL", "S"): ms = ["trg6", "mvw3b2", "a08q", "trg6&mvw3b2", "trg6&mvw3b2&a08q", "pvv35", "trg6&pvv35", "trg6&mvw3b2&pvv35", "mvw3b2&pvv35"]
         for m in ms: out += both(m)
         if grp == "UA":
             for m in ("rand_trg6_s1", "rand_trg6_s2", "rand_trg6_s1&mvw3b2"): out += both(m, "placebo")
     if app == "UD" and grp == "UB":
-        for m in ("pvv10", "pvv20", "pvv35", "tmq0", "qover", "trg6&pvv20", "mvw3b2&pvv20", "trg6&mvw3b2&pvv20", "trg6&tmq0"): out += both(m)
+        for m in ("pvv10", "pvv35", "pvv45", "pvv55", "tmq0", "qover", "trg6&pvv35", "mvw3b2&pvv35", "trg6&mvw3b2&pvv35", "trg6&tmq0"): out += both(m)
         out += [sp("qK|rKpv|base|BLD", "K", "Kpv", "base"), sp("K|K|rav_hpv|BLD", "K", "K", "rav_hpv"), sp("K|Kpv|rav_hpv|BLD", "K", "Kpv", "rav_hpv"), sp("K|Kpv|base|BLD|trg6", "K", "Kpv", "base", "trg6"),
                 sp("K|K|rav_hpv|BLD|trg6&mvw3b2", "K", "K", "rav_hpv", "trg6&mvw3b2")]
-        out += both("rand_pvv20_s1", "placebo")
+        out += both("rand_pvv35_s1", "placebo")
     if app == "PP" and grp in ("PA", "DSL", "DFL", "S"):
-        ms = ["mveto3", "mveto3b2", "keepwf_def", "keepwf_def&mveto3", "pvv10", "pvv20", "pvv35", "a08q", "tmq0", "qover", "trg6", "keepwf_def&pvv20", "mveto3&pvv20", "keepwf_def&mveto3&pvv20"]
-        if grp in ("DSL", "DFL", "S"): ms = ["mveto3", "keepwf_def", "keepwf_def&mveto3", "pvv20", "keepwf_def&pvv20", "keepwf_def&mveto3&pvv20", "a08q"]
+        ms = ["mveto3", "mveto3b2", "keepwf_def", "keepwf_def&mveto3", "pvv10", "pvv35", "pvv45", "a08q", "tmq0", "qover", "trg6", "keepwf_def&pvv35", "mveto3&pvv35", "keepwf_def&mveto3&pvv35"]
+        if grp in ("DSL", "DFL", "S"): ms = ["mveto3", "keepwf_def", "keepwf_def&mveto3", "pvv35", "keepwf_def&pvv35", "keepwf_def&mveto3&pvv35", "a08q"]
         for m in ms: out += both(m)
         if grp == "PA":
             out += [sp("qK|rKpv|base|BLD", "K", "Kpv", "base"), sp("K|K|rav_hpv|BLD", "K", "K", "rav_hpv"), sp("K|Kpv|base|BLD|keepwf_def", "K", "Kpv", "base", "keepwf_def")]
-            for m in ("mvrand3_s1", "mvrand3_s2", "mvrandkeep_def_s1", "rand_pvv20_s1"): out += both(m, "placebo")
+            for m in ("mvrand3_s1", "mvrand3_s2", "mvrandkeep_def_s1", "rand_pvv35_s1"): out += both(m, "placebo")
     return out
 
 
@@ -333,7 +332,7 @@ def mode_run():
     conn, df, b, c, rkK, won, S = prepare12()
     E = c.E; days = E.days[E.days >= R5.EVD0]; TS, RKS, _, _ = R7.grid_env(); ncell = len(TS) * len(RKS)
     sets = os.environ.get("SETS", ("UD2,UD4" if APP == "UD" else "PP5,PP4")).split(","); only = os.environ.get("ONLY")
-    specs = specs12(APP, G12)
+    specs = specs12(APP, G12); _seen = set(); specs = [x_ for x_ in specs if not (x_["label"] in _seen or _seen.add(x_["label"]))]
     derived = G12 in ("DSL", "DFL")
     if derived:
         ap = "sleeper" if G12 == "DSL" else "fliff"
@@ -416,7 +415,7 @@ def mode_agg():
                 ref = rR if fl_ == "rav" else rB
                 if ref is None: continue
                 def dr(m): x = get(f"K|K|{fl_}|BLD|{m}"); return None if x is None else (100 * x[0].sum() / max(x[1].sum(), 1e-9)) - 100 * ref[0].sum() / max(ref[1].sum(), 1e-9)
-                for g_, v_ in (("trg6", "mvw3b2"), ("trg6", "a08q"), ("mvw3b2", "a08q"), ("trg6", "pvv20"), ("mvw3b2", "pvv20"), ("keepwf_def", "mveto3"), ("keepwf_def", "pvv20")):
+                for g_, v_ in (("trg6", "mvw3b2"), ("trg6", "a08q"), ("mvw3b2", "a08q"), ("trg6", "pvv35"), ("mvw3b2", "pvv35"), ("keepwf_def", "mveto3"), ("keepwf_def", "pvv35")):
                     a_, b_, ab = dr(g_), dr(v_), dr(f"{g_}&{v_}")
                     if a_ is None or b_ is None or ab is None: continue
                     gv = get(f"K|K|{fl_}|BLD|{g_}&{v_}"); ga = get(f"K|K|{fl_}|BLD|{g_}"); va = get(f"K|K|{fl_}|BLD|{v_}")
