@@ -385,7 +385,7 @@
 "seal.grasas_sat": "Excess saturated fat",
 "seal.grasas_trans": "Excess trans fat",
 "seal.sodio": "Excess sodium",
-"seals.computed": "Computed from the nutrition table (Res. 810/2021 and 2492/2022).",
+"seals.computed": "We work them out from the nutrition table (Res. 810 of 2021 and 2492 of 2022). The official seal is the one on the pack.",
 "seals.mismatch": "Outdated or incorrect label: the computed seals don't match the printed ones.",
 "seals.nodata": "Without a nutrition table we can't compute seals.",
 "seals.none": "No seal applies.",
