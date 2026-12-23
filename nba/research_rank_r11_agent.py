@@ -303,23 +303,27 @@ def prepare11(app):
     F = b.F; hd = b.hd; mm = b.mm; df = b.df.reset_index(drop=True); lh = logit(hd); sea = df.d.values >= D(2026, 7, 1); n = len(hd)
     errs = []
     B01 = None
-    try: B01 = b01_feats(conn, b)
+    try:
+        if GRP == "g1": B01 = b01_feats(conn, b)
     except Exception as e: tee(f"R11ERR|b01 {type(e).__name__} {e}"); errs.append("b01")
     G = {}
-    try: G = gl_leg_feats(conn, b)
+    try:
+        if GRP in ("g2", "g3") or MODE11 == "keep": G = gl_leg_feats(conn, b)
     except Exception as e: tee(f"R11ERR|gl {type(e).__name__} {e}"); errs.append("gl")
     GD = derive_gl(b, G) if G else None
     nanv = np.full(n, np.nan); S = {}
-    if B01 is not None and GD is not None: S, lh = designs11(b, F, B01, GD)
+    if GD is None and B01 is not None:
+        gz = {k: np.zeros(n) for k in ("z10", "cvz", "skew", "rt")}; gz.update(pnorm=nanv, pmr=nanv); S, lh = designs11(b, F, B01, gz); S = {k: v for k, v in S.items() if k.startswith("b01")}
     elif GD is not None:
-        S, lh = designs11(b, F, ({k: nanv for k in "mpw"}, nanv, nanv), GD); S = {k: v for k, v in S.items() if not k.startswith("b01")}
+        S, lh = designs11(b, F, B01 if B01 is not None else ({k: nanv for k in "mpw"}, nanv, nanv), GD)
+        if B01 is None: S = {k: v for k, v in S.items() if not k.startswith("b01")}
     P11, coefs = R10.asof_stack(b, S, lh, won, rkK) if S else ({"p0": b.P["p0"]}, {})
     P = dict(b.P); P.update({k: v for k, v in P11.items() if k != "p0"})
     if B01 is not None:
         pmw = B01[0]["w"]; hp = np.isfinite(pmw)
         for w, nm in ((.25, "blw25"), (.5, "blw50")): P[nm] = np.clip(np.where(hp, (1 - w) * b.P["p0"] + w * pmw, b.P["p0"]), .02, .98)
     try:
-        pj, pb_ = c02_feats(b, rkK, P); P["c02"] = pj; P["c02b"] = pb_
+        if GRP == "g2": pj, pb_ = c02_feats(b, rkK, P); P["c02"] = pj; P["c02b"] = pb_
     except Exception as e: tee(f"R11ERR|c02 {type(e).__name__} {e}"); errs.append("c02")
     new = [k for k in P if k not in b.P or k == "p0"]
     for nm in [k for k in P if k not in b.P]:
@@ -434,7 +438,7 @@ S_ = R10.S_
 
 def specs11(grp, have, app):
     out = [S_("K|K|base|BLD", "K", "K", "base", role="refB"), S_("K|K|rav|BLD", "K", "K", "rav_hand_shr", role="refR")]
-    srcs = {"g1": ["b01m", "b01p", "b01w"], "g2": ["c02", "a15", "blw25", "blw50"], "g3": ["dist", "mr"]}[grp]
+    srcs = {"g1": ["b01m", "b01p", "b01w", "blw25", "blw50"], "g2": ["c02", "a15"], "g3": ["dist", "mr"], "g4": []}[grp]
     for X in srcs:
         if X not in have: continue
         out += [S_(f"qK|rKs_{X}|base|BLD", "K", "Ks_" + X, "base"), S_(f"qK|rKs_{X}|rav|BLD", "K", "Ks_" + X, "rav_hand_shr"), S_(f"K|K|rav3x_{X}|BLD", "K", "K", "rav3x_" + X), S_(f"K|K|sx_{X}|BLD", "K", "K", "sx_" + X),
