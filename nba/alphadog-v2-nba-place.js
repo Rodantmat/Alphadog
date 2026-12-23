@@ -50,7 +50,7 @@ async function testData(env, sql) {
   let pricing = null, mpg = null;
   try { const j = await mainSlips(env); pricing = j.pricing || null; mpg = j.max_per_game || null; } catch (_e) { /* priced as unknown */ }
   // the SAME live leg check the main screen runs (main_ui/livecheck.js: every app's own board, Fliff included) on the test slips and their bank
-  const out = { ok: true, source: "live", generated_slips: p.slips || [], backup_pool: p.pool || [] };
+  const out = { ok: true, source: "live", generated_slips: (await oldSlipsOn(sql)) ? (p.slips || []) : [], backup_pool: p.pool || [] };
   try { if (out.generated_slips.length) await overlayLive(sql, out, null); } catch (e) { out.pp_live = { error: String(e && e.message || e).slice(0, 120) }; }
   return { ok: true, version: VERSION, kind: "test", live: true, slate: r.length ? r[0].d : null, built: r.length ? r[0].t : null, checked_at: new Date().toISOString(),
     slips: out.generated_slips, pool: out.backup_pool, pricing, max_per_game: mpg || p.max_per_game || null, pp_live: out.pp_live || null,
