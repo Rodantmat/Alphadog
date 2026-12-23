@@ -87,7 +87,6 @@ async function serve(req, env, key, cache) {
 // ---- the couple's own computer copies everything down and frees the cloud when it gets full
 async function mover(req, env, url, a) {
   if (!same(await sha(req.headers.get("x-mover") || ""), env.MOVER_HASH)) return json({ error: "key" }, 403);
-  if (a === "rejudge" && req.method === "POST") { await env.MEDIA.delete(["private/photos.json", "private/people.json", "private/photo-fails.json", "private/show.json"]); return json({ ok: true }); }
   if (a === "judged") return json({ photos: (await getJson(env, "private/photos.json", [])).map(({ vec, ...p }) => p), wall: await wallItems(env), status: await getJson(env, "private/wall-status.json", null) });
   if (a === "run" && req.method === "POST") return json(await processUploads(env, listAll, 25000));
   if (a === "forget" && req.method === "POST") { const { srcs } = await req.json(), all = await getJson(env, "private/photos.json", []), gone = all.filter(p => (srcs || []).includes(p.src)); await dropFromWall(env, gone.map(p => p.src)); return json({ forgot: gone.length }); }
@@ -131,6 +130,7 @@ async function adminApi(req, env, url, a) {
   if (a === "delete" && req.method === "POST") { const { keys } = await req.json(); const ok = (keys || []).filter(k => typeof k === "string" && k.startsWith("uploads/")).slice(0, 1000); if (ok.length) { await env.MEDIA.delete(ok); await dropFromWall(env, ok); } usage.at = 0; return json({ deleted: ok.length }); }
   if (a === "wall") { const over = await getJson(env, "private/override.json", {}); return json({ photos: (await getJson(env, "private/photos.json", [])).filter(p => p.id).map(p => ({ id: p.id, user: p.user, why: p.why, on: over[p.id] ?? p.ok })), status: await getJson(env, "private/wall-status.json", null), tv: "/tv/" }); }
   if (a === "ref" && req.method === "POST") { const who = url.searchParams.get("who"); return who === "rodo" || who === "jessi" ? json(await addRef(env, who, await req.arrayBuffer())) : json({ error: "who" }, 400); }
+  if (a === "rejudge" && req.method === "POST") { await env.MEDIA.delete(["private/photos.json", "private/people.json", "private/photo-fails.json", "private/show.json"]); return json({ ok: true }); }
   if (a === "judged") return json({ photos: (await getJson(env, "private/photos.json", [])).map(({ vec, faces, ...p }) => p), status: await getJson(env, "private/wall-status.json", null), refs: Object.fromEntries(Object.entries(await getJson(env, "private/refs.json", {})).map(([k, v]) => [k, v.length])), wall: await wallItems(env) });
   if (a === "show" && req.method === "POST") { const { id, on } = await req.json(); const o = await getJson(env, "private/override.json", {}); o[id] = !!on; await putJson(env, "private/override.json", o); await rebuild(env); return json({ ok: true }); }
   return json({ error: "?" }, 404);
