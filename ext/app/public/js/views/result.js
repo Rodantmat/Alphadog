@@ -468,6 +468,12 @@ function compatDrawer(vm, pm, profile, consent) {
 }
 function methodDrawer(vm, pm, ingr) {
   openSheet({ title: t('method.title'), drawer: true, body: (b) => {
+    const why = (vm.why && vm.why.items) || [];
+    if (['care', 'clean', 'supp', 'pet'].includes(vm.kind)) {
+      add(b, h('p', null, t('method.intro_' + vm.kind)), why.length ? [h('h3', null, t('why.title')), langNote(), whyList(why)] : h('p', { class: 'muted' }, t('method.noparts')),
+        h('p', { class: 'small muted' }, t('method.opinion')), h('p', { class: 'small muted' }, t('disc.neutral')));
+      return;
+    }
     add(b, h('p', null, t('method.intro')));
     if (vm.score && vm.score.parts) {
       const p = vm.score.parts;
