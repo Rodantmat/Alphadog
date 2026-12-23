@@ -319,7 +319,7 @@ def lead1(conn):
     emit(conn, 1, "c_slips", rows)
 
     # how good is product-of-leg-factors against the real slip quote
-    qs = read(conn, """SELECT (quoted_at AT TIME ZONE 'America/New_York')::date AS d, n, power::text AS power, legs::text AS legs
+    qs = read(conn, """SELECT (quoted_at::timestamptz AT TIME ZONE 'America/New_York')::date AS d, n, power::text AS power, legs::text AS legs
                        FROM nba_market.pp_quote WHERE status=200 AND power IS NOT NULL AND legs IS NOT NULL AND quoted_at >= '2026-10-20'""")
     mined = read(conn, """SELECT DISTINCT (quoted_at AT TIME ZONE 'America/New_York')::date AS d, player, pp_stat, base_market, line, side,
                           factor_mined AS f FROM nba_market.pp_mined_leg
