@@ -14,6 +14,8 @@ from nutrition_sanity import sanitize_per100  # noqa: E402
 
 SHARD, NSH, MAXP = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
 MODEL = "ocr-v1"
+# stop taking work before the job's timeout-minutes (330) kills it: 15:16 UTC run of 2026-12-23 ended "cancelled" that way
+DEADLINE = time.time() + 60 * float(os.environ.get("OCR_MINUTES", "285"))
 S = requests.Session()
 S.headers.update({"User-Agent": "colombia-product-db/1.0 (+https://github.com/Rodantmat/colombia-product-db)"})
 
@@ -333,6 +335,8 @@ def read(job):
     ean, urls = job[0], job[1]
     out = []
     for u in urls:
+        if time.time() > DEADLINE:   # unread photos stay unrecorded, the next batch picks them up
+            break
         b = fetch(u)
         if b is None:
             out.append((ean, u, {"error": "download"}))
