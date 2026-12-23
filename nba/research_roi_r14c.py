@@ -58,7 +58,9 @@ def eval8g(cfg):
 
 
 R8.eval8 = eval8g
+VETO = E("VETO", "0") == "1"
 HEADG = [("tr10", .6), ("trE", .6), ("trav", .6), ("ebX_k8_w10", .03), ("ebA_k8_w10", .6)]
+if VETO: HEADG = [("v" + f, th) for f, th in HEADG]
 CAPS = {"P3L2G6": (3, 2, 6), "P4L3G8": (4, 3, 8), "P5L3G10": (5, 3, 10), "nocap": (99, 99, 99)}
 
 
@@ -135,6 +137,7 @@ def main():
     rawu, rawp = ST.setup_core(ud_only=True); tee(f"SETUP14C|raw rows {len(rawu)}")
     ST.DAILY["on"] = False; R8.build_ds8("ud_rank", rawu, "r5hre", True, "rank"); R7.set_days(); ST.make_masks(); G = R6.GDAYS; M = ST.M
     legs = R6.DS["ud_rank"]["legs"]; F = FT.build(rawu, [r[12] for r in rawu], legs)
+    if VETO: F.update(FT.add_veto(F, legs))
     tee("FEATS14C|" + " ".join(f"{k}:{np.isfinite(a).mean():.2f}" for k, a in F.items() if not k.startswith("n")))
     GI = {str(d): i for i, d in enumerate(G)}; ho9 = np.array([d >= D("2026-12-13") for d in G]) & M["nonpo"]; oos5 = M["HOb"]; allm = M["nonpo"]
     tee(f"COMBO14|days {len(G)} {G[0]}..{G[-1]} regular days {int(allm.sum())} HO9 days {int(ho9.sum())} OOS5 days {int(oos5.sum())}")
@@ -217,7 +220,7 @@ def main():
         ix = np.where(ho9 & (s > 0))[0]; tee(f"HODAY|{nm} {cn}: " + " ".join(f"{str(G[i])[5:]}:{int(s[i])}sl/{p[i]:+.2f}u" for i in ix))
     # ---------------- placebo (gate .6 on both sets with shuffled features): primary caps and the T.53 big/relaxed variant
     n_ = len(legs); bm = {}; Bq = np.array([bm.setdefault(l["b"], len(bm)) for l in legs]); mon = np.array([l["d"].year * 12 + l["d"].month for l in legs]); g = mon * 1000 + Bq; o1 = np.lexsort((np.arange(n_), g))
-    PF = ("tr10", "trE", "trav", "ebX_k8_w10"); ORIG = {f: np.array([l[f] for l in legs]) for f in PF}
+    PF = tuple(f for f, th in HEADG if f in ("tr10", "trE", "trav", "ebX_k8_w10", "vtr10", "vtrE", "vtrav", "vebX_k8_w10")); ORIG = {f: np.array([l[f] for l in legs]) for f in PF}
     PV = [("T.55 base", .55, "base", "P3L2G6"), ("T.53 big", .53, "big", "P4L3G8")]; pl = []
     realv = {}
     for f, th in HEADG:
