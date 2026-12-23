@@ -1,0 +1,131 @@
+"""Second-pass ingredient reader: PP-OCRv6 *medium* on the full-resolution photo, then the text block under the
+ingredient heading (optionally cropped from the original, enlarged and read again). CTC OCR only: it can misread,
+it cannot invent text. The accept gates stay in ocr_batch.good_ingredients."""
+import logging
+import re
+import unicodedata
+
+import cv2
+import numpy as np
+
+import ocr_reader
+
+HEAD = re.compile(r"ngredi[ea]nt|ingr\.\s*:|composici[oó]n\s*[:;]|composition\s*[:;]|\binci\s*[:;]|formula cualitativa|componentes\s*:")
+HEAD_CUT = re.compile(r"^.*?(ngredi[ea]nt[a-z]{0,2}|ingr\.|composici[oó]n|composition|\binci|formula cualitativa|componentes)\s*[:;.)/]?\s*", re.I)
+STOP = re.compile(ocr_reader.STOP.replace("|ingredients:)", ")") + r"|precauci|instruccion|modo de (uso|empleo)|hech[oa] en|made in|directions|warning")
+_ENG = {}
+
+
+def fold(s):
+    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+
+
+def engine(size="medium"):
+    if size not in _ENG:
+        from rapidocr import ModelType, OCRVersion, RapidOCR
+        logging.getLogger("RapidOCR").setLevel(logging.WARNING)
+        mt = ModelType.MEDIUM if size == "medium" else ModelType.SMALL
+        _ENG[size] = RapidOCR(params={"Det.ocr_version": OCRVersion.PPOCRV6, "Rec.ocr_version": OCRVersion.PPOCRV6,
+                                      "Det.model_type": mt, "Rec.model_type": mt, "Global.max_side_len": 3200,
+                                      "Global.log_level": "warning"})
+    return _ENG[size]
+
+
+def decode(b, max_side=3200, min_side=1600):
+    a = cv2.imdecode(np.frombuffer(b, np.uint8), cv2.IMREAD_UNCHANGED)
+    if a is None:
+        return None
+    a = ocr_reader.flatten(a)
+    s = max(a.shape[:2])
+    f = max_side / s if s > max_side else (min_side / s if s < min_side else 1.0)
+    return a if f == 1.0 else cv2.resize(a, None, fx=f, fy=f, interpolation=cv2.INTER_CUBIC if f > 1 else cv2.INTER_AREA)
+
+
+def boxes(a, size="medium"):
+    r = engine(size)(a)
+    if r is None or r.boxes is None or r.txts is None:
+        return []
+    out = []
+    for p, t, c in zip(r.boxes, r.txts, r.scores):
+        xs, ys = [float(v[0]) for v in p], [float(v[1]) for v in p]
+        out.append(dict(t=t, c=float(c), x0=min(xs), x1=max(xs), y0=min(ys), y1=max(ys), y=(min(ys) + max(ys)) / 2,
+                        h=max(ys) - min(ys)))
+    return out
+
+
+def blocks(bx):
+    """One candidate per heading: (text, mean confidence, bounding box). Follows the column under/right of the heading,
+    line by line, and ends at a stop phrase or at a gap bigger than the line spacing."""
+    out = []
+    for hd in [b for b in bx if HEAD.search(fold(b["t"]))]:
+        h = max(hd["h"], 8)
+        used = [hd]
+        first = [hd]
+        for b in sorted(bx, key=lambda b: b["x0"]):   # rest of the heading's own line
+            if b is not hd and abs(b["y"] - hd["y"]) < 0.6 * h and 0 <= b["x0"] - first[-1]["x1"] < 4 * h:
+                first.append(b)
+        used = list(first)
+        lines = [" ".join(b["t"] for b in first)]
+        lines[0] = HEAD_CUT.sub("", lines[0], count=1)
+        L, R = hd["x0"], max(b["x1"] for b in first)
+        last_y, lh = hd["y"], h
+        rest = sorted((b for b in bx if b not in used and b["y"] > hd["y"] + 0.6 * h), key=lambda b: (b["y"], b["x0"]))
+        while rest:
+            near = [b for b in rest if b["y"] - last_y <= 2.3 * lh and 0.55 * lh <= b["h"] <= 1.8 * lh
+                    and b["x0"] < R + lh and b["x1"] > L - lh and b["x0"] > L - max(6 * lh, 0.5 * (R - L))]
+            if not near:
+                break
+            top = min(near, key=lambda b: b["y"])
+            row = sorted((b for b in near if b["y"] - top["y"] < 0.6 * lh), key=lambda b: b["x0"])
+            text = " ".join(b["t"] for b in row)
+            m = STOP.search(fold(text))
+            if m and sum(len(x) for x in lines) > 15:
+                lines.append(text[:m.start()])
+                break
+            lines.append(text)
+            used += row
+            L, R = min(L, row[0]["x0"]), max(R, max(b["x1"] for b in row))
+            last_y = float(np.mean([b["y"] for b in row]))
+            lh = float(np.median([b["h"] for b in used]))
+            rest = [b for b in rest if b not in row and b["y"] > last_y]
+        txt = ""
+        for ln in lines:
+            ln = ln.strip()
+            if not ln:
+                continue
+            txt = txt[:-1] + ln if txt.endswith("-") else (txt + " " + ln if txt else ln)
+        m = STOP.search(fold(txt))
+        if m and m.start() > 15 and len(fold(txt)) == len(txt):
+            txt = txt[:m.start()]
+        txt = re.sub(r"\s+", " ", txt).strip(" .,:;")
+        if len(txt) >= 12:
+            rect = (min(b["x0"] for b in used), min(b["y0"] for b in used), max(b["x1"] for b in used), max(b["y1"] for b in used))
+            out.append((txt[:2500], float(np.mean([b["c"] for b in used])), rect, float(np.median([b["h"] for b in used]))))
+    return sorted(out, key=lambda c: (c[0].count(","), len(c[0])), reverse=True)
+
+
+def crop_up(a, rect, lh, target_h=44):
+    """Crop the block (generous margin, wider to the right/below where lines get lost) and enlarge small print."""
+    x0, y0, x1, y1 = rect
+    H, W = a.shape[:2]
+    m = 2.5 * lh
+    c = a[max(int(y0 - m), 0):min(int(y1 + 2 * m), H), max(int(x0 - m), 0):min(int(x1 + 2 * m), W)]
+    f = min(max(target_h / max(lh, 6), 1.0), 4.0, 3200 / max(c.shape[:2]))
+    return c if f <= 1.05 else cv2.resize(c, None, fx=f, fy=f, interpolation=cv2.INTER_LANCZOS4)
+
+
+def read_ingredients(a, size="medium"):
+    """-> (candidates from the full photo, candidates from the enlarged crop, crop). Rotates when no heading is found."""
+    bx = boxes(a, size)
+    cand = blocks(bx)
+    if not cand and sum(len(b["t"]) for b in bx) > 80:
+        for code in (cv2.ROTATE_90_CLOCKWISE, cv2.ROTATE_90_COUNTERCLOCKWISE):
+            x = cv2.rotate(a, code)
+            c2 = blocks(boxes(x, size))
+            if c2:
+                a, cand = x, c2
+                break
+    if not cand:
+        return [], [], None
+    cr = crop_up(a, cand[0][2], cand[0][3])
+    return cand, blocks(boxes(cr, size)), cr

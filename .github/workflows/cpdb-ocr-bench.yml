@@ -1,0 +1,26 @@
+name: cpdb-ocr-bench
+# Read-only OCR benchmark (ext/ocr_bench.py). Writes nothing to the database.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ext
+      - name: Install OCR
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-spa >/dev/null
+          pip install -q requests "psycopg[binary]" pytesseract opencv-python-headless numpy rapidocr_onnxruntime rapidocr onnxruntime
+      - name: Benchmark
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: timeout 80m python ext/ocr_bench.py ${{ matrix.shard }} 4 120 120 60
