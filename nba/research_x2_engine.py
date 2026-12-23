@@ -1034,6 +1034,10 @@ class Exposure:
         g = L.game[i]
         if r["one_per_game"] and any(L.game[k] == g for k in cur):
             return False
+        if r["max_per_team"]:                                # unknown team cannot be checked, so the leg is not used
+            t = L.team[i]
+            if t is None or sum(L.team[k] == t for k in cur) >= r["max_per_team"]:
+                return False
         if r["max_player_slips"] and self.player.get(p, 0) >= r["max_player_slips"]:
             return False
         if r["max_leg_slips"] and self.leg.get(i, 0) >= r["max_leg_slips"]:
