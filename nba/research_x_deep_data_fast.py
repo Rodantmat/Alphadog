@@ -168,3 +168,26 @@ for fn, fm in FIL.items():
         for app in APPS:
             for t in (0.56, 0.59): builds(app, f"{base_name}+{fn}", sc, t, extra_mask=fm, pgs=("ALL", "core4", "combos"), lts=("reg", "reg+low", "all"))
     flush("fast", f"filter {fn}")
+def honest():
+    rows = []
+    for (app, k2), lst in R.hon.items():
+        a = np.unique(np.round(np.array(lst, float), 6), axis=0)
+        t, r25, rA, rB, nB = a.T
+        o = np.argsort(-t)
+        rules = {"all_eligible": np.arange(len(a)), "pass_25pos_A30": np.where((r25 > 0) & (rA > 30))[0], "top20_t": o[:20], "top100_t": o[:100], "top1000_t": o[:1000]}
+        for rn, ix in rules.items():
+            if not len(ix): continue
+            b = rB[ix]
+            rows.append(dict(app=app, kind="real" if k2 == 0 else f"placebo{k2}", rule=rn, strategies=int(len(ix)), mean_b=float(b.mean()), median_b=float(np.median(b)), share_b_pos=float((b > 0).mean()), share_b_45=float((b > 45).mean()), slip_weighted_b=float((b * nB[ix]).sum() / nB[ix].sum())))
+    save("honest", pd.DataFrame(rows))
+honest()
+log("=== batch 2: filter pairs on model scores")
+BASE2 = ["noQ", "rested", "nob2b", "vs_form", "teammate_out", "bench", "starter", "stable_min", "role_down", "floor", "close_game"]
+import itertools
+for fa, fb in itertools.combinations(BASE2, 2):
+    fm = FIL[fa] & FIL[fb]
+    for base_name, sc in (("blend", MD["blend"]), ("mktdist", MD["mktdist"]), ("gbm_mkt", MD["gbm_mkt"]), ("ens", MD["ens"])):
+        for app in APPS:
+            for t in (0.56, 0.59): builds(app, f"{base_name}+{fa}+{fb}", sc, t, extra_mask=fm, pgs=("ALL", "core4"), lts=("reg", "reg+low", "all"))
+    flush("fast", f"pair {fa} {fb}")
+honest()
