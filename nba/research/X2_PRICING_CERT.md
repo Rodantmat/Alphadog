@@ -89,7 +89,7 @@ Max at 1.80x per leg: product (2: 3.24, 3: 5.83, 4: 10.49, 5: 18.89, 6: 34.01), 
 
 | Rule | Source | Status | Test |
 |---|---|---|---|
-| Max = product of decimal odds | contest rules v2.0; pricing.js | CONFIRMED different games, approximately | 113 readings, 92 exact; different games 91/104, max over +9%, under -3% |
+| Max = product of decimal odds | contest rules v2.0; pricing.js | CONFIRMED different games, approximately | 113 readings, 92 exact; different games 92/104, max over +9%, under -3% |
 | Same game priced below product: x0.85 per game with 2+ picks (cons.) / 0.92 | fitted here on 9 entries (7 below product) | Modelled | conservative: under to -15%, never over; central within +8% / -8% |
 | Flex = prod / (1 + sum(m-1)), pays with <=1 miss (1.80 legs: 3: 1.72, 4: 2.50, 5: 3.78) | Fliff web code (research_fliff_flex_compare.py) | **NOT CONFIRMED and contradicted**: 4 stored "Flex" rows show 2.88, 8.52, 8.52, 2.68, far above the formula (near the Max product) | 0 of 4. **Do not use Fliff Flex / SuperFlex in any decision** |
 | SuperFlex | same code | UNCONFIRMED | none |
