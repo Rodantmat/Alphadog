@@ -19,6 +19,17 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       R: ${{ github.repository }}
     steps:
+      - name: Schedule helper (GitHub cron only fires every few hours, so time windows were missed; run by hours since last start)
+        run: |
+          cat > "$RUNNER_TEMP/due.sh" <<'SH'
+          # due <crawl id> <hours>: true if that job last started >= hours ago; at most 2 starts per tick
+          due() {
+            [ "$(cat "$RUNNER_TEMP/started" 2>/dev/null | wc -l)" -lt 2 ] || return 1
+            last=$(gh run list -R "$R" -w cpdb-crawl.yml -L 300 --json displayTitle,createdAt -q "[.[] | select(.displayTitle==\"cpdb-crawl run $1\")][0].createdAt // empty") || return 1
+            if [ -n "$last" ] && [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -lt $(( $2 * 3600 )) ]; then return 1; fi
+            echo "$1" >> "$RUNNER_TEMP/started"
+          }
+          SH
       - name: Keep OCR running
         run: |
           # count OCR shard JOBS still working (not runs): a batch whose last 1-2 shards straggle must not block the next
@@ -38,44 +49,44 @@ jobs:
           fi
       - name: Brand matching every 6 hours
         run: |
-          h=$(date -u +%H); m=$(date -u +%M)
-          if [ $((10#$h % 6)) = "1" ] && [ $((10#$m)) -lt 20 ]; then
+          . "$RUNNER_TEMP/due.sh"
+          if due brandmatch-auto 6; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=brandmatch-auto -f cmd="python ../ext/brand_match.py colanta 'colanta|montefr'; python ../ext/brand_match.py nutramerican 'nutramerican|nutrex|bipro'; python ../ext/brand_match.py mamaia 'mama ?-?ia'; python ../ext/brand_match.py zenu 'zen[uú]|ranchera|pietr[aá]n'; python ../ext/brand_match.py frutalia 'frutalia'; python ../ext/brand_match.py coolechera 'coolechera'"
             echo "brand matching started" >> $GITHUB_STEP_SUMMARY
           fi
       - name: Gemini source finder twice a day
         run: |
-          h=$(date -u +%H); m=$(date -u +%M)
-          if { [ "$h" = "05" ] || [ "$h" = "17" ]; } && [ $((10#$m)) -lt 20 ]; then
+          . "$RUNNER_TEMP/due.sh"
+          if due gemfinder-auto 12; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=gemfinder-auto -f cmd="python ../ext/gemini_source_finder.py 120 ../out/web_found.jsonl.gz"
             echo "source finder started (120)" >> $GITHUB_STEP_SUMMARY
           fi
       - name: Discovery loop twice a day (learn domains, probe, crawl, learn barcode image templates)
         run: |
-          h=$(date -u +%H); m=$(date -u +%M)
-          if [ $((10#$h % 3)) = "2" ] && [ $((10#$m)) -lt 20 ]; then   # every 3 hours (was twice a day) so new sites from web discovery are probed and crawled fast
+          . "$RUNNER_TEMP/due.sh"
+          if due discovery-auto 3; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=discovery-auto -f cmd="python ../ext/discovery_loop.py ../out 150 10 5000"
             echo "discovery loop started" >> $GITHUB_STEP_SUMMARY
           fi
       - name: Barcode-named image probe daily (rolling slice of 20k products)
         run: |
-          h=$(date -u +%H); m=$(date -u +%M)
-          if [ "$h" = "08" ] && [ $((10#$m)) -lt 20 ]; then
+          . "$RUNNER_TEMP/due.sh"
+          if due eanimg-auto 24; then
             off=$(( (10#$(date -u +%j) % 7) * 20000 ))
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=eanimg-auto -f cmd="python ../ext/ean_image_probe.py $off 20000 ../out/ean_cdn.jsonl.gz"
             echo "ean image probe started at offset $off" >> $GITHUB_STEP_SUMMARY
           fi
       - name: API image search daily (Serper/Brave/SerpApi, capped to free amounts inside the script)
         run: |
-          h=$(date -u +%H); m=$(date -u +%M)
-          if [ "$h" = "06" ] && [ $((10#$m)) -lt 20 ]; then
+          . "$RUNNER_TEMP/due.sh"
+          if due imgapi-auto 24; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=imgapi-auto -f cmd="python ../ext/api_image_search.py ../out/img_api.jsonl.gz 600"
             echo "api image search started" >> $GITHUB_STEP_SUMMARY
           fi
       - name: INVIMA sanitary alerts daily (food, cosmetics/cleaning, medicines; stops when nothing new)
         run: |
-          h=$(date -u +%H); m=$(date -u +%M)
-          if [ "$h" = "10" ] && [ $((10#$m)) -lt 20 ]; then
+          . "$RUNNER_TEMP/due.sh"
+          if due invima-auto 24; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=invima-auto -f cmd="python ../ext/invima_alerts.py 30"
             echo "invima alerts started" >> $GITHUB_STEP_SUMMARY
           fi
@@ -85,8 +96,8 @@ jobs:
           echo "web discovery started (150 queries)" >> $GITHUB_STEP_SUMMARY
       - name: Name matcher every 6 hours (barcode-less pages -> products)
         run: |
-          h=$(date -u +%H); m=$(date -u +%M)
-          if [ $((10#$h % 6)) = "3" ] && [ $((10#$m)) -lt 20 ]; then
+          . "$RUNNER_TEMP/due.sh"
+          if due namematch-auto 6; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=namematch-auto -f cmd="python ../ext/name_match_all.py '%' 300000"
             echo "name matcher started" >> $GITHUB_STEP_SUMMARY
           fi
@@ -94,15 +105,15 @@ jobs:
 
       - name: Reparse listing text + stored OCR for ingredients IS NULL (high confidence only, never overwrites) every 6 hours
         run: |
-          h=$(date -u +%H); m=$(date -u +%M)
-          if [ $((10#$h % 6)) = "5" ] && [ $((10#$m)) -lt 20 ]; then
+          . "$RUNNER_TEMP/due.sh"
+          if due reparse-auto 6; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=reparse-auto -f cmd="python ../ext/reparse_apply_job.py"
             echo "reparse-apply started (report line in that run's Crawl step log and cpdb.ingredient_reparse_log)" >> $GITHUB_STEP_SUMMARY
           fi
       - name: Recompute product flags (flags.py domain fix) daily, after the reparse
         run: |
-          h=$(date -u +%H); m=$(date -u +%M)
-          if [ "$h" = "12" ] && [ $((10#$m)) -lt 20 ]; then
+          . "$RUNNER_TEMP/due.sh"
+          if due flags-auto 24; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=flags-auto -f cmd="python ../ext/flags_job.py"
             echo "flags recompute started" >> $GITHUB_STEP_SUMMARY
           fi
