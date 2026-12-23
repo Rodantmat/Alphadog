@@ -21,15 +21,24 @@ STATUS = {}
 HIT = [0]; SM_FETCHED = [0]; SM_CAP = 80   # product URLs found / sitemap files fetched / max sitemap files per run
 
 
+BLOCKS = [0]   # 403/429 in a row: after 3 the site is left alone for the rest of the run
+END = float(__import__("os").environ.get("CRAWL_END") or 0)
+
+
 def get(u):
+    if BLOCKS[0] >= 3 or (END and time.time() > END):
+        return None
     for i in range(3):
         try:
             r = S.get(u, timeout=40)
             time.sleep(1.0)
             STATUS[r.status_code] = STATUS.get(r.status_code, 0) + 1
+            if r.status_code in (403, 429):
+                BLOCKS[0] += 1; return None
             if r.status_code == 200:
+                BLOCKS[0] = 0
                 return r
-            if r.status_code in (429, 500, 502, 503):
+            if r.status_code in (500, 502, 503):
                 time.sleep(15 * (i + 1)); continue
             return None
         except requests.RequestException:
