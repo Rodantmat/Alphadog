@@ -170,7 +170,7 @@ def parse_serving_text(txt):
     if ms:
         sg = to_num(ms.group(1))
     d = {}
-    m_e = re.search(r"\((\d{1,4})\s*kcal\)", seg) or re.search(r"calorias(?! de grasa)(?! \(kcal\) —)[^0-9]{0,25}(\d{1,4})\b", seg)
+    m_e = re.search(r"\d{1,5}\s*kj\s*/\s*(\d{1,4})\s*kcal", seg) or re.search(r"\((\d{1,4})\s*kcal\)", seg) or re.search(r"calorias(?! de grasa)(?! \(kcal\) —)[^0-9]{0,25}(\d{1,4})\b", seg)
     if m_e:
         d["energy_kcal"] = float(m_e.group(1))
     for key, rx in NUTR:
