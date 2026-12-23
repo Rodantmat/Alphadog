@@ -2,7 +2,7 @@
 
 Author: gap auditor agent (Sonnet 5.5). Read-only on production; no builder, workflow or shared-table edit. Web: WebSearch / WebFetch only (no Firecrawl, no Parallel). Nothing here is certified; every "untested" label means "no match in the 40 log files read and no prior-addendum finding", and each such claim carries the check used.
 
-Status of this file: written in 3 stages (stage 1 = sections 0-2, stage 2 = section 3, stage 3 = sections 4-6).
+Status of this file: COMPLETE (pushed in stages: stage 1 = sections 0-2, stage 2 = section 3, stage 3 = sections 4-5; sections 6-7 are in the companion file nba/research/AGENT_GAP_AUDIT_2026-12-22_BRIEFS.md because one push is limited to 64 KB).
 
 ## 0. Executive summary (what the audit found)
 
@@ -13,7 +13,7 @@ Owner complaint: days of research found little and many alternatives were never 
 3. Data the logs call missing is present. Verified by query on 2026-12-22: Betr line history (board_snapshots book betr_us_dfs: 178 days, 2025-11-23..2026-06-13, 439,859 window rows; book betr: 54 days, 2026-10-27..2026-12-22) although ADD73 1d / STR-R7 s4 say "no Betr board history"; DraftKings Pick6 lines (book pick6, 656,028 rows, 2025-05-26..2026-06-13) never tested as an app; injury_report_snapshots 1,738,165 rows 2024-10-22..2026-12-23 (both seasons, as-of capable); nba_ref.defender_ratings 127,999 rows 2024-11-06..2026-12-19 with zero mentions in any log read; per-book prop prices from 13 books for both seasons (fanduel 7.6M, draftkings 4.3M, betonlineag 3.9M, bovada 3.2M, williamhill_us 2.4M, fanatics 2.0M, betmgm 2.2M, betrivers 1.4M ...), so per-book accuracy weighting is possible, but every consensus test used an equal-weight mean.
 4. Honest-expectation caution. The online scan supports the logs: public modelers and papers report that no independent model reliably beats the closing line (NBA_AI repo; Polymarket-tennis paper arXiv 2612.08019: apparent edge vs a price disappears when conditioned on the price). The realistic edge sources left are (a) app-specific pricing (R12: "the primary's edge is UD lower_payout/regular line pricing"), (b) staleness vs news, (c) lower-variance selection and exposure control, (d) better calibration of the legs we already pick. The ranking in section 5 is built around those; it does not promise the 25-30% target, which no log supports.
 
-Deliverables: section 1 TESTED map (58 rows); section 2 data inventory; section 3 UNTESTED ideas (>=150, with data/DB/cost/priority); section 4 online scan (>=25 cited sources); section 5 top-20 ranking; section 6 dispatch-ready briefs for the top 20.
+Deliverables: section 1 TESTED map (58 rows); section 2 data inventory; section 3 UNTESTED ideas (>=150, with data/DB/cost/priority); section 4 online scan (>=25 cited sources); section 5 top-20 ranking; section 6 dispatch-ready briefs for the top 20; section 7 caveats.
 
 ## 1. TESTED map (method family -> what was tested -> verdict -> source)
 
@@ -411,3 +411,94 @@ Legend. DB: Y = in the DB for both seasons; P = partial (one season or short win
 
 Count: 3A 22 + 3B 24 + 3C 14 + 3D 12 + 3E 8 + 3F 10 + 3G 8 + 3H 8 + 3I 8 + 3J 10 + 3K 6 + 3L 8 + 3M 7 + 3N 8 + 3O 4 + 3P 8 + 3Q 5 + 3R 8 + 3S 4 + 3T 10 = 192 ideas (S about 113, M about 70, L about 9).
 Seed-expansion check (owner rule: 3 examples -> ~50, 6 -> ~100): the 6 owner families (rankings, trailings, layering, signals, composition, structure) were extended to 192 ideas across 20 families; about 113 of them are "S" cost (one script run).
+
+## 4. Online scan (TASK 2): what sharp bettors, quant blogs, papers and open-source projects use
+
+Method note: WebSearch returned link lists only; every claim below is taken from the fetched page text (29 pages fetched fresh on 2026-12-22, several returned as stored copies as flagged by the fetch tool). Sources 30-43 were read earlier by the ONLINE agent (AGENT_ONLINE_LOG entries 1-5) and are cited from that log, not re-fetched. One fetch (numberfire box-score-distribution question) had no answer content and is excluded. Promotional pages are marked (promo): treat their claims as method descriptions, not evidence.
+
+### 4.1 Source table
+| # | Source (URL) | Method / claim extracted | In our system? |
+|---|---|---|---|
+| 1 | Walrusquant, Negative binomial match prediction (https://walrusquant.github.io/rust-bet-tracker/blog/negative-binomial-match-prediction) | Poisson forces variance = mean; high-scoring sports are over-dispersed; NB adds a dispersion parameter estimated from sample mean/variance; start with Poisson, move to NB if tails are under-estimated | NO (no count/dispersion model in any log) |
+| 2 | Long, Optimal Parlay Wagering and Whitrow Asymptotics, arXiv 2603.26620 (https://arxiv.org/html/2603.26620) | Kelly for parlays under INDEPENDENCE: parlay stake = product of per-leg one-event Kelly stakes; a parlay leg that is not +EV alone should not be included; correlation and non-multiplicative pick'em payouts are out of scope | NO (our stakes are flat; correlation handled by caps) |
+| 3 | Walrusquant, Devig methods compared (https://walrusquant.github.io/rust-bet-tracker/blog/devig-methods-compared) | Equal-margin, multiplicative (MPTO), Shin, odds-ratio/power, logarithmic; differences <1% in unbalanced markets, Shin pushes favourites/longshots apart | NO (consensus uses one devig; method never scored) |
+| 4 | Chanchani, Measuring sportsbook accuracy on NFL props (https://shaanchanchani.github.io/articles/sportsbook-props) | Brier + outcome-distance correlation per book on 12,624 matched props; Pinnacle sharpest, ESPN BET second; power method correlates better than multiplicative (favourite-longshot bias); Brier gaps tiny (~.247-.249), significance uncertain | NO per-book weights (idea B01, B03) |
+| 5 | Walsh and Joshi, accuracy vs calibration in sports betting (summary: https://deepai.org/publication/machine-learning-for-sports-betting-should-forecasting-models-be-optimised-for-accuracy-or-calibration ; paper arXiv 2303.06021) | Models selected by calibration earned far higher ROI than models selected by accuracy on NBA odds data (reported average ROI 110% vs 3%, one season) | PARTLY (isotonic/hier calibration used, but model/config selection is by slip ROI, not by calibration/log-loss) |
+| 6 | Kingsley Onoh, two-model minutes prediction (https://dev.to/kingsleyonoh/why-i-split-minutes-prediction-into-two-models-instead-of-one-1epj) | Stage A classifier P(play) with synthetic zero rows, stage B regressor on minutes>0; features minutes avg, rest, home, opponent pace, usage, role; minutes dominates every stat target; classifier over-confident for healthy starters | NO (our ridge predicts minutes directly, ONL-E5; no P(play) x minutes split) |
+| 7 | NBA_AI repo (https://github.com/NBA-Betting/NBA_AI) | Ridge/XGBoost/MLP/transformer ensemble, log-odds averaging of win probabilities, Brier vs no-vig closing line; author states no model beats the closing line | NO ensemble; consistent with our null results |
+| 8 | r/algobetting "Beating books on NBA props" (https://r.enesgenc.dev/r/algobetting/comments/1kf2o9j/beating_books_on_nba_props) | ~1,500 Monte Carlo tests vs -110; regular-season models fail in playoffs (8-15 anecdote); small samples | consistent with playoff skip rule |
+| 9 | r/algobetting "NBA betting prediction model" (https://lr.eu.psf.lt/r/algobetting/comments/1hhc0x2/nba_betting_prediction_model) | Commenters: replace simple averages with feature engineering + XGBoost/LightGBM, positional matchup splits, back-to-backs, injuries, minutes projections, player-similarity models, convert projections to probabilities then compare to sharp odds | PARTLY (no GBM probability model, no similarity model) |
+| 10 | RotoGrinders ShotQuality prop model (https://rotogrinders.com/grids/shotquality-advanced-analytics-prop-betting-model-4080623) | Simulated outcome distribution per player stat from game environment, defensive matchup, pace/usage, expected minutes; P(clear line) vs implied probability, refreshed every 10 min | NO simulation (tracking/shot-quality as-of data only 26/27) |
+| 11 | UBC NBA minutes project (https://zhang-haipeng.github.io/2020/02/10/project-NBA-minutes.html) | LightGBM minutes beats the 5-game-average baseline (MSE 38.2 vs 50.2, R2 .65 vs .55) on 151k rows | PARTLY (ridge only, MAE -4.3%) |
+| 12 | DraftKings Network, power of correlation (promo) (https://dknetwork.draftkings.com/?p=159889) | SGP pairs: star points + team-total, scorer points + passer assists; small-sample conditional rates (65% -> 75% over 8 games) | NO joint model; pair residual tests were ~0 (ONL-E1) |
+| 13 | Systematic review of ML in sports betting, arXiv 2410.21484 (https://arxiv.org/pdf/2410.21484) | Calibration-optimised models higher profit; Brier/RPS/ROI metrics; fractional Kelly adaptive staking; pitfalls: leakage, small data, frequent retraining; Wilkens: no advantage over bookmaker-implied models | PARTLY |
+| 14 | WPI/DraftKings MQP (https://digital.wpi.edu/downloads/s7526g506?locale=zh) | Linear/Lasso/RF/NN for points, assists, rebounds by tier (A/B/C by average points); gains vs mean baseline; baseline had data snooping | NO tiered per-prop models |
+| 15 | Stokastic, best PrizePicks alternatives (promo) (https://www.stokastic.com/articles/dfs-strategy/best-prizepicks-alternatives) | Edge = true probability at the offered line (devigged 20+ books, line movement into lock) vs the app's break-even; Sleeper multipliers vary with public action; deposit promos | PARTLY (consensus p at window only; no per-book weighting; promo EV untested) |
+| 16 | Bleacher Nation, DFS app payouts (https://www.bleachernation.com/daily-fantasy/2026/05/18/dfs-apps-payouts/) | Pick'em hold 10-20% vs sportsbook props 8-12%; per-leg break-even about 58% for 2-leg 3x and 3-leg 5x; value mainly in player props and promo/boosted picks | consistent with break-even tables |
+| 17 | 4for4 SharpStack pick'em optimizer (promo) (https://www.4for4.com/sharpstack/pickem) | Benchmarks every PP/UD/Pick6/Sleeper line against vig-free sharp-book and exchange odds, edge per pick, slip EV; no correlation described | PARTLY (Pick6 never used) |
+| 18 | Stephen, Yep, Fain, Modeling player fatigue, arXiv 2112.14649 (https://ar5iv.labs.arxiv.org/html/2112.14649) | Fatigue effect overstated: exertion explains <1%; +0.35 net rating per rest-day advantage; back-to-back no significant effect; 3 games in 4 days -1.29 net rating | consistent with our rest/b2b rejects (TR/TI rules) |
+| 19 | FantasyLabs, Enhanced True DvP (https://www.fantasylabs.com/articles/now-in-nba-player-models-an-enhanced-true-dvp/) | DvP measured as points vs salary-implied expectation, weighted by the player's minutes share at each position; future play-type version | PARTLY (oppdefpos is raw positional rank) |
+| 20 | Ref Impact Metric, arXiv 2605.17845 (https://arxiv.org/html/2605.17845) | Win-probability swings per foul event; weak relation with foul volume; crew-game associations only | consistent with referee rejects |
+| 21 | Statsurge, NBA Monte Carlo game simulator (https://statsurge.substack.com/p/nba-game-simulator-a-monte-carlo) | Possession-level simulation, team tendencies and pace; player correlations only implied; no validation numbers | NO simulation |
+| 22 | Stokastic, NBA pick'em correlation (https://www.stokastic.com/articles/dfs-strategy/nba-pickem-correlation-strategy) | Positive: PG assists + scorer points, same-player usage spike lines; negative: top-two scorers; blowout shared downside; PP/UD cut the multiplier for correlated same-team picks; sims carry teammate correlation; no coefficients | PARTLY (ONL-E1 pair tests ~0; ud_payout_quotes has a same_game field) |
+| 23 | OddsShopper, make your own NBA projections (https://www.oddsshopper.com/articles/betting-101/how-to-make-your-own-nba-projections) | Minutes drive every stat; override minutes and per-minute rate; blend model with market 100/75-25/50-50; projection treated as a distribution (8.1 mean can still clear 9.5 at 35%) | PARTLY (market blend untested; R10 ridge only) |
+| 24 | Action Network, injuries and lines (https://www.actionnetwork.com/education/how-injuries-affect-betting-lines-a-guide-to-market-movement) | Lines move in seconds on star news; secondary-player props are where hidden value sits until books adjust | PARTLY (availability layer; no timed event study) |
+| 25 | Bayesian hierarchical EPAA, arXiv 2405.10453 (https://arxiv.org/html/2405.10453v2) | Cluster-based partial pooling of shot selection and accuracy; posterior predictive distributions of points | NO hierarchical per-minute-rate model (hier:p is a calibration shrink only) |
+| 26 | Conformalized quantile regression, arXiv 1905.03222 (https://arxiv.org/pdf/1905.03222) | Split-conformal wrapper on quantile regressors: finite-sample coverage, adaptive width under heteroscedasticity | NO (conformal bins in R10 prereg are Mondrian Wilson bounds, not CQR) |
+| 27 | Model edge or model miscalibration? arXiv 2612.08019 (https://arxiv.org/pdf/2612.08019) | Edge vs a market price is not evidence the price is wrong; models extremize; recalibration fixes scale not ranking; condition on the current price ("horse race") before claiming edge | NO conditioning-on-price check in our consensus tests |
+| 28 | Charest et al., NBA back-to-back travel (https://pmc.ncbi.nlm.nih.gov/articles/PMC8636381) | Away-home back-to-back wins 54%, away-away 39%; each +500 km on trip home -4% win chance; eastward better than westward | partly (ADD46 tested travel; team-level, not player-level) |
+| 29 | 4for4, How to win money on pick'em (https://www.4for4.com/2023/preseason/how-win-money-playing-pick-em-sites) | Pick'em lines can lag books by minutes after late injuries; payouts do not vary with over/under; insurance sharply raises break-even; 8.42% vig on a 2-leg UD entry | PARTLY (staleness untestable at P3; insurance E03) |
+| 30-43 | Previously read by the ONLINE agent (AGENT_ONLINE_LOG entries 1-5): RotoGrinders "Key inputs in an NBA projection system" and "Accurately predicting minutes"; OddsShopper projections; OddsIndex injury guide; arXiv 2611.34688 (teammate minutes when players are ruled out); Stokastic minutes/usage/pace; deucescracked/Action Network; BettingPros; OddsReference UD strategy; Justin Bales; Rotowire lineup alert timeline; statz.ai CLV guide; nbarefbetting; statsbench blowout rule; Chanchani NFL | Minutes baseline 0.65-0.75 x season + 0.25-0.35 x L5; blowout cut ~1.5% per spread point beyond 7; RotoGrinders weights FPPG 50-55 / minutes 20-25 / usage 15-20 / team total 10-14 / DvP 5-10 / pace 5-10; model/market 50/50 or 75/25 | covered by ONL-E1..E7 except market blend, ladder-implied distributions |
+
+### 4.2 Methods extracted and what is NOT in our system yet
+| Method (sources) | In system? | Gap -> idea |
+|---|---|---|
+| Count/quantile distribution per prop (NB, Poisson, hurdle, CQR) (1, 25, 26, 14, 9) | No | A01-A07, A22 |
+| Minutes = P(play) x minutes given play, GBM (6, 11, 23, 30-43) | Ridge on minutes only | A01, A08, A17, M01 |
+| Usage / possession share with teammate-out (10, 22, 24, 30-43) | Usage-lift flags (rejected) | P01, S03, A17 |
+| Opponent-adjusted rates, minutes-weighted positional DvP (19, 9) | Raw rank DvP | N01-N03 |
+| Pace / game environment top-down (10, 21, 30-43) | Pace tertile flags | A18, S01 |
+| No-vig market probability, power/Shin, per-book accuracy (3, 4, 15, 17) | Single mean consensus | B01-B03, B19, B21 |
+| Model-vs-market blend (23, 7) and calibration-based selection (5, 13) | Partial (R10 ridge) | A14, A19, A20, V02 |
+| Condition on price before claiming edge (27) | No | V02, B18 |
+| Line movement / CLV as the performance metric (24, 29, 30-43) | Rebuilt only to 2026-04 | V01, J08 |
+| Correlation: pair types, payout shading (12, 22) | Residual pair tests ~0 | D01, D03, F09 |
+| Kelly with correlation (2, 13) | Flat + MC DD | G02, F01 |
+| Stale-line timing after news (24, 29) | Re-check lift ~0 | H01-H04, H08 |
+| Fatigue/travel (18, 28) | Rejected flags | Q01-Q05 (low) |
+| Referee impact (20) | Rejected flags | O01-O04 (low) |
+
+Findings from the scan that change priorities: (i) every serious public builder either reports no edge vs the close (NBA_AI, Wilkens via the review, source 27) or sells a de-vigged sharp-book comparison (15, 17): consistent with our R12 conclusion that the primary's edge comes from app pricing, so the ranking in section 5 favours calibration, per-book weighting, exposure control and evaluation power over new "signal" vetoes; (ii) fatigue, referee and travel evidence is weak in the literature (18, 20, 28), matching our rejects, so those families are low priority; (iii) minutes is the master variable (6, 11, 23) and the only credible new information is the teammate-out/lineup scenario mixture (A17, P01) and the blowout minutes curve (M01).
+
+## 5. Top-20 untested ideas ranked by (expected edge x data availability / cost)
+
+Scales: Edge E 1-5 (judged against the honest range +5..+15% ROI, SE +-10; E counts lift in leg calibration or risk reduction), Data D 1-5 (5 = in DB both seasons, no build), Cost C = 1 (S), 2 (M), 4 (L). Score = E x D / C. Ties broken by E. R10 overlaps are flagged and gated.
+
+| Rank | ID | Idea | E | D | C | Score |
+|---|---|---|---|---|---|---|
+| 1 | B01 | Per-book accuracy-weighted consensus (and devig method scoring B03) | 3 | 5 | 1 | 15.0 |
+| 2 | C01 | As-of Over source by prop x line type (resolves conflict #22) | 3 | 5 | 1 | 15.0 |
+| 3 | A20 | Per-prop learned blend of hre / market / model on log-loss (after R10) | 2 | 5 | 1 | 10.0 |
+| 4 | B07 | Integer-line and half-point push structure by app | 2 | 5 | 1 | 10.0 |
+| 5 | F01 | Effective-independent-bets exposure cap (frustration control) | 2 | 5 | 1 | 10.0 |
+| 6 | C02 | Joint EB shrink across rank neighbours | 2 | 5 | 1 | 10.0 |
+| 7 | A15 | Player volatility x line distance | 2 | 5 | 1 | 10.0 |
+| 8 | A01 | Minutes x per-minute-rate NB distribution model (+A02) | 4 | 5 | 2 | 10.0 |
+| 9 | V01 | CLV-proxy evaluation harness (rebuild 26/27 close) | 4 | 4 | 2 | 8.0 |
+| 10 | G01 | Stake by model uncertainty width | 2 | 4 | 1 | 8.0 |
+| 11 | D01 | Slip-EV optimiser with empirical joint outcomes | 3 | 5 | 2 | 7.5 |
+| 12 | A13 | Market-anchored residual GBM | 3 | 4 | 2 | 6.0 |
+| 13 | A17 | Lineup-scenario mixture (WOWY + status probability) | 3 | 4 | 2 | 6.0 |
+| 14 | J01 | Betr graded history rebuild from betr_us_dfs lines (+Pick6 J02) | 3 | 4 | 2 | 6.0 |
+| 15 | M01 | Blowout minutes curve from player_period_log | 3 | 4 | 2 | 6.0 |
+| 16 | D03 | Empirical copula pair selection | 2 | 5 | 2 | 5.0 |
+| 17 | A08 | Void-aware EV (P(play) model) before ranking | 2 | 5 | 2 | 5.0 |
+| 18 | K01 | Per-player rung choice by calibrated p x multiplier | 3 | 3 | 2 | 4.5 |
+| 19 | N01 | Defender-level matchup ratings | 2 | 4 | 2 | 4.0 |
+| 20 | A18 | Top-down possession allocation vs bottom-up | 2 | 4 | 2 | 4.0 |
+
+Sequencing note: run V01 and the leg-level harness (V02) first because they raise the power of every later test; run B01, C01, B07, F01, C02, A15 in parallel (all S cost, read-only SQL on existing tables); A01/A13/A17/M01 share one feature build.
+
+## 6. Dispatch-ready briefs for the top 20 and 7. Caveats
+
+See companion file nba/research/AGENT_GAP_AUDIT_2026-12-22_BRIEFS.md (section 6.0 common gates, briefs 6.1-6.20, section 7 caveats). Brief numbering follows the rank order of section 5.
