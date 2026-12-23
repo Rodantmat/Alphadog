@@ -141,7 +141,9 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   const profile = store.profile(), consent = !!store.consent();
   const adds = await loadAdditives();
   if (current !== sh) return;
-  const ingr = analyzeIngredients(vm, adds, profile);
+  // la base de aditivos es de comida: no se aplica a cosméticos, aseo ni mascotas
+  const food = vm.kind === 'food', state = scoreState(vm);
+  const ingr = analyzeIngredients(vm, food ? adds : [], profile);
   let pm;
   const sel = Object.keys(profile.allergies).length + profile.intolerances.length + profile.diets.length + profile.custom.length + (consent ? profile.conditions.length : 0);
   if (vm.personal) pm = fromServerPersonal(vm.personal);
