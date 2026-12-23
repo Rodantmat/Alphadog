@@ -22,7 +22,8 @@ PDP = re.compile(r'(?is)class="pdp-desc__label"[^>]*>\s*(?:Material o )?Ingredie
 
 
 # generic marketing "lists" (class names, examples) are not a label list
-GENERIC = re.compile(r"(?i)p\.\s?ej|por ejemplo|(^|, )(emolientes?|humectantes|tensioactivos( suaves)?|surfactantes|activos|agentes [a-záéíóú ]+?)\s*(,|\(|$)")
+GENERIC = re.compile(r"(?i)p\.\s?ej|por ejemplo|\bemolientes\b|\bhumectantes\b|\bten[sc]i?oactivos?\b|\bpigmentos\b|fijadores|"
+                     r"\bespesantes?\b|como veh|puede variar|\bvegano\b|parabenos \(|\bagentes?\b(?! aglutinante)|(^|, )activos\b|\bGUAR$")
 
 
 def page_lists(text):
