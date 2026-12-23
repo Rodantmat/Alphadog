@@ -384,7 +384,7 @@ FOOD_NAME = re.compile(r"^(dulce|caramelo|galletas?|chocolates?|gomitas?|chicles
 
 # "limpiador"/"blanqueador"/"suavizante" name a household product unless the rest says it goes on a person
 BODY_CUE = re.compile(r"\b(facial|cara|rostro|piel|cutane[oa]|poros|puntos negros|espinillas|acne|dental|dientes|encias|protesis|brochas?|"
-                      r"maquillaje|desmaquill\w*|micelar|pestanas|parpados|axilas|capilar|cabello|syndet|cerave|cetaphil|pond'?s|some by mi|pure active)\b")
+                      r"maquillaje|desmaquill\w*|micelar|pestanas|parpados|axilas|capilar|cabello|syndet|cerave|cetaphil|pond'?s|some by mi|pure active|oidos|lengua|cleans\w*)\b")
 PAINT_NAME = re.compile(r"\besmalte\b.*\b(sintetico|anticorrosivo|alquidico|interiores|exteriores|\d* ?gal(on)?)\b")
 
 
