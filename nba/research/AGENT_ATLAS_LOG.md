@@ -39,3 +39,30 @@ PP as-of: NO as-of strategy was positive in both seasons (best IS rows only: tr1
 ## Capacity (6-30 slips/day), stage 1 verdict
 UD: 6-30 slips/day is reachable only as 2-pick Power at ROI about +1% to +6% on the as-of rule, and both seasons positive but post-Nov-7 negative (-25%): not a deployable edge. PP: nothing both-seasons-positive as-of at any count. The kept bands themselves (rank x trailing form) are the lead; they are thin per day (tens of legs per season per cell).
 Next: derived apps (Sleeper/Fliff/Betr, running), then enrich rankxtrail bands (more trailing thresholds, minutes/role/rest signals) before another composition pass.
+
+## Stage 2 (2026-12-22, continuation agent): derived apps + deflation/placebo, no restart
+Tables complete for all 5 apps: x_atlas_bands (PP 55452, UD 47651, SL 20108, FL 19615, BETR 24850 rows), x_atlas_strategies (UD 1456, PP 560, FL 568, SL 456, BETR 72), x_atlas_summary 302, x_atlas_null 20. Derived history (Sleeper/Fliff pre-2026-27 and all Betr) is PP-regular legs re-priced, so those bands are the PP bands repriced, NOT independent evidence; Betr/Sleeper/Fliff payouts unconfirmed.
+Real vs label-shuffle null, % of bands (n_s1>=30, n_s2>=10) positive in BOTH seasons:
+| app | rank real/null | rank x trail real/null | trailrank real/null | trailthr real/null |
+|---|---|---|---|---|
+| UD | 0.74/0.66 | 2.29/0.33 | 0.78/0.48 | 0.28/0.98 |
+| PP | 1.80/4.59 | 5.69/1.89 | 0.72/0.61 | 0.63/0.76 |
+| SL | 1.56/0.98 | 6.23/1.75 | 0.93/0.33 | 0.43/0.58 |
+| FL | 2.07/1.39 | 8.62/2.19 | 1.46/0.91 | 0.72/1.01 |
+| BETR | 0.74/0.56 | 3.49/1.08 | 0.20/0.14 | 0.20/0.13 |
+Deflation reading: only rank x trailing-form (gl10/tr10 on top of a rank) beats placebo in every app (3-7x null). Pure rank, pure trailing threshold: indistinguishable from chance (PP rank is BELOW null). Robust kept bands (POS-BOTH, n>=100, shrunk>0): PP 341 (124 as-of positive), UD 150 (146), FL 279 (112), SL 190 (61), BETR 86 (29); SL/FL/BETR inherit PP legs so count once, not three times.
+Best as-of (walk-forward) strategies per app (ASOF0 rule; positive both seasons required):
+| app | struct | slips/day | ROI | 25/26 | 26/27 | post Nov-7 | losing days | longest run | max DD u | verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| UD | sroi P2 x2 | 2.0 | +12.3% | +15.2 | 0.0 | -10.5 | 49% | 10 | 26 | shadow, 26/27 flat |
+| UD | sroi P2 x12 | 10.9 | +6.4% | +6.4 | +6.8 | -25.2 | 50% | 10 | 50 | reject (post-Nov negative) |
+| UD | mmw P2 x3 | 3.0 | +4.1% | +2.7 | +12.1 | +42.5 | 56% | 9 | 51 | shadow |
+| UD | sroi F4 x3 | 2.9 | +5.9% | +5.6 | +8.0 | -20.0 | 62% | 6 | 32 | shadow |
+| PP | tr10 P5 x1 | 1.0 | +16.8% | +30.8 | -33.3 | +5.3 | 94% | 31 | 31 | reject (26/27 negative) |
+| SL | mmw P2 x1 | 1.0 | +8.0% | +4.9 | +47.7 | +47.7 | 66% | 12 | 25 | shadow, proxy payout |
+| SL | gl10 F4 x1 | 1.0 | +5.3% | +6.3 | -100 (tiny n) | - | 59% | 7 | 16 | reject |
+| FL | gl10 F4 x1 | 1.0 | +4.6% | +6.3 | -1.6 | -53.5 | 58% | 7 | 16 | reject |
+| BETR | tr10 P3 x1 | 1.0 | +2.3% | +2.3 | none | +83 tiny | 83% | 18 | 27 | reject (no 26/27 sample) |
+In-sample (IS0, overfit by construction, for reference only): FL hp F6 +24%, SL gl10 P3 +28%, UD gl10 F4 +48% (74 days), PP tr10 P4 +26%; none survives the as-of rule.
+Capacity 6-30 slips/day: only UD reaches it (2-pick Power, as-of ROI +1% to +6.4%, post-Nov-7 -22 to -26%); no app reaches the >25-30% ROI target at 6-30/day. Honest verdict: no deployable 6-30/day strategy; bands remain a lead (rank x trailing form) for composition tests, not a strategy.
+Next 5: (1) enrich rankxtrail with minutes/role/rest/opp-pace trailing; (2) per-cell top-depth tables from x_atlas_summary into the builder as shadow gates; (3) re-run as-of with 26/27-only warm-up as data grows (post-Nov-7 sample is thin); (4) confirm Sleeper/Fliff/Betr payout tables then reprice; (5) UD placeable filter for 24-26 once line flags can be backfilled.
