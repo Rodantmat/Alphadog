@@ -79,10 +79,11 @@ export function buildProductResponse(p, bundle, { profile = null, healthConsent 
   const per100 = normalizeOffNutrition(p)?.nutrition?.per_100 || {};
   const hasNutrition = score.model === "food" && score.score !== null;
   const price = buildPriceBlock(bundle.listings, p.quantity, bundle.history, now);
-  const sealsBlock = buildSeals({ printed: asArr(p.seals), computed: bundle.seals?.sellos ? asArr(bundle.seals.sellos) : score.seals, hasNutrition });
+  const sealsBlock = buildSeals({ printed: asArr(p.seals).length ? asArr(p.seals) : null, computed: bundle.seals?.sellos ? asArr(bundle.seals.sellos) : score.seals, hasNutrition });
   const verdict = verdictFor(score, fit);
   const source = p.nutrition?.source || null;
-  const confidenceLabel = score.score === null ? (score.band === "Informacion" ? "Información de referencia" : "Sin datos") : score.model === "pet" ? (score.confidence >= 0.7 ? "Basado en ingredientes y análisis garantizado" : "Basado en la lista de ingredientes") : score.confidence >= 0.8 ? "Basado en ingredientes y tabla nutricional del empaque"
+  const status = whyStatus(score);
+  const confidenceLabel = score.score === null ? (score.band === "Informacion" ? "Información de referencia" : "Sin datos") : score.model === "pet" ? (score.confidence >= 0.7 ? "Basado en ingredientes y análisis garantizado" : "Basado en la lista de ingredientes") : score.confidence >= 0.8 ? (score.model === "food" ? "Basado en ingredientes y tabla nutricional del empaque" : "Basado en la lista de ingredientes del empaque")
     : score.confidence >= 0.5 ? "Datos incompletos" : "Dato estimado";
   // data-quality block: what the score rests on and what is missing (a missing value is "no listado", never 0)
   const missing = [];
