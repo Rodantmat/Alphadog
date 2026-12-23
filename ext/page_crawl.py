@@ -25,6 +25,7 @@ def get(u):
         try:
             r = S.get(u, timeout=40)
             time.sleep(1.0)
+            STATUS[r.status_code] = STATUS.get(r.status_code, 0) + 1
             if r.status_code == 200:
                 return r
             if r.status_code in (429, 500, 502, 503):
