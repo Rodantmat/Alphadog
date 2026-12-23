@@ -107,6 +107,30 @@ def scan(args):
     return out
 
 
+def read_usda(path, wanted):
+    """Output of crawler/usda.py (US labels, English), passed through the same gates."""
+    out = []
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        for line in f:
+            r = json.loads(line.replace("\\u0000", ""))
+            ean = wanted.get(key(r.get("ean")))
+            if not ean:
+                continue
+            sp = dict(r["specs"])
+            raw, rawn = sp.pop("ingredients_text", None), sp.pop("nutriments", None)
+            ing = gate_ing({"ingredients_text": raw or "", "lang": "en"})
+            nut = gate_nut({"nutriments": rawn or {}})
+            if ing:
+                sp["ingredients_text"] = ing
+            elif raw:
+                sp["ingredients_raw"] = raw
+            if nut:
+                sp["nutriments"] = nut
+            out.append(dict(source="usda", code=r["source_sku_id"], ean=ean, name=r.get("name"), brand=r.get("brand"),
+                            categories=r.get("categories") or [], link=r.get("link"), specs=sp, ing=ing, nut=nut, at=r.get("crawled_at")))
+    return out
+
+
 def main():
     apply_ = len(sys.argv) > 1 and sys.argv[1] == "1"
     db = os.environ["DATABASE_URL"]
@@ -116,16 +140,19 @@ def main():
     wanted = {key(e): e for e, a, b in rows if a or b}
     need = {e: (a, b) for e, a, b in rows}
     print("barcodes missing ingredients or nutrition:", len(wanted), flush=True)
-    with mp.Pool(4) as pool:
-        res = pool.map(scan, [(s, wanted) for s in DUMPS])
+    if len(sys.argv) > 3 and sys.argv[2] == "usda":
+        res = [read_usda(sys.argv[3], wanted)]
+    else:
+        with mp.Pool(4) as pool:
+            res = pool.map(scan, [(s, wanted) for s in DUMPS])
     recs = [r for x in res for r in x]
     best_i, best_n = {}, {}
     for r in recs:  # off first, then obf, opf, opff
         if r["ing"] and need[r["ean"]][0]:
             best_i.setdefault(r["ean"], r)
-        if r["nut"] and need[r["ean"]][1] and r["source"] in ("off", "obf"):
+        if r["nut"] and need[r["ean"]][1] and r["source"] in ("off", "obf", "usda"):
             best_n.setdefault(r["ean"], r)
-    for s in DUMPS:
+    for s in sorted({r["source"] for r in recs}):
         print(f"YIELD {s}: matched {sum(r['source']==s for r in recs)}, new ingredients {sum(r['source']==s for r in best_i.values())}, "
               f"new nutrition {sum(r['source']==s for r in best_n.values())}", flush=True)
     for r in list(best_i.values())[:8]:
