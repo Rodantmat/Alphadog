@@ -123,6 +123,8 @@ def check(seg):
     # a full list names at least one base ingredient / additive; "highlighted actives" blurbs do not
     if not BASE.search(f):
         return None, "highlights_only"
+    if "sacarina sodica alcohol" in f:      # carulla mouthwash blurb: separators lost and solvent base missing
+        return None, "garbled"
     if NOT_FULL.search(f):
         return None, "not_full"
     # standard label wording inside real lists is not marketing
