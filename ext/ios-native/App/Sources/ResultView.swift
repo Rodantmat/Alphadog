@@ -45,13 +45,8 @@ struct SealView: View {
     var body: some View {
         VStack(spacing: 6) {
             ZStack {
-                if code == "edulcorantes" {
-                    RoundedRectangle(cornerRadius: 6).fill(Color.black).frame(width: 92, height: 66)
-                    RoundedRectangle(cornerRadius: 4).stroke(Color.white, lineWidth: 1.5).frame(width: 84, height: 58)
-                } else {
-                    Octagon().fill(Color.black).frame(width: 84, height: 84)
-                    Octagon().stroke(Color.white, lineWidth: 2).frame(width: 74, height: 74)
-                }
+                Octagon().fill(Color.black).frame(width: 84, height: 84)
+                Octagon().stroke(Color.white, lineWidth: 2).frame(width: 74, height: 74)
                 VStack(spacing: 0) {
                     ForEach(lines, id: \.self) { l in
                         Text(l).font(.system(size: 11, weight: .heavy)).foregroundColor(.white).minimumScaleFactor(0.6).lineLimit(1)
@@ -92,6 +87,9 @@ struct ResultView: View {
     @State private var showReport = false
     @State private var showStores = false
     @State private var showAdd = false
+    @State private var showConfidence = false
+    @State private var addAfterConfidence = false
+    @State private var showWhy = false
     @State private var recorded = false
 
     var body: some View {
@@ -125,6 +123,10 @@ struct ResultView: View {
         .sheet(isPresented: $showMethod) { if case .loaded(let p, _, _) = phase { MethodView(p: p) } }
         .sheet(isPresented: $showReport) { ReportView(ean: ean) }
         .sheet(isPresented: $showStores) { if case .loaded(let p, _, _) = phase { StoresView(p: p) } }
+        .sheet(isPresented: $showConfidence, onDismiss: { if addAfterConfidence { addAfterConfidence = false; showAdd = true } }) {
+            if case .loaded(let p, _, _) = phase { ConfidenceView(p: p, onContribute: { addAfterConfidence = true; showConfidence = false }) }
+        }
+        .sheet(isPresented: $showWhy) { if case .loaded(let p, _, _) = phase { WhyView(items: p.why?.items ?? []) } }
         .sheet(isPresented: $showAdd) {
             // Photos of the table / ingredients for a product we hold with missing data: read on-device, scored by the server at once, then reload.
             ScrollView { UnknownView(ean: ean, offline: false, onReload: { showAdd = false; Task { await load() } }).padding(16) }
@@ -164,17 +166,16 @@ struct ResultView: View {
         let band = per.hardFail ? "noapto" : gBand
         header(p)
         if cached { note("wifi.slash", tr("result.offline"), Theme.infoBg) }
-        if !p.dqMissing.isEmpty && L10n.shared.current.hasPrefix("es") {
-            note("exclamationmark.circle", "Faltan datos de este producto: " + p.dqMissing.joined(separator: ", ") + ". Toma una foto de la etiqueta con el botón de reportar y mejoramos el resultado.", Theme.infoBg)
-        }
         ForEach(p.alerts.filter { !$0.learnMoreOnly && $0.severity == "recall" }, id: \.title) { a in invima(a) }
         verdict(p, per, band, gBand)
         alertsCard(p, per)
-        sealsCard(p)
-        goodBadCard(p)
+        if p.isFood { sealsCard(p) }          // Res. 810/2492 only applies to food
+        whyCard(p)
+        if p.isFood { goodBadCard(p) }
         if let pr = p.price { priceCard(p, pr) } else { Card { CardTitle("tag.fill", tr("price.title")); Text(tr("price.none")).foregroundColor(Theme.muted) } }
         whereCard(p)
-        if store.config.showAlternatives && p.score != nil && (["malo", "regular"].contains(gBand) || !per.rows.isEmpty || per.hardFail) {
+        // The server does not know a guest's profile, so (as on the web) no swaps are offered when the product clashes with it.
+        if store.config.showAlternatives && p.score != nil && ["malo", "regular"].contains(gBand) && per.rows.isEmpty && !per.hardFail {
             AlternativesCard(ean: p.ean)
         }
         ForEach(p.alerts.filter { !$0.learnMoreOnly && $0.severity != "recall" }, id: \.title) { a in invima(a) }
@@ -201,7 +202,9 @@ struct ResultView: View {
                     Text(p.name).font(.title3.weight(.bold)).foregroundColor(Theme.ink).fixedSize(horizontal: false, vertical: true)
                     Text([p.brand, p.quantity].filter { !$0.isEmpty }.joined(separator: " · ")).font(.subheadline).foregroundColor(Theme.muted)
                     let srcKey = p.isEstimated ? "src.est" : (p.dataSource == nil ? (p.hasNutrition ? "src.store" : "src.none") : (p.dataSource!.lowercased().contains("off") ? "src.store" : "src.label"))
-                    Text(tr(srcKey)).font(.caption).padding(.horizontal, 8).padding(.vertical, 3).background(Theme.surface2).clipShape(Capsule()).foregroundColor(Theme.muted)
+                    if p.isFood {
+                        Text(tr(srcKey)).font(.caption).padding(.horizontal, 8).padding(.vertical, 3).background(Theme.surface2).clipShape(Capsule()).foregroundColor(Theme.muted)
+                    }
                 }
                 Spacer(minLength: 0)
             }
@@ -209,7 +212,7 @@ struct ResultView: View {
                 Button { store.toggleFav(p) } label: {
                     Label(store.isFav(p.ean) ? tr("act.saved") : tr("act.save"), systemImage: store.isFav(p.ean) ? "heart.fill" : "heart")
                 }.buttonStyle(QuietButtonStyle()).accessibilityIdentifier("act.save")
-                ShareLink(item: tr("share.text", ["name": p.name, "n": String(p.score?.value ?? 0), "band": bandWord(p.score?.band ?? "nodata")])) {
+                ShareLink(item: p.score.map { tr("share.text", ["name": p.name, "n": String($0.value), "band": bandWord($0.band)]) } ?? p.name) {
                     Label(tr("act.share"), systemImage: "square.and.arrow.up")
                 }.buttonStyle(QuietButtonStyle())
                 Button { showReport = true } label: { Label(tr("act.report"), systemImage: "flag") }
@@ -218,42 +221,66 @@ struct ResultView: View {
         }
     }
 
+    private func verdictWord(_ p: Product, _ per: PersonalResult, _ gBand: String) -> String {
+        if per.hardFail { return tr("band.noapto") }
+        if p.score != nil { return bandWord(gBand) }
+        switch p.scoreState {
+        case "info": return tr("verdict.info")
+        case "not_applicable": return tr("verdict.na")
+        default: return tr("band.nodata")
+        }
+    }
+
     private func verdict(_ p: Product, _ per: PersonalResult, _ band: String, _ gBand: String) -> some View {
-        Card {
+        let state = p.scoreState
+        let c = p.confidence
+        return Card {
             HStack(alignment: .center, spacing: 16) {
                 ScoreRing(value: p.score?.value, band: gBand)
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         Image(systemName: Theme.bandIcon(band))
-                        Text(per.hardFail ? tr("band.noapto") : (p.score != nil ? bandWord(gBand) : (p.hasNutrition || p.hasIngredients ? tr("verdict.pending") : tr("band.nodata"))))
+                        Text(verdictWord(p, per, gBand))
                             .font(.title3.weight(.heavy))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("verdict.word")
                     }
                     .foregroundColor(Theme.ringColor(band))
-                    .accessibilityIdentifier("verdict.word")
                     if per.hardFail, let s = p.score { Text(tr("verdict.general", ["band": bandWord(gBand), "n": String(s.value)])).font(.footnote).foregroundColor(Theme.muted) }
-                    Text(confidence(p)).font(.footnote).foregroundColor(Theme.muted)
-                    if let s = p.score, !s.caps.isEmpty { Text(tr("verdict.cap")).font(.footnote).foregroundColor(Theme.muted) }
+                    if state == "scored" || state == "unrated" { ConfidenceBadge(c: c) { showConfidence = true } }
+                    if p.score == nil, L10n.shared.current == "es-CO", let sum = p.why?.summary {
+                        Text(sum).font(.footnote).foregroundColor(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    if p.whoCapApplied { Text(tr("verdict.cap")).font(.footnote).foregroundColor(Theme.muted) }
                 }
                 Spacer(minLength: 0)
             }
-            if p.score == nil && !(p.hasNutrition || p.hasIngredients) {
+            if state == "unrated" {
                 note("camera", tr("nodata.ask"), Theme.infoBg)
-            }
-            if !(p.hasNutrition && p.hasIngredients) {
-                Button { showAdd = true } label: { Label(tr("nodata.add"), systemImage: "camera.fill") }
+                Button { showAdd = true } label: { Label(tr("contrib.cta"), systemImage: "camera.fill") }
                     .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("nodata.add")
             }
-            Button { showMethod = true } label: { Label(tr("verdict.breakdown"), systemImage: "info.circle") }
-                .font(.subheadline.weight(.semibold)).foregroundColor(Theme.accentText).accessibilityIdentifier("method.open")
+            if p.score != nil {
+                Button { showMethod = true } label: { Label(tr("verdict.breakdown"), systemImage: "info.circle") }
+                    .font(.subheadline.weight(.semibold)).foregroundColor(Theme.accentText).accessibilityIdentifier("method.open")
+            }
         }
     }
 
     private func bandWord(_ b: String) -> String { tr("band." + b) }
 
-    private func confidence(_ p: Product) -> String {
-        guard let s = p.score else { return tr("conf.none") }
-        if let c = s.confidence { return c >= 0.8 ? tr("conf.full") : (c >= 0.5 ? tr("conf.partial") : tr("conf.estimated")) }
-        return tr("conf.partial")
+    @ViewBuilder
+    private func whyCard(_ p: Product) -> some View {
+        if let items = p.why?.items, !items.isEmpty {
+            Card {
+                CardTitle("info.circle.fill", tr(p.score != nil ? "why.title" : "why.title_info"))
+                WhyList(items: Array(items.prefix(3)))
+                if items.count > 3 {
+                    Button { showWhy = true } label: { Label(tr("why.all", ["n": String(items.count)]), systemImage: "chevron.right") }
+                        .font(.subheadline.weight(.semibold)).foregroundColor(Theme.accentText).accessibilityIdentifier("why.all")
+                }
+            }
+        }
     }
 
     private func alertsCard(_ p: Product, _ per: PersonalResult) -> some View {
@@ -311,7 +338,8 @@ struct ResultView: View {
             CardTitle("octagon.fill", tr("seals.title"))
             if !p.sealsComputed.isEmpty {
                 FlowLayout(spacing: 12) { ForEach(p.sealsComputed, id: \.self) { SealView(code: $0) } }
-                Text(tr("seals.computed")).font(.footnote).foregroundColor(Theme.muted)
+                Text(tr("seals.computed")).font(.footnote).foregroundColor(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                if let u = URL(string: sealRuleURL) { Link(tr("why.see_rule"), destination: u).font(.footnote.weight(.semibold)).foregroundColor(Theme.accentText) }
             } else if p.hasNutrition {
                 Text(tr("seals.none"))
                 if p.noSealsNote { note("info.circle", tr("seals.nosafe"), Theme.infoBg) }
@@ -418,7 +446,7 @@ struct ResultView: View {
     private func moreCard(_ p: Product) -> some View {
         Card {
             CardTitle("list.bullet", tr("more.title"))
-            if p.hasNutrition {
+            if p.isFood && p.hasNutrition {
                 DisclosureGroup(tr("nut.title")) { NutritionTable(p: p) }.accessibilityIdentifier("more.nutrition")
             }
             if p.hasIngredients {
@@ -490,11 +518,11 @@ struct IngredientsList: View {
     let p: Product
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(tr("ing.order")).font(.footnote).foregroundColor(Theme.muted)
+            Text(tr(p.isFood ? "ing.order" : "ing.order_other")).font(.footnote).foregroundColor(Theme.muted)
             ForEach(Array(p.ingredientList.enumerated()), id: \.offset) { _, ing in
                 Text("• " + ing).font(.subheadline).fixedSize(horizontal: false, vertical: true)
             }
-            if !p.additives.isEmpty {
+            if p.isFood && !p.additives.isEmpty {
                 Divider()
                 ForEach(Array(p.additives.enumerated()), id: \.offset) { _, a in
                     VStack(alignment: .leading, spacing: 2) {
@@ -509,6 +537,112 @@ struct IngredientsList: View {
     }
 }
 
+let sealRuleURL = "https://www.minsalud.gov.co/Normatividad_Nuevo/Resoluci%C3%B3n%20No.%202492de%202022.pdf"
+
+/// Always says how solid the result is; the border style (solid, dashed, dotted) carries the level without colour.
+struct ConfidenceBadge: View {
+    let c: Confidence
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: c.level == "alta" ? "checkmark" : (c.level == "sin" ? "questionmark.circle" : "info.circle"))
+                Text(tr(c.key)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.footnote.weight(.bold)).foregroundColor(Theme.ink)
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .frame(minHeight: 44)
+            .overlay(Capsule().stroke(Theme.ink, style: StrokeStyle(lineWidth: 1.5, dash: c.level == "alta" ? [] : (c.level == "media" ? [6, 4] : [2, 3]))))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("conf.badge")
+    }
+}
+
+struct ConfidenceView: View {
+    let p: Product
+    var onContribute: () -> Void
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        let c = p.confidence
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(tr(c.key)).font(.headline)
+                    Text(tr("confd." + c.level + (p.isFood ? "" : "_other")))
+                    if !c.missing.isEmpty { Text(tr("confd.missing", ["x": c.missing.map { tr("missing." + $0) }.joined(separator: tr("missing.and"))])) }
+                    if let d = p.updatedAt, d.count >= 10 { Text(tr("confd.updated", ["d": String(d.prefix(10))])).font(.footnote).foregroundColor(Theme.muted) }
+                    if c.contribute {
+                        Button { onContribute() } label: { Label(tr("contrib.cta"), systemImage: "camera.fill") }
+                            .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("conf.contribute")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            }
+            .navigationTitle(tr("confd.title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+/// Server reasons are written in es-CO only.
+struct WhyLangNote: View {
+    var body: some View {
+        if L10n.shared.current != "es-CO" { Text(tr("why.lang_note")).font(.footnote).foregroundColor(Theme.muted) }
+    }
+}
+
+struct WhyList: View {
+    let items: [WhyItem]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ForEach(items) { it in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: it.tone == "bad" ? "exclamationmark.triangle.fill" : (it.tone == "good" ? "checkmark.circle.fill" : "info.circle.fill"))
+                        .foregroundColor(it.tone == "bad" ? Theme.danger : (it.tone == "good" ? Theme.ok : Theme.ink))
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(it.title).font(.subheadline.weight(.bold)).foregroundColor(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                        if let d = it.detail { Text(d).font(.footnote).foregroundColor(Theme.ink).fixedSize(horizontal: false, vertical: true) }
+                        if let src = it.source {
+                            if let u = it.sourceURL {
+                                Link(destination: u) { Text(tr("why.source") + " " + src).underline().multilineTextAlignment(.leading) }
+                                    .font(.footnote).foregroundColor(Theme.accentText)
+                            } else {
+                                Text(tr("why.source") + " " + src).font(.footnote).foregroundColor(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+    }
+}
+
+struct WhyView: View {
+    let items: [WhyItem]
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    WhyLangNote()
+                    WhyList(items: items)
+                    Text(tr("disc.neutral")).font(.footnote).foregroundColor(Theme.muted)
+                }
+                .padding(16)
+            }
+            .navigationTitle(tr("why.title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
+        }
+    }
+}
+
 struct MethodView: View {
     let p: Product
     @Environment(\.dismiss) private var dismiss
@@ -516,28 +650,7 @@ struct MethodView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(tr("method.intro"))
-                    if let s = p.score, !s.parts.isEmpty {
-                        Text(tr("method.parts")).font(.headline)
-                        ForEach(Array(s.parts.enumerated()), id: \.offset) { _, part in
-                            HStack { Text(tr("method.part." + part.0)); Spacer(); Text("\(Int(part.1.rounded()))/100").bold() }
-                            ProgressView(value: min(max(part.1, 0), 100), total: 100).tint(Theme.emerald)
-                        }
-                    } else { Text(tr("method.noparts")).foregroundColor(Theme.muted) }
-                    let gb = Levels.goodBad(p, lang: L10n.shared.current)
-                    let costs = gb.bad.map { $0.text + ($0.value.isEmpty ? "" : " · " + $0.value) }
-                    let adds = p.additives.filter { $0.cls == "A2" || $0.cls == "A3" }.map { tr("gb.bad.additive", ["x": $0.name]) }
-                    Text(tr("method.costs")).font(.headline)
-                    if costs.isEmpty && adds.isEmpty { Text(tr("method.nocosts")).foregroundColor(Theme.muted) }
-                    ForEach(costs + adds, id: \.self) { Text("• " + $0) }
-                    Text(tr("method.improve")).font(.headline)
-                    Text(costs.isEmpty && adds.isEmpty ? tr("method.improve_none") : tr("method.improve_body"))
-                    if let s = p.score, !s.reasons.isEmpty {
-                        ForEach(s.reasons, id: \.self) { Text("• " + $0).font(.footnote).foregroundColor(Theme.muted) }
-                    }
-                    Text(tr("method.opinion")).font(.footnote).foregroundColor(Theme.muted)
-                    Text(tr("method.lifestyle")).font(.footnote).foregroundColor(Theme.muted)
-                    Text(tr("disc.neutral")).font(.footnote).foregroundColor(Theme.muted)
+                    if ["care", "clean", "supp", "pet"].contains(p.kind) { nonFood } else { food }
                 }
                 .padding(16)
             }
@@ -545,6 +658,46 @@ struct MethodView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() } } }
         }
+    }
+
+    @ViewBuilder
+    private var nonFood: some View {
+        Text(tr("method.intro_" + p.kind))
+        if let items = p.why?.items, !items.isEmpty {
+            Text(tr("why.title")).font(.headline)
+            WhyLangNote()
+            WhyList(items: items)
+        } else { Text(tr("method.noparts")).foregroundColor(Theme.muted) }
+        Text(tr("method.opinion")).font(.footnote).foregroundColor(Theme.muted)
+        Text(tr("disc.neutral")).font(.footnote).foregroundColor(Theme.muted)
+    }
+
+    @ViewBuilder
+    private var food: some View {
+        Text(tr("method.intro"))
+        if let s = p.score, !s.parts.isEmpty {
+            Text(tr("method.parts")).font(.headline)
+            ForEach(Array(s.parts.enumerated()), id: \.offset) { _, part in
+                HStack { Text(tr("method.part." + part.0)); Spacer(); Text("\(Int(part.1.rounded()))/100").bold() }
+                ProgressView(value: min(max(part.1, 0), 100), total: 100).tint(Theme.emerald)
+            }
+        } else { Text(tr("method.noparts")).foregroundColor(Theme.muted) }
+        let gb = Levels.goodBad(p, lang: L10n.shared.current)
+        let costs = gb.bad.map { $0.text + ($0.value.isEmpty ? "" : " · " + $0.value) }
+        let adds = p.additives.filter { $0.cls == "A2" || $0.cls == "A3" }.map { tr("gb.bad.additive", ["x": $0.name]) }
+        Text(tr("method.costs")).font(.headline)
+        if costs.isEmpty && adds.isEmpty { Text(tr("method.nocosts")).foregroundColor(Theme.muted) }
+        ForEach(costs + adds, id: \.self) { Text("• " + $0) }
+        Text(tr("method.improve")).font(.headline)
+        Text(costs.isEmpty && adds.isEmpty ? tr("method.improve_none") : tr("method.improve_body"))
+        if let items = p.why?.items, !items.isEmpty {
+            Text(tr("why.title")).font(.headline)
+            WhyLangNote()
+            WhyList(items: items)
+        }
+        Text(tr("method.opinion")).font(.footnote).foregroundColor(Theme.muted)
+        Text(tr("method.lifestyle")).font(.footnote).foregroundColor(Theme.muted)
+        Text(tr("disc.neutral")).font(.footnote).foregroundColor(Theme.muted)
     }
 }
 

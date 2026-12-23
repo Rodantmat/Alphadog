@@ -1,0 +1,318 @@
+{
+ "found": true,
+ "product": {
+  "ean": "7700000000022",
+  "name": "Shampoo de prueba",
+  "brand": "Marca B",
+  "quantity": null,
+  "category": "/Cuidado personal/Cabello/Shampoo/",
+  "domain": "personal_care",
+  "image": {
+   "fallbacks": [],
+   "thumb": null
+  },
+  "data_source": null,
+  "updated_at": "2026-12-20T12:00:00Z"
+ },
+ "score": {
+  "value": 74,
+  "band": "Bueno",
+  "nutri_class": null,
+  "parts": {
+   "nutrition": null,
+   "additives": null,
+   "processing": null
+  },
+  "caps": [],
+  "who_gate": false,
+  "confidence": 0.86,
+  "confidence_label": "Basado en la lista de ingredientes del empaque",
+  "model": "care",
+  "version": "score_care-v1-2026-12-20",
+  "reasons": [
+   "Exposición 0.4 (rinse-off 0.4).",
+   "Mayores aportes: Methylisothiazolinone (allergen_preservative, -4.0); DMDM Hydantoin (allergen_preservative, -1.8); Sodium Laureth Sulfate (irritant, -0.4).",
+   "Registro: sin notificación INVIMA visible (la base INVIMA enlazada es parcial; no se penaliza)."
+  ],
+  "detail": {
+   "score": 74,
+   "band": "Bueno",
+   "subcategory": "shampoo",
+   "form": "shampoo",
+   "exposure": {
+    "factor": 0.4,
+    "parts": [
+     "rinse-off 0.4"
+    ]
+   },
+   "hazards": [
+    {
+     "inci": "Methylisothiazolinone",
+     "kb_id": "mi",
+     "canonical": "Methylisothiazolinone",
+     "classes": [
+      "allergen_preservative",
+      "restricted_use"
+     ],
+     "why": "Conservante sensibilizante. UE: solo enjuagables, máx. 0,0015 %; prohibido en productos sin enjuague.",
+     "source": [
+      "https://www.echa.europa.eu/en/web/guest/cosmetics-preservatives",
+      "https://eur-lex.europa.eu/eli/reg/2016/1198",
+      "https://pubmed.ncbi.nlm.nih.gov/40274377"
+     ],
+     "confidence": 0.95,
+     "penalty": 4,
+     "eu_limit": "0.0015% rinse-off only; leave-on not allowed (Reg. 2017/1224)",
+     "limit_context": true,
+     "rule": null,
+     "verified": "2026-12-20 online",
+     "evidence": "regulator",
+     "status": "restricted",
+     "class": "allergen_preservative"
+    },
+    {
+     "inci": "DMDM Hydantoin",
+     "kb_id": "dmdm_hydantoin",
+     "canonical": "DMDM Hydantoin",
+     "classes": [
+      "allergen_preservative"
+     ],
+     "why": "Liberador de formaldehído: sensibilizante de contacto; la UE exige el aviso 'libera formaldehído' sobre 0,001 %.",
+     "source": [
+      "https://ec.europa.eu/growth/tools-databases/cosing/reference/annexes/list/V",
+      "https://www.norrchemica.com/blogs/analysis-notes/cosmetics-rules-gb-eu-2021-2026",
+      "work/benchmark_systems.md section 3 (cod.70172 meta-analysis; numbers not re-opened)"
+     ],
+     "confidence": 0.95,
+     "penalty": 1.8,
+     "eu_limit": "0.6%",
+     "limit_context": true,
+     "rule": null,
+     "verified": "2026-12-20 online",
+     "evidence": "regulator",
+     "status": "restricted",
+     "class": "allergen_preservative"
+    },
+    {
+     "inci": "Sodium Laureth Sulfate",
+     "kb_id": "dioxane_surf",
+     "canonical": "Sodium Laureth Sulfate",
+     "classes": [
+      "irritant"
+     ],
+     "why": "Tensioactivo de limpieza, menos irritante que el SLS.",
+     "source": [
+      "docs/SCORING_RESEARCH.md rounds 2 and 10 (Danish THINK Chemicals method)"
+     ],
+     "confidence": 0.81,
+     "penalty": 0.4,
+     "eu_limit": null,
+     "limit_context": false,
+     "rule": null,
+     "verified": "memory-unverified",
+     "evidence": "regulator",
+     "status": "allowed",
+     "class": "irritant"
+    },
+    {
+     "inci": "Cocamidopropyl Betaine",
+     "kb_id": "cocamidopropyl_betaine",
+     "canonical": "Cocamidopropyl Betaine",
+     "classes": [
+      "irritant"
+     ],
+     "why": "Tensioactivo suave; rara sensibilización por impurezas.",
+     "source": [
+      "work/benchmark_systems.md section 3 (cod.70172 meta-analysis; numbers not re-opened)"
+     ],
+     "confidence": 0.81,
+     "penalty": 0.2,
+     "eu_limit": null,
+     "limit_context": false,
+     "rule": null,
+     "verified": "memory-unverified",
+     "evidence": "regulator",
+     "status": "allowed",
+     "class": "irritant"
+    }
+   ],
+   "ingredient_notes": [
+    {
+     "inci": "fragancia/parfum",
+     "kb_id": "fragrance_generic",
+     "canonical": "Parfum",
+     "classes": [
+      "allergen_fragrance"
+     ],
+     "why": "Fragancia sin alérgenos declarados: se aplica un piso pequeño para no premiar listas vagas (regla: sin premio por INCI corto o vago).",
+     "source": [],
+     "confidence": 0.7,
+     "penalty": 0.8,
+     "eu_limit": null,
+     "limit_context": false,
+     "rule": null,
+     "verified": "design",
+     "evidence": "design",
+     "status": "info",
+     "class": "allergen_fragrance"
+    }
+   ],
+   "personal_flags": [
+    {
+     "profile": "contact_allergy",
+     "level": "caution",
+     "inci": "Methylisothiazolinone",
+     "prevalence_pct": 11.5,
+     "basis": "MI (NACDG 2021-22; 9.2% in 2023-24)",
+     "source": "nacdg_2021_22+nacdg_2023_24",
+     "why": "Alérgeno de contacto frecuente en pruebas de parche."
+    },
+    {
+     "profile": "contact_allergy",
+     "level": "caution",
+     "inci": "DMDM Hydantoin",
+     "prevalence_pct": 1.37,
+     "basis": "DMDM Hydantoin (158-study meta-analysis 2026)",
+     "source": "benchmark_md",
+     "why": "Alérgeno de contacto frecuente en pruebas de parche."
+    },
+    {
+     "profile": "fragrance_free",
+     "level": "avoid",
+     "inci": "fragancia/parfum",
+     "prevalence_pct": null,
+     "basis": "preferencia sin fragancia",
+     "source": null,
+     "why": "Contiene fragancia."
+    }
+   ],
+   "benefits": [],
+   "registration": {
+    "status": "no_visible",
+    "code": null,
+    "label": "sin notificación INVIMA visible"
+   },
+   "reasons": [
+    "Exposición 0.4 (rinse-off 0.4).",
+    "Mayores aportes: Methylisothiazolinone (allergen_preservative, -4.0); DMDM Hydantoin (allergen_preservative, -1.8); Sodium Laureth Sulfate (irritant, -0.4).",
+    "Registro: sin notificación INVIMA visible (la base INVIMA enlazada es parcial; no se penaliza)."
+   ],
+   "confidence": 0.86,
+   "caps": [],
+   "n_ingredients": 8,
+   "n_recognized": 8,
+   "version": "score_care-v1-2026-12-20",
+   "kb_version": "care_kb-v1-2026-12-20"
+  }
+ },
+ "verdict": {
+  "word": "Bueno",
+  "tone": "good"
+ },
+ "personal": null,
+ "why": {
+  "status": "scored",
+  "kind": "care",
+  "summary": null,
+  "items": [
+   {
+    "tone": "bad",
+    "title": "Methylisothiazolinone",
+    "detail": "Conservante sensibilizante. UE: solo enjuagables, máx. 0,0015 %; prohibido en productos sin enjuague.",
+    "source": {
+     "label": "echa.europa.eu",
+     "url": "https://www.echa.europa.eu/en/web/guest/cosmetics-preservatives"
+    }
+   },
+   {
+    "tone": "bad",
+    "title": "DMDM Hydantoin",
+    "detail": "Liberador de formaldehído: sensibilizante de contacto; la UE exige el aviso 'libera formaldehído' sobre 0,001 %.",
+    "source": {
+     "label": "ec.europa.eu",
+     "url": "https://ec.europa.eu/growth/tools-databases/cosing/reference/annexes/list/V"
+    }
+   },
+   {
+    "tone": "info",
+    "title": "Sodium Laureth Sulfate",
+    "detail": "Tensioactivo de limpieza, menos irritante que el SLS.",
+    "source": {
+     "label": "Lista de ingredientes del empaque",
+     "url": null
+    }
+   },
+   {
+    "tone": "info",
+    "title": "Cocamidopropyl Betaine",
+    "detail": "Tensioactivo suave; rara sensibilización por impurezas.",
+    "source": {
+     "label": "Lista de ingredientes del empaque",
+     "url": null
+    }
+   }
+  ]
+ },
+ "flags": {
+  "version": null,
+  "has_ingredients": null,
+  "claims": [],
+  "raw": {}
+ },
+ "seals": {
+  "computed": [],
+  "printed": [],
+  "mismatch": false,
+  "note": null,
+  "version": "res810-2492-2022",
+  "no_seals_note": null
+ },
+ "price": {
+  "available": false,
+  "stores": [],
+  "n_stores": 0,
+  "closed_chains_hidden": true
+ },
+ "stores": [],
+ "nutrition": {
+  "per_100": {},
+  "per_serving": null,
+  "serving_g": null,
+  "basis": null,
+  "label_issues": []
+ },
+ "ingredients": {
+  "text": "Aqua, Sodium Laureth Sulfate, Cocamidopropyl Betaine, Sodium Chloride, Parfum, DMDM Hydantoin, Methylisothiazolinone, Citric Acid",
+  "list": [
+   "Aqua",
+   "Sodium Laureth Sulfate",
+   "Cocamidopropyl Betaine",
+   "Sodium Chloride",
+   "Parfum",
+   "DMDM Hydantoin",
+   "Methylisothiazolinone",
+   "Citric Acid"
+  ],
+  "additives": [],
+  "markers": [],
+  "allergens_declared": []
+ },
+ "alerts": [],
+ "learn_more": {
+  "nutrition": "/p/7700000000022/nutricion",
+  "ingredients": "/p/7700000000022/ingredientes",
+  "why_you": "/p/7700000000022/para-ti",
+  "method": "/metodo",
+  "alternatives": "/api/alternatives/7700000000022",
+  "report": "/api/scan-miss"
+ },
+ "data_quality": {
+  "level": "alta",
+  "missing": [],
+  "updated_at": "2026-12-20T12:00:00Z",
+  "can_contribute": false
+ },
+ "disclaimer": "Información del empaque y fuentes públicas; no reemplaza el consejo médico. Es una opinión informativa y otras apps pueden calificar distinto. Si tienes alergia severa, confirma siempre en la etiqueta.",
+ "attribution": null,
+ "neutrality": "Sin publicidad pagada. Ninguna marca paga por aparecer."
+}

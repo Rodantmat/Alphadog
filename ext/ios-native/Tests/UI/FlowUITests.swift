@@ -107,6 +107,51 @@ final class FlowUITests: XCTestCase {
         app.swipeUp(); sleep(1); shot("32-result-xl-dark-2")
     }
 
+    /// Each result state from a saved server response (no live data needed).
+    private func launchFixture(_ name: String) throws {
+        let url = try XCTUnwrap(Bundle(for: FlowUITests.self).url(forResource: name, withExtension: "json"))
+        app.launchArguments = ["-uiLang", "es-CO", "-skipIntro"]
+        app.launchEnvironment["UITEST_PRODUCT"] = try String(contentsOf: url, encoding: .utf8)
+        app.launch()
+        app.buttons["try.example.home"].tap()
+        waitResult(); sleep(1)
+    }
+
+    func testResultWhyAndConfidence() throws {
+        try launchFixture("why_food")
+        shot("60-food-top")
+        let badge = app.buttons["conf.badge"]
+        XCTAssertTrue(badge.exists, "confidence badge missing")
+        badge.tap(); sleep(1); shot("61-food-confidence")
+        app.buttons["Cerrar"].firstMatch.tap(); sleep(1)
+        app.swipeUp(); sleep(1); shot("62-food-seals")
+        app.swipeUp(); sleep(1); shot("63-food-why")
+        let all = app.buttons["why.all"]
+        XCTAssertTrue(all.exists, "why panel missing")
+    }
+
+    func testResultNonFood() throws {
+        try launchFixture("care_shampoo")
+        shot("64-care-top")
+        app.swipeUp(); sleep(1); shot("65-care-scroll")
+        XCTAssertFalse(app.buttons["more.nutrition"].exists, "non-food must not offer a nutrition table")
+        XCTAssertFalse(app.staticTexts["Sellos de advertencia"].exists, "non-food must not show seals")
+    }
+
+    func testResultNotRated() throws {
+        try launchFixture("not_rated")
+        shot("66-not-rated")
+        XCTAssertTrue(app.staticTexts["No se califica"].exists)
+        XCTAssertFalse(app.buttons["conf.badge"].exists)
+        XCTAssertFalse(app.buttons["nodata.add"].exists)
+    }
+
+    func testResultUnrated() throws {
+        try launchFixture("unrated_food")
+        shot("67-unrated")
+        XCTAssertTrue(app.buttons["nodata.add"].exists)
+    }
+
     func testEnglish() {
         app.launchArguments += ["-uiLang", "en", "-skipIntro"]
         app.launch()

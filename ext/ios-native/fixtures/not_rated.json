@@ -1,0 +1,123 @@
+{
+ "found": true,
+ "product": {
+  "ean": "7700000000039",
+  "name": "Bolsa de basura de prueba",
+  "brand": "Marca C",
+  "quantity": null,
+  "category": "/Aseo/Bolsas/",
+  "domain": "cleaning",
+  "image": {
+   "fallbacks": [],
+   "thumb": null
+  },
+  "data_source": null,
+  "updated_at": "2026-12-20T12:00:00Z"
+ },
+ "score": {
+  "value": null,
+  "band": "No aplica",
+  "nutri_class": null,
+  "parts": {
+   "nutrition": null,
+   "additives": null,
+   "processing": null
+  },
+  "caps": [],
+  "who_gate": false,
+  "confidence": 0,
+  "confidence_label": "Sin datos",
+  "model": "clean",
+  "version": "score_clean-v1-2026-12-20",
+  "reasons": [
+   "El producto no es un limpiador del hogar (alimento, higiene personal o accesorio mal clasificado): no se puntua."
+  ],
+  "detail": {
+   "score": null,
+   "band": "No aplica",
+   "subcategory": "no_aplica",
+   "subcategory_label": "No es un producto de limpieza",
+   "hazards": [],
+   "warnings": [],
+   "flags": {},
+   "parts": {
+    "salud": 0,
+    "ambiente": 0,
+    "transparencia": 0
+   },
+   "reasons": [
+    "El producto no es un limpiador del hogar (alimento, higiene personal o accesorio mal clasificado): no se puntua."
+   ],
+   "confidence": "ninguna",
+   "caps": [],
+   "version": "score_clean-v1-2026-12-20",
+   "kb_version": "clean_kb-v1-2026-12-20"
+  }
+ },
+ "verdict": {
+  "word": "No aplica",
+  "tone": "unknown"
+ },
+ "personal": null,
+ "why": {
+  "status": "not_applicable",
+  "kind": "clean",
+  "summary": "Este tipo de producto no lo calificamos.",
+  "items": []
+ },
+ "flags": {
+  "version": null,
+  "has_ingredients": null,
+  "claims": [],
+  "raw": {}
+ },
+ "seals": {
+  "computed": [],
+  "printed": [],
+  "mismatch": false,
+  "note": null,
+  "version": "res810-2492-2022",
+  "no_seals_note": null
+ },
+ "price": {
+  "available": false,
+  "stores": [],
+  "n_stores": 0,
+  "closed_chains_hidden": true
+ },
+ "stores": [],
+ "nutrition": {
+  "per_100": {},
+  "per_serving": null,
+  "serving_g": null,
+  "basis": null,
+  "label_issues": []
+ },
+ "ingredients": {
+  "text": null,
+  "list": [],
+  "additives": [],
+  "markers": [],
+  "allergens_declared": []
+ },
+ "alerts": [],
+ "learn_more": {
+  "nutrition": "/p/7700000000039/nutricion",
+  "ingredients": "/p/7700000000039/ingredientes",
+  "why_you": "/p/7700000000039/para-ti",
+  "method": "/metodo",
+  "alternatives": "/api/alternatives/7700000000039",
+  "report": "/api/scan-miss"
+ },
+ "data_quality": {
+  "level": "sin_datos",
+  "missing": [
+   "ingredientes"
+  ],
+  "updated_at": "2026-12-20T12:00:00Z",
+  "can_contribute": false
+ },
+ "disclaimer": "Información del empaque y fuentes públicas; no reemplaza el consejo médico. Es una opinión informativa y otras apps pueden calificar distinto. Si tienes alergia severa, confirma siempre en la etiqueta.",
+ "attribution": null,
+ "neutrality": "Sin publicidad pagada. Ninguna marca paga por aparecer."
+}

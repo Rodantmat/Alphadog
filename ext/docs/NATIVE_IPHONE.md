@@ -26,5 +26,9 @@ Artefactos: `ios-native-screenshots` (capturas + xcresult) y `AlphaDog-native-un
 ## Funciones
 Escáner EAN-13/EAN-8/UPC-E con linterna (siempre se apaga al leer / salir / segundo plano), resultado (anillo de puntaje, banda, alertas personales vía `/fit`, sellos, lo bueno y lo malo, precio con nombres de tienda legibles, dónde encontrarlo, mejores opciones, tabla nutricional, ingredientes y aditivos, INVIMA, reportar), búsqueda, historial y favoritos (en el dispositivo), perfil (alergias, intolerancias, dietas, condiciones con consentimiento de salud), idioma es-CO/en/pt/fr, tema, Dynamic Type, "borrar mis datos", caché offline de los últimos resultados. Sin inicio de sesión.
 
+## Paridad con la web (resultado)
+Panel "¿Por qué este puntaje?" (`why` del servidor, con fuentes), insignia de confianza, sello de edulcorantes octagonal, sin secciones de comida (sellos, bueno/malo, tabla, aditivos) en productos que no son comida, y "No se califica". Las pruebas de UI usan respuestas guardadas (`fixtures/why_food|care_shampoo|not_rated|unrated_food.json`, generadas con `buildProductResponse`) vía `UITEST_PRODUCT`, solo en compilación Debug.
+
 ## Huecos conocidos
+- En el resultado faltan frente a la web: botón "¿Por qué sí/no es para ti?" y "Lista".
 Listas con nombre (solo favoritos), exportar datos, notificaciones push, escaneo desde foto. Las alternativas dependen del servidor (`/api/alternatives`).

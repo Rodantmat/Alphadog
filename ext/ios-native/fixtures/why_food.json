@@ -1,0 +1,232 @@
+{
+ "found": true,
+ "product": {
+  "ean": "7700000000015",
+  "name": "Galleta de prueba",
+  "brand": "Marca A",
+  "quantity": "200 g",
+  "category": "/Despensa/Galletas/",
+  "domain": "food",
+  "image": {
+   "fallbacks": [],
+   "thumb": null
+  },
+  "data_source": null,
+  "updated_at": "2026-12-20T12:00:00Z"
+ },
+ "score": {
+  "value": 19,
+  "band": "Malo",
+  "nutri_class": "E",
+  "parts": {
+   "nutrition": 14.9,
+   "additives": 82.7,
+   "processing": 35
+  },
+  "caps": [
+   "nutrition_ceiling<=24",
+   "sensory_deduction-5",
+   "who_gate<=74"
+  ],
+  "who_gate": true,
+  "confidence": 1,
+  "confidence_label": "Basado en ingredientes y tabla nutricional del empaque",
+  "model": "food",
+  "version": "score_food-v1-cal4-2026-12-21",
+  "reasons": [
+   "Nutri-Score 2023 (modelo general): clase E (puntos +27).",
+   "Puntos de proteína no contados (puntos negativos altos, regla Nutri-Score 2023).",
+   "Sellos calculados: EXCESO EN AZÚCARES LIBRES; EXCESO EN GRASAS SATURADAS; CONTIENE EDULCORANTES (se muestran; no restan puntos).",
+   "Moderación (OMS): grasa saturada 17% de la energía (>10%); azúcares libres 29% de la energía (>10%); sodio >1 mg/kcal o >300 mg/100 g; contiene edulcorante; contiene saborizante/aroma; contiene colorante. La mejor banda queda bloqueada.",
+   "Aditivo de riesgo moderado (A2): tartrazina (E102). colorante Southampton: puede afectar la atención de los niños",
+   "Evidencia solo observacional (cohortes): sucralosa (E955). Resta puntos de Aditivos, sin tope.",
+   "Marcadores de ultraprocesado: colour, flavour, sweetener."
+  ],
+  "detail": null
+ },
+ "verdict": {
+  "word": "Malo",
+  "tone": "bad"
+ },
+ "personal": null,
+ "why": {
+  "status": "scored",
+  "kind": "food",
+  "summary": null,
+  "items": [
+   {
+    "tone": "bad",
+    "title": "Nutrición: clase E de Nutri-Score",
+    "detail": "Compara calorías, azúcar, grasa saturada y sal contra fibra, proteína y frutas o verduras, por 100 g o 100 mL.",
+    "source": {
+     "label": "Método Nutri-Score 2023 (Santé publique France)",
+     "url": "https://www.santepubliquefrance.fr/en/nutri-score"
+    }
+   },
+   {
+    "tone": "bad",
+    "title": "Le corresponden sellos de advertencia",
+    "detail": "Exceso en azúcares, Exceso en grasas saturadas, Contiene edulcorantes.",
+    "source": {
+     "label": "Res. 2492 de 2022, MinSalud",
+     "url": "https://www.minsalud.gov.co/Normatividad_Nuevo/Resoluci%C3%B3n%20No.%202492de%202022.pdf"
+    }
+   },
+   {
+    "tone": "bad",
+    "title": "Azúcar: te pesa en contra",
+    "detail": "Trae 35 g por 100 g o mL.",
+    "source": {
+     "label": "Método Nutri-Score 2023 (Santé publique France)",
+     "url": "https://www.santepubliquefrance.fr/en/nutri-score"
+    }
+   },
+   {
+    "tone": "bad",
+    "title": "Aditivo de riesgo moderado: tartrazina (E102)",
+    "detail": "colorante Southampton: puede afectar la atención de los niños. Evidencia: decisión de un regulador.",
+    "source": {
+     "label": "Clasificación de aditivos (EFSA, IARC y reguladores)",
+     "url": "https://www.efsa.europa.eu/en/topics/topic/food-additives"
+    }
+   },
+   {
+    "tone": "bad",
+    "title": "Grasa saturada: te pesa en contra",
+    "detail": "Trae 9 g por 100 g o mL.",
+    "source": {
+     "label": "Método Nutri-Score 2023 (Santé publique France)",
+     "url": "https://www.santepubliquefrance.fr/en/nutri-score"
+    }
+   },
+   {
+    "tone": "bad",
+    "title": "Calorías: te pesa en contra",
+    "detail": "Trae 480 kcal por 100 g o mL.",
+    "source": {
+     "label": "Método Nutri-Score 2023 (Santé publique France)",
+     "url": "https://www.santepubliquefrance.fr/en/nutri-score"
+    }
+   },
+   {
+    "tone": "bad",
+    "title": "Sodio: te pesa en contra",
+    "detail": "Trae 400 mg por 100 g o mL.",
+    "source": {
+     "label": "Método Nutri-Score 2023 (Santé publique France)",
+     "url": "https://www.santepubliquefrance.fr/en/nutri-score"
+    }
+   },
+   {
+    "tone": "bad",
+    "title": "Tiene señales de ultraprocesado",
+    "detail": "Vimos: colorantes, saborizantes, edulcorantes.",
+    "source": {
+     "label": "Ultraprocesados y salud, revisión BMJ 2024",
+     "url": "https://www.bmj.com/content/384/bmj-2023-077310"
+    }
+   },
+   {
+    "tone": "info",
+    "title": "Le restamos 5 puntos",
+    "detail": "Por edulcorantes, saborizantes o colorantes.",
+    "source": {
+     "label": "Regla de nuestro método",
+     "url": null
+    }
+   }
+  ]
+ },
+ "flags": {
+  "version": null,
+  "has_ingredients": null,
+  "claims": [],
+  "raw": {}
+ },
+ "seals": {
+  "computed": [
+   "azucares",
+   "edulcorantes",
+   "grasas_saturadas"
+  ],
+  "printed": [],
+  "mismatch": false,
+  "note": null,
+  "version": "res810-2492-2022",
+  "no_seals_note": null
+ },
+ "price": {
+  "available": false,
+  "stores": [],
+  "n_stores": 0,
+  "closed_chains_hidden": true
+ },
+ "stores": [],
+ "nutrition": {
+  "per_100": {
+   "energy_kcal": 480,
+   "sugars_g": 35,
+   "saturated_fat_g": 9,
+   "sodium_mg": 400,
+   "protein_g": 5,
+   "fiber_g": 1,
+   "fat_g": 20,
+   "carbohydrates_g": 65
+  },
+  "per_serving": null,
+  "serving_g": null,
+  "basis": null,
+  "label_issues": []
+ },
+ "ingredients": {
+  "text": "harina de trigo, azúcar, aceite de palma, sucralosa, saborizante artificial, colorante tartrazina",
+  "list": [
+   "harina de trigo",
+   "azúcar",
+   "aceite de palma",
+   "sucralosa",
+   "saborizante artificial",
+   "colorante tartrazina"
+  ],
+  "additives": [
+   {
+    "code": "E955",
+    "name": "sucralosa (E955)",
+    "cls": "A1",
+    "note": "evita hornear",
+    "evidence": "observational"
+   },
+   {
+    "code": "E102",
+    "name": "tartrazina (E102)",
+    "cls": "A2",
+    "note": "colorante Southampton: puede afectar la atención de los niños",
+    "evidence": "regulatory"
+   }
+  ],
+  "markers": [
+   "colour",
+   "flavour",
+   "sweetener"
+  ],
+  "allergens_declared": []
+ },
+ "alerts": [],
+ "learn_more": {
+  "nutrition": "/p/7700000000015/nutricion",
+  "ingredients": "/p/7700000000015/ingredientes",
+  "why_you": "/p/7700000000015/para-ti",
+  "method": "/metodo",
+  "alternatives": "/api/alternatives/7700000000015",
+  "report": "/api/scan-miss"
+ },
+ "data_quality": {
+  "level": "alta",
+  "missing": [],
+  "updated_at": "2026-12-20T12:00:00Z",
+  "can_contribute": false
+ },
+ "disclaimer": "Información del empaque y fuentes públicas; no reemplaza el consejo médico. Es una opinión informativa y otras apps pueden calificar distinto. Si tienes alergia severa, confirma siempre en la etiqueta.",
+ "attribution": null,
+ "neutrality": "Sin publicidad pagada. Ninguna marca paga por aparecer."
+}

@@ -1,0 +1,104 @@
+{
+ "found": true,
+ "product": {
+  "ean": "7700000000046",
+  "name": "Arroz de prueba",
+  "brand": "Marca D",
+  "quantity": null,
+  "category": "/Despensa/Arroz/",
+  "domain": "food",
+  "image": {
+   "fallbacks": [],
+   "thumb": null
+  },
+  "data_source": null,
+  "updated_at": "2026-12-20T12:00:00Z"
+ },
+ "score": {
+  "value": null,
+  "band": "Sin datos",
+  "nutri_class": null,
+  "parts": {
+   "nutrition": null,
+   "additives": null,
+   "processing": null
+  },
+  "caps": [],
+  "who_gate": false,
+  "confidence": 0,
+  "confidence_label": "Sin datos",
+  "model": "food",
+  "version": "score_food-v1-cal4-2026-12-21",
+  "reasons": [
+   "Sin datos: falta información nutricional (energy_kcal, sugars_g, saturated_fat_g, sodium_mg, protein_g). No se muestra puntaje de color."
+  ],
+  "detail": null
+ },
+ "verdict": {
+  "word": "Sin datos",
+  "tone": "unknown"
+ },
+ "personal": null,
+ "why": {
+  "status": "unrated",
+  "kind": "food",
+  "summary": "Sin calificar: nos faltan ingredientes y tabla nutricional.",
+  "items": []
+ },
+ "flags": {
+  "version": null,
+  "has_ingredients": null,
+  "claims": [],
+  "raw": {}
+ },
+ "seals": {
+  "computed": [],
+  "printed": [],
+  "mismatch": false,
+  "note": null,
+  "version": "res810-2492-2022",
+  "no_seals_note": null
+ },
+ "price": {
+  "available": false,
+  "stores": [],
+  "n_stores": 0,
+  "closed_chains_hidden": true
+ },
+ "stores": [],
+ "nutrition": {
+  "per_100": {},
+  "per_serving": null,
+  "serving_g": null,
+  "basis": null,
+  "label_issues": []
+ },
+ "ingredients": {
+  "text": null,
+  "list": [],
+  "additives": [],
+  "markers": [],
+  "allergens_declared": []
+ },
+ "alerts": [],
+ "learn_more": {
+  "nutrition": "/p/7700000000046/nutricion",
+  "ingredients": "/p/7700000000046/ingredientes",
+  "why_you": "/p/7700000000046/para-ti",
+  "method": "/metodo",
+  "alternatives": "/api/alternatives/7700000000046",
+  "report": "/api/scan-miss"
+ },
+ "data_quality": {
+  "level": "sin_datos",
+  "missing": [
+   "ingredientes",
+   "tabla nutricional"
+  ],
+  "updated_at": "2026-12-20T12:00:00Z",
+  "can_contribute": true
+ },
+ "disclaimer": "Información del empaque y fuentes públicas; no reemplaza el consejo médico. Es una opinión informativa y otras apps pueden calificar distinto. Si tienes alergia severa, confirma siempre en la etiqueta.",
+ "attribution": null,
+ "neutrality": "Sin publicidad pagada. Ninguna marca paga por aparecer."
+}

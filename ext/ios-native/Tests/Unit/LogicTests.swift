@@ -22,6 +22,45 @@ final class LogicTests: XCTestCase {
         XCTAssertFalse(GTIN.isValid("123"))
     }
 
+    private func product(_ name: String) throws -> Product {
+        let url = try XCTUnwrap(Bundle(for: LogicTests.self).url(forResource: name, withExtension: "json"))
+        return try XCTUnwrap(Parse.product(J(data: try Data(contentsOf: url))))
+    }
+
+    // Fixtures are built by the server code (ext/app/src/product.js), so these mirror ext/app/test/why.test.js.
+    func testResultStates() throws {
+        let food = try product("why_food")
+        XCTAssertEqual(food.kind, "food")
+        XCTAssertEqual(food.scoreState, "scored")
+        XCTAssertFalse(try XCTUnwrap(food.why).items.isEmpty)
+        XCTAssertTrue(food.sealsComputed.contains("edulcorantes"))
+        XCTAssertFalse(food.sealsMismatch)
+
+        let care = try product("care_shampoo")
+        XCTAssertEqual(care.kind, "care")
+        XCTAssertFalse(care.isFood)
+        XCTAssertTrue(care.confidence.missing.isEmpty)
+
+        let bag = try product("not_rated")
+        XCTAssertEqual(bag.scoreState, "not_applicable")
+        XCTAssertFalse(bag.confidence.contribute)
+        XCTAssertTrue(bag.confidence.missing.isEmpty)
+
+        let unrated = try product("unrated_food")
+        XCTAssertEqual(unrated.scoreState, "unrated")
+        XCTAssertEqual(unrated.confidence, Confidence(level: "sin", missing: ["ingredients", "nutrition"], contribute: true))
+    }
+
+    func testKindFallbackAndWhoCap() throws {
+        XCTAssertEqual(Parse.kind(model: "care", domain: "food"), "care")
+        XCTAssertEqual(Parse.kind(model: nil, domain: "medicine"), "supp")
+        XCTAssertEqual(Parse.kind(model: nil, domain: nil), "food")
+        var p = try product("why_food")
+        XCTAssertFalse(p.whoCapApplied)        // score far below the cap: it did not hold anything back
+        p.score?.value = 74
+        XCTAssertTrue(p.whoCapApplied)
+    }
+
     func testDecodeProduct() throws {
         let p = try XCTUnwrap(Parse.product(J(data: try fixture())))
         XCTAssertEqual(p.ean, "7702001082131")

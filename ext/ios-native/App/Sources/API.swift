@@ -39,6 +39,10 @@ enum API {
     }
 
     static func fetchProduct(_ ean: String) async -> ProductResult {
+        #if DEBUG
+        // Simulator tests only: a saved server response, so each result state can be shown without depending on live data.
+        if let s = ProcessInfo.processInfo.environment["UITEST_PRODUCT"], let p = Parse.product(J(data: Data(s.utf8))) { return .ok(p) }
+        #endif
         let (code, data, offline) = await request("/api/product/\(ean)")
         if offline {
             if let c = Cache.load(ean), let p = Parse.product(J(data: c)) { return .cached(p) }
