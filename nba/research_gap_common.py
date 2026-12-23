@@ -177,3 +177,48 @@ def save_table(c, name, df):
 def pr(df, title=None, floatfmt=3):
     if title: P("==", title)
     P(df.to_string(float_format=lambda v: f"{v:.{floatfmt}f}"))
+
+def rc_family(M, NB, B=3000, size=5, seed=3):
+    """White reality check. M: days x K per-day delta units; NB: days x K base slips per day for each column (same columns).
+    obs dROI(%) per column, RC p of the best, deflated = obs - E[max centered bootstrap]."""
+    M = M.sort_index().fillna(0.0); NB = NB.reindex(index=M.index, columns=M.columns).fillna(0.0)
+    X = M.values; N = NB.values; n = len(X); nblk = int(math.ceil(n / size))
+    obs = X.sum(0) / np.maximum(N.sum(0), 1e-9); Xc = X - (X.sum(0) / np.maximum(N.sum(0), 1e-9))[None, :] * N     # center so dROI=0 under null
+    BX = np.array([Xc[i * size:(i + 1) * size].sum(0) for i in range(nblk)]); BN = np.array([N[i * size:(i + 1) * size].sum(0) for i in range(nblk)])
+    rng = np.random.default_rng(seed); idx = rng.integers(0, nblk, (B, nblk))
+    boot = BX[idx].sum(1) / np.maximum(BN[idx].sum(1), 1e-9)
+    mx = boot.max(1); p = float((mx >= obs.max()).mean())
+    return dict(obs=pd.Series(100 * obs, index=M.columns), p_rc=p, defl=pd.Series(100 * (obs - mx.mean()), index=M.columns), emax=100 * float(mx.mean()))
+def delta_matrix(base_res, var_res_map):
+    """-> (M days x (name,struct) delta units, NB days x (name,struct) base slips)"""
+    cols = {}; nbc = {}
+    for st, b in base_res.items():
+        bg = b.groupby("d")["pnl"].agg(["sum", "count"])
+        for nm, vr in var_res_map.items():
+            vg = vr[st].groupby("d")["pnl"].sum(); ix = bg.index.union(vg.index)
+            cols[(nm, st)] = vg.reindex(ix).fillna(0) - bg["sum"].reindex(ix).fillna(0); nbc[(nm, st)] = bg["count"].reindex(ix).fillna(0)
+    return pd.DataFrame(cols), pd.DataFrame(nbc)
+def struct_label(st): return f"{st[0]}{'F' if st[1] else 'P'}"
+def metrics_table(res_by_variant):
+    rows = []
+    for nm, res in res_by_variant.items():
+        for st, r in res.items():
+            m = summarize(r); m.update(variant=nm, struct=struct_label(st)); rows.append(m)
+    return pd.DataFrame(rows)
+
+def slip_family(L, tmm, base, variants, app="underdog", structs=None, tag=""):
+    """base=(mask,keycol); variants={name:(mask,keycol)}. Returns (metrics DataFrame, paired DataFrame with G2 flags, results dict)."""
+    structs = structs or (UD_STRUCT if app == "underdog" else PP_STRUCT)
+    bres = run_slips(L, base[0], base[1], tmm, app, structs); vres = {nm: run_slips(L, m, k, tmm, app, structs) for nm, (m, k) in variants.items()}
+    allr = {"BASE": bres}; allr.update(vres); MT = metrics_table(allr)
+    Md, NB = delta_matrix(bres, vres); rc = rc_family(Md, NB)
+    rows = []
+    for nm in vres:
+        for st in structs:
+            pr_ = paired_report(bres[st], vres[nm][st]); k = (nm, st)
+            pr_.update(variant=nm, struct=struct_label(st), p_rc_family=rc["p_rc"], deflated=float(rc["defl"][k]))
+            pr_["G2"] = bool(pr_["p5"] > 0 and pr_["d2526"] > 0 and pr_["d2627"] > 0 and pr_["dhold"] >= 0 and rc["p_rc"] < 0.20 and pr_["deflated"] >= 2)
+            rows.append(pr_)
+    PD = pd.DataFrame(rows)
+    P(f"[{tag}] family size={Md.shape[1]} RC p(best)={rc['p_rc']:.3f} E[max null dROI]={rc['emax']:.2f}")
+    return MT, PD, allr
