@@ -27,6 +27,7 @@ export function splitIngredients(s) {
 /* ---------- sellos octagonales (aspecto oficial blanco y negro; nunca se recolorean) ---------- */
 const NS = 'http://www.w3.org/2000/svg';
 const SEAL_TXT = { azucares: ['EXCESO EN', 'AZÚCARES'], sodio: ['EXCESO EN', 'SODIO'], grasas_sat: ['EXCESO EN', 'GRASAS', 'SATURADAS'], grasas_trans: ['EXCESO EN', 'GRASAS', 'TRANS'], edulcorantes: ['CONTIENE', 'EDULCORANTES'] };
+export const SEAL_RULE_URL = 'https://www.minsalud.gov.co/Normatividad_Nuevo/Resoluci%C3%B3n%20No.%202492de%202022.pdf';
 export function sealSvg(code) {
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', t('seal.' + code));
   const mk = (tag, a, txt) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; svg.append(e); return e; };
