@@ -727,12 +727,19 @@ for di, d in enumerate(DATES):
             continue
         gid = g["game_id"]; is_home = tid == g["h"]; opp = g["a"] if is_home else g["h"]
         a, i = prior(p, d)
-        pos = POS.get(p); pg_ = (pos or "?")[:1]
+        pos = POS.get(p); pos_src = "ref" if pos else None
+        if not pos and i:   # fallback: most common starting slot in the player's prior starts
+            sp = [x for x in a["sp"][:i] if isinstance(x, str) and x]
+            if sp:
+                pos = max(set(sp), key=sp.count); pos_src = "prior_starts"
+        pg_ = (pos or "?")[:1]
         r = dict(game_date=d, player_id=p, season=season, game_id=gid, team_id=tid, opp_team_id=opp, is_home=is_home, position=pos,
-                 age=(n - dnum(BIRTH[p])) / 365.25 if BIRTH.get(p) else np.nan)
+                 position_src=pos_src, age=age_of(p, season))
         for k, v in SF[tid].items():
-            r[("team_" if k not in ("travel_km", "tz_change", "prev_alt_ft") else "") + k] = v
+            r[("team_" if k not in ("travel_km", "tz_change", "prev_alt_ft", "prev_city") else "") + k] = v
         r["venue_alt_ft"] = (venue_of(gid, g["h"])[0] or (None,) * 4)[3]
+        r["high_alt_venue"] = None if r["venue_alt_ft"] is None else bool(r["venue_alt_ft"] >= 4000)
+        r["travel_east"] = None if r.get("tz_change") is None else bool(r["tz_change"] > 0)
         for k in ("rest_days", "b2b", "three_in_4", "four_in_6", "g_last7", "g_last14", "travel_km", "tz_change"):
             r["opp_" + k] = SF[opp].get(k)
         tf, of = FORM[tid], FORM[opp]
