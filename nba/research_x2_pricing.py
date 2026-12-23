@@ -9,8 +9,13 @@ slip_payout(app, structure, legs, results, mode="conservative", opts=None) -> mu
         mult = PrizePicks leg factor | Underdog payout modifier (a prediction leg: its decimal price) |
                Sleeper side multiplier | Fliff decimal odds | ignored by Betr.
   results: per leg "hit" | "miss" | "void" (True / False / None also accepted). A push/tie is "void".
-  structure: prizepicks power|flex; underdog standard|flex; sleeper max|flex; fliff max|flex|superflex;
+  structure: prizepicks power|flex; underdog standard|flex; sleeper max|flex; fliff max;
              betr perfect|dynamic ("power" and "flex" work everywhere as aliases).
+  Raises NotAllowed (a ValueError) for a slip the app does not take as built, NotOffered for a structure it does not have
+  (Fliff flex / superflex).
+  Underdog team rules need leg["team"] AND leg["game_id"]; a same-game group with an unknown team counts as opposing teams.
+  opts: ud4_one_miss (float); ud_sg_factor (float: flat same-game factor, 0.86 = the old v1 haircut);
+        ud_same_team_2pick (True: price the same-team 2-pick "Prediction"); fliff_same_game (True: price same-game Fliff).
   mode "conservative" (backtests): wherever the rule is not proven, take the value that pays less.
   mode "central": the best measured estimate.
 breakeven(app, structure, n=None, mult=None): per-leg hit rate for zero EV on independent regular legs
@@ -22,6 +27,14 @@ import re
 import sys
 
 E = 1e-6
+
+
+class NotAllowed(ValueError):
+    """the app does not take this slip as built (or its price is not mapped and no opts flag asked for a bound)."""
+
+
+class NotOffered(NotAllowed):
+    """the app has no such structure."""
 
 
 def floor2(x):
@@ -154,12 +167,45 @@ def _pp(structure, legs, res, mode):
 UD_STD = {2: 3.5, 3: 6.5, 4: 12.0, 5: 20.0, 6: 35.0, 7: 65.0, 8: 120.0}
 UD_FLEX = {3: (3.25, 1.09), 4: (7.2, 1.4), 5: (10.0, 2.5), 6: (25.0, 2.6, 0.25),
            7: (40.0, 2.75, 0.5), 8: (80.0, 3.0, 1.0)}   # index = misses
-UD_SG = {"conservative": 0.86, "central": 0.95}
+# Same game, app reads of 2026-12-23 (X2_APP_QUOTES_READ). OPPOSING teams, Standard: 3.37x and 3.5x on 2 picks, 6.27x on one
+# 3-pick; Flex unchanged. ONE READING, UNCONFIRMED: machine quotes in nba_market.ud_payout_quotes go down to 0.86 (cert v2).
+UD_SG_OPP_STD = {"conservative": 0.963, "central": 0.975}
+# SAME team: a 2-pick becomes a "Prediction" (2.87x / 3.55x / 3.35x / 3.33x, no Flex); the price is per pair and NOT MAPPED,
+# 2.87/3.5 is the lowest read. Inside 3-4 picks Standard is unchanged and every Flex tier is x0.90.
+UD_SAME_TEAM_2 = 2.87 / 3.5
+UD_SAME_TEAM_FLEX = 0.90
 UD_PRED = {"conservative": 0.89, "central": 0.94}   # 43 quotes: 0.90-0.99 x STD[n-1] x mods x price
 UD_CAP = 5000.0
 
 
+def _ud_teams(legs):
+    """{(game, team): number of legs} for legs whose team is known."""
+    out = {}
+    for l in legs:
+        if l.get("team") not in (None, ""):
+            k = (l.get("game_id"), l["team"])
+            out[k] = out.get(k, 0) + 1
+    return out
+
+
+def _ud_same_game(legs, mode):
+    """(Standard factor, Flex factor) for the live legs."""
+    games = {}
+    for l in legs:
+        if l.get("game_id") not in (None, ""):
+            games.setdefault(l["game_id"], []).append(l.get("team"))
+    std = flex = 1.0
+    for teams in games.values():
+        if len(teams) > 1 and (any(t in (None, "") for t in teams) or len(set(teams)) > 1):
+            std *= UD_SG_OPP_STD[mode]
+    for m in _ud_teams(legs).values():
+        if m > 1:       # one pair read; each further team-mate is MODELLED as another x0.90 in conservative
+            flex *= UD_SAME_TEAM_FLEX ** (m - 1 if mode == "conservative" else 1)
+    return std, flex
+
+
 def _ud(structure, legs, res, mode, opts):
+    opts = opts or {}
     if not 2 <= len(legs) <= 8:
         raise ValueError("Underdog size %d" % len(legs))
     pred = [l for l in legs if str(l.get("kind") or "").lower() == "prediction"]
@@ -168,21 +214,32 @@ def _ud(structure, legs, res, mode, opts):
             raise ValueError("Underdog: Prediction legs cannot be in a Flex entry")
         if len(legs) < 3:
             raise ValueError("Underdog Flex needs 3+ legs")
+    if len(legs) == 2 and max(_ud_teams(legs).values(), default=0) > 1 and not opts.get("ud_same_team_2pick"):
+        raise NotAllowed("Underdog: two picks of one team make a 'Prediction' whose price is not mapped "
+                         "(opts ud_same_team_2pick prices a conservative bound)")
     live = [(l, r) for l, r in zip(legs, res) if r != "void"]
     r = len(live)
     if r < 2:
         return 1.0
     miss = sum(x == "miss" for _, x in live)
-    sgf = UD_SG[mode] if _same_game([l for l, _ in live]) else 1.0
+    L = [l for l, _ in live]
+    stdf, flexf = _ud_same_game(L, mode)
+    flat = opts.get("ud_sg_factor")
+    if flat is not None:
+        stdf = flexf = float(flat) if _same_game(L) else 1.0
+    if r == 2 and max(_ud_teams(L).values(), default=0) > 1:      # as built, or what a void left (UNCONFIRMED)
+        stdf = min(stdf, UD_SAME_TEAM_2)
     if structure == "flex" and r >= 3:
         table = UD_FLEX[r]
         if miss >= len(table):
             return 0.0
         base = table[miss]
-        if r == 4 and miss == 1 and (opts or {}).get("ud4_one_miss"):
+        if r == 4 and miss == 1 and opts.get("ud4_one_miss"):
             base = float(opts["ud4_one_miss"])
         v = base * math.prod(_mult(l, 1.0) for l, x in live if x == "hit")
-        return min(UD_CAP, floor2(v * (sgf if (miss == 0 or mode == "conservative") else 1.0)))
+        if flat is not None and miss and mode == "central":
+            flexf = 1.0
+        return min(UD_CAP, floor2(v * flexf))
     if miss:
         return 0.0
     lp = [l for l, _ in live if str(l.get("kind") or "").lower() == "prediction"]
@@ -195,7 +252,7 @@ def _ud(structure, legs, res, mode, opts):
             raise ValueError("Underdog 2-pick with a prediction leg is not mapped")
     else:
         raise ValueError("Underdog slips with 2+ prediction legs are not mapped")
-    return min(UD_CAP, floor2(v * sgf))
+    return min(UD_CAP, floor2(v * stdf))
 
 
 # ------------------------------------------------------------------ Sleeper
@@ -285,51 +342,29 @@ def _sl(structure, legs, res, mode):
 
 
 # ------------------------------------------------------------------ Fliff
-FL_FLEX_HAIRCUT = {"conservative": 0.95, "central": 1.0}
-FL_SG = {"conservative": 0.85, "central": 0.92}
+# App read 2026-12-23: Max is the only structure; different games pay floor2(product) (5 of 5 exact). Same game pays 0.72-0.91
+# of the product (8 quotes, one game each, 2-4 picks). 0.89^(k-1) for k picks of a game is under every one of them
+# (0.89 / 0.792 / 0.705 at k = 2 / 3 / 4; the tightest quote allows 0.8947). Beyond 4 picks it is extrapolation.
+FL_SG_STEP = 0.89
 
 
-def fliff_offer(mults, kind):
-    """the multiplier Fliff's web code computes for Max / Flex / SuperFlex (Flex, SuperFlex: unverified live)."""
-    mx = floor2(math.prod(mults))
-    if kind == "max":
-        return mx
-    if len(mults) < 3:
-        return None
-    if kind == "flex":
-        c = round(math.prod(mults) / (1 + sum(m - 1 for m in mults)), 2)
-    else:
-        r = [1.0, 0.0, 0.0]
-        for m in mults:
-            a = 1 / m / 1.0909
-            r = [r[0] * a, r[1] * a + r[0] * (1 - a), r[2] * a + r[1] * (1 - a)]
-        fair = sum(r) * 1.0909 ** len(mults)
-        c = round(1 / fair, 2) if 0 < fair < 1 else 0.0
-    return c if c >= 1.01 else None
-
-
-def _fliff(structure, legs, res, mode):
-    if structure != "max" and len(legs) < 3:
-        raise ValueError("Fliff Flex / SuperFlex need 3+ legs")
+def _fliff(structure, legs, res, mode, opts):
+    if structure != "max":
+        raise NotOffered("Fliff has no %s structure (Max only)" % structure)
+    built = [l.get("game_id") for l in legs if l.get("game_id") not in (None, "")]
+    if len(set(built)) < len(built) and not (opts or {}).get("fliff_same_game"):
+        raise NotAllowed("Fliff: same-game picks are priced per pair and not mapped (opts fliff_same_game prices a bound)")
     voided = {l.get("game_id") for l, r in zip(legs, res) if r == "void" and l.get("game_id") not in (None, "")}
     # contest rules: one voided pick of a same-game group voids every pick of that game
     res = ["void" if (l.get("game_id") in voided) else r for l, r in zip(legs, res)]
     live = [(l, r) for l, r in zip(legs, res) if r != "void"]
-    n = len(live)
-    if n < 2 or (structure != "max" and n < 3):
+    if len(live) < 2:
         return 1.0
-    ms = [_mult(l) for l, _ in live]
-    miss = sum(x == "miss" for _, x in live)
+    if any(x == "miss" for _, x in live):
+        return 0.0
     games = [l.get("game_id") for l, _ in live if l.get("game_id") not in (None, "")]
-    # same-game picks are priced below the product: 0.85-0.95 on 7 of 9 stored same-game entries, per game with 2+ picks
-    sg = FL_SG[mode] ** sum(1 for g in set(games) if games.count(g) > 1)
-    if structure == "max":
-        return floor2(math.prod(ms) * sg) if miss == 0 else 0.0
-    c = fliff_offer(ms, structure)
-    if c is None:
-        raise ValueError("Fliff %s not offered on these multipliers" % structure)
-    allowed = 1 if structure == "flex" else 2
-    return floor2(c * FL_FLEX_HAIRCUT[mode] * sg) if miss <= allowed else 0.0
+    sg = FL_SG_STEP ** (len(games) - len(set(games)))
+    return floor2(math.prod(_mult(l) for l, _ in live) * sg)
 
 
 # ------------------------------------------------------------------ Betr
@@ -359,7 +394,9 @@ def _betr(structure, legs, res, mode):
     if n < 2:
         return 1.0
     hits = sum(x == "hit" for _, x in live)
-    less = all(_is_less(l) for l in legs) or (mode == "conservative" and all(_is_less(l) for l, _ in live))
+    # all-LESS table: in Betr's pricing query on 2026-10-19 and 10-27, NOT shown by the app on 2026-12-23 (3 and 5 picks).
+    # conservative keeps the lower table; central pays the normal one.
+    less = mode == "conservative" and (all(_is_less(l) for l in legs) or all(_is_less(l) for l, _ in live))
     if structure == "perfect":
         v = (BT_PERFECT_LESS if less else BT_PERFECT)[n] if hits == n else 0.0
     else:
@@ -422,7 +459,7 @@ def slip_payout(app, structure, legs, results, mode="conservative", opts=None):
     if app == "sleeper":
         return float(_sl(s, legs, res, mode))
     if app == "fliff":
-        return float(_fliff(s, legs, res, mode))
+        return float(_fliff(s, legs, res, mode, opts))
     return float(_betr(s, legs, res, mode))
 
 
@@ -526,8 +563,6 @@ def run_tests():
     f[0]["mult"], f[1]["mult"] = 1.75, 1.85
     eq(P("fliff", "max", f, [H, H]), 3.23)
     eq(P("fliff", "max", f, [H, V]), 1.0)
-    eq(P("fliff", "flex", _legs(3, 1.8), [H, H, M]), floor2(round(1.8 ** 3 / 3.4, 2) * 0.95))
-    eq(P("fliff", "flex", _legs(3, 1.8), [H, H, V]), 1.0)
 
     b = _legs(3)
     b[0]["side"] = "less"
@@ -540,7 +575,88 @@ def run_tests():
     assert abs(breakeven("pp", "power2") - 3 ** -0.5) < 1e-4
     assert abs(breakeven("ud", "standard", 3) - 6.5 ** (-1 / 3)) < 1e-4
     assert abs(breakeven("betr", "perfect4") - 10 ** -0.25) < 1e-4
+    app_read_tests()
     print("X2 pricing: all unit tests passed")
+
+
+def app_read_tests():
+    """the exact readings of 2026-12-23 (X2_APP_QUOTES_READ, X2_FLIFF_PAYOUT_READ)."""
+    H, M = "hit", "miss"
+    P = slip_payout
+
+    def eq(a, b):
+        assert abs(a - b) < 1e-6, (a, b)
+
+    def raises(err, *a, **kw):
+        try:
+            P(*a, **kw)
+        except err:
+            return
+        raise AssertionError("no %s: %r" % (err.__name__, a))
+
+    def leg(team, game, mult=1.0):
+        return {"team": team, "game_id": game, "mult": mult, "side": "more"}
+
+    def reading(legs, std, flex=None, one_miss=None, miss_at=-1):
+        n = len(legs)
+        res = [H] * n
+        eq(P("ud", "standard", legs, res), std)
+        if flex is not None:
+            eq(P("ud", "flex", legs, res), flex)
+        if one_miss is not None:
+            res[miss_at] = M
+            eq(P("ud", "flex", legs, res), one_miss)
+
+    brunson, towns, george = leg("NYK", "g1"), leg("NYK", "g1"), leg("UTA", "g1")
+    mitchell, mobley = leg("CLE", "g2"), leg("CLE", "g2")
+    wemby = leg("SAS", "g3")
+    # same-team 2-pick
+    raises(NotAllowed, "ud", "standard", [brunson, towns], [H, H])
+    eq(P("ud", "standard", [brunson, towns], [H, H], opts={"ud_same_team_2pick": True}), 2.87)
+    raises(ValueError, "ud", "flex", [brunson, towns], [H, H])
+    # same-team pair inside 3 and 4 picks
+    reading([brunson, towns, mitchell], 6.5, 2.92, 0.98)
+    reading([mitchell, mobley, brunson], 6.5, 2.92, 0.98)
+    reading([brunson, towns, mitchell, wemby], 12, 6.48, 1.26)
+    # opposing teams, same game: 2-pick 3.37x (the Over/Under reading was 3.5x), 3-pick 6.27x (conservative 6.25 is under it)
+    reading([brunson, george], 3.37)
+    reading([brunson, george, mitchell], 6.25, 3.25, 1.09)
+    eq(P("ud", "standard", [brunson, george], [H, H], opts={"ud_sg_factor": 0.86}), 3.01)
+    eq(P("ud", "flex", [brunson, george, mitchell], [H, H, H], opts={"ud_sg_factor": 0.86}), floor2(3.25 * 0.86))
+    eq(P("ud", "standard", [leg(None, "g1"), leg(None, "g1")], [H, H]), 3.37)
+    # modifiers: table x product
+    a, b, c = leg("CLE", "g1"), leg("DEN", "g2", 1.05), leg("PHX", "g3", 0.91)
+    reading([a, b, c], 6.21, 3.10, 1.14)
+    low = leg("MIL", "g4", 0.91)
+    plain = [a, leg("NYK", "g5"), leg("BOS", "g6"), leg("SAS", "g7")]
+    for n, v in zip(range(2, 6), (3.18, 5.91, 10.92, 18.2)):
+        eq(P("ud", "standard", [low] + plain[:n - 1], [H] * n), v)
+    for m, v in ((1.05, 3.67), (1.04, 3.64)):
+        eq(P("ud", "standard", [a, leg("DEN", "g2", m)], [H, H]), v)
+
+    # Betr all-LESS: app 2026-12-23 = normal tables (central); conservative keeps the lower ones
+    for n, perfect, dyn, low_p in ((3, 6, (3, 1), 5.5), (5, 20, (10, 2, 0.4), 18)):
+        legs = _legs(n, side="less")
+        eq(P("betr", "perfect", legs, [H] * n, "central"), perfect)
+        eq(P("betr", "perfect", legs, [H] * n), low_p)
+        for k, v in enumerate(dyn):
+            eq(P("betr", "flex", legs, [H] * (n - k) + [M] * k, "central"), v)
+
+    # Fliff: 5 of 5 different-game quotes
+    ms = (1.90, 1.75, 1.75, 1.85, 1.90, 1.80)
+    for n, v in zip(range(2, 7), (3.32, 5.81, 10.76, 20.45, 36.81)):
+        eq(P("fliff", "max", [leg("t", i, ms[i]) for i in range(n)], [H] * n), v)
+    for st in ("flex", "superflex"):
+        raises(NotOffered, "fliff", st, [leg("t", i, 1.8) for i in range(3)], [H] * 3)
+    # same game: refused by default; the flagged bound never exceeds a quote
+    for ms_, quotes in (((1.75, 1.75, 1.75, 1.80), {2: 2.76, 3: 4.31, 4: 6.91}),
+                        ((1.75, 1.80, 1.80, 1.85), {3: 5.17, 4: 9.44}),
+                        ((1.75, 1.80, 1.75, 1.90), {2: 2.82, 3: 4.90, 4: 8.47})):
+        for n, quote in quotes.items():
+            legs = [leg("t", "g", m) for m in ms_[:n]]
+            raises(NotAllowed, "fliff", "max", legs, [H] * n)
+            got = P("fliff", "max", legs, [H] * n, opts={"fliff_same_game": True})
+            assert 0 < got <= quote, (n, got, quote)
 
 
 if __name__ == "__main__":
