@@ -1,4 +1,11 @@
 // Price block: freshness rules (SIC / spec 3.6), unit price (PUM) per kg / L, closed-chain filter.
+// Data rules (peso-only, minimum price, mirrored store ids, outliers) are shared with the view cpdb.price_summary
+// (ext/price_snapshot.py) through price_rules.json.
+import RULES from "./price_rules.json" with { type: "json" };
+
+export const PRICE_RULES = RULES;
+const FOREIGN_SUFFIX = new RegExp(RULES.foreign_suffix);
+const FOREIGN_SOURCES = new Set(RULES.foreign_sources);
 export const CLOSED_CHAINS = new Set(["colsubsidio", "spid", "merqueo"]);
 export const NON_STORE_SOURCES = new Set(["off", "ean_cdn", "openfoodfacts"]);
 export const FRESH_DAYS = 7, RECENT_DAYS = 14;
@@ -34,23 +41,42 @@ export function freshness(seenAt, now = Date.now()) {
   return { days, status };
 }
 
+/** A real Colombian-peso shelf price: not a foreign storefront, not a per-ml / per-g figure. */
+export function validListing(source, price) {
+  return price >= RULES.min_cop && !FOREIGN_SUFFIX.test(source) && !FOREIGN_SOURCES.has(source);
+}
+
+export const storeId = (source) => (Object.hasOwn(RULES.aliases, source) ? RULES.aliases[source] : source);
+
+/** With 3+ stores (seen within the window), drop prices over outlier_x times the median or under median / outlier_x. */
+function dropOutliers(stores) {
+  const recent = stores.filter((s) => s.days < RULES.window_days);
+  const pool = (recent.length ? recent : stores).map((s) => s.price).sort((a, b) => a - b);
+  if (pool.length < 3) return stores;
+  const mid = pool.length >> 1;
+  const med = pool.length % 2 ? pool[mid] : (pool[mid - 1] + pool[mid]) / 2;
+  return stores.filter((s) => s.price >= med / RULES.outlier_x && s.price <= med * RULES.outlier_x);
+}
+
 /**
- * listings: [{source, price_cop, link, seller, crawled_at}] (any order). Keeps the latest observation per store.
+ * listings: [{source, price_cop, link, seller, crawled_at}] (any order). Keeps the latest valid observation per store
+ * (mirrored source ids count as one store) and leaves out outliers.
  * Rules: stale (>14d) prices are never "current"; "cheapest" claim allowed only if the cheapest fresh store is <=7 days old.
  */
 export function buildPriceBlock(listings, quantityText, history = {}, now = Date.now()) {
   const byStore = new Map();
   for (const l of listings || []) {
-    const src = String(l.source || "").toLowerCase();
+    const raw = String(l.source || "").toLowerCase();
+    const src = storeId(raw);
     const price = Number(l.price_cop);
-    if (!src || CLOSED_CHAINS.has(src) || NON_STORE_SOURCES.has(src) || !(price > 0)) continue;
+    if (!src || CLOSED_CHAINS.has(src) || NON_STORE_SOURCES.has(src) || !validListing(raw, price)) continue;
     const prev = byStore.get(src);
-    if (!prev || new Date(l.crawled_at) > new Date(prev.crawled_at) || (+new Date(l.crawled_at) === +new Date(prev.crawled_at) && price < prev.price)) {
+    if (!prev || new Date(l.crawled_at) > new Date(prev.seen_at) || (+new Date(l.crawled_at) === +new Date(prev.seen_at) && price < prev.price)) {
       byStore.set(src, { store: src, price, link: l.link || null, seen_at: l.crawled_at, seller: l.seller || null });
     }
   }
-  const stores = [...byStore.values()].map((s) => ({ ...s, ...freshness(s.seen_at, now), unit_price: unitPrice(s.price, quantityText) }))
-    .sort((a, b) => a.price - b.price);
+  const stores = dropOutliers([...byStore.values()].map((s) => ({ ...s, ...freshness(s.seen_at, now), unit_price: unitPrice(s.price, quantityText) })))
+    .sort((a, b) => a.price - b.price || a.store.localeCompare(b.store));
   const live = stores.filter((s) => s.status !== "stale");
   const basis = live.length ? live : stores;
   if (!basis.length) return { available: false, stores: [], n_stores: 0, closed_chains_hidden: true };
