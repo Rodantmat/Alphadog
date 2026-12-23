@@ -102,3 +102,11 @@ START NOW!
   6. ROI targets: above 50% per slip strategy, or at least above 25-30%; ideally 80-100% if the data allows.
   7. The final election study must also control game exposure, player exposure, correlation, leg exposure and any other factor not yet considered, to avoid a catastrophic day or dependence on one leg, game, prop line or direction. One leg must not kill another.
   8. The decisions the assistant raised will decide themselves with the numbers and the data.
+- 2026-12-20 18:04: the 25-30% ROI is a TARGET, not a floor: if the best candidates come in under it, go with the best positive ones.
+- 2026-12-22 14:04: a slip qualifies only if positive in 2025-26 AND 2026-27; 2024-25 positivity not required (the data is still used).
+- 2026-12-22 14:26: run multiple agents continuously, one per front; adjust when flat; never idle.
+- 2026-12-22 15:46: every positive elected strategy goes live when the time comes, shadow or not.
+- 2026-12-22 23:00: final candidates come from the 3 seasons of back data; do not wait for live pipelines.
+- 2026-12-22 23:36: find any salvageable strategy, and what holds positive this season only: over 30% ROI until November 9 and over 45% after November 9, 2025-26 positivity a plus; all apps, prop lines, compositions, strategies.
+- 2026-12-22 23:40: deeper data, more variations, more compositions, more ideas; no retests of the same sets.
+- 2026-12-22 23:43: find the previous directives and re-run EVERYTHING, using what is ready, at the same level of specifics as the main directive and all additions.
