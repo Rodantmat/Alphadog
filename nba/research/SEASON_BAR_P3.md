@@ -1,21 +1,21 @@
 # SEASON BAR, PART 3: compositions and 2-6 structures (2026-12-23, research only)
 
-Bar: 26/27 raw ROI > 30% from opening to Nov 8 (A) AND > 45% from Nov 9 (B); 25/26 positive a plus. Script `nba/research_x_deep_comp.py` (env `NOOLD=1 NPLAC=30`, run 51251790491). Tables `nba_research.x_deep_comp_{results,survivors,placebo,corr}`. No production change.
+Bar: 26/27 raw ROI > 30% from opening to Nov 8 (A) AND > 45% from Nov 9 (B); 25/26 positive a plus. Script `nba/research_x_deep_comp.py` (env `NPLAC=30`, three seasons; a first pass without 24/25, run 51251790491, gave the same 26/27 results). Tables `nba_research.x_deep_comp_{results,survivors,placebo,corr}`. No production change.
 
 ## Result
 - Underdog passes. PrizePicks, Sleeper, Fliff and Betr do not pass with 25/26 positive.
-- 1,606 app x composition x structure sets (57 composition names, 2-6 Power/Flex), each under 9 day gates: 12,657 rows. A>30 and B>45: 163. Also 25/26 not negative: 24. Strict (25/26>0, B1>0, B2>0, still positive without the 3 best days): 22 (16 Underdog, 6 cross-app).
-- The 6 cross-app rows are the same Underdog slips (17,673 of 17,691 placements stayed on Underdog). They are not extra evidence.
+- 1,606 app x composition x structure sets (57 composition names, 2-6 Power/Flex), each under 9 day gates: 12,657 rows. A>30 and B>45: 163. Also 25/26 not negative: 30. Strict (25/26>0, B1>0, B2>0, still positive without the 3 best days): 28 (20 Underdog, 8 cross-app). All 28 are also positive in 24/25.
+- The 8 cross-app rows are the same Underdog slips (17,673 of 17,691 placements stayed on Underdog). They are not extra evidence.
 - The passing sets are mostly one family: top legs by calibrated p x multiplier, 2 legs. The plain top-EV control passes, so the correlation-aware and optimiser compositions added nothing over it.
 - 25/26 is barely positive (+1% to +11%) with drawdowns of 17 to 58 units and droughts up to 146 betting days. Treat this as a this-season result, not a three-season one.
 
 ## Placebo (30 iterations each, all gates)
 | count of rows | observed | shuffle mean | shuffle max | model-null mean | model-null max |
 |---|---|---|---|---|---|
-| A>30 and B>45 | 163 | 111 | 168 | 174 | 282 |
-| plus 25/26 not negative | 24 | 42 | 92 | 75 | 162 |
-| strict | 22 | 1 | 5 | 63 | 149 |
-| 25/26>0 and 26/27>0 | 302 | 397 | 528 | 710 | 1340 |
+| A>30 and B>45 | 163 | 111 | 168 | 186 | 317 |
+| plus 25/26 not negative | 30 | 41 | 95 | 100 | 192 |
+| strict | 28 | 1 | 6 | 88 | 173 |
+| 25/26>0 and 26/27>0 | 312 | 393 | 538 | 756 | 1235 |
 
 - Shuffle = outcomes permuted within day x app x prop x line type x side. Only the strict count beats it. The raw A/B count does not clearly beat it.
 - Model-null = outcomes drawn from the calibrated probabilities with the estimated correlations. It assumes the model is right, so it shows the observed counts are below what the model itself predicts.
@@ -38,6 +38,30 @@ Columns: A, B, B1 (to Nov 30), B2 (from Dec 1), 25/26 (before Nov 9 / after), 26
 | All Over | 2P | rich board | 75 | 76 | 82 | 39 | 6 (29/5) | 57 | 27/66 | 3.0 | 8/31 | 2 | 6.0 | 2 | 52/87, 7, 17, 36 |
 
 Under-heavy board = at least 60% of the top 30 EV legs are Unders. Rich board = count of legs with EV >= 0.55 at or above its trailing 30-day median. The wheel reuses one leg in up to 6 slips a day, so one miss hits them all.
+
+The rich-board rows below also pass strict in the three-season run:
+
+| composition | struct | gate | A | B | 25/26 | 24/25 |
+|---|---|---|---|---|---|---|
+| Top EV (control) | 2P | rich board | 89 | 92 | 1 | 45 |
+| Optimiser, independent | 2P | rich board | 89 | 92 | 1 | 47 |
+| Low + high tier or Under | 2P | rich board | 89 | 92 | 2 | 45 |
+| Wheel | 2P | rich board | 88 | 106 | 5 | 56 |
+
+## Underdog: 24/25 (PP/UD boards exist; not part of the bar)
+| composition | struct | gate | 24/25 | before Nov 9 / after | slips | losing / days | run | DD | drought |
+|---|---|---|---|---|---|---|---|---|---|
+| Top EV (control) | 2P | all | 27 | -1 / 30 | 489 | 57/163 | 6 | 19.3 | 27 |
+| Top EV (control) | 2P | under-heavy board | 23 | 19 / 23 | 420 | 48/140 | 3 | 19.3 | 27 |
+| Optimiser, independent | 2P | all | 27 | -6 / 31 | 478 | 59/163 | 6 | 18.3 | 27 |
+| Optimiser, correlation | 2P | all | 18 | -21 / 22 | 480 | 63/163 | 6 | 24.3 | 43 |
+| Low + high tier or Under | 2P | under-heavy board | 23 | 19 / 23 | 420 | 48/140 | 3 | 19.3 | 27 |
+| Wheel | 2P | all | 41 | -8 / 46 | 641 | 62/138 | 4 | 32.5 | 17 |
+| Wheel | 2P | under-heavy board | 41 | -2 / 45 | 548 | 52/117 | 4 | 32.5 | 17 |
+| Wheel | 2P | spread >= 11 day | 45 | 15 / 48 | 523 | 46/108 | 3 | 20.2 | 19 |
+| Wheel | 2P | 10+ games | 55 | 33 / 60 | 198 | 13/39 | 2 | 14.0 | 11 |
+| Wheel | 4F | spread >= 11 day | 63 | -7 / 69 | 734 | 55/123 | 4 | 18.4 | 13 |
+| All Over | 2P | rich board | 63 | -42 / 66 | 297 | 24/99 | 2 | 6.5 | 7 |
 
 ## Other apps: closest sets (fail)
 | app | composition | struct | gate | A | B | 25/26 | no best 3 | slips A/B | losing / days | DD | why it fails |
@@ -69,4 +93,4 @@ Same player: pts/3PM +0.53, pts/reb +0.17, ast/reb +0.12. Teammates: ast/3PM +0.
 - `board_roi` rows for past dates were mostly rebuilt after the game (about 90% of Underdog 26/27 rows). This run takes `hit_rate_est` as as-of and did not verify that.
 - Day gates and best-of-many selection are in-sample on 26/27. A is only 19 days.
 - Props covered: all on the board except dunks (no result source). Quarter/half legs after 2026-12-10 dropped (period log ends there). Voids removed and slips re-priced.
-- 24/25 not run in this pass. Certified bands and signals from the other agents not used.
+- Certified bands and signals from the other agents not used.
