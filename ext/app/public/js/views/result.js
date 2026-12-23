@@ -31,8 +31,8 @@ export const SEAL_RULE_URL = 'https://www.minsalud.gov.co/Normatividad_Nuevo/Res
 export function sealSvg(code) {
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', t('seal.' + code));
   const mk = (tag, a, txt) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt) e.textContent = txt; svg.append(e); return e; };
-  if (code === 'edulcorantes') { mk('rect', { x: 3, y: 18, width: 94, height: 64, rx: 4, fill: '#000', stroke: '#fff', 'stroke-width': 1 }); mk('rect', { x: 7, y: 22, width: 86, height: 56, rx: 2, fill: 'none', stroke: '#fff', 'stroke-width': 1.5 }); }
-  else { mk('polygon', { points: '30,2 70,2 98,30 98,70 70,98 30,98 2,70 2,30', fill: '#000', stroke: '#fff', 'stroke-width': 1 }); mk('polygon', { points: '31,8 69,8 92,31 92,69 69,92 31,92 8,69 8,31', fill: 'none', stroke: '#fff', 'stroke-width': 2 }); }
+  // Res. 2492/2022 (corr. 254/2023) art. 32.3: todo sello, también el de edulcorantes, es un octágono negro con borde blanco
+  mk('polygon', { points: '30,2 70,2 98,30 98,70 70,98 30,98 2,70 2,30', fill: '#000', stroke: '#fff', 'stroke-width': 1 }); mk('polygon', { points: '31,8 69,8 92,31 92,69 69,92 31,92 8,69 8,31', fill: 'none', stroke: '#fff', 'stroke-width': 2 });
   const lines = SEAL_TXT[code] || [code.toUpperCase()];
   const y0 = 50 - ((lines.length - 1) * 11) / 2 + 3;
   lines.forEach((tx, i) => mk('text', { x: 50, y: y0 + i * 11, 'text-anchor': 'middle', fill: '#fff', 'font-family': 'Inter,Arial,sans-serif', 'font-weight': i === 0 && lines.length > 2 ? 600 : 800, 'font-size': i === 0 && lines.length > 2 ? 8 : (tx.length > 9 ? 10 : 12) }, tx));
