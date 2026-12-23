@@ -4,7 +4,7 @@ footer{position:fixed;left:4vw;right:4vw;bottom:3.4vh;display:flex;justify-conte
 <div class="s"><div class="b"></div><img alt=""></div><div class="s"><div class="b"></div><img alt=""></div><div id="e"><h1>${names}</h1><p id="ep"></p></div><footer><span id="u"></span><span id="h"></span></footer><video id="v" muted playsinline loop></video>
 <script>
 const HOLD=9000,$=i=>document.getElementById(i),S=[...document.querySelectorAll(".s")];let items=[],shown={},cur=0,last=null,ready=false;
-async function load(){try{const r=await fetch("/api/wall",{cache:"no-store"});if(!r.ok)return;const d=await r.json();items=d.items;const t=d.account?"Tag @"+d.account+" to be on this screen":"";$("h").textContent=items.length?t:"";$("ep").textContent=t;if(!ready){ready=true}}catch{}}
+async function load(){try{const r=await fetch("/api/wall",{cache:"no-store"});if(!r.ok)return;const d=await r.json();items=d.items;const t=d.hint?d.hint+" to be on this screen":"";$("h").textContent=items.length?t:"";$("ep").textContent=t;if(!ready){ready=true}}catch{}}
 // a photo never shown before goes next (newest first); after that, whichever has waited longest
 function next(){const f=items.filter(x=>!shown[x.id]);if(f.length)return f[f.length-1];return [...items].filter(x=>x.id!==last||items.length===1).sort((a,b)=>shown[a.id]-shown[b.id])[0]}
 let seq=1;async function step(){const it=next();if(!it){S.forEach(s=>s.classList.remove("on"));$("e").hidden=false;$("e").style.display="";$("u").textContent="";return setTimeout(step,4000)}
