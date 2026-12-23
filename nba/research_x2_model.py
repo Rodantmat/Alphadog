@@ -157,7 +157,7 @@ def p_over(line, mu, phi, isf):
         up = stats.nbinom.sf(fl, r, q)
         whole = np.abs(L - np.round(L)) < 1e-6
         if whole.any():
-            lo = stats.nbinom.cdf(L[whole] - 1, r[whole], q)
+            lo = stats.nbinom.cdf(L[whole] - 1, r[whole], q[whole])
             up[whole] = up[whole] / np.maximum(up[whole] + lo, 1e-9)
         out[nb] = up
     fz = ok & isf
