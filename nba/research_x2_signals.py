@@ -580,6 +580,15 @@ def env_feats(season, d):
     return out
 
 
+# games whose sportsbook "window" board was captured at/after tip (in play): their market fields are left empty
+LATE = set()
+for m in MONTHS:
+    ms = [d for d in DATES if d.startswith(m)]
+    x = q("""SELECT game_date, home_team FROM nba_market.board_snapshots WHERE game_date = ANY(%s::date[]) AND bookmaker='fanduel'
+             AND snapshot_label='window' AND snapshot_ts::timestamptz >= commence_time::timestamptz GROUP BY 1,2""", (ms,))
+    LATE |= {(ds(r.game_date), T_NAME.get(r.home_team)) for r in x.itertuples()}
+print("games with in-play window board (market fields dropped)", sorted(LATE), flush=True)
+
 # ---------------------------------------------------------------- build rows
 game_rows, player_rows = [], []
 unmatched_inj, unmatched_mkt = defaultdict(int), defaultdict(int)
