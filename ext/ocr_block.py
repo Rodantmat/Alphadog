@@ -129,3 +129,29 @@ def read_ingredients(a, size="medium"):
         return [], [], None
     cr = crop_up(a, cand[0][2], cand[0][3])
     return cand, blocks(boxes(cr, size)), cr
+
+
+# text that is under an ingredient-like heading but is not an ingredient list (recipes, directions, warnings, marketing,
+# nutrition rows). Only ever REJECTS: these checks come on top of the normal ocr_batch gate.
+JUNK = re.compile(r"porciones|\btazas?\b|cucharad|hornear|espolvor|indicaciones|dosificacion|posologia|rinse|contact with|keep out|"
+                  r"manten\w* fuera|consulte|\?|proceso de|fuente de|nutritiva|disfruta|nuestr[oa]s?\b|\brutina|calorias|kcal|"
+                  r"dietary fib|% ?vd\b|valor diario|www\.|@")
+
+
+def agree(a, b):
+    """Word overlap (Jaccard) of the two independent readings of the same block."""
+    x, y = set(re.findall(r"[a-z]{3,}", fold(a or ""))), set(re.findall(r"[a-z]{3,}", fold(b or "")))
+    return len(x & y) / max(len(x | y), 1)
+
+
+def strict(full, crop, conf, vocab, lane):
+    """-> True when the reading is safe to store: confident OCR, both readings agree, list shaped, no junk."""
+    t = fold(full or "")
+    if not full or conf < 0.93 or JUNK.search(t):
+        return False
+    if len(re.findall(r"[,;\u2022\u00b7]", full)) < 2 or agree(full, crop) < 0.75:
+        return False
+    w = re.findall(r"[a-z]{3,}", t)
+    if lane in ("pc", "clean", "supp"):
+        return len(w) >= 3
+    return len(w) >= 3 and sum(x in vocab for x in w) / len(w) >= 0.8

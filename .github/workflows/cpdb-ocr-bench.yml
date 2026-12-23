@@ -23,4 +23,4 @@ jobs:
       - name: Benchmark
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: timeout 80m python ext/ocr_bench.py ${{ matrix.shard }} 4 120 120 60
+        run: timeout 80m python ext/ocr_bench.py ${{ matrix.shard }} 4 200 300 100 100
