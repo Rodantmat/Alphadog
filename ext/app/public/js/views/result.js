@@ -280,7 +280,7 @@ function renderSeals(vm, ingr) {
   const card = h('section', { class: 'card', 'aria-labelledby': 'se-h' }, h('h2', { id: 'se-h' }, icon('i-oct'), t('seals.title')));
   if (vm.seals.length) {
     card.append(h('div', { class: 'seals', role: 'list' }, vm.seals.map((c) => h('figure', { class: 'seal', role: 'listitem', style: 'margin:0' }, sealSvg(c), h('figcaption', null, t('seal.' + c))))));
-    card.append(h('p', { class: 'small muted' }, t('seals.computed')));
+    card.append(h('p', { class: 'small muted' }, t('seals.computed') + ' ', h('a', { href: SEAL_RULE_URL, target: '_blank', rel: 'noopener noreferrer' }, t('why.see_rule'))));
   } else if (vm.hasNutrition) {
     card.append(h('p', null, t('seals.none')));
     if (vm.noSealsNote) card.append(noteBox('info', t('seals.nosafe')));
