@@ -96,7 +96,7 @@ co = q("select asof, app, lt, side, a, b, c from nba_score.roi_coef where app='u
 def logit(p): p = np.clip(p, 1e-4, 1 - 1e-4); return np.log(p / (1 - p))
 def layer_d(T, mult):
     out = np.array(T.hp, float); be = 1 / np.asarray(mult, float)
-    asofs = sorted(co.asof.unique())
+    asofs = sorted(co["asof"].unique())
     A = np.array([max([a for a in asofs if a <= d], default=None) or D("1900-01-01") for d in T.d])
     for r in co.itertuples(index=False):
         ix = (A == r.asof) & (T["lt"] == r.lt).values & (T.side == r.side).values
@@ -213,7 +213,7 @@ for vn, T in VAR.items():
     grp = T.groupby(["d", "lt", "prop", "side"]).indices
     won = T.won.values.copy(); void = T.void.values
     shuf = []
-    for it in range(40):
+    for it in range(20):
         w2 = won.copy()
         for ix in grp.values():
             a = ix[~void[ix]]
