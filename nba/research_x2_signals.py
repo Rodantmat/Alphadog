@@ -304,8 +304,13 @@ def resolve(name, cands_first):
     s = str(name)
     if "," in s:
         last, first = s.split(",", 1); s = first.strip() + " " + last.strip()
+    alias = {"carltoncarrington": "bubcarrington", "nicolasclaxton": "nicclaxton", "ronholland": "ronaldholland", "herbjones": "herbertjones",
+             "vincentwilliamsjr": "vincewilliams", "moewagner": "moritzwagner", "alexandresarr": "alexsarr", "sarralexandre": "alexsarr",
+             "bjbostonjr": "brandonboston", "kenyonmartinjr": "kjmartin", "mohamedbamba": "mobamba", "joshuagiddey": "joshgiddey",
+             "camjohnson": "cameronjohnson", "jameshuff": "jayhuff", "xaviertillmansr": "xaviertillman", "gregoryjackson": "ggjackson",
+             "ronhollandii": "ronaldholland", "hugogonzalezpena": "hugogonzalez", "yongxicui": "cuicui"}
     for key in (norm(s), norm(nosuf(s)), norm(nosuf(s.replace(" Jr.", "").replace(" III", "").replace(" II", "").replace(" IV", "")))):
-        c = NAMES.get(key)
+        c = NAMES.get(alias.get(key, key))
         if not c:
             continue
         x = [p for p in c if p in cands_first]
