@@ -78,8 +78,8 @@ def load():
                   min_l3::float8 min_l3, min_l10::float8 min_l10, role_up::int role_up, role_down::int role_down,
                   usg_l10::float8 usg_l10, fta_l10::float8 fta_l10, team_season_game_no::float8 gno, {props}
                 FROM nba_research.x2_signals_player""")
-    game = q("""SELECT game_date::text d, game_id, spread_home::float8 spread_home, total::float8 total, crew_fta::float8 crew_fta,
-                  crew_pf::float8 crew_pf, env_pts_ratio::float8 env_pts FROM nba_research.x2_signals_game""")
+    game = q("""SELECT game_date::text d, game_id, spread_home::float8 spread_home, total::float8 total, crew_fta_vs_lg::float8 crew_fta,
+                  crew_pf_vs_lg::float8 crew_pf, env_pts_ratio::float8 env_pts FROM nba_research.x2_signals_game""")
     logs = q("""SELECT replace(player_id::text, 'nba_', '') pid, game_date::text d, min::float8 mins, pts::float8 pts, reb::float8 reb,
                   ast::float8 ast, fg3m::float8 fg3m FROM nba_stats.player_game_log WHERE game_date >= '2023-10-01'""")
     conn.close()
