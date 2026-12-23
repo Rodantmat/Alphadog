@@ -618,7 +618,7 @@ b_days = np.where(dper == 5)[0]; bmid = b_days[len(b_days) // 2] if len(b_days) 
 class Results:
     def __init__(self):
         self.tried = 0; self.eligible = 0; self.keep = []; self.clear_real = collections.Counter(); self.clear_perm = collections.Counter()
-        self.pclear = collections.defaultdict(lambda: np.zeros(NPERM)); self.sel = collections.defaultdict(list)
+        self.pclear = collections.defaultdict(lambda: np.zeros(NPERM)); self.sel = collections.defaultdict(list); self.hon = collections.defaultdict(list)
 R = Results(); SORT = {}
 def metrics(dd_, prof, stk):
     nd = len(days_u); P = np.bincount(dd_, prof, nd); S_ = np.bincount(dd_, stk, nd)
