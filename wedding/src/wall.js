@@ -215,12 +215,21 @@ export async function wallItems(env) {
   return { hint: "Scan the QR code to add your photos", items: s.items };
 }
 // A photo of Rodo or Jessi alone teaches the wall what they look like.
+// A tag that no longer matches its samples goes back to being an ordinary person.
+async function retag(env, photos, people, refs) {
+  for (const p of photos) if (p.who) p.who = p.who.map((w, i) => whoIs(p.faces[i].v, refs) || (w === "rodo" || w === "jessi" ? knowPeople([p.faces[i]], people, refs)[0] : w));
+  await putJson(env, "private/photos.json", photos); await putJson(env, "private/people.json", people); await rebuild(env);
+}
+export async function forgetRefs(env, who) {
+  const refs = await getJson(env, "private/refs.json", {}); delete refs[who]; await putJson(env, "private/refs.json", refs);
+  await retag(env, await getJson(env, "private/photos.json", []), await getJson(env, "private/people.json", []), refs);
+  return { ok: true };
+}
 export async function addRef(env, who, bytes) {
   const jpg = await (await env.IMAGES.input(new Blob([bytes]).stream()).transform({ width: 1280, height: 1280, fit: "scale-down" }).output({ format: "image/jpeg", quality: 90 })).response().arrayBuffer();
   const f = await oneAtATime(() => facesIn(env, jpg, env.FACE_WASM)); if (f.count !== 1) return { ok: false, faces: f.count };
   const refs = await getJson(env, "private/refs.json", {}); (refs[who] ||= []).push(f.faces[0].v); await putJson(env, "private/refs.json", refs);
   const photos = await getJson(env, "private/photos.json", []), people = await getJson(env, "private/people.json", []);
-  for (const p of photos) if (p.who) p.who = p.who.map((w, i) => whoIs(p.faces[i].v, refs) || w);
-  await putJson(env, "private/photos.json", photos); await rebuild(env);
+  await retag(env, photos, people, refs);
   return { ok: true, count: refs[who].length };
 }

@@ -2,7 +2,7 @@
 import { guestPage } from "./guest.js";
 import { adminPage } from "./admin.js";
 import { tvPage } from "./tv.js";
-import { processUploads, wallItems, rebuild, addRef } from "./wall.js";
+import { processUploads, wallItems, rebuild, addRef, forgetRefs } from "./wall.js";
 import faceWasm from "../node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm";
 
 // Only hashes live in the code. The real guest link and setup code are never committed.
@@ -129,7 +129,7 @@ async function adminApi(req, env, url, a) {
   if (a === "file") { const k = url.searchParams.get("key") || ""; return k.startsWith("uploads/") ? serve(req, env, k, "private, max-age=3600") : json({ error: "key" }, 400); }
   if (a === "delete" && req.method === "POST") { const { keys } = await req.json(); const ok = (keys || []).filter(k => typeof k === "string" && k.startsWith("uploads/")).slice(0, 1000); if (ok.length) { await env.MEDIA.delete(ok); await dropFromWall(env, ok); } usage.at = 0; return json({ deleted: ok.length }); }
   if (a === "wall") { const over = await getJson(env, "private/override.json", {}); return json({ photos: (await getJson(env, "private/photos.json", [])).filter(p => p.id).map(p => ({ id: p.id, user: p.user, why: p.why, on: over[p.id] ?? p.ok })), status: await getJson(env, "private/wall-status.json", null), tv: "/tv/" }); }
-  if (a === "ref" && req.method === "POST") { const who = url.searchParams.get("who"); return who === "rodo" || who === "jessi" ? json(await addRef(env, who, await req.arrayBuffer())) : json({ error: "who" }, 400); }
+  if (a === "ref" && req.method === "POST") { const who = url.searchParams.get("who"); return who === "rodo" || who === "jessi" ? json(url.searchParams.has("forget") ? await forgetRefs(env, who) : await addRef(env, who, await req.arrayBuffer())) : json({ error: "who" }, 400); }
   if (a === "rejudge" && req.method === "POST") { await env.MEDIA.delete(["private/photos.json", "private/people.json", "private/photo-fails.json", "private/show.json"]); return json({ ok: true }); }
   if (a === "judged") return json({ photos: (await getJson(env, "private/photos.json", [])).map(({ vec, faces, ...p }) => p), status: await getJson(env, "private/wall-status.json", null), refs: Object.fromEntries(Object.entries(await getJson(env, "private/refs.json", {})).map(([k, v]) => [k, v.length])), wall: await wallItems(env) });
   if (a === "show" && req.method === "POST") { const { id, on } = await req.json(); const o = await getJson(env, "private/override.json", {}); o[id] = !!on; await putJson(env, "private/override.json", o); await rebuild(env); return json({ ok: true }); }
