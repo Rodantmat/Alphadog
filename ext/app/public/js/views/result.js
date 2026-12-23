@@ -171,7 +171,7 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   const repBtn = abtn('', 'i-flag', t('act.report'), { onclick: () => reportSheet(vm) });
   const dName = cleanName(vm.name), qty = vm.quantity || qtyFromName(vm.name);
   const head = h('header', { class: 'phead2' },
-    h('div', { class: 'phead' }, thumb(vm.images, 'pic', dName), h('div', { class: 'grow stack-s' }, h('h1', null, dName), h('p', { class: 'meta' }, [vm.brand, qty].filter(Boolean).join(' · ')), h('span', { class: 'src-chip' }, t('src.' + (vm.estimated ? 'est' : vm.source === 'label' ? 'label' : vm.source === 'store' ? 'store' : 'none'))))),
+    h('div', { class: 'phead' }, thumb(vm.images, 'pic', dName), h('div', { class: 'grow stack-s' }, h('h1', null, dName), h('p', { class: 'meta' }, [vm.brand, qty].filter(Boolean).join(' · ')), food ? h('span', { class: 'src-chip' }, t('src.' + (vm.estimated && vm.score ? 'est' : vm.source === 'label' ? 'label' : vm.source === 'store' ? 'store' : 'none'))) : null)),
     h('div', { class: 'actions4', role: 'group', 'aria-label': t('act.group') }, favBtn, listBtn, shareBtn, repBtn));
 
   const offline = vm.cachedOffline ? noteBox('info', t('result.offline')) : null;
