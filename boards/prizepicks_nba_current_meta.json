@@ -3,55 +3,49 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-22T21:18:06Z",
-  "egress": {
-    "ip": "71.128.12.127",
-    "city": "San Diego",
-    "region": "California",
-    "country": "US",
-    "loc": "32.9555,-117.2252",
-    "org": "AS7018 AT&T Enterprises, LLC",
-    "postal": "92130",
-    "timezone": "America/Los_Angeles",
-    "readme": "https://ipinfo.io/missingauth"
-  },
+  "fetched_at": "2026-12-23T21:18:01Z",
+  "egress": null,
   "proxy_used": true,
-  "rows": 3749,
-  "row_count": 3749,
+  "rows": 13571,
+  "row_count": 13571,
   "total_pages": 1,
-  "future_pickable": 3749,
+  "future_pickable": 13571,
   "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
-      "error": "Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-er"
+      "http_status": 403,
+      "bytes": 501,
+      "error": "blocked"
     },
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
-      "error": "Failed to perform, curl: (60) SSL certificate OpenSSL verify result: self signed certificate in certificate chain (19). See https://curl.se/libcurl/c/libcurl-er"
+      "http_status": 403,
+      "bytes": 480,
+      "error": "blocked"
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 4382803,
+      "bytes": 15900897,
       "total_pages": 1,
       "ok": true,
-      "rows": 3749,
-      "future_pickable": 3749
+      "rows": 13571,
+      "future_pickable": 13571
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 4382781,
+      "bytes": 15900896,
       "total_pages": 1,
       "ok": true,
-      "rows": 3749,
-      "future_pickable": 3749
+      "rows": 13571,
+      "future_pickable": 13571
     }
   ],
-  "github_run_id": "51171921906"
+  "github_run_id": "51439955098"
 }
