@@ -261,7 +261,7 @@
 "nav.profile": "Perfil",
 "nav.scan": "Escanear",
 "nav.search": "Buscar",
-"nodata.ask": "Aún no tenemos la tabla nutricional ni los ingredientes de este producto. No mostramos un puntaje de color sin datos.",
+"nodata.ask": "Nos faltan datos para calificarlo. ¿Nos ayudas? Sin datos no significa que sea malo.",
 "nut.added_sugars_g": "Azúcares añadidos",
 "nut.basis": "Base de la tabla",
 "nut.calcium_mg": "Calcio",
