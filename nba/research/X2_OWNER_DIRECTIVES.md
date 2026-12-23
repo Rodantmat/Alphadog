@@ -296,3 +296,6 @@ The preferred items are in as if possible but all strategies and all structures 
 
 ## 2026-12-23 01:22
 Keep a file only with my directives and realign with them often to avoid drifting. Keep my original directives there and add any additional directives
+
+## 2026-12-23 01:23
+Confirm the payouts for fliff and consider them as well. Access it through my chrome browser on the already open window. Also validate all the payouts and multiplier logic to be sure they are working properly
