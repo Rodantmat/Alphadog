@@ -36,3 +36,4 @@ A pass is clean only if NOTHING new was learned. Columns: rounds done, consecuti
 - 2026-12-20 23:10 UTC: wave 2 (8 parallel rounds) - all 26 topics +1 pass. First clean passes: Device text size, Store availability (streak 1). Flags v2.1: migraine caution only alcohol/caffeine.
 
 - 2026-12-20 23:35 UTC: wave 3 (S5A-C, V1-V5) - all topics +1 pass; only Store availability clean (streak 2); Device text size back to 0 (iOS Safari text-size-adjust). Findings in SCORING_RESEARCH_V2 / UI_RESEARCH_V3.
+- 2026-12-23: result-screen pass (seals, copy, learn-more, alternatives): not clean. Learned: Res. 2492 art. 32.3 draws the sweetener seal as a black octagon too (with MINSALUD on printed labels); Yuka/Bobby Approved show sourced reasons plus better options. Implemented: why panel, confidence badge, "Sin calificar" contribute prompt, non-food handling.
