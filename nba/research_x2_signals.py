@@ -369,6 +369,9 @@ def sched_feats(tid, d, gid, home_tid):
     out["g_last14"] = sum(1 for x, _ in prev if n - x <= 14)
     out["season_game_no"] = len(prev) + 1
     v, neutral = venue_of(gid, home_tid)
+    if prev:
+        pc = CALM.get(prev[-1][1]); pg0 = G.get(prev[-1][1])
+        out["prev_city"] = pc.arena_city if pc is not None and pc.arena_city else (T_ABBR.get(pg0["h"]) if pg0 else None)
     if prev and v:
         pg = G.get(prev[-1][1])
         pv = venue_of(prev[-1][1], pg["h"])[0] if pg else None
