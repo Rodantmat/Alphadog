@@ -58,8 +58,10 @@ Gates applied by `prepare_legs`:
 - **Betr**: mult is NULL by design, so regular lines are priced as 1.0 (payout table); alternates have no price and stay out (their tier
   is not mapped to the pricing module's EDGE tiers);
 - outcome: hit 1, miss 0, void -1 (stake back, excluded from hit rate); legs with no result and not void are removed;
-- flat leg ROI = `won * mult * base_dec - 1`, base_dec = 1 / best per-leg break-even (PP .5421, UD .5345, Betr .5425; Sleeper and Fliff
-  multipliers are already decimal). Flat leg ROI is a leg yardstick only; slip ROI comes from slip_payout.
+- `mult` differs by app: PrizePicks and Underdog give a payout modifier relative to the table (regular 1.0), Sleeper and Fliff a per-leg
+  decimal price, Betr nothing. Flat leg ROI = `won * mult * base_dec - 1`, base_dec = per-leg equivalent from the pricing module
+  (PrizePicks 6-pick Flex 1.845, Underdog 2-pick Standard sqrt(3.5) = 1.871, Betr 5-pick Flex 1.843, Sleeper and Fliff 1). Flat leg ROI is
+  a leg yardstick only; slip ROI comes from slip_payout.
 
 **Coverage consequence of the gates:** Underdog rows with mult_src `default` include the regular lines of 2024-25 and many of 2025-26, and PP
 goblin/demon rows before the captured quotes are `modelled`. The base run therefore has little or no prior-season evidence there; compare with
