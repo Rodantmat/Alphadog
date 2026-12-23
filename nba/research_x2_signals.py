@@ -868,6 +868,8 @@ for di, d in enumerate(DATES):
                         a1, a0 = TK[p][c_[-1]].get(k), TK[p][c_[-3]].get(k)
                         if a1 is not None and a0 is not None:
                             r[f"trk_{k}_delta2w"] = a1 - a0
+        if (d, g["h"]) in LATE:
+            mk_pid.pop(p, None); pp_pid.pop(p, None)
         if p in mk_pid:
             tip = TIP[gid]
             if wts is None or tip is None or wts < tip:
