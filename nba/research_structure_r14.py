@@ -295,10 +295,10 @@ def stage_PORT():
             r, p, s, n = report(f"{bn} {cn}", kept, wf, "PORT", p0, s0)
             if r is not None: store[(bn, cn)] = (kept, p, s, n)
     # independent-bets cap on the P5 and P4 books at larger caps
-    for bn, cn in (("P5 +volume", "P12L10G24"), ("P5 +volume", "P16L12G32"), ("P4 +fill55", "P8L6G16")):
+    for bn, cn in (("P5 +volume", "P12L10G24"), ("P5 +volume", "P6L5G12"), ("P4 +fill55", "P8L6G16"), ("P4 +fill55", "P6L5G12")):
         if (bn, cn) not in store: continue
         kept = store[(bn, cn)][0]
-        for kap in (1.0, 1.5, 2.0, 3.0):
+        for kap in (.4, .5, .6, .75, 1.0):
             k2, ne = neff_cap(kept, wf, kap); nm = f"{bn} {cn} Neff-k{kap}"
             report(nm, k2, wf, "PORTN", p0, s0)
         tee(f"R14|PORTN N_eff per day for {bn} {cn}: mean {np.mean(list(neff_cap(kept, wf, 99)[1].values())):.1f}")
@@ -314,11 +314,11 @@ def stage_PORT():
     # empirical effective independent slips per day: design effect from the day-level pnl variance of the P5 book (P12L10G24)
     if ("P5 +volume", "P12L10G24") in store:
         kept, p, s, n = store[("P5 +volume", "P12L10G24")]; m = nonpo & (s > 0)
-        allpr = np.array([x["pr"] * wf(x) for x in kept]); v = float(np.var(allpr)) if len(allpr) > 1 else float("nan")
+        allpr = np.array([x["pr"] for x in kept]); v = float(np.var(allpr)) if len(allpr) > 1 else float("nan")   # unit-stake per-slip variance; weights enter through sw2
         byd = collections.defaultdict(list)
         for x in kept: byd[x["di"]].append(wf(x))
         sw2 = np.mean([sum(w * w for w in L) for L in byd.values()]); sw = np.mean([sum(L) for L in byd.values()])
-        V = float(np.var(p[m] - p[m].mean())); DE = V / (v * sw2 / 1.0) if v * sw2 > 0 else float("nan")
+        V = float(np.var(p[m])); DE = V / (v * sw2) if v * sw2 > 0 else float("nan")
         eff = np.mean([(sum(L) ** 2) / sum(w * w for w in L) for L in byd.values()])
         tee(f"R14|PORTEFF P5 P12L10G24: day-pnl variance {V:.2f}u^2, independent-slip variance sum/day {v*sw2:.2f}u^2 -> design effect {DE:.2f}; weighted slips/day (sum w)^2/sum w^2 = {eff:.1f}; empirical effective independent bets/day = {eff/DE:.1f}" if DE == DE else "R14|PORTEFF n/a")
     tee("R14|PORT done")
