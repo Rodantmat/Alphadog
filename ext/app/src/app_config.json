@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "updated_at": "2026-12-20T20:00:00Z",
+  "version": 2,
+  "updated_at": "2026-12-23T12:00:00Z",
   "min_app_version": "1.0.0",
   "banner": {},
   "flags": { "showAlternatives": true, "authEnabled": false },
@@ -13,5 +13,18 @@
     "larebaja": "La Rebaja",
     "lavaquita": "La Vaquita"
   },
-  "strings": { "es-CO": {}, "en": {}, "pt": {}, "fr": {} }
+  "strings": {
+    "es-CO": {
+      "band.nodata": "Sin calificar",
+      "verdict.pending": "Sin calificar",
+      "conf.full": "Confianza alta: datos completos del empaque",
+      "conf.partial": "Confianza media: faltan algunos datos",
+      "conf.estimated": "Confianza baja: es un estimado",
+      "conf.none": "Nos faltan datos para calificarlo",
+      "nodata.ask": "Nos faltan datos de este producto. ¿Nos ayudas? Con fotos de la etiqueta lo completamos.",
+      "nut.none": "No tenemos tabla nutricional (si no es comida, es normal que no la tenga).",
+      "seals.nodata": "Sin tabla nutricional no hay sellos. Los sellos solo aplican a alimentos."
+    },
+    "en": {}, "pt": {}, "fr": {}
+  }
 }
