@@ -397,7 +397,8 @@ def stage_LATE():
                 k2, _ = neff_cap(ks, wfL, kap); r, p, s, n = metrics_line(f"SPLIT early+late D={D} {cn} kappa {kap}", k2, wfL, p0, s0, None, "LATE")
                 if r: tee(f"R15|LATESPLIT D={D} {cn} k{kap}: N_emp {nemp(k2, wfL):.2f} | " + R13.pair("vs full-pool P4 k.5", p4p, p4s, p, s))
         # ADD: full-pool P4 k.5 admitted slips + late-wave slips (late priority after, own weights) under a joint kappa budget
-        for sl in kl: sl["prio"] = 100 + sl["prio"]
+        ordl = WAVE[("late", D)][1]
+        for sl in WAVE[("late", D)][0]: sl["prio"] = 100 + ordl.index(sl["set"])
         wfA = lambda x: PW[x["set"]] if x["set"] in PW else LWALL[x["set"]]
         for kap in (.5, .6, .75):
             comb = fullk + [x for x in kl]
@@ -406,6 +407,13 @@ def stage_LATE():
             k2, _ = neff_cap(comb, wfA, kap)
             r, p, s, n = metrics_line(f"ADD late(D={D}) onto P4 P6L5G12 kappa {kap}", k2, wfA, p0, s0, None, "LATE")
             if r: tee(f"R15|LATEADD D={D} k{kap}: N_emp {nemp(k2, wfA):.2f} vs P4 k.5 {nemp(p4k, wfP):.2f} | " + R13.pair("vs P4 k.5", p4p, p4s, p, s))
+        # ADDCAP: late wave on top of P4, JOINTLY capped (player/leg/game/team caps over the union), then the N_eff budget
+        P4S = {"BD", "HD", "B57", "H57", "F4", "F4b", "B55", "H55"}; uni = slips + WAVE[("late", D)][0]
+        for cn, cap in (("P6L5G12", (6, 5, 12)), ("P8L6G16", (8, 6, 16))):
+            ksu = [x for x in cap_select(uni, P4S | set(ordl), cap) if nonpo[x["di"]]]
+            for kap in (.5, .6, .75):
+                k2, _ = neff_cap(ksu, wfA, kap); r, p, s, n = metrics_line(f"ADDCAP late(D={D}) onto P4 jointly capped {cn} kappa {kap}", k2, wfA, p0, s0, None, "LATE")
+                if r: tee(f"R15|LATEADDCAP D={D} {cn} k{kap}: N_emp {nemp(k2, wfA):.2f} | share of admitted slips from the late wave {100*sum(1 for x in k2 if x['set'] in LWALL)/max(len(k2),1):.0f}% | " + R13.pair("vs P4 k.5", p4p, p4s, p, s))
         # extra independent N: late-only incremental N_emp when added to the P4 k.5 admitted set without budget
         un = p4k + kl; tee(f"R15|LATEINDEP D={D}: N_emp P4 k.5 {nemp(p4k, wfP):.2f} -> P4 k.5 + late wave (no budget) {nemp(un, wfA):.2f}; slips/day {arr_w(un, wfA)[2][nonpo & (arr_w(un, wfA)[2]>0)].mean():.2f} vs {p4n[nonpo & (p4n>0)].mean():.2f}")
         # same-night rule: skip late slips if all settled wave-1 slips lost
