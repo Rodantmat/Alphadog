@@ -66,6 +66,11 @@ def build_extra(cr, cl, legs, conn):
     m5 = np.array([l.get("m5", np.nan) for l in legs], float); tr10 = np.array([l.get("tr10", np.nan) for l in legs], float); trE = np.array([l.get("trE", np.nan) for l in legs], float)
     low = np.isfinite(m5) & (m5 <= 28.0)
     out["vtrLM"] = np.where(low & np.isfinite(tr10), tr10, 1.0); out["vtrELM"] = np.where(low & np.isfinite(trE), trE, 1.0)
+    trav_ = np.array([l.get("trav", np.nan) for l in legs], float); tr5_ = np.array([l.get("tr5", np.nan) for l in legs], float)
+    out["vtravLM"] = np.where(low & np.isfinite(trav_), trav_, 1.0); out["vtr5LM"] = np.where(low & np.isfinite(tr5_), tr5_, 1.0)
+    for cut in (22, 24, 26, 30, 32, 36):          # robustness of the minutes cut (r15 sweep, not a selection)
+        lw = np.isfinite(m5) & (m5 <= cut); out[f"vtrLM{cut}"] = np.where(lw & np.isfinite(tr10), tr10, 1.0)
+    hi_m = np.isfinite(m5) & (m5 > 28.0); out["vtrHM"] = np.where(hi_m & np.isfinite(tr10), tr10, 1.0)      # control: same veto on HIGH-minutes legs only
     for k, a in out.items():
         for i, l in enumerate(legs): l[k] = float(a[i]) if a[i] == a[i] else float("nan")
     return out
@@ -139,10 +144,16 @@ def grid_old():
     return sp
 
 
+def grid_lm():
+    sp = {f"vtrLM{c}": (.55, .6, .65) for c in (22, 24, 26, 30, 32, 36)}
+    sp.update({"vtrLM": (.5, .55, .6, .65, .7), "vtrELM": (.55, .6, .65), "vtravLM": (.55, .6, .65), "vtr5LM": (.5, .6), "vtrHM": (.55, .6, .65)}); return sp
+
+
 def grid_keep(): return {"keepA": (.5,), "keepV": (.5,), "keepdA": (.5,), "keepdV": (.5,)}
 
 
 HEAD_NEW = {"vcrun": ("vcrun", -2), "vhrun": ("vhrun", -5), "vmvA": ("vmvA", -.06), "vtrLM": ("vtrLM", .6), "vtrb3": ("vtrb3", .3)}
+HEAD_LM = {k: (k, .6) for k in ("vtrLM22", "vtrLM24", "vtrLM26", "vtrLM30", "vtrLM32", "vtrLM36", "vtrLM", "vtrELM", "vtravLM", "vtr5LM", "vtrHM")}
 HEAD_KEEP = {k: (k, .5) for k in ("keepA", "keepV", "keepdA", "keepdV")}
 HEAD_OLD = {"vtr10": ("vtr10", .6), "vtrE": ("vtrE", .6), "vtrav": ("vtrav", .6), "vtrb10": ("vtrb10", .6), "vebX": ("vebX_k8_w10", .03), "vebA": ("vebA_k8_w10", .6)}
 
@@ -305,6 +316,7 @@ def main():
             if FAMSET in ("new", "all"): spec.update(grid_new()); head.update(HEAD_NEW)
             if FAMSET in ("old", "all"): spec.update(grid_old()); head.update(HEAD_OLD)
             if FAMSET in ("keep", "all"): spec.update(grid_keep()); head.update(HEAD_KEEP)
+            if FAMSET in ("lm", "all"): spec.update(grid_lm()); head.update(HEAD_LM)
             R14.HEAD = head; R14.VETO = True
             R14.grid_spec = lambda: spec
             R14.study(legs, spec, cells, NPL)
