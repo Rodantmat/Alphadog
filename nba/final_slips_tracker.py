@@ -41,6 +41,7 @@ def replay(conn):
     else:  # r7: builder v3.7 SPECS -> flat (name, app, src, lts, T, RK, size, ns, skey) per stage; multi-stage names get the pay-kind suffix (UDBR_S2)
         sets = []
         for sp in B.SPECS:
+            if sp["name"] in getattr(B, "V38", ()): continue   # v3.8 stake-0 shadow sets are not replayed here (they would change the shared sd fallback of the v3.7 lines); tracked by the research forward-test tables
             for size, ns, T, RK, key in sp["stages"]:
                 nm = f"{sp['name']}_{B.PAY[(sp['app'], size)][0]}{size}" if len(sp["stages"]) > 1 else sp["name"]
                 sets.append((nm, sp["app"], sp["src"], sp["lts"], T, RK, size, ns, key if key in ("sr", "hre", "ev") else "sr"))
@@ -167,4 +168,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+
 
