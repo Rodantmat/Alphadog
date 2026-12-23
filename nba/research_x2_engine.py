@@ -18,7 +18,7 @@ from statistics import NormalDist
 import numpy as np
 import pandas as pd
 
-from research_x2_pricing import slip_payout
+from research_x2_pricing import breakeven, slip_payout
 
 # ====================================================================================== configuration
 # logical name -> column of nba_research.x2_legs (override any of them with colmap=)
