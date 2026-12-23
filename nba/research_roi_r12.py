@@ -119,6 +119,16 @@ def mode_detq(conn, raw, lines, ppraw):
     return cell_lines("DETQ", X.prun(det_tasks()))
 
 
+def mode_deto(conn, raw, lines, ppraw):
+    """one input ordering per FRESH process (ORD env): orig | perm1 | perm2 (unsorted) or canon | cperm1 | cperm2 (canonical sort of a permutation)"""
+    o = E("ORD", "canon"); r, l = raw, lines
+    if o.endswith(("perm1", "perm2")):
+        s_ = int(o[-1]); p = np.random.default_rng(s_).permutation(len(raw)); r = [raw[i] for i in p]; l = [lines[i] for i in p]
+    if o in ("canon", "cperm1", "cperm2"): r, l = canon(r, l)
+    tee(f"DETO|ORD {o} input order-sensitive fp {hashlib.md5(repr(r[:3000]).encode()).hexdigest()[:8]} multiset fp {fp(*canon(r, l))}")
+    build_state(r, l, ppraw); return cell_lines(f"DETO|{o}", X.prun(det_tasks()))
+
+
 def mode_det(conn, raw, lines, ppraw):
     """task 1: reproduce the noise (random input order) and prove the fix (canonical total sort) in one process"""
     tee(f"DET|PRE-REG: the loaders have no total ORDER BY; leg ranks/sorts break ties by pid only, so duplicate rows (same player/bucket, different line) order by physical row order -> run-to-run noise. Test: unsorted permutations differ, canonical-sorted permutations are bit-identical")
@@ -288,6 +298,7 @@ def main():
         t1 = time.time()
         if m == "DETQ": mode_detq(conn, raw, lines, ppraw)
         elif m == "DET": mode_det(conn, raw, lines, ppraw)
+        elif m == "DETO": mode_deto(conn, raw, lines, ppraw)
         elif m == "GRID12": mode_grid12(conn, raw, lines, ppraw)
         tee(f"{m}|DONE {time.time()-t1:.0f}s")
     tee(f"ALL12|DONE {time.time()-T0:.0f}s")
