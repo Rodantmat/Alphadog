@@ -304,6 +304,7 @@ def main():
     key = ["game_date", "app", "pid", "prop", "line", "s"]
     lv = lv.drop_duplicates(key)
     m = x.merge(lv, on=key, how="outer", suffixes=("", "_live"), indicator=True)
+    m["_merge"] = m["_merge"].astype(str)
     live_apps = set(lv.app)
     m = m[m.app.isin(live_apps)]
     table(m.groupby(["app", "_merge"], observed=True).size().reset_index(name="legs").replace({"left_only": "only x2", "right_only": "only live"}))
