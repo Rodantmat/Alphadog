@@ -2,7 +2,7 @@
 last_seen if the price is unchanged, otherwise open a new row. Storage grows only when a price changes.
 Also (re)creates the view cpdb.price_summary (average, range, median, cheapest store per EAN).
 
-Rules (audit 2026-12-23):
+Rules (audit 2026-12-23; values in app/src/price_rules.json):
 - only Colombian-peso prices: foreign storefronts (price is in ARS/CLP/MXN/EUR/GBP) are skipped;
 - prices under MIN_COP are not real shelf prices (e.g. alpina.com publishes a price per ml/g) and are skipped;
 - the summary counts each store once: the same site crawled under two source ids is merged (ALIASES);
