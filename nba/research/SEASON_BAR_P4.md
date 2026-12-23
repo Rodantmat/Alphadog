@@ -91,3 +91,29 @@ Part 1 PrizePicks rows:
 - Sleeper: no defect. Stored price equals the window price on 100% of matched legs; 85-95% of legs are in the window.
 - Betr: derived from PrizePicks regular legs at a flat price. No per-leg price defect, but there is no own board for 25/26 and payouts are unconfirmed.
 - Part 1 Fliff and Betr sets: NOT VERIFIED (not reproduced). They rank by baseline / certified score / edge / final ROI, all rebuilt on 12-16/17, so they cannot be CONFIRMED on pre-tip inputs.
+
+## Own ideas and day profiles (run='di1'): nothing CONFIRMED
+
+226 ideas, 46,104 cells over five apps, 20 shuffles. Inputs are rebuilt legs_graded / board_roi rows, so these are NOT pre-tip inputs and no set here can be confirmed. Underdog rows also contain the default-priced lower legs and are unusable. PrizePicks goblin/demon multipliers are modelled.
+
+Cells passing A>30 and B>45, real against shuffled:
+
+| App | Cells | Real passes | Shuffled mean / max | Reading |
+|---|---|---|---|---|
+| PrizePicks | 24,408 | 380 | 320 / 620 | inside luck |
+| Underdog | 6,780 | 318 | 95 / 179 | contaminated by the price defect |
+| Sleeper | 6,780 | 15 | 163 / 258 | below luck |
+| Fliff | 6,102 | 58 | 472 / 754 | below luck |
+| Betr | 2,034 | 1 | 0.5 / 2 | luck |
+
+Walk-forward, idea picked each week from past data only (ROI percent):
+
+| App | A | B | B1 / B2 | 25/26 | B ex-3 | losing days | shuffled B mean / max |
+|---|---|---|---|---|---|---|---|
+| PrizePicks | -46.1 | 45.0 | 25.7 / 86.7 | -2.5 | 8.2 | 58% | 134 / 236 |
+| Underdog (contaminated) | -1.6 | 122.9 | 185.0 / 69.6 | -0.5 | 76.8 | 44% | 248 / 524 |
+| Sleeper | -40.7 | -17.7 | -28.7 / -9.0 | 22.5 | -54.8 | 82% | 331 / 750 |
+| Fliff | 41.3 | 10.6 | 18.5 / -2.2 | 8.9 | -15.1 | 47% | 96 / 317 |
+| Betr | -100.0 | 36.8 | 62.5 / -100.0 | -16.2 | -100.0 | 83% | -10 / 140 |
+
+Day profiles (13 groupings per app, unmatched days fall back to the global pick): 2 of 65 pass A>30 and B>45. PrizePicks by_blow (A 33.2, B 53.0, B1 -3.3, 25/26 -1.1, ex-3 -4.8) FAILED on luck. Underdog by_vac (A 416.6, B 78.0) is contaminated. Day profiles add nothing over the global pick.
