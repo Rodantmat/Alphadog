@@ -51,9 +51,12 @@ n_books, p_pin, p_dk, p_fd, p_mgm, p_bov, p_nov, p_px, hr5, hr10, hr20, hr_seaso
 spread, total, b2b, opp_b2b. Signals join: `x2_signals_player` on (game_date, player_id), `x2_signals_game` on (game_date, game_id).
 
 Gates applied by `prepare_legs`:
-- app equality (`fliff_sb` and `pick6` are not run); `playable` false dropped; `line_type = promo` dropped;
-- mult_src default, missing, modelled dropped (modelled uses mult_model when switched on);
-- **Betr**: the feed has no multiplier, so regular lines with mult_src missing are priced as 1.0 (payout table); Betr alternates stay out;
+- only the owner's five apps are accepted. `fliff_sb` (unidentified second Fliff feed, kept separate) and `pick6` are refused;
+- `playable` false dropped; `line_type = promo` dropped;
+- mult_src default, missing, modelled, price_derived dropped. `INCLUDE_MODELLED=1` brings back modelled (uses mult_model) and
+  price_derived (Underdog 2024-25 modifiers derived from price);
+- **Betr**: mult is NULL by design, so regular lines are priced as 1.0 (payout table); alternates have no price and stay out (their tier
+  is not mapped to the pricing module's EDGE tiers);
 - outcome: hit 1, miss 0, void -1 (stake back, excluded from hit rate); legs with no result and not void are removed;
 - flat leg ROI = `won * mult * base_dec - 1`, base_dec = 1 / best per-leg break-even (PP .5421, UD .5345, Betr .5425; Sleeper and Fliff
   multipliers are already decimal). Flat leg ROI is a leg yardstick only; slip ROI comes from slip_payout.
