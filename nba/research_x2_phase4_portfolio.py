@@ -362,7 +362,7 @@ def inline_app(conn, app):
     if not specs:
         log(f"{app}: no walk-forward base bands")
         return None
-    res = P3.run_slips(ctx, names, M, P2.run_layers(ctx, names, M, specs, folds, o2), app, P3.options_from_env(), progress=log)
+    res = P3.run_slips(ctx, names, M, P2.run_layers(ctx, names, M, specs, folds, o2), app, dict(P3.options_from_env(), random_seeds=0), progress=log)
     if not len(res["strategies"]):
         return None
     return decode(res["strategies"], res["daily"], res["sets"], res["legs"], app)
