@@ -425,7 +425,7 @@
 "seal.grasas_sat": "Excesso de gorduras saturadas",
 "seal.grasas_trans": "Excesso de gorduras trans",
 "seal.sodio": "Excesso de sódio",
-"seals.computed": "Calculados a partir da tabela nutricional (Res. 810/2021 e 2492/2022).",
+"seals.computed": "Calculamos pela tabela nutricional (Res. 810 de 2021 e 2492 de 2022). O selo oficial é o da embalagem.",
 "seals.mismatch": "Rótulo desatualizado ou incorreto: os selos calculados não coincidem com os impressos.",
 "seals.nodata": "Sem tabela nutricional não podemos calcular selos.",
 "seals.none": "Nenhum selo se aplica.",
