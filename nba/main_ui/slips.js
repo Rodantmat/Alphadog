@@ -662,7 +662,7 @@ async function buildHighHit(sql, cfg, url, version) {
   // final slips: today's PRIMARY rows are on the default screen; ?src=final also adds the tracked-only SHADOW rows
   try {
     const flag = !!(url && url.searchParams && url.searchParams.get("src") === "final");
-    const fr = await finalSlipRows(sql, boardSlate, !flag);
+    const fr = await finalSlipRows(sql, boardSlate, !flag || (!oldOn && boardSlate.mode === "live"));   // old sets off: a live screen shows playable rows only, flag or not
     if (fr && fr.length) eng = withFinalRows(eng, fr);
   } catch (_e) { /* the normal screen stays */ }
   let fallbackNote = null;
