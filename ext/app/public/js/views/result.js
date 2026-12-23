@@ -3,7 +3,7 @@ import { h, icon, $, mount, fmtCOP, fmtNum, fmtDate, toast, announce, add } from
 import { t, lang } from '../i18n.js';
 import { store } from '../state.js';
 import * as api from '../api.js';
-import { bandOf, BAND_ICON, level, benefitLevel, matchProfile, fromServerPersonal, DAILY, sodiumLimit } from '../score.js';
+import { bandOf, BAND_ICON, level, benefitLevel, matchProfile, fromServerPersonal, DAILY, sodiumLimit, scoreState, confidenceOf, whoCapApplied } from '../score.js';
 import { flagLabel, optEmoji, parseFlagKey } from '../options.js';
 import { storeName, uniqueStores } from '../stores.js';
 import { openSheet, scoreRing, bandWord, thumb, noteBox, disclaimer, emptyState } from './common.js';
