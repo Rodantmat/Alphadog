@@ -117,3 +117,10 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=flags-auto -f cmd="python ../ext/flags_job.py"
             echo "flags recompute started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Listing text "Ingredientes" sections into empty products.ingredients every 6 hours (strict gates, logged)
+        run: |
+          . "$RUNNER_TEMP/due.sh"
+          if due listing-ing-auto 6; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=listing-ing-auto -f cmd="python ../ext/listing_ingredients_job.py --show 10"
+            echo "listing-ingredients job started" >> $GITHUB_STEP_SUMMARY
+          fi
