@@ -376,7 +376,7 @@ def mode_run():
 
 # ====================================================================================== agg
 def mode_agg():
-    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); PFX = os.environ.get("PFX", f"R12P|{APP}")
+    conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); PFX = os.environ.get("PFX", f"R12P|{APP}").replace(".", "|")
     sets = os.environ.get("SETS", "UD2,UD4" if APP == "UD" else "PP5,PP4").split(","); ncell = int(os.environ.get("NCELL", "9")); rows = {}
     for vv in ("", "PV|"):
         vt = "PV" if vv else ""
