@@ -92,3 +92,11 @@ describe("handlers", () => {
     expect(sql.calls[0].values[0].split(",")).toContain("0073390008383");
   });
 });
+describe("price history uses the same data rules", () => {
+  it("skips per-unit and foreign rows when counting history days", async () => {
+    const sql = mockSql([[/./, []]]);
+    await fetchProductBundle(sql, { ean: "7700000000000" });
+    const q = sql.calls.find((c) => /from cpdb\.price_obs/.test(c.text));
+    expect(q.values).toEqual(["7700000000000", PRICE_RULES.min_cop, PRICE_RULES.foreign_suffix, PRICE_RULES.foreign_sources.join(",")]);
+  });
+});
