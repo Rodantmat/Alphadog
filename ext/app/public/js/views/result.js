@@ -194,7 +194,8 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   const alertCard = renderAlerts(vm, pm, profile, consent, ctx, sh);
 
   /* --- sellos --- */
-  const sealCard = renderSeals(vm, ingr);
+  const sealCard = food ? renderSeals(vm, ingr) : null;   // Res. 810/2492 solo aplica a alimentos
+  const whyCard = renderWhy(vm);
 
   /* --- bueno / malo --- */
   const gbCard = renderGoodBad(vm, ingr, hasData);
