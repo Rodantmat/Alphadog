@@ -304,7 +304,7 @@ def prepare11(app):
     errs = []
     B01 = None
     try:
-        if GRP == "g1": B01 = b01_feats(conn, b)
+        if GRP in ("g1", "g5"): B01 = b01_feats(conn, b)
     except Exception as e: tee(f"R11ERR|b01 {type(e).__name__} {e}"); errs.append("b01")
     G = {}
     try:
@@ -438,7 +438,7 @@ S_ = R10.S_
 
 def specs11(grp, have, app):
     out = [S_("K|K|base|BLD", "K", "K", "base", role="refB"), S_("K|K|rav|BLD", "K", "K", "rav_hand_shr", role="refR")]
-    srcs = {"g1": ["b01m", "b01p", "b01w", "blw25", "blw50"], "g2": ["c02", "a15"], "g3": ["dist", "mr"], "g4": []}[grp]
+    srcs = {"g1": ["b01m", "b01p", "b01w", "blw25", "blw50"], "g2": ["c02", "a15"], "g3": ["dist", "mr"], "g4": [], "g5": ["blw25", "blw50"]}[grp]
     for X in srcs:
         if X not in have: continue
         out += [S_(f"qK|rKs_{X}|base|BLD", "K", "Ks_" + X, "base"), S_(f"qK|rKs_{X}|rav|BLD", "K", "Ks_" + X, "rav_hand_shr"), S_(f"K|K|rav3x_{X}|BLD", "K", "K", "rav3x_" + X), S_(f"K|K|sx_{X}|BLD", "K", "K", "sx_" + X),
