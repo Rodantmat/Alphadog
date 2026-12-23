@@ -14,7 +14,8 @@ const keys = (arr) => [...new Set((arr || []).map(sealKey).filter(Boolean))].sor
 
 export function buildSeals({ printed, computed, hasNutrition }) {
   const c = keys(computed), p = keys(printed);
-  const mismatch = hasNutrition && JSON.stringify(c) !== JSON.stringify(p);
+  // printed null/undefined = no tenemos la foto/lista de los sellos impresos: no se acusa a la etiqueta
+  const mismatch = hasNutrition && Array.isArray(printed) && JSON.stringify(c) !== JSON.stringify(p);
   return {
     computed: c, printed: p, mismatch,
     note: mismatch ? "etiqueta desactualizada o incorrecta" : null,
