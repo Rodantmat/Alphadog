@@ -29,6 +29,7 @@ def _sets():  # r7: builder v3.7 SPECS (stages) -> flat cand-set map; keys = can
         return {s[0]: dict(app=s[1], src=s[2], lts=s[3], T=s[4], RK=s[5], size=s[6], skey=s[8] if len(s) > 8 else "sr", veto=True, props=None) for s in B.SETS}
     out = {}
     for sp in B.SPECS:
+        if (sp.get("gate") or {}).get("apply") or sp.get("tdepth"): continue   # v3.8: gated / depth-aware shadow sets cannot be re-pooled by this shim (a swap would bypass the frozen gate / T rule): report-only
         multi = len(sp["stages"]) > 1
         for size, ns, T, RK, key in sp["stages"]:
             k = f"{sp['name']}_{B.PAY[(sp['app'], size)][0]}{size}" if multi else sp["name"]
@@ -200,3 +201,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
