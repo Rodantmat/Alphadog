@@ -105,10 +105,10 @@ L = pd.concat([x for x in logs if len(x)], ignore_index=True)
 L["pid"] = L.player_id.map(nid); L["tid"] = L.team_id.map(nid); L["d"] = L.game_date.map(ds)
 num(L, STATS)
 L = L.drop_duplicates(["pid", "game_id"])
-st = pd.concat([q(f"SELECT player_id, game_id, is_starter FROM nba_stats.{t}") for t in
+st = pd.concat([q(f"SELECT player_id, game_id, is_starter, start_position FROM nba_stats.{t}") for t in
                 ["player_game_starter_status", "player_game_starter_status_postseason"]], ignore_index=True)
 st["pid"] = st.player_id.map(nid)
-L = L.merge(st[["pid", "game_id", "is_starter"]].drop_duplicates(["pid", "game_id"]), on=["pid", "game_id"], how="left")
+L = L.merge(st[["pid", "game_id", "is_starter", "start_position"]].drop_duplicates(["pid", "game_id"]), on=["pid", "game_id"], how="left")
 adv = pd.concat([q(f"SELECT player_id, game_id, usg_pct FROM nba_stats.{t}") for t in
                  ["player_game_log_advanced", "player_game_log_advanced_postseason"]], ignore_index=True)
 adv["pid"] = adv.player_id.map(nid)
