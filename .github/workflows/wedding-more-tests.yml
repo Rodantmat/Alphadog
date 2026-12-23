@@ -1,0 +1,30 @@
+name: wedding-more-tests
+# windows: the computer backup against a local copy. live: load test on the real page (removes its own files).
+on:
+  workflow_dispatch:
+    inputs:
+      which: { type: choice, options: [windows, live], default: windows }
+jobs:
+  windows:
+    if: inputs.which == 'windows'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: wedding }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: node wedding/test/mover.mjs
+  live:
+    if: inputs.which == 'live'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: wedding }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+        working-directory: wedding
+      - run: node test/live.mjs
+        working-directory: wedding
