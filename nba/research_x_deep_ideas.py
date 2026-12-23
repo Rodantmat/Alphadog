@@ -146,7 +146,7 @@ def load_legs(c, X, app):
     L = L[L.d.map(in_reg) & L.hre.notna() & L.mult.notna()].drop_duplicates(key).reset_index(drop=True)
     L["derived"] = False
     if app in ("sleeper", "fliff"):   # 2025-26 derived from PrizePicks regular legs at the app's median native multiplier
-        med = float(L[L.lt == "regular"].mult.median())
+        med = float(L[L["lt"] == "regular"].mult.median())
         H = q(c, f"select {COLS}, won from nba_research.legs_graded where app='prizepicks' and line_type='regular' and game_date>=date '2025-11-01' and game_date<=date '2026-04-12'")
         H["void"] = False; H["mult"] = med; H["derived"] = True
         L = pd.concat([L, H[H.d.map(in_reg) & H.hre.notna()]], ignore_index=True)
@@ -156,9 +156,9 @@ def load_legs(c, X, app):
     if app == "betr":
         bt = q(c, f"select distinct game_date d, {NORM.format('player')} pn, replace(market_key,'_alternate','') mk, line::float line from nba_market.board_snapshots where bookmaker in ('betr','betr_us_dfs') and game_date>=date '2025-11-01' and line is not null")
         bt["prop"] = bt.mk.map(MKI)
-        L = L[L.lt == "regular"].merge(bt[["d", "pn", "prop", "line"]].dropna().drop_duplicates(), on=["d", "pn", "prop", "line"])
+        L = L[L["lt"] == "regular"].merge(bt[["d", "pn", "prop", "line"]].dropna().drop_duplicates(), on=["d", "pn", "prop", "line"])
         L["mult"] = 3 ** 0.5
-    if app in ("sleeper", "fliff", "betr"): L = L[L.lt == "regular"]
+    if app in ("sleeper", "fliff", "betr"): L = L[L["lt"] == "regular"]
     return L.sort_values(["d", "pid", "prop", "side", "line"]).reset_index(drop=True)
 
 def features(L, X, app):
@@ -192,7 +192,7 @@ def features(L, X, app):
                 if hs == hs and hs is not None:
                     F["spread"][i] = abs(hs)
                     if tot == tot and tot is not None: F["tt"][i] = tot / 2 - (hs if tg[1] else -hs) / 2
-                if tip is not None: F["tiph"][i] = (tip.hour - 5) % 24
+                if tip is not None: F["tiph"][i] = (int(str(tip)[11:13]) - 5) % 24 if len(str(tip)) > 13 else np.nan
         own[i] = X.inj.get((d, pn), "")
         F["vac"][i] = X.vac.get((d, t), 0.0)
         k = (pid, pr, d)
@@ -403,6 +403,7 @@ def grade(B, T, won, void, mm, nidea, nday):
             m = k < ns
             P.append(np.bincount(key[m], pnl[m], nidea * nday).reshape(nidea, nday)); S.append(np.bincount(key[m], minlength=nidea * nday).reshape(nidea, nday).astype(float))
             meta += [(f"{size}{kind}", ns, i) for i in range(nidea)]
+    if not P: return np.zeros((0, nday)), np.zeros((0, nday)), meta
     return np.vstack(P), np.vstack(S), meta
 
 def roi(P, S, m):
@@ -521,16 +522,16 @@ R = lambda x: None if not np.isfinite(x) else round(float(x), 1)
 def row(o, i): return {k: R(o[k][i]) for k in o}
 
 def run_app(c, X, app):
-    say("=== ", app)
+    say("=== ", app); NSH_ = NSH
     L = load_legs(c, X, app)
     say(app, "legs", len(L), "void", int(L["void"].sum()), "days", L.d.nunique())
     L = features(L, X, app); say(app, "features done")
     days = sorted(L.d.unique())
     ID = ideas(L, app); say(app, "ideas", len(ID))
     T = tables(app); sizes = sorted({s for s, _ in T})
-    scopes = {"reg": (L.lt == "regular").values}
+    scopes = {"reg": (L["lt"] == "regular").values}
     if app == "underdog": scopes["all"] = np.ones(len(L), bool)
-    if app == "prizepicks": scopes["all"] = np.ones(len(L), bool); scopes["goblin"] = (L.lt == "goblin").values; scopes["demon"] = (L.lt == "demon").values
+    if app == "prizepicks": scopes["all"] = np.ones(len(L), bool); scopes["goblin"] = (L["lt"] == "goblin").values; scopes["demon"] = (L["lt"] == "demon").values
     mm = L.mult.values / {"underdog": 1.7857, "prizepicks": 1.786, "fliff": 1.788, "sleeper": 1.808, "betr": 3 ** .5}[app]
     won = L.won.values.copy(); void = L["void"].values.copy()
     grp = L.groupby(["d", "prop", "side", "lt"]).indices
