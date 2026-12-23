@@ -51,6 +51,10 @@ def pay(price, n, kind, mm, won):
     h = int(sum(won))
     if price == "PP": return PPF[n].get(h, 0.0) if kind == "F" else (PPP[n] if h == n else 0.0)
     if price == "GD": return PPP[n] * float(np.prod(mm)) if h == n else 0.0
+    if price == "PM":
+        mmall = float(np.prod(mm)); mmw = float(np.prod([m for m, w in zip(mm, won) if w]))
+        if kind == "F": v = PPF[n].get(h, 0.0); return v * (mmall if h == n else mmw)
+        return PPP[n] * mmall if h == n else 0.0
     mmall = float(np.prod(mm)); mmw = float(np.prod([m for m, w in zip(mm, won) if w]))
     if kind == "P": return 3.5 * mmall if h == n else 0.0
     if n in FLEX:
@@ -76,6 +80,11 @@ def slip_ev(price, k, kind, mm, won):
     for i in range(k):
         al = [j != i for j in range(k)]; e += ps * pay_void(price, k, kind, mm, w0, al)
     return e + (1 - q ** k - k * ps) * 1.0
+
+
+def pfor(app, price):
+    if price in ("GD",): return price
+    return "UD" if app == 0 else ("PP" if app == 1 else "PM")
 
 
 def parse_struct(s):
@@ -134,6 +143,11 @@ def load(conn, gd=False):
     for d, s in zip(*ud): X.dstart[int(d)] = int(s)
     ends = list(ud[1][1:]) + [X.n]
     X.dslice = {int(d): (int(s), int(e)) for d, s, e in zip(ud[0], ud[1], ends)}
+    X.LB = np.ones(X.n, np.int8); pre = X.D < WF0.toordinal()
+    for pi_ in range(len(X.props)):
+        m_ = pre & (X.PR == pi_) & (X.LN == X.LN)
+        if m_.sum() >= 200:
+            q1, q2 = np.quantile(X.LN[m_], [1 / 3, 2 / 3]); a_ = (X.PR == pi_) & (X.LN == X.LN); X.LB[a_] = np.where(X.LN[a_] <= q1, 0, np.where(X.LN[a_] > q2, 2, 1))
     X.RANK = np.zeros(X.n, np.int16); X.CELL = (X.SD.astype(np.int64) * len(X.props) + X.PR) * 5 + X.LT
     for d, (a_, b_) in X.dslice.items():
         ix = np.arange(a_, b_); o2 = np.lexsort((X.PID[ix], -X.H[ix], X.CELL[ix], X.A[ix])); ix = ix[o2]; ck = X.CELL[ix] * 8 + X.A[ix]
@@ -201,10 +215,10 @@ def calibrate(X, app, wt, train, k1=150.0, k2=150.0, lt=0, iso=1):
             h_tr = np.clip(h_tr, .02, .98); h_ev = np.clip(h_ev, .02, .98)
         res = X.W[tr] - h_tr
         k1i = (X.FAM[tr].astype(int) * 2 + X.SD[tr]) * 5 + X.LT[tr]; sw = np.bincount(k1i, weights=w * res, minlength=70); nw = np.bincount(k1i, weights=w, minlength=70); da1 = sw / (nw + k1)
-        r2 = res - da1[k1i]; k2i = X.PR[tr].astype(int) * 2 + X.SD[tr]; npr = len(X.props) * 2
+        r2 = res - da1[k1i]; k2i = k1i * 3 + X.LB[tr]; npr = 70 * 3
         sw2 = np.bincount(k2i, weights=w * r2, minlength=npr); nw2 = np.bincount(k2i, weights=w, minlength=npr); da2 = sw2 / (nw2 + k2); cnt = np.bincount(k2i, minlength=npr)
-        e1 = (X.FAM[ev].astype(int) * 2 + X.SD[ev]) * 5 + X.LT[ev]; e2 = X.PR[ev].astype(int) * 2 + X.SD[ev]
-        p[ev] = np.clip(h_ev + da1[e1] + da2[e2], 0.02, 0.98); el[ev] = cnt[e2] >= 60
+        e1 = (X.FAM[ev].astype(int) * 2 + X.SD[ev]) * 5 + X.LT[ev]; e2 = e1 * 3 + X.LB[ev]; e2p = X.PR[ev].astype(int) * 2 + X.SD[ev]
+        p[ev] = np.clip(h_ev + da1[e1] + da2[e2], 0.02, 0.98); el[ev] = np.bincount(X.PR[tr].astype(int) * 2 + X.SD[tr], minlength=len(X.props) * 2)[e2p] >= 60
     _CALC[key] = (p, el); return p, el
 
 
@@ -289,7 +303,7 @@ def build(L, k, nmax, cap, share=1, gcap=2, team=True):
 def eval_day(X, L, slips, price, k, kind):
     x = 0.0
     for sl in slips:
-        legs = [L[c]["i"] for c in sl]; mm = [1.0 if price == "PP" else float(X.MM[i]) for i in legs]; won = [float(X.W[i]) for i in legs]
+        legs = [L[c]["i"] for c in sl]; mm = [1.0 if price == "PP" else float(X.MM[i]) for i in legs]  # PM/UD/GD use leg mult; won = [float(X.W[i]) for i in legs]
         x += slip_ev(price, k, kind, mm, won) - 1.0
     return x
 
@@ -306,8 +320,7 @@ def run_set(X, app, struct, T, RK, n, cap, side="U", wt=0, train="own", share=1,
         if poolmod: L = poolmod(d, L)
         LS[ii] = len(L)
         if len(L) < k: continue
-        pr_ = price if price != "UD" or app == 0 else "PP"
-        if app != 0 and price == "UD": pr_ = "PP"
+        pr_ = pfor(app, price)
         sl = build(L, k, n, cap, share=share, gcap=gcap)
         if not sl: continue
         P[ii] = eval_day(X, L, sl, pr_, k, kind); Sl[ii] = len(sl)
@@ -375,7 +388,7 @@ def placebo(X, app, struct, T, RK, n, cap, side, wt, train, reps=20, seed=11, lt
             ch = rng.choice(idx, nq, replace=False); L = [dict(i=int(i), p=float(p[i]), pid=int(X.PID[i]), gid=int(X.GID[i])) for i in ch]; L.sort(key=lambda z: -z["p"])
             sl = build(L, k, n, cap)
             if not sl: continue
-            pr_ = "PP" if app != 0 else price
+            pr_ = pfor(app, price)
             P[ii] = eval_day(X, L, sl, pr_, k, kind); Sl[ii] = len(sl)
         is_ = gm(X)[0]; b = Sl > 0
         out.append(100 * P[is_ & b].sum() / max(Sl[is_ & b].sum(), 1))
@@ -418,7 +431,7 @@ def mode_t1(X, conn):
         p, el = calibrate(X, app, 0, "own" if app < 2 else "donor")
         for cfg in ((.545, 3), (.545, 5)):
             for cap in (2, 3, 5):
-                for st in (("UD" if app == 0 else "PP") + "2P", ("UD" if app == 0 else "PP") + "3F", ("UD" if app == 0 else "PP") + "4F", ("UD" if app == 0 else "PP") + "5F", ("UD" if app == 0 else "PP") + "6F"):
+                for st in (pfor(app, "X") + "2P", pfor(app, "X") + "3F", pfor(app, "X") + "4F", pfor(app, "X") + "5F", pfor(app, "X") + "6F"):
                     price, k, kind = parse_struct(st); row = []
                     for nm, a, b in per[:3]:
                         ds = [d for d in X.eval_days if a.toordinal() <= d <= b.toordinal()]; cnts = []
@@ -444,7 +457,7 @@ def mode_t1(X, conn):
                     nn = fn(len(L))
                     if nn <= 0: continue
                     sl = build(L, k, nn, 5)
-                    if sl: P2[ii] = eval_day(X, L, sl, ("PP" if app else price), k, kind); S2[ii] = len(sl)
+                    if sl: P2[ii] = eval_day(X, L, sl, pfor(app, price), k, kind); S2[ii] = len(sl)
                 tee(line(X, f"T1|AWARE {ANAME[app]} {st} {name}", P2, S2))
                 q = pair_ci(base[0], base[1], P2, S2, gm(X)[0]); tee(f"T1|AWARE   paired vs A (IS): " + ("na" if q is None else f"dROI {q['d']:+.1f} CI90 [{q['lo']:+.1f},{q['hi']:+.1f}] du/day {q['du']:+.3f} [{q['dulo']:+.3f},{q['duhi']:+.3f}]"))
             # F: relax T by .005 steps (down to .52) as-of when pool < 8, then n0
@@ -457,7 +470,7 @@ def mode_t1(X, conn):
                 usedT.append(Tt)
                 if len(L) < k: continue
                 sl = build(L, k, n0, 5)
-                if sl: P2[ii] = eval_day(X, L, sl, ("PP" if app else price), k, kind); S2[ii] = len(sl)
+                if sl: P2[ii] = eval_day(X, L, sl, pfor(app, price), k, kind); S2[ii] = len(sl)
             tee(line(X, f"T1|AWARE {ANAME[app]} {st} F relax T down to .52 until pool>=8 (mean T used {np.mean(usedT):.3f})", P2, S2))
             q = pair_ci(base[0], base[1], P2, S2, gm(X)[0]); tee(f"T1|AWARE   paired vs A (IS): " + ("na" if q is None else f"dROI {q['d']:+.1f} CI90 [{q['lo']:+.1f},{q['hi']:+.1f}] du/day {q['du']:+.3f} [{q['dulo']:+.3f},{q['duhi']:+.3f}]"))
             # ROI by pool-size bucket for A (n unlimited marginal)
@@ -641,7 +654,7 @@ def mode_t2(X):
             df[f"pd_{trn}_{ver}"] = pd_
     # leg-level results
     SQ = {0: math.sqrt(3.5), 1: math.sqrt(3.0), 2: math.sqrt(3.0), 3: math.sqrt(3.0)}
-    sqv = np.where(df.app == 0, math.sqrt(3.5), math.sqrt(3.0)); mmv = np.where(df.app == 0, df.mm, 1.0); df["v"] = df.won * mmv * sqv - 1.0
+    sqv = np.where(df.app == 0, math.sqrt(3.5), math.sqrt(3.0)); mmv = df.mm.values; df["v"] = df.won * mmv * sqv - 1.0
     rng = np.random.default_rng(3)
     def stat(m):
         x = df[m & df.v.notna()]
@@ -687,7 +700,7 @@ def mode_t2(X):
                 if len(x) < 2: continue
                 x = x.sort_values(col, ascending=False).head(10)
                 L = [dict(i=int(i), p=float(p_), pid=int(X.PID[i]), gid=int(X.GID[i])) for i, p_ in zip(x.i, x[col])]; sl = build(L, 2, 10, 5)
-                if sl: P[ii] = eval_day(X, L, sl, ("UD" if app == 0 else "PP"), 2, "P"); Sl[ii] = len(sl)
+                if sl: P[ii] = eval_day(X, L, sl, pfor(app, "X"), 2, "P"); Sl[ii] = len(sl)
             tee(line(X, f"T2|SLIPS derived Under pool {trn} V1 T.545 {ANAME[app]} {pre} n10 c5 (evaluable 26/27 only)", P, Sl, ci=False))
 
 
