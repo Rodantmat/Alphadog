@@ -1,5 +1,5 @@
 /* AlphaDog - Salud service worker. Shell offline; API never cached except product reads (SWR). */
-const V = 'ads-v1';
+const V = 'ads-v2';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/css/app.css', '/js/app.js', '/js/api.js', '/js/config.js', '/js/decoder.js', '/js/gtin.js', '/js/i18n.js', '/js/options.js', '/js/scanner.js', '/js/score.js', '/js/session.js', '/js/state.js', '/js/util.js',
   '/js/views/common.js', '/js/views/home.js', '/js/views/onboarding.js', '/js/views/result.js', '/js/views/scan.js', '/js/views/settings.js', '/js/views/welcome.js',
   '/i18n/es-CO.json', '/i18n/en.json', '/i18n/pt.json', '/i18n/fr.json', '/data/additives.json', '/fonts/inter-latin-wght-normal.woff2', '/icons/icon-192.png', '/icons/logo-cream.png', '/icons/logo-green.png', '/favicon.ico'];
