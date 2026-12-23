@@ -1,0 +1,40 @@
+name: wedding-phone-tests
+# iPhone Safari (simulator) and Android Chrome (emulator) against a local copy of the wedding page. No live data, no secrets.
+on:
+  workflow_dispatch:
+jobs:
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: wedding }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: Boot an iPhone
+        run: |
+          ID=$(xcrun simctl list devices available | grep -E "iPhone" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b | tail -1
+          xcrun simctl list devices booted
+      - run: node wedding/test/phone.mjs ios
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: wedding }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash wedding/test/android.sh
