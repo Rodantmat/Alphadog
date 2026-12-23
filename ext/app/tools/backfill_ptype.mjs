@@ -2,16 +2,22 @@
 //   DATABASE_URL=postgres://... node tools/backfill_ptype.mjs [--dry]
 import postgres from "postgres";
 import { ptypeOf } from "../src/ptype.js";
+import { extraType } from "../src/ptype_extra.js";
 
 const dry = process.argv.includes("--dry");
 const sql = postgres(process.env.DATABASE_URL, { max: 1, prepare: false, fetch_types: false });
 const PAGE = 5000;
 let last = "", seen = 0, typed = 0;
 for (;;) {
-  const rows = await sql`select ean, name, category from cpdb.products where ean > ${last} order by ean limit ${PAGE}`;
+  const rows = await sql`select ean, name, category,
+      exists(select 1 from cpdb.product_invima i where i.ean = p.ean and i.match like '%cum') as cum
+    from cpdb.products p where ean > ${last} order by ean limit ${PAGE}`;
   if (!rows.length) break;
   last = rows[rows.length - 1].ean; seen += rows.length;
-  const out = rows.map((r) => ({ r, t: ptypeOf(r) })).filter((x) => x.t);
+  const out = rows.map((r) => {
+    const t = ptypeOf(r);
+    return { r, t: t?.family ? t : extraType(r, t) ?? t };
+  }).filter((x) => x.t);
   typed += out.length;
   if (!dry && out.length) {
     const j = JSON.stringify(out.map(({ r, t }) => [r.ean, t.key, t.family, t.source]));
