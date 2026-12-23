@@ -125,7 +125,7 @@ def traits(t):
     line = [l for l in LINES if re.search(r"\b" + l + r"\b", t)]
     species = "cat" if re.search(r"gat|\bcat\b|felin|felix|kitten", t) else "dog" if re.search(r"perr|\bdog\b|canin|cachorr|dogui", t) else None
     return {"line": line[0] if line else None, "species": species,
-            "wet": bool(re.search(r"humed|sobre|pouch|\blata\b|\bpate\b|estofado|trozos en salsa|\b(?:85|100|156) ?gr?\b|multipack|pack", t)),
+            "wet": bool(re.search(r"humed|sobre|pouch|salchich|\blata\b|\bpate\b|estofado|trozos en salsa|\b(?:85|100|156) ?gr?\b|multipack|pack", t)),
             "age": frozenset(k for k, r in AGE.items() if re.search(r, t)), "size": frozenset(k for k, r in SIZE.items() if re.search(r, t)),
             "special": frozenset(re.findall(SPECIAL, t)), "flavour": frozenset(x.strip() for x in re.findall(FLAVOUR, t))}
 
@@ -168,6 +168,10 @@ def main():
         slug = p["url"].rstrip("/").split("/")
         brand = slug[3] if p["sid"] == "brand_purina_co" and len(slug) > 3 else ""
         t = traits(f"{brand.replace('catchow', 'cat chow').replace('dogchow', 'dog chow').replace('proplan', 'pro plan')} {p['h1']} {slug[-1]}")
+        # A wet recipe can sit on a page whose name does not say so: trust the composition over the title.
+        moist = re.search(r"Humedad \(m[aá]x\) (\d+)", p["ga"] or "")
+        if re.match(r"(?i)\s*agua", p["ing"]) or (moist and int(moist.group(1)) > 40):
+            t["wet"] = True
         tagged.append((p, t))
         print("PAGE", p["sid"], slug[-1], json.dumps({k: (sorted(v) if isinstance(v, frozenset) else v) for k, v in t.items()}), flush=True)
     stats = collections.Counter()
