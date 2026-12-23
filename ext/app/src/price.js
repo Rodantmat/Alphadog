@@ -6,7 +6,8 @@ import RULES from "./price_rules.json" with { type: "json" };
 export const PRICE_RULES = RULES;
 const FOREIGN_SUFFIX = new RegExp(RULES.foreign_suffix);
 const FOREIGN_SOURCES = new Set(RULES.foreign_sources);
-export const CLOSED_CHAINS = new Set(["colsubsidio", "spid", "merqueo"]);
+// exact source ids, shared with the view. "colsubsidio" (drogueriascolsubsidio.com, drugstores) is open; only the supermarket closed.
+export const CLOSED_CHAINS = new Set(RULES.closed_sources);
 export const NON_STORE_SOURCES = new Set(["off", "ean_cdn", "openfoodfacts"]);
 export const FRESH_DAYS = 7, RECENT_DAYS = 14;
 const DAY = 86400000;
