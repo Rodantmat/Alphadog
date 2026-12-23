@@ -24,6 +24,8 @@ def cap(fn, *a, **k):
         except SystemExit as e: r = e.code
     return r, buf.getvalue()
 
+def norm(x): return re.sub(r"age_h=[0-9.]+", "age_h=N", x)   # wall-clock age of the board ticks between runs (BACKFILL warning line only); nothing else is normalised
+
 def sha(x): return hashlib.sha256(x.encode()).hexdigest()[:16]
 OK = True
 def check(name, ok, detail=""):
@@ -49,6 +51,7 @@ def core():
         os.environ["DRY"] = "1"; os.environ["FORCE"] = "1"; os.environ["DATE"] = d
         # control: OLD twice on the same state
         _, o1 = cap(OLD.snapshot, conn); _, o2 = cap(OLD.snapshot, conn); _, n1 = cap(NEW.snapshot, conn)
+        o1, o2, n1 = norm(o1), norm(o2), norm(n1)
         L_old = o1.splitlines(); L_new_all = n1.splitlines()
         L_new = [x for x in L_new_all if not is_new_line(x, V38)]
         check(f"{d} control OLD==OLD (DB state stable)", o1 == o2, f"lines={len(L_old)} sha={sha(o1)}")
