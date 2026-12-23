@@ -168,7 +168,7 @@ def prepare_legs(raw, app, opts=None, colmap=None, trailing=True):
         info["excluded_whole_lines"] = int((~ok).sum())
         df = df[ok]
     df = df.sort_values(["game_date", "name_key", "prop", "line", "side"], kind="stable").reset_index(drop=True)
-    base = o.base_dec or APP_CFG.get(app, {}).get("base_dec", 1.0)
+    base = o.base_dec or APP_CFG[app]["base_dec"]
     df = df.copy()
     df["dec"] = df.mult.values * base
     dates = np.unique(df.game_date.values.astype(str))
