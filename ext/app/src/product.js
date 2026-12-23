@@ -5,6 +5,7 @@ import { applyProfile } from "./fit.js";
 import { buildPriceBlock } from "./price.js";
 import { buildSeals } from "./seals.js";
 import { parsePgArray } from "./lib/db.js";
+import { buildWhy, whyStatus } from "./why.js";
 
 /** Valid GTIN (8/12/13/14) check digit. */
 export function gtinValid(d) {
