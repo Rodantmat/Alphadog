@@ -296,7 +296,7 @@ def stack_search(C, meta, pnl, y, min_n=30, max_k=3, beam=40, top=3, max_overlap
     score over the SAME search is at least the real best (luck of searching)."""
     n0, S = pnl.shape
     info = dict(base_n=n0, base_roi=float(pnl[:, 0].mean()) if n0 else float("nan"), p_search=float("nan"), tested=0)
-    if not n0 or not C.shape[1]:
+    if not n0 or not C.shape[1] or top <= 0:                   # top 0 = base only, no recipes (it used to mean "no limit")
         return [], info
     base = pnl.mean(0)
     hit = (y == 1).astype(np.float32)
