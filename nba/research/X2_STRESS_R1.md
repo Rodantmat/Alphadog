@@ -33,7 +33,7 @@ Replication: the Underdog flex6 hint reproduces exactly (315 slips, +35.3%; 2425
 | Flex 4 | 6 / 1.5 | 6 / 1.5 | 7.2 / 1.4 |
 | Flex 5, 6 | 10/2.5, 25/2.6/0.25 | unchanged | unchanged |
 
-Sources: help.underdogfantasy.com article 10361407, Underdog posts on X (status 2024891791212720461 and 2082858776411963757), oddsshopper review of 2024-10-10, footballguys 2024/2025, repo `research_leg_values.py` (UD_OLD). The old 6-pick Standard multiplier was **not determinable**; 35x assumed. Flex 4 history before 2026-07 (7.2 vs 6) is only partly sourced. "era_hc" below = table in force plus 1.7% haircut; "today" = current table, no haircut.
+Sources: help.underdogfantasy.com article 10361407, Underdog posts on X (status 2024891791212720461 and 2082858776411963757), oddsshopper review of 2024-10-10, footballguys 2024/2025, repo `research_leg_values.py` (UD_OLD). The old 6-pick Standard multiplier was **not determinable**; 35x assumed. The date of the Flex 4 change to 7.2/1.4 is **assumed** to be 2026-07-30 (current values confirmed on app quotes of 2026-12-23). "era_hc" below = table in force plus 1.7% haircut; "today" = current table, no haircut.
 
 Sleeper: conservative pricing unless stated. Central changes the 2-pick lead by under 1 point; the edge grid mean moves from -24.9% to -21.0%. Sleeper Flex is unconfirmed.
 
