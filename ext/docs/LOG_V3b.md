@@ -26,3 +26,12 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 ## Policy
 - Quality is not lowered: a wrong value is worse than none. Partial or estimated nutrition tables (option C) need Rodo's decision and were not done.
 - No block (403 or captcha) is worked around; helpers skip that source.
+
+## 2026-12-23 about 05:50 UTC - price audit and status check
+- price_snapshot.py fix (commit 23d6011) was committed but the view was not yet in the database: cpdb.price_summary replaced by hand with the script's view. Old view: latest price per (ean, source), 45 days, no filters.
+- Before -> after in price_summary: EANs 120,475 -> 119,979; with 2+ stores 51,859 -> 39,825 (mirror source ids merged); min under COP 100: 19 -> 0; spread over 10x: 1,202 -> 152; spread over 4x (mostly two-store cases): 1,804 -> 350; of which in products 110,450.
+- price_obs (313,743 rows, first seen since Dec 18, latest Dec 23) is not stale: every (ean, source) pair was seen within 5 days. Nothing was deleted. It still holds rows the view ignores, and 6,194 rows with non-EAN store codes.
+- The view is owned by doadmin. The script now keeps running if its role cannot replace the view (test added). Which role the workflow uses was not verified.
+- Open: ext/app/src/price.js reads cpdb.listings directly and applies none of these filters, so a product page can still show a foreign-currency or per-gram price.
+- Not done: R2 thumbnails (products.img_r2 = 0, bucket cpdb-thumbs exists); backup copy to the owner's D: drive (no job or log entry found; his computer was not touched).
+- Nutrition counted over both key formats (per_100): products 180,453; nutrition 11,453; ingredients 22,213; both 5,287; energy 10,246; all seven 7,291; listings 661,306; cpdb schema 3,417 MB.
