@@ -98,7 +98,7 @@ def shims():
             sys.modules.pop("final_slips_build", None)
         return code, out
     for d in DATES[:3]:
-        env = dict(DRY="1", DATE=d, RECHECK_T="60", ANYSTATUS="1")
+        env = dict(DRY="1", DATE=d, RECHECK_T="60", ANYSTATUS="1", ASOF="2026-12-22T21:30:00+00:00", NOW="2026-12-22T21:30:00+00:00")
         c0, o0 = run_shim(OLD, "final_slips_recheck.py", env); c1, o1 = run_shim(NEW, "research_x_v38_cand_recheck.py", env)
         check(f"{d} recheck shim DRY runs on candidate builder (exit 0) and output identical to old shim on old builder", (c0 in (0, None) or isinstance(c0, dict)) and (c1 in (0, None) or isinstance(c1, dict)) and o0 == o1, f"lines={len(o0.splitlines())} sha={sha(o0)}/{sha(o1)}")
         for x in o1.splitlines()[:4]: print("V38V|RECHECK|" + x[:250])
