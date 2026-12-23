@@ -1,0 +1,33 @@
+{
+  "frozen_on": "2026-12-22",
+  "data_through": "2026-12-21",
+  "first_forward_day": "2026-12-22",
+  "purpose": "forward SHADOW test only: paper-log the slips every day, no stake, no production table; engine = nba/research_atlas4_s4.py build4 + research_atlas4_s4b.py specs, pools as-of, payout table UD standard (UDF) / PP-proxy cuts for same-game on non-UD",
+  "rules_frozen": {
+    "ud": "Power only 2 picks; Prediction/hidden legs removed; no single-leg slips; <=1 shared player between slips; player cap 2/day; >=2 different teams; opposing-team stacks only (no same-team, no team 'any')",
+    "pools": "as-of; keys W3(-0.03,mmw) RL|ALL and W1(0.03,mmw) ALL; top-70 candidates per day, ranking key mmw",
+    "no_retuning": "no parameter, spec or pool change during the shadow window; any change starts a new frozen version"
+  },
+  "sets": [
+    {"id": "UD_S1", "app": "underdog", "pool": ["W3", -0.03, "mmw", "RL"], "struct": "P2", "spec": "o2_AN", "spec_def": {"k": 2, "side": "AN", "team": "opp", "env": 0, "nst": 1}, "ns": 8, "note": "best WY (p=0.11)"},
+    {"id": "UD_S2", "app": "underdog", "pool": ["W3", -0.03, "mmw", "ALL"], "struct": "P2", "spec": "o2_AN", "spec_def": {"k": 2, "side": "AN", "team": "opp", "env": 0, "nst": 1}, "ns": 8},
+    {"id": "UD_S3", "app": "underdog", "pool": ["W3", -0.03, "mmw", "ALL"], "struct": "P2", "spec": "o2_UU", "spec_def": {"k": 2, "side": "UU", "team": "opp", "env": 0, "nst": 1}, "ns": 8},
+    {"id": "UD_S4", "app": "underdog", "pool": ["W1", 0.03, "mmw", "ALL"], "struct": "F4", "spec": "o2x2_AN", "spec_def": {"k": 2, "side": "AN", "team": "opp", "env": 0, "nst": 2}, "ns": 12, "note": "lowest frustration (run 5, DD 31u raw)"},
+    {"id": "UD_C_NAT", "app": "underdog", "role": "control", "pool": ["W3", -0.03, "mmw", "RL"], "struct": "P2", "spec": "nat", "ns": 8},
+    {"id": "UD_C_GS1", "app": "underdog", "role": "control", "pool": ["W3", -0.03, "mmw", "RL"], "struct": "P2", "spec": "gs1", "ns": 8},
+    {"id": "UD_C_NAT4", "app": "underdog", "role": "control", "pool": ["W1", 0.03, "mmw", "ALL"], "struct": "F4", "spec": "nat", "ns": 12},
+    {"id": "UD_C_GS14", "app": "underdog", "role": "control", "pool": ["W1", 0.03, "mmw", "ALL"], "struct": "F4", "spec": "gs1", "ns": 12},
+    {"id": "UD_PRIMARY", "app": "underdog", "role": "reference", "builder": "UD2 Standard 2 x3, T.54 RK5 (nba/research_pool_slips.py literal)"},
+    {"id": "PP_L1", "app": "prizepicks", "role": "log_only", "pool": ["W1", 0.0, "mmw", "REG"], "struct": "F6", "spec": "o2_UU", "ns": 8},
+    {"id": "SL_L1", "app": "sleeper", "role": "log_only_payout_unconfirmed", "pool": ["W3", -0.03, "mmw", "REG"], "struct": "F6", "spec": "o2x2_AN", "ns": 8},
+    {"id": "SL_L2", "app": "sleeper", "role": "log_only_payout_unconfirmed", "pool": ["W3", -0.03, "mmw", "REG"], "struct": "P3", "spec": "o2_AN", "ns": 5}
+  ],
+  "daily_log_fields": ["day", "set_id", "slip_no", "legs (player, team, event, prop, side, line, line_type, leg mult)", "pre-game total and spread (morning snapshot)", "settled hits", "payout under UD table", "payout under confirmed table once the paper-confirm read exists", "pair residual z_i*z_j for each same-game pair"],
+  "evaluation": {
+    "look_1": "2027-01-21 (30 days, estimate)", "look_2": "2027-02-20 (60 days)", "look_3": "2027-03-22 (90 days)",
+    "primary_stat": "paired day-block bootstrap (block 5, B=2000): d = ROI(set) - ROI(UD_C_NAT same pool/struct) and d vs UD_C_GS1; forward days only",
+    "adopt_all_of": ["n_days >= 60 and n_slips >= 400", "d vs nat > 0 with the 90% CI excluding 0", "ROI > 0 in both calendar halves of the forward window", "forward UU-opposing pair rho > 0 (one-sided p < 0.1) so the mechanism is present", "paper-confirm read shows standard table (no cut)", "losing-day share <= 55% and longest losing run <= 8"],
+    "reject_if_any": ["after 30 days d vs gs1 < 0", "after 60 days ROI < -5 at matched exposure", "paper-confirm shows a cut table or blocks opposing same-game slips"],
+    "multiplicity": "4 UD sets + 3 log-only sets: Holm over the 4 UD sets at each look; forward data are fresh so no grid correction is needed"
+  }
+}
