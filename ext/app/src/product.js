@@ -54,7 +54,8 @@ export async function fetchProductBundle(sql, p) {
     sql`select domain, has_ingredients, claims, flags, version from cpdb.product_flags where ean = ${p.ean}`,
     sql`select to_jsonb(sellos) as sellos, kcal, is_liquid from cpdb.seals_final where ean = ${p.ean}`,
     sql`select source, price_cop, link, seller, crawled_at from cpdb.listings where ean = ${p.ean} and price_cop > 0 order by crawled_at desc limit 200`,
-    sql`select (current_date - min(first_seen))::int as history_days from cpdb.price_obs where ean = ${p.ean}`,
+    sql`select (current_date - min(first_seen))::int as history_days from cpdb.price_obs where ean = ${p.ean}
+      and price_cop >= ${PRICE_RULES.min_cop} and source !~ ${PRICE_RULES.foreign_suffix} and source <> all(string_to_array(${PRICE_RULES.foreign_sources.join(",")}, ','))`,
     sql`select a.title, a.alert_date, a.kind, a.pdf_url, a.url from cpdb.alert_matches m join cpdb.invima_alerts a on a.url = m.url where m.ean = ${p.ean} order by a.alert_date desc limit 5`,
   ]);
   return { flags: fl[0] || null, seals: sf[0] || null, listings, history: hist[0] || {}, alerts };
