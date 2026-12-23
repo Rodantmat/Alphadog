@@ -339,7 +339,7 @@ def mode_run():
         x = pd.DataFrame(conn.execute("""select game_date, replace(player_id,'nba_',''), prop, side, line, won, mult from nba_research.legs_graded where app=%s and line_type='regular' and won is not null""", (ap,)).fetchall(), columns=["d", "pid", "prop", "side", "aline", "awon", "amult"])
         xl = pd.DataFrame(conn.execute("""select game_date, replace(player_id,'nba_',''), prop, side, line, won, mult, voided from nba_research.legs_graded_live where app=%s and line_type='regular' and (won is not null or voided)""", (ap,)).fetchall(), columns=["d", "pid", "prop", "side", "aline", "awon", "amult", "avoid"])
         x["avoid"] = False; x = pd.concat([x, xl], ignore_index=True).drop_duplicates(["d", "pid", "prop", "side"], keep="last")
-        m_ = df[["d", "pid", "prop", "side", "line"]].merge(x, on=["d", "pid", "prop", "side"], how="left"); have = m_.aline.notna().values | m_.awon.notna().values
+        m_ = df[["d", "pid", "prop", "side", "line"]].merge(x, on=["d", "pid", "prop", "side"], how="left"); have = m_.aline.notna().values & (np.abs(m_.aline.astype(float).values - m_.line.astype(float).values) < 1e-9)      # same line on the app = identical hit/miss, only payout table and voids differ
         awon = np.where(m_.awon.notna().values, m_.awon.fillna(0).values, 0.0).astype(float); avoid = (m_.avoid.fillna(False).values.astype(bool))
         calx = b.cal.get(ap, (1.0, .011)); pv_x = np.where(avoid, 1.0, np.where(b.listed, np.clip(b.pv_raw * calx[0], .003, .99), calx[1]))
         tee(f"R12DER|{ap}|app legs {len(x)} from {x.d.min()}|matched pool legs {int(have.sum())}|known live voids {int(avoid.sum())}|graded days {x.d.nunique()}")
