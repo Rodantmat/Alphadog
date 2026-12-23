@@ -386,6 +386,15 @@ def recheck(cur):
         if need_ing and not res.get("ingredients") and res.get("ocr_text"):
             # stored text re-parsed with today's heading rules (COMPOSICION:, INCI, formula cualitativa), no new OCR
             res["ingredients"] = ocr_reader.parse_text(res["ocr_text"]).get("ingredients")
+        # a rejected single-column per-serving table is re-parsed from its text (serving grams taken from the parentheses)
+        if need_nut and res.get("nutrition_rejected") and res.get("ocr_text"):
+            low = res["ocr_text"].lower()
+            if re.search(r"cantidad por porci", low) and not re.search(r"100\s*(g|ml)\b|por 100", low):
+                ps, sg, basis = ocr_reader.parse_serving_text(res["ocr_text"])
+                if ps and sg and basis == "per_serving":
+                    res = {k: v for k, v in res.items() if k != "nutrition_rejected_reason"}
+                    res.update(serving_g=sg, serving_size=f"{sg:g} g", nutrition_per_serving=ps, per_100_derived_from_serving=True,
+                               nutrition_per_100={k: round(v * 100.0 / sg, 2) for k, v in ps.items()})
         n = res.get("nutrition_per_100")
         nut = None
         if need_nut and n and plausible_rec(res, name):
