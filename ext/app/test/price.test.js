@@ -30,7 +30,7 @@ describe("freshness", () => {
 describe("buildPriceBlock", () => {
   const L = (source, price, d) => ({ source, price_cop: price, crawled_at: ago(d), link: `https://${source}.co/x` });
   it("range, average, cheapest with claim, PUM, hides closed chains and non-store sources", () => {
-    const b = buildPriceBlock([L("d1", 5400, 2), L("ara", 6000, 3), L("exito", 9000, 1), L("colsubsidio", 100, 0), L("merqueo", 100, 0), L("off", 1, 0), L("jumbo", 0, 0)], "900 g", { history_days: 45 }, NOW);
+    const b = buildPriceBlock([L("d1", 5400, 2), L("ara", 6000, 3), L("exito", 9000, 1), L("colsubsidio_mercado", 100, 0), L("merqueo", 100, 0), L("spid", 100, 0), L("off", 1, 0), L("jumbo", 0, 0)], "900 g", { history_days: 45 }, NOW);
     expect(b.cheapest).toMatchObject({ store: "d1", price: 5400, days: 2, status: "fresh" });
     expect(b).toMatchObject({ min: 5400, max: 9000, avg: 6800, n_stores: 3, claim_cheapest_allowed: true, before_after_allowed: true, outdated: false });
     expect(b.unit_price).toMatchObject({ value: 6000, unit: "COP/kg" });
