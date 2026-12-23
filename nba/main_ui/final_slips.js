@@ -1,22 +1,41 @@
 // NBA MAIN UI - final slips (hookup 2026-12-22). Read-only, flag-gated (?src=final): nba_score.final_slips through the view
-// nba_score.final_slips_screen. Default screen (2026-12-22): today's PRIMARY rows only, capped at 1.5u a day; shadow rows need ?src=final. Nothing is written; rollback = flag off + DROP VIEW nba_score.final_slips_screen.
+// nba_score.final_slips_screen. Default screen (2026-12-22): today's playable rows only (PRIMARY, and the wired books marked PLAY/), Underdog capped at 5 slips a day; shadow rows need ?src=final. Nothing is written; rollback = flag off + DROP VIEW nba_score.final_slips_screen.
 import { q } from "./common.js";
 
-const PRIMARY_DAY_CAP_U = 1.5;   // owner 2026-12-22: Underdog total stake capped at 1.5u a day
+// owner 2026-12-22: flat stake per slip on the new sets (the same amounts as the placement page's stake boxes), so every card is enterable
+export const FLAT_USD = { prizepicks: 5, underdog: 2, sleeper: 5, fliff: 10, betr: 2 };
+export const UD_DAY_SLIPS = 5;   // the earlier 1.5u a day at 0.3u a slip = 5 slips, i.e. $10 at $2 a slip
+const APP_NAME = { prizepicks: "PrizePicks", underdog: "Underdog", sleeper: "Sleeper", fliff: "Fliff", betr: "Betr" };
 export async function finalSlipRows(sql, slate, primaryOnly) {
   const has = (await q(sql, "SELECT to_regclass('nba_score.final_slips_screen') IS NOT NULL ok"))[0];
   if (!has || !has.ok) return null;
   const live = slate.mode === "live";   // live slate: only rows built on the slate's PT date from a same-day board (no backfills); replay shows all
   if (primaryOnly && !live) return [];   // the default screen never adds final rows to a replay
-  const rows = await q(sql, `SELECT app, strategy, cand, k, size, structure, legs_json, stake::float stake, role, status, hits, payout::float payout, fresh
-                 FROM nba_score.final_slips_screen WHERE game_date = $1::date ${live ? "AND fresh" : ""} ${primaryOnly ? "AND role = 'PRIMARY'" : ""} ORDER BY app, strategy, k`, [slate.date]);
-  return primaryOnly ? capPrimary(rows) : rows;
+  const rows = await q(sql, `SELECT app, strategy, cand, k, size, structure, legs_json, stake::float stake, role, status, hits, payout::float payout, fresh, payout_note
+                 FROM nba_score.final_slips_screen WHERE game_date = $1::date ${live ? "AND fresh" : ""} ${primaryOnly ? "AND (role = 'PRIMARY' OR payout_note LIKE 'PLAY/%')" : ""} ORDER BY app, strategy, k`, [slate.date]);
+  const all = rows.map(playRow);
+  return primaryOnly ? capPrimary(all) : all;
 }
 
-// rows in their stored order (UDBR before UDHR): a slip that would take the day's primary stake over the cap is left out
+// the wired books (nba/final_books.py, payout_note "PLAY/BOOK books=P4+CAP6 ...") are playable: same treatment as PRIMARY, the book names kept on the card
+export function playRow(r) {
+  const note = String(r.payout_note || "");
+  if (!note.startsWith("PLAY/")) return r;
+  const m = note.match(/books=([A-Za-z0-9+]+)/);
+  const book = m ? m[1] : "BOOK";
+  return { ...r, role: "PRIMARY", status: r.status === "shadow" ? "live" : r.status, book, cand: `${r.cand} [${book}]` };
+}
+
+// Underdog day cap: the builder's primary rows count first (UDBR before UDHR), then the book rows; a slip past the cap is left out. Other apps are not counted.
 export function capPrimary(rows) {
-  let used = 0;
-  return rows.filter(r => { const s = Number(r.stake || 0); if (used + s > PRIMARY_DAY_CAP_U + 1e-9) return false; used += s; return true; });
+  let n = 0;
+  const out = new Set();
+  for (const r of [...rows.filter(x => !x.book), ...rows.filter(x => x.book)]) {
+    if (r.app !== "underdog") { out.add(r); continue; }
+    if (n >= UD_DAY_SLIPS) continue;
+    n++; out.add(r);
+  }
+  return rows.filter(r => out.has(r));
 }
 
 // one placement, one card: a final slip with the same app and the same legs as another card is merged into it, every source named
@@ -39,7 +58,7 @@ export function mergeFinalDuplicates(slips) {
 // the rows in each engine table's own shape (the screen's code path is unchanged); every row carries final: true
 export function withFinalRows(eng, rows) {
   const mk = r => ({ strategy: r.strategy, k: r.k, legs_json: r.legs_json, size: r.size, structure: r.structure, status: r.status, hits: r.hits, payout: r.payout,
-    stake: r.stake, role: r.role, cand: r.cand, final: true, track: `FS ${r.role} ${r.cand}` });
+    stake: r.stake, role: r.role, cand: r.cand, book: r.book, final: true, track: `FS ${r.role} ${r.cand}` });
   const out = { ...eng, pp: [...eng.pp], ud: [...eng.ud], sl: [...(eng.sl || [])], fl: [...(eng.fl || [])], bt: [...(eng.bt || [])] };
   for (const r of rows) {
     if (r.app === "prizepicks") out.pp.push({ ...mk(r), app: "prizepicks", stake_weight: r.stake });
@@ -51,23 +70,20 @@ export function withFinalRows(eng, rows) {
   return out;
 }
 
-// never a PLAY: shadow rows are tracked only; PRIMARY rows are shown with their stake in units (0.3u is under the $1 minimum entry at the $1 unit)
+// shadow rows are tracked only; PRIMARY and book rows are a PLAY at the flat stake of their app
 export function finalAdvice(s, unit) {
   const w = Number(s.stake || 0), st = (Math.round(w * 100) / 100).toFixed(2);
-  if (s.role === "PRIMARY") {
-    if (!unit || !unit.udPlay) return { label: `FINAL PRIMARY ${st}u (paper - Underdog play is off)`, play_usd: null };
-    const usd = Math.round(unit.usd * w * 100) / 100;
-    if (!(usd >= unit.min)) return { label: `FINAL PRIMARY ${st}u = $${usd.toFixed(2)} at your $${unit.usd} Underdog unit - under the $${unit.min} minimum entry, cannot be entered at this unit`, play_usd: null };
-    return { label: `FINAL PRIMARY PLAY $${usd.toFixed(2)} (${st}u, Underdog)`, play_usd: usd };
-  }
-  return { label: `SHADOW ${st}u - tracked only, do not place`, play_usd: null };
+  if (s.role !== "PRIMARY") return { label: `SHADOW ${st}u - tracked only, do not place`, play_usd: null };
+  const app = APP_NAME[s.app] || "Underdog", kind = s.book ? `FINAL BOOK ${s.book}` : "FINAL PRIMARY", usd = FLAT_USD[s.app] || FLAT_USD.underdog;
+  if (app === "Underdog" && (!unit || !unit.udPlay)) return { label: `${kind} $${usd.toFixed(2)} (paper - Underdog play is off)`, play_usd: null };
+  return { label: `${kind} PLAY $${usd.toFixed(2)} (flat, ${app})`, play_usd: usd };
 }
 
 // snapshot key + fingerprint of the final rows (the default fingerprint is untouched; the flag appends this to it)
 export async function finalFingerprint(sql, slate, primaryOnly) {
   const r = (await q(sql, `SELECT 'final:' || count(*) || ':' || coalesce(max(built_at)::text, '') || ':' ||
       md5(coalesce(string_agg(app || strategy || k || status || coalesce(hits::text, '') || stake::text || fresh::text || md5(legs_json::text), ',' ORDER BY app, strategy, k), '')) AS f
-      FROM nba_score.final_slips_screen WHERE game_date = $1::date ${primaryOnly ? "AND role = 'PRIMARY' AND fresh" : ""}`, [slate.date]))[0];
+      FROM nba_score.final_slips_screen WHERE game_date = $1::date ${primaryOnly ? "AND (role = 'PRIMARY' OR payout_note LIKE 'PLAY/%') AND fresh" : ""}`, [slate.date]))[0];
   if (!r || (primaryOnly && r.f.startsWith("final:0:"))) return null;   // no primary row: the default fingerprint stays as it was
   return r.f;
 }
