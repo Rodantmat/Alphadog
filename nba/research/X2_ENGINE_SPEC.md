@@ -124,7 +124,8 @@ Compositions: chunk (top-k chunks), wheel / wheel2 (1 or 2 core legs), combo (ro
 mix_side, mix_game, spread (strong legs dealt across slips).
 
 Exposure defaults (`app_rules`): distinct players in a slip; each leg in one slip; two teams where the app requires it; PP max 2 slips per
-player; UD drop a slip sharing 2+ players; Sleeper and Fliff sharing 4+; Fliff one leg per game. `max_avg_spread=8` (the earlier spread skip
+player; UD drop a slip sharing 2+ players; Sleeper and Fliff sharing 4+; Fliff one leg per game; **Underdog at most one player per team per
+slip** (`max_per_team=1`; a leg with unknown team is not used). `max_avg_spread=8` (the earlier spread skip
 rule) is off unless passed. Structures: PP power and flex 2-6; UD standard 2, 3 and flex 3-6; Sleeper max 2-6 and flex 3-6; Fliff max 2-6;
 Betr perfect and dynamic 2-6. UD 3-pick standard is approved only for top rebound Unders, so treat other UD standard-3 results as research.
 
