@@ -43,3 +43,18 @@ jobs:
             export "$kv"
           done
           python -u nba/final_slips_build.py
+      # wired books (UD P4 / cap 6 / cap 10, PP core): the research engine on the live board, after the builder; first snapshot wins, today only
+      - name: Final books
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+          WRITE: "1"
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^[A-Z][A-Z0-9_]*=[A-Za-z0-9_.,:+-]*$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          case "${MODE:-both}" in snapshot|both) ;; *) echo "BOOKW|not a snapshot run"; exit 0;; esac
+          python -m pip install numpy scipy pandas
+          python -u nba/final_books.py
