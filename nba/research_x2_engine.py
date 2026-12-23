@@ -1013,7 +1013,7 @@ DEFAULT_RULES = dict(one_per_game=None, min_teams=None, max_player_slips=None, m
 def app_rules(app, **kw):
     """owner's standing exposure rules for the app, overridable."""
     r = dict(DEFAULT_RULES)
-    for k in ("one_per_game", "min_teams", "max_player_slips", "max_shared_players"):
+    for k in ("one_per_game", "min_teams", "max_player_slips", "max_shared_players", "max_per_team"):
         r[k] = APP_CFG[app][k]
     r.update(kw)
     if app == "fliff":
