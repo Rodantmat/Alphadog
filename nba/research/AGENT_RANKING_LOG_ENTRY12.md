@@ -63,3 +63,30 @@ PP (base fill; keepwf_def = veto-clean keep-list):
 | PP4 | keepwf_def&mveto3 | 2.21 | +18.8 | +16.4 | +28.3 | -27.3 | 57 | 11 | 27.3 | SHADOW (defl +7.2, HO neg) |
 PP stack: keepwf_def and mveto3 stack ratio .63-.81, marginal of mveto3 +2.2..+2.4 (CI includes 0); pvv35 adds nothing (.92 / .88). trg6 on PP: REJECT (PP5 +2.1, PP4 -3.0 vs rav).
 Mask coverage: pvv removes ~4.1% of top legs; a08q ~4.1%; qover 2.3%; trg6 keeps 30.6%; tmq0 removes 41%.
+
+## 5. Other structures (rank-engine; keepwf_def / combos only on the specs in the S list)
+UD (base, rav refs): UD3 base +1.8, rav +5.7; UD5 base -2.4, rav +2.5; UD6 base +2.3 (26/27 -49.5), rav +8.6 (26/27 -3.9). The gate/veto combo trg6&mvw3b2&a08q is negative on UD3/UD5/UD6 (+2.2/-8.5/-28.0 on rav). mvw3b2 alone and a08q alone were not run on UD3/5/6 (S list held only the combo); a gap, queue for round 13. No UD3/5/6 candidate: REJECT.
+PP: PP2 base -10.4, keepwf_def +3.8 (25/26 +3.6, 26/27 +4.3, deflated +6.8, hold-out -54); PP3P base -0.4, keepwf_def +16.5 (25/26 +8.8, 26/27 +40.3, deflated +6.0); PP3F base -9.0, keepwf_def -0.3; PP6 base +28.1 (25/26 +20.8, 26/27 +53.8, holdout +30.6; n tiny, rav -23 worse), keepwf_def +18.6 (hold-out -54). keepwf_def lifts every PP structure vs base except PP6 and PP3F stays about 0. PP2/PP3P/PP3F/PP6 hold-outs are all deeply negative or based on very few slips: SHADOW PP3P only, rest REJECT.
+
+## 6. Derived Sleeper / Fliff slip level (task 3)
+Sleeper and Fliff have far fewer than 30 graded days, so slips are derived: legs chosen from the UD or PP pool, restricted to legs the app lists at the SAME line, settled on the app's own outcomes with the PP-Flex payout proxy (payouts unconfirmed) and known live voids. Only the live window exists (25/26 = nan; one season, so the "positive in both seasons" rule cannot be met).
+| Source | Struct | ref base | ref rav | best candidate (all 26/27 only) |
+|---|---|---|---|---|
+| PP -> Sleeper | X2 | -12.9 | -13.7 | rav+keepwf_def&mveto3 +10.9 (hold -22) |
+| PP -> Sleeper | X3F | -7.5 | -16.0 | rav+keepwf_def&mveto3 +12.4 |
+| PP -> Sleeper | X4F | -9.2 | -14.5 | base+keepwf_def&pvv35 +20.6, +keepwf_def&mveto3 +18.5 |
+| PP -> Sleeper | X5F | -7.1 | -18.1 | rav+keepwf_def&mveto3 +19.9 (CI wide) |
+| PP -> Fliff | X2 | -13.3 | -12.7 | rav+keepwf_def&mveto3 +10.9 |
+| PP -> Fliff | X3F | -7.2 | -14.5 | rav+keepwf_def&mveto3 +10.0 |
+| PP -> Fliff | X4F | -6.8 | -14.2 | base+keepwf_def&pvv35 +19.3 |
+| PP -> Fliff | X5F | +0.7 | -13.4 | base+mveto3 +18.2 |
+| UD -> Sleeper | X2 / X3F / X4F / X5F | -20.9 / -20.2 / -11.6 / +11.7 | -31.4 / -24.2 / -27.4 / -18.7 | a08q/pvv35 on X5F +15.9 (hold-out -100) |
+| UD -> Fliff | X2 / X3F / X4F / X5F | -14.4 / -12.4 / +4.1 / +21.1 | -15.9 / -19.3 / -7.9 / -16.4 | a08q/pvv35 X5F +20.8-21.9 (hold-out -92) |
+Reading: the PP keep-list (keepwf_def) turns the derived PP->Sleeper/Fliff books from about -7..-13% to about +10..+20% in the live window, but this is one short window, CIs are wide (e.g. X4F dROI +29.7 [+2.6,+59.0] for base+keepwf_def&pvv35 is the only CI that clears 0 at 5%), payouts are the PP proxy, and hold-outs are negative. UD-derived books are negative except X5F (very few slips; hold-out -92..-100). Verdict: PP-derived keep-list on Sleeper/Fliff = SHADOW (log only, no stake decision); UD-derived = REJECT.
+
+## 7. Next 5 ideas
+1. Replay the PP keepwf_def + Kpv rows from the P3-time injury snapshot once logged (spec section), to test point-in-time pv rather than as-of reconstruction.
+2. Run mvw3b2 alone and a08q alone on UD3/UD5/UD6 and PP2/PP3 (missing from this round) plus Power structures.
+3. Recalibrate pv per app weekly from live voids and test whether the factor (.71-.80) is stable; add a late-news (<2h) feature when scratch timestamps are logged.
+4. Test the hold-out failure of mvw3b2 on a longer window: forward-log it 30 days and compare with keepwf_def (positive hold-out on PP4).
+5. Sleeper/Fliff: obtain confirmed payout tables and >=30 graded days, then replace the PP-Flex proxy and re-run X2..X5F with the keep-list.
