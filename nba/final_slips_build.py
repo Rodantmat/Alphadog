@@ -96,6 +96,12 @@ def team_map(conn, d):
 _QC = {}  # per-process cache: graded history rows per app, rank aggregates per (app, line types, RK)
 
 
+def ud_bad_mult(lt, mult):
+    """Underdog pricing defect (SEASON_BAR_P4): a discounted or boosted line stored with a price it cannot pay, mostly the standard 1.7857 default."""
+    if mult is None: return False
+    return (lt == "lower_payout" and float(mult) >= 1.78) or (lt == "higher_payout" and float(mult) <= 1.79)
+
+
 def qualify(conn, app, lts, T, RK):
     """buckets (side,prop,line_type) -> loosest qualifying rank (v3.6 behaviour, season veto on)."""
     return qualify_full(conn, app, lts, T, RK, True)[0]
@@ -127,6 +133,7 @@ def qualify_full(conn, app, lts, T, RK, veto=True):
         by = collections.defaultdict(list)
         for d, s, p, lt, w, m, h in rows:
             if lts and lt not in lts: continue
+            if app == "underdog" and ud_bad_mult(lt, m): continue  # mispriced history never qualifies a bucket
             mm_ = float(m) / 1.7857 if app == "underdog" else 1.0
             by[(d, s, p, lt)].append((float(h or 0) * mm_, float(w), mm_))  # rank key K = hit_rate x MM (UD) / hit_rate (others)
         agg = collections.defaultdict(lambda: [0, 0.0])
@@ -152,6 +159,7 @@ def board_legs(conn, d, app, lts, keep=None):
     by = collections.defaultdict(list)
     for pid, prop, side, lt, line, mult, h, sr, hd, cert in rows:  # rank AND sort key K = hre x MM (UD) / hre (others); live score_roi is the unfitted hand blend, not used
         if lts and lt not in lts: continue
+        if app == "underdog" and ud_bad_mult(lt, mult): continue  # mispriced row never enters selection
         if keep is not None and not keep(pid, prop, float(line)): continue  # v3.6: unplaceable legs are removed BEFORE ranking
         by[(side, prop, lt)].append(dict(pid=pid, prop=prop, side=side, lt=lt, line=float(line), mult=None if mult is None else float(mult), factor=None if mult is None else float(mult), hre=float(h), sr=float(h) * ((float(mult) / 1.7857) if (app == "underdog" and mult is not None) else 1.0),
                                                   ev=float(h) * ((float(mult) / 1.7857) if (app == "underdog" and mult is not None) else 1.0), hand=_hand(h, mult, hd, cert)))
