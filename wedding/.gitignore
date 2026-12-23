@@ -3,3 +3,4 @@ package-lock.json
 src/ort-patched.mjs
 src/ort-factory-patched.mjs
 .wrangler/
+models/

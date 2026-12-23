@@ -1,5 +1,5 @@
 // Finds the faces in a photo and turns each into a short "fingerprint", so the wall knows Rodo, Jessi, and who keeps reappearing.
-// Models: InsightFace buffalo_s (detector det_500m + recognizer w600k_mbf), kept in R2 under models/.
+// Models: InsightFace buffalo_s (detector det_500m + recognizer w600k_mbf), shipped with the Worker as private assets.
 import * as ort from "./ort-patched.mjs";
 import factory from "./ort-factory-patched.mjs";
 import jpeg from "jpeg-js";
@@ -14,7 +14,7 @@ export async function loadFaces(env, wasmModule) {
     ort.env.wasm.wasmBinary = dummy;
   }
   ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
-  const get = async k => { const o = await env.MEDIA.get("models/" + k); if (!o) throw new Error("face model missing: " + k); return new Uint8Array(await o.arrayBuffer()); };
+  const get = async k => { const o = await env.MODELS.fetch("https://models/" + k); if (!o.ok) throw new Error("face model missing: " + k); return new Uint8Array(await o.arrayBuffer()); };
   const det = await ort.InferenceSession.create(await get("det_500m.onnx"));
   const rec = await ort.InferenceSession.create(await get("w600k_mbf.onnx"));
   return (sessions = { det, rec });

@@ -14,6 +14,12 @@ crons = ["* * * * *"]
 binding = "MEDIA"
 bucket_name = "wedding-media"
 
+# the face models travel with the deploy; only the Worker can read them
+[assets]
+directory = "models"
+binding = "MODELS"
+run_worker_first = true
+
 [ai]
 binding = "AI"
 

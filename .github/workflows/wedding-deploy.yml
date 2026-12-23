@@ -19,12 +19,11 @@ jobs:
         with: { node-version: "22" }
       - run: npm install --no-audit --no-fund
         working-directory: wedding
-      - name: Put the face recognition models in storage
+      - name: Fetch the face recognition models
         run: |
           curl -sSLo /tmp/buffalo_s.zip https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_s.zip
           echo "d85a87f503f691807cd8bb97128bdf7a0660326cd9cd02657127fa978bab8b5e  /tmp/buffalo_s.zip" | sha256sum -c
-          unzip -o -q /tmp/buffalo_s.zip det_500m.onnx w600k_mbf.onnx -d /tmp/models
-          for m in det_500m w600k_mbf; do npx --yes wrangler@4 r2 object put wedding-media/models/$m.onnx --file /tmp/models/$m.onnx --remote; done
+          unzip -o -q /tmp/buffalo_s.zip det_500m.onnx w600k_mbf.onnx -d models
         working-directory: wedding
       - run: npx --yes wrangler@4 deploy
         working-directory: wedding
