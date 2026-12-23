@@ -423,7 +423,7 @@ function renderIngredients(vm, ingr) {
   const d = h('details', { class: 'sec', id: 'sec-ing' }, h('summary', null, icon('i-book'), t('ing.title', { n: ingr.items.length }), icon('i-down', 'chev')));
   const inner = h('div', { class: 'in' }); d.append(inner);
   if (!ingr.items.length) { inner.append(h('p', { class: 'muted' }, t('ing.none'))); return d; }
-  inner.append(h('p', { class: 'small muted' }, t('ing.order')));
+  inner.append(h('p', { class: 'small muted' }, t(vm.kind === 'food' ? 'ing.order' : 'ing.order_other')));
   const list = h('div', { class: 'ing' });
   ingr.items.forEach((it) => {
     const label = h('span', { class: it.allergen ? 'al' : '' }, it.raw);
