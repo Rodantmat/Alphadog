@@ -527,7 +527,7 @@ for r in TRK.itertuples():
     else:
         rec["reb_chances"] = (m.get("OREB_CHANCES") or 0) + (m.get("DREB_CHANCES") or 0)
 print(f"tracking leak check: {bad_gp} of {tot_gp} snapshot rows have GP greater than games played through as_of_date", flush=True)
-TRACK_OK = tot_gp > 0 and bad_gp / tot_gp < 0.01
+TRACK_OK = False   # EXCLUDED: snapshots are stale (prior-season values to mid-Nov, then frozen near 13-14 games); see cert
 
 # ---------------------------------------------------------------- market (window consensus)
 MK = {"player_points": "points", "player_rebounds": "rebounds", "player_assists": "assists", "player_threes": "threes_made",
