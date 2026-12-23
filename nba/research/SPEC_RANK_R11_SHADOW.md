@@ -1,0 +1,12 @@
+# SPEC_RANK_R11_SHADOW (round 11, 2026-12-22) - shadow-track spec for the two r10 market vetoes
+
+Nothing in production changes. Research table `nba_research.x_rank_shadow_r11` (create if missing), written by a research workflow that reads the final-slips board snapshot and market_consensus; never by the builder. Sits beside the r9 specs S0/S1/S2 (SPEC_RANK_R9_SHADOW.md); same per-day record and review gate.
+
+Slots (UD2 x3 and UD4 x3 for UD; PP5 x3 and PP4 x3 for PP; T .55 RK 4 / RK 5 as the live builder; placeable-only; playoff skip; void-aware settlement):
+ S0 builder as live (q=K, r=K, BLD, base sort) - control for both apps.
+ S2 builder + rav_hand_shr fill (UD control; PP control is S0 because the rav fill hurts PP: r10 PP5 -0.3 / PP4 -5.4).
+ S3 (UD) = S2 + veto mveto6: drop a leg whose vig-free consensus P(side) is more than 6 points below its hd (hd - pm > .06); consensus = market_consensus 'window' snapshot at the P3 time, main markets, logit-interpolated to the leg line. Legs with no consensus are kept.
+ S4 (PP) = S0 + veto mveto3: same rule with a 3-point margin (hd - pm > .03), base sort.
+ S3b / S4b (the >=2-book variants, new in r11): same vetoes applied only where market_consensus.books >= 2 (R11 tests mveto6b2 / mveto3b2 and the exact-line mv{m,w}{3,6}b2 variants; log both variants every day, the slip only follows the variant the review picks).
+Record per day and per leg (so the veto can be audited without re-running): leg id, hd, pm, books, veto flag per variant (mveto3, mveto6, b2 versions), the leg that replaced it, slip ids, then graded outcome when player_game_log grading is in; daily paired ROI S3-S2, S3-S0, S4-S0 with void-aware settlement. Also store the day's consensus coverage (share of K-top-12 legs with pm and with books>=2): r10 measured 49-55% in 26/27, so a veto that never fires is a real outcome and must be visible.
+Review gate: earliest after 30 graded live days per set (r9 gate): promote only if paired dROI vs control >= +2 with P(>0) >= .80 in BOTH sets of the app, forward ROI not below the control, and the number of vetoed-leg days is >= 25 (otherwise 'insufficient coverage', extend). r10 numbers to beat (backtest, deflated): UD2 +18.8 raw vs +14.2 rav (deflated +2.4), UD4 +18.0 (deflated -1.4); PP5 +13.7 vs +5.2 (deflated -3.2), PP4 +7.2 vs +1.3 (deflated -3.6). Required plumbing: P3-time snapshot of market_consensus ('window') stored with the board snapshot (without it the veto cannot be replayed live).
