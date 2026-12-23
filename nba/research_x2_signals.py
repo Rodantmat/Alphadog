@@ -294,8 +294,8 @@ for r in q("SELECT player_id, norm_name, display_name FROM nba_ref.player_name_m
     NAMES[norm(r.display_name or r.norm_name)].add(p); NAMES[norm(nosuf(r.display_name or r.norm_name))].add(p)
 
 P = {p: {"d": g.d.to_numpy(), "n": g.d.map(dnum).to_numpy(), "season": g.season.to_numpy(), "tid": g.tid.to_numpy(),
-         "gid": g.game_id.to_numpy(), "matchup": g.matchup.to_numpy(),
-         "v": {c: g[c].to_numpy(float) for c in PROPS + ["min", "usg", "is_starter", "pf", "plus_minus"]}}
+         "gid": g.game_id.to_numpy(), "matchup": g.matchup.to_numpy(), "sp": g.start_position.to_numpy(),
+         "v": {c: g[c].to_numpy(float) for c in PROPS + ["min", "usg", "is_starter", "pf", "pfd", "fga", "fg3a", "fta", "plus_minus"]}}
      for p, g in L.groupby("pid")}
 
 
