@@ -321,7 +321,7 @@ def arr(cs, k): return np.array([c.get(k, np.nan) for c in cs], float)
 
 
 def mech_tab(tag, cs, sp):
-    won = arr(cs, "won"); mm = arr(cs, "mm"); ph = arr(cs, "p_hier"); hre = arr(cs, "hre"); val = won * mm; over = np.array([c["side"] == "Over" for c in cs]); s2 = np.array([c["d"] >= sp for c in cs]); res = won - ph
+    won = arr(cs, "won"); mm = arr(cs, "mm"); ph = arr(cs, "p_hier"); hre = arr(cs, "hre"); val = won * mm; over = np.array([c["b"][0] == "Over" for c in cs]); s2 = np.array([c["d"] >= sp for c in cs]); res = won - ph
     tee(f"MECH|{tag}| base: n {len(cs)} won {np.nanmean(won):.3f} p_hier {np.nanmean(ph):.3f} resid {np.nanmean(res):+.4f} value(won*mm) {np.nanmean(val):.3f} over-share {over.mean():.2f}; season2 share {s2.mean():.2f}")
     def seg(m): return f"n {int(m.sum()):5d} won {np.nanmean(won[m]):.3f} resid {np.nanmean(res[m]):+.4f}+-{np.nanstd(res[m])/max(math.sqrt(m.sum()),1):.4f} val {np.nanmean(val[m]):.3f}" if m.sum() > 5 else f"n {int(m.sum())}"
     for f in ("tr5", "tr10", "tr20", "trc7", "trc14", "trc28", "trb10", "trb20", "trl10", "trs", "trE", "trav", "trx", "gl5", "gl10", "gl20"):
