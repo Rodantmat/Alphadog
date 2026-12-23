@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { gtinValid, eanCandidates, buildProductResponse, productHandler, fitHandler, splitIngredients, loadProduct } from "../src/product.js";
+import { gtinValid, eanCandidates, buildProductResponse, productHandler, fitHandler, splitIngredients, loadProduct, fetchProductBundle } from "../src/product.js";
+import { PRICE_RULES } from "../src/price.js";
 import { mockSql } from "./helpers.js";
 
 const NOW = Date.parse("2026-12-20T12:00:00Z");
