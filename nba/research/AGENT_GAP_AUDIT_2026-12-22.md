@@ -132,3 +132,282 @@ Source tags as in ADDENDUM73 section 0 (RANK-Rn, STR-Rn, COMP-En, ROI-En, FAC-Rn
 | nba_score.player_ev_disp | | | ? | ev_cv, ev_mean per player-date (volatility) |
 
 Discrepancies between the logs and the DB (all verified): (a) Betr history exists (see 0.3); (b) CLV for 26/27 is rebuildable from board_snapshots 'close'; (c) injury snapshots cover both seasons (EXT-R3 already corrected the older "no 26/27 source"); (d) Pick6 never used.
+
+## 3. UNTESTED candidate ideas (count at the end of the section)
+
+Legend. DB: Y = in the DB for both seasons; P = partial (one season or short window); N = not in DB. Cost: S = one SQL/script run (<1 h), M = one engine script + a few workflow runs (about a day), L = new data feed / pipeline (days). Pri: H / M / L (judged by expected edge x power x cost; see section 5 for the scored top 20). [R10] = overlaps the in-flight RANK-R10 pre-registration, run only after its result is posted. Every idea inherits the gates in section 6.0. "Untested" check: keyword absent from the 40 log files read AND absent from the ADDENDUM 30-72 titles/verdicts; where a close neighbour was tested, it is named.
+
+### 3A. Own probability models and ranking inputs (22)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| A01 | P(X>line) from minutes distribution x EB-shrunk per-minute rate (count model) is better calibrated than hre at the top ranks | player_game_log, usage, starter_status, injury snapshots, game_lines_snapshots morning | Y | M | H |
+| A02 | Negative binomial per prop (reb, ast, stl, blk, tov, 3pm) with player-level EB dispersion beats a normal/empirical hre on leg log-loss | player_game_log | Y | M | H |
+| A03 | Hurdle / zero-inflated count for blk, stl, 3pm on 0.5/1.5 lines (no model has priced low lines structurally) | player_game_log | Y | M | M |
+| A04 | Conway-Maxwell-Poisson captures under-dispersed 3pm / steals better than Poisson/NB | player_game_log | Y | M | L |
+| A05 | Points: skew-normal / lognormal mixture with sd tied to minutes and usage beats a symmetric hre | game log, usage | Y | M | M |
+| A06 | Quantile GBM (q .05..95) per prop, conformalised (CQR), gives P(over) at every line incl. alt lines | game log + features | Y | M | M |
+| A07 | NGBoost / distributional GBM per prop | same | Y | M | L |
+| A08 | Void-aware EV: P(play) model (status, starter, minutes, rest) lets qualification drop void-prone legs before ranking (slips with a void: -13.1% vs clean +15.6%, STR-R12) | injury snapshots, starter_status, availability_prior | Y | M | M |
+| A09 | Combo props (PRA, PR, PA, RA) priced as sums of jointly simulated components using each player's empirical residual correlation, not as separate hre | game log | Y | M | M |
+| A10 | Fantasy-score props from the component distributions | game log | Y | S | L |
+| A11 | Beta-binomial EB for FG3% / FT% x attempts distribution prices made-3s and points props | game log (fg3a/fg3m) | Y | M | M |
+| A12 | Hierarchical player x opponent x venue partial pooling on per-minute rates (mixed model) | game log, defender_ratings | Y | L | L |
+| A13 | Market-anchored residual model: predict (actual - consensus line) with GBM, then convert to probability | market_consensus, features | Y | M | H |
+| A14 | Non-linear GBM classifier on (features + consensus p + hd) walk-forward, log-loss graded [R10 uses ridge only] | legs_graded, market_consensus | Y | M | M |
+| A15 | Per-player volatility (ev_cv, sd10) x distance of line from mean: low-volatility players are safer at tight lines | player_ev_disp, game log | Y | S | H |
+| A16 | Role-conditioned distributions (starter / 6th man / bench) instead of one pooled rate | starter_status | Y | M | M |
+| A17 | Lineup-scenario mixture: P(key teammate plays) from injury status -> mixture of with/without conditional distributions | injury snapshots, game log WOWY, availability_prior | Y | M | H |
+| A18 | Top-down possession model (spread/total -> team possessions -> player share) vs bottom-up average; the gap is the signal | game_lines_snapshots morning, four_factors | Y | M | M |
+| A19 | Ensemble in log-odds space (as NBA_AI) of hre, A01/A02 and market p | all above | Y | M | H |
+| A20 | Per-prop x side x line-band learned blend weights optimising log-loss, not slip ROI [R10 stack overlaps] | legs_graded, market_consensus | Y | S | H |
+| A21 | Per-minute rate half-life search per stat (rate-level decay, not hit-rate-level; ROI-E6 tested hit-rate decays only) | game log | Y | S | M |
+| A22 | Variance of hre error by prop (heteroscedastic calibration): calibration slope differs by prop/side/line-band; fit slope per cell | legs_graded | Y | S | M |
+
+### 3B. Market and line information (24)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| B01 | Per-book accuracy weights (Brier by book x prop) give a better consensus than the equal-weight mean used in every test | board_snapshots close + game log outcomes (13 books) | Y | S | H |
+| B02 | Book disagreement (p_over_sd, range of lines) marks uncertain legs: veto high disagreement, boost unanimous | market_consensus.p_over_sd, books | Y | S | M |
+| B03 | Devig method matters: power / Shin vs multiplicative vs equal-margin, scored on outcome calibration for two-way props | board_snapshots prices | Y | S | M |
+| B04 | Alt-ladder CDF fit (monotone spline, heavy tails) prices any app line, replacing linear logit interpolation [R10 interpolates only] | rung_market (to 2026-06) | P | M | L |
+| B05 | Other DFS apps as extra "voters": accuracy of Sleeper / Fliff / Betr / Pick6 lines vs sportsbooks; stale-app lines are the edge, sharp-app lines are information | board_snapshots | Y | S | M |
+| B06 | Disagreement index across 5 DFS apps + 13 books (std of normalised lines) as veto/boost | board_snapshots | Y | S | M |
+| B07 | Integer-line pushes: legs on integer lines have a push probability and different refund rules; ROI by line decimal and app is untested | legs_graded.line, board_outcomes | Y | S | H |
+| B08 | Key-number calibration: hre error as a function of the line value (e.g. 24.5 vs 25.5 points) | legs_graded | Y | S | L |
+| B09 | Price asymmetry at the same line (-130/+100 vs -110/-110) carries beyond-devig information | board_snapshots.price | Y | S | M |
+| B10 | Number of books posting a market (liquidity) as a confidence weight in qualification | market_consensus.books | Y | S | M |
+| B11 | Exchange / prediction-market prices (novig, prophetx) as sharp anchor | board_snapshots (3 weeks Nov 2026) | N | L | L |
+| B12 | Morning -> window consensus move as a signal | board_snapshots morning (26/27 only, ~60 days) | P | S | L |
+| B13 | Team-total vs sum-of-player-points coherence: sums that exceed team totals flag over-priced Overs | game_lines + consensus | Y | M | M |
+| B14 | Cross-market consistency per player (points line vs PRA line vs component lines) at consensus level (apps tested only at line level, 2% coverage) | market_consensus | Y | M | L |
+| B15 | App multiplier as a market signal: per-leg multiplier is the app's own probability; deviation of implied app p from consensus p by app and line type | board_snapshots.multiplier, ud_payout_quotes | P | M | M |
+| B16 | Vig/hold of the underlying book market as quality of the consensus | board_snapshots price | Y | S | L |
+| B17 | Hook vs full-point lines: half-point boundary (x.5) legs priced differently across apps | legs_graded, board_snapshots | Y | S | M |
+| B18 | Closing consensus as the evaluation label for all signals (lower variance than W/L) -> see V01 | board_snapshots close | Y (rebuild) | M | H |
+| B19 | Sharp-book subset only (fanduel + draftkings + williamhill) vs all books as the probability source | board_snapshots | Y | S | M |
+| B20 | Window-time snapshot staleness inside P3: lines at 21:16Z vs the hourly board snapshot at tip-60 (EXT-R5 hourly pulls exist since Dec) | x_board_hourly | P | S | M |
+| B21 | Which books lead the move (Granger-style lead/lag among books between window and close) -> weight leaders | board_snapshots window/close | Y | M | M |
+| B22 | Line-vs-consensus gap restricted to the same half-point (exact-line only) vs adjusted gap (all tests used exact-line match, so many legs are dropped) | consensus + rung | Y | S | L |
+| B23 | Over-price vs Under-price vig asymmetry predicting side bias per prop | board_snapshots | Y | S | L |
+| B24 | Consensus calibration by prop x side (is the market itself biased on Unders for pick'em-style props?) | consensus + outcomes | Y | S | M |
+
+### 3C. Leg selection (14)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| C01 | As-of Over source by prop x line type (STR-R11 idea 4): Over-containing slips +26.7 vs Under-only -5.3 contradicts the Over-drop; test Overs as a qualified source, not a drop | legs_graded | Y | S | H |
+| C02 | Joint EB shrink across rank neighbours (RANK-R3 idea 3): rank r borrows from r-1/r+1 and from the other side | legs_graded | Y | S | H |
+| C03 | Leg-level proper-score screen on ALL 2.4M legs for each signal before any slip test (power 100x slip ROI) | legs_graded, prop_universe | Y | S | H |
+| C04 | prop_universe model_p vs hre vs market: three-way log-loss horse race in 25/26 over the whole universe | prop_universe, market_consensus | Y | S | H |
+| C05 | Per-player "reliability" priors: players whose own history of beating hre is persistent (player_resid_coef audit) | legs_graded | Y | M | M |
+| C06 | Team-level reliability (teams where hre systematically errs: coaching/rotation volatility) | legs_graded + team | Y | S | L |
+| C07 | Prop-family allocation limits: cap legs per family per slip (points vs reb/ast vs combos) | composition | Y | S | L |
+| C08 | Minimum-minutes floor (L10 minutes >= m) filter by line-to-mean distance | game log | Y | S | M |
+| C09 | Line distance in standardised units (|line - mean|/sd) as selection rather than hre bucket | game log | Y | S | M |
+| C10 | Exclude legs whose line is a recent-career-high anchor (line set after a spike) | game log, line history | Y | S | M |
+| C11 | Under-minutes-risk Overs: legs with high spread blow-out risk AND fragile minutes (sd10) | game log, game lines | Y | M | M |
+| C12 | Exclude legs on teams playing the second night of a back-to-back WITH a Q partner (compound conditions; singles rejected) | injury, schedule | Y | S | L |
+| C13 | New-prop / new-line-type cold start: shrink toward family prior when n small (26/27-only props lean on Nov-Dec, COMP-E8) | legs_graded | Y | S | M |
+| C14 | Selection by predicted slip-level survival (leg void + hit joint) instead of independent leg ranks | A08 + hre | Y | M | M |
+
+### 3D. Slip construction (12)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| D01 | Slip-EV optimiser with empirical joint outcomes (bootstrap days, pair/triple residual covariance by prop pair) instead of greedy fill by sum of leg keys | legs_graded residuals | Y | M | H |
+| D02 | Greedy vs exhaustive/beam search over the pool for the max-EV slip under shared-player and cap rules | pool | Y | S | M |
+| D03 | Pair selection by empirical copula of leg outcomes by prop-pair and same-game status | legs_graded, ud_payout_quotes same_game | Y | M | M |
+| D04 | Rank-position pairing: always pair one top-rank with one mid-rank leg (barbell) vs all-top | pool | Y | S | L |
+| D05 | Minimise leg-level downside correlation to exposure: diversify by game script (one leg in a likely blowout, one in a close game) | game lines | Y | S | L |
+| D06 | Pair legs by common cause negative covariance (Over + Under of same game total) | pool | Y | S | L |
+| D07 | Dynamic pool refill after each slip (adaptive exposure: reduce key of legs already used) - tested as caps only, not as soft penalty on key | pool | Y | S | M |
+| D08 | Leave-one-out slip repair: replace the weakest leg by the best unused leg subject to caps | pool | Y | S | L |
+| D09 | Slips from different qualification tiers mixed (.59 shallow + .55 deep) with per-tier structure (R12 partial) - systematic grid | pool | Y | S | M |
+| D10 | Prop-type-pure slips (all rebounds / all assists) to exploit same-prop calibration | pool | Y | S | L |
+| D11 | Multiplier-aware pairing: pair high-mult with low-mult legs for the product-payout apps | per-leg mult | P | M | M |
+| D12 | Day-level slip count chosen by pool depth (adaptive n) vs fixed n | pool | Y | S | L |
+
+### 3E. Structures (8)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| E01 | 2P Standard at very high T on UD (R12: T.59 positive) extended to a smoother T grid .56-.60 and to 3-pick Flex at high T | pool | Y | S | M |
+| E02 | Hybrid ladders: 2P + 3F + 4F by day strength measured causally | pool | Y | S | L |
+| E03 | Insurance/protected entries (UD) priced vs Flex (4for4: breakeven 16.8% -> 61.6% for insured 3-leg) - formal compare | ud_payout_quotes | P | S | L |
+| E04 | Power vs Flex for the same legs on PP at the same T (COMP-E8 PP Power 5 shadow) with real PP payout map | pp_leg_multiplier | P | M | M |
+| E05 | Slip size by leg-level hre dispersion: more legs when all are strong | pool | Y | S | L |
+| E06 | "Same leg in two structures" overlap vs "different legs per structure" (diversification test) | pool | Y | S | L |
+| E07 | Per-app structure derived from the app's break-even per leg (UD 2P/3F break-even ~54-58%) | payout maps | Y | S | L |
+| E08 | Sleeper "All-In" vs Classic flex structure (unconfirmed payout; test only after in-app quotes) | in-app | N | L | L |
+
+### 3F. Correlation and hedging between slips (10)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| F01 | Effective number of independent bets per day (same-night serial dependence, STR-R11 idea 3) as the exposure cap | daily pnl | Y | S | H |
+| F02 | Slip-level correlation matrix across the day's slips (shared games) and cap by max correlated exposure | slips | Y | S | M |
+| F03 | Hedging across apps: opposite sides of the same leg on PP vs UD when lines differ (middle) | board_snapshots | Y | M | L |
+| F04 | Game-level cluster exposure: cap by game total points exposure, not by leg count | slips | Y | S | M |
+| F05 | Pace-cluster exposure: cap Over legs from the same high-total game | game lines | Y | S | M |
+| F06 | Daily-PnL beta to league-wide Under hit rate (day factor) and neutralise with side balance by day | legs_graded | Y | S | M |
+| F07 | Day-factor forecasting: does yesterday's Under hit-rate residual predict today's? (ROI-E8: Unders -2..-4.5 pts Dec 13-21) | legs_graded | Y | S | M |
+| F08 | Same-player multi-prop correlation (pts+reb+ast of one player) within Power 2 | game log | Y | S | L |
+| F09 | Same-team assist/points stack in Power 2 (Stokastic) with payout-reduction accounting | ud_payout_quotes same_game | P | M | L |
+| F10 | Joint-day Monte Carlo of the whole portfolio with empirical dependence to set the number of slips by DD target | pnl | Y | S | M |
+
+### 3G. Bankroll and stake (8)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| G01 | Stake scaled by model uncertainty (conformal/CQR width, p_over_sd) rather than mean hre | A06/B02 | Y | S | H |
+| G02 | Multi-slip Kelly with the empirical covariance (Long arXiv 2603.26620 is independent-only; pick'em payouts are non-multiplicative) | pnl | Y | M | M |
+| G03 | Risk-of-ruin-targeted stake ladder with regime filter (CUSUM on residual of Unders) | pnl | Y | S | M |
+| G04 | Drawdown-triggered de-risking tested walk-forward (ROI-E9 regime throttles tested after the fact) | pnl | Y | S | L |
+| G05 | Stake by slip's void exposure | pool | Y | S | L |
+| G06 | Stake by app (Betr/Fliff/Sleeper) when payout unconfirmed: cap by break-even scale k* | quotes | P | S | L |
+| G07 | Fractional Kelly on 2P Standard safe tiers (R12) | pnl | Y | S | L |
+| G08 | Day-bank allocation across tiers (.59/.57/.55) by marginal DD per unit | pnl | Y | S | M |
+
+### 3H. Timing (8)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| H01 | Morning placement (before news) vs P3 window: stale favourable lines captured early; test on 26/27 morning snapshots | board_snapshots morning | P | M | M |
+| H02 | Per-leg placement time = tip - 45 min (post lineup confirmations) | x_online_status | P | M | M |
+| H03 | News-triggered rebuild only when a key teammate status changes (event study of lines vs teammate-out) | injury snapshots + lines | Y | M | M |
+| H04 | Half-day lag: do UD lines react slower than PP/books to Out news? measure reaction latency by app | board_snapshots hourly | P | M | M |
+| H05 | Early-slate vs late-slate performance (first-tip bucket) | legs_graded + calendar | Y | S | L |
+| H06 | Weekend / holiday / early-tip slates (28% of slates) have different calibration | calendar | Y | S | M |
+| H07 | Build at P3 vs rebuild at T-30 comparison with real boards (EXT: only from 12-22) | final_slips | P | S | L |
+| H08 | Window vs close line selection: pick the app whose line has not moved yet (stale-app index) | board_snapshots | Y | M | M |
+
+### 3I. Cross-app (8)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| I01 | Pick6 (DraftKings) lines as a seventh app and as an extra voter | board_snapshots pick6 | Y | M | M |
+| I02 | PP "promo" and Betr boosted multipliers (betr_quote.perfect_boosted, prizepicks_promo rows) as +EV promos | betr_quote, board_snapshots | P | M | M |
+| I03 | UD higher/lower-payout ladder of the same player vs consensus implied rung probability | underdog_ladder_history, rung | P | M | M |
+| I04 | Leg-level app choice by calibrated EV with per-app multiplier for Sleeper/Fliff (product-of-multipliers; k*=0.8-1.1) | in-app | P | M | M |
+| I05 | PP vs UD same-leg line gap as a boost (easier by >=1 line) - ONL-E2: no benefit beyond hre in 25/26 | legs | Y | S | L |
+| I06 | Cross-app bankroll: shift stake toward the app with the lowest observed daily-PnL correlation | pnl | Y | S | L |
+| I07 | Fliff own-multiplier legs (alt multipliers 1.16-6.37 inflate flat-proxy ROI) priced correctly | fliff board | P | M | M |
+| I08 | Sleeper steals Under lead (p .056) revisited with real multipliers | sleeper | P | M | L |
+
+### 3J. Data sources (10)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| J01 | Betr graded history rebuilt for 25/26 from betr_us_dfs lines + game logs (logs claim none) | board_snapshots betr_us_dfs | Y | M | H |
+| J02 | Pick6 graded history rebuilt (656k rows) | board_snapshots pick6 | Y | M | M |
+| J03 | NBA official L2M / referee assignment feeds (pre-game assignments only 26/27) | nba_ref | P | M | L |
+| J04 | Play-by-play derived shot-location/usage by lineup for 25/26 (as-of profiles exist only 26/27) | external | N | L | M |
+| J05 | Second Spectrum / tracking hustle stats back-history | external | N | L | L |
+| J06 | Rotowire projected minutes / starters feed (ToS risk, shadow only) | external | N | L | M |
+| J07 | FanDuel/DraftKings alt-line ladders at P3 for 26/27 (alt ladders end 2026-06) | feed | N | L | M |
+| J08 | Closing-line archive build for 26/27 consensus (see V01) | board_snapshots | Y | M | H |
+| J09 | Coach/rotation tendencies from period logs (minutes in Q4 by margin) | player_period_log | Y | M | M |
+| J10 | Weather/arena/altitude combos | arenas | Y | S | L |
+
+### 3K. Line types (6)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| K01 | Per-player rung choice by max (calibrated p x per-rung multiplier) on UD ladders (price_shop_ledger) | price_shop_ledger, ladders | P | M | M |
+| K02 | UD lower_payout line is where the primary's edge lives (R12): characterise by prop and line distance, find sub-pockets with persistent edge | legs_graded | Y | S | H |
+| K03 | Demon legs as the Over component in Power with high T (R12: 7 cells positive both seasons, lottery) with block bootstrap | legs_graded | Y | S | L |
+| K04 | PP goblin Under legs priced with product payouts (pp_leg_multiplier) | pp_leg_multiplier | P | M | L |
+| K05 | Standard vs lower/higher line shift as a probability shifter (the apps' own p) | ud_payout_quotes | P | M | M |
+| K06 | Hidden/prediction legs: leg-level evidence they win 74% at mult 1.06 - find placeable equivalents | ud_line_flags | P | S | L |
+
+### 3L. Player archetypes (8)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| L01 | Floor players (low minutes sd, stable role) vs boom-bust: archetype from 3 seasons of minutes/usage clusters | game log | Y | S | M |
+| L02 | Big men rebound Unders after teammate big out (opposite direction) | game log | Y | S | L |
+| L03 | Rookies / second-year / age curve in-season trend | players_asof | Y | S | L |
+| L04 | Two-way / G-league call-ups and injury replacements | rosters | P | M | L |
+| L05 | High-usage guards: assists Under when usage-sharing teammate returns | on/off | Y | S | L |
+| L06 | Foul-prone players: PF-per-minute -> early foul trouble minutes risk | game log | Y | S | M |
+| L07 | Free-throw-rate archetype: points over/under sensitivity to referee crew (REF1-3 tested at crew tercile only) | officials | Y | S | L |
+| L08 | Team role-stability index (lineup continuity from lineup_profile) | lineup_profile | P | M | L |
+
+### 3M. Game-script models (7)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| M01 | Blowout minutes curve per player from period logs (Q4 minutes by margin bucket) feeds A01 | player_period_log, spread | Y | M | H |
+| M02 | Team-total / spread / total joint simulation of the game script and player stat conditional distributions | game lines, game log | Y | L | M |
+| M03 | Under legs in close-game (small spread, low total) vs blowout (starters sit) | game lines | Y | S | M |
+| M04 | Garbage-time rebounds/assists for bench players (Over bench legs in blowouts) | period log | Y | S | M |
+| M05 | Overtime probability by spread (extra minutes) as a small Over boost | game lines | Y | S | L |
+| M06 | Second-half lines unavailable; derive first-half/second-half distributions from period log for halftime-correlated structure | period log | Y | M | L |
+| M07 | Playoff-like intensity games (national TV, rivalry) | calendar | P | M | L |
+
+### 3N. Matchup models (8)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| N01 | Defender-level matchup ratings (nba_ref.defender_ratings, as-of, 2024-11..) for points/assists per leg | defender_ratings | Y | M | M |
+| N02 | Positional True-DvP weighted by minutes-at-position (FantasyLabs) vs our crude oppdefpos | game log + dvp | P | M | L |
+| N03 | Opponent-specific stat-allowed index [R10 opp EB k=200 in flight] | game log | Y | M | M |
+| N04 | Switch-rate / help-block rate of the opponent for rebounds/blocks | defender_ratings | Y | M | L |
+| N05 | Play-type exposure x opponent defensive play-type percentile (26/27 only) | playtype asof | P | M | L |
+| N06 | Opponent rim-protection index for big-man points Unders | defender_ratings, blocks | Y | S | L |
+| N07 | Opponent 3PA allowed rate vs shooter 3PA rate for 3pm | team logs | Y | S | M |
+| N08 | Opponent turnover-forcing pace for guard tov Overs | team four factors | Y | S | L |
+
+### 3O. Referees / officiating (4)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| O01 | Pre-game crew assignments (26/27) with as-of crew PF/FTA from game_officials 3 seasons: only the assigned-crew version is not post-game | referee_assignments, game_officials | P | M | L |
+| O02 | Crew x team pair residuals (arXiv 2605.17845: weak) on totals | game_officials | Y | S | L |
+| O03 | Crew foul-call volume vs player FT-attempt props | officials, game log | Y | S | L |
+| O04 | Lead referee only vs crew mean | officials | Y | S | L |
+
+### 3P. Injuries and rotation (8)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| P01 | WOWY ridge: per-player rate shifts when each teammate is out (3 seasons of game logs), EB-shrunk, as features for A01/A17 | game log | Y | M | H |
+| P02 | Report-time hazard: Questionable status resolves to Out with probability by time-to-tip (use for staged placement) | injury snapshots | Y | S | M |
+| P03 | Next-man-up Overs (Action Network "hidden value") measured as-of at the snapshot time | injury, game log | Y | M | M |
+| P04 | Multiple stars out (>=2 of top-3 by minutes): non-linear usage effects | injury | Y | S | M |
+| P05 | Returning-from-injury minutes restriction as a continuous hazard (TI4 tested a flag) | game log | Y | S | L |
+| P06 | Team-level injury load index (sum of missing minutes) vs pace and totals | injury | Y | S | L |
+| P07 | Late-scratch base rate (23.5% of sits unlisted) by team/starter/arrival time as leg risk | injury, game log | Y | S | M |
+| P08 | Rest-day announced load management patterns (stars on second night, age>=33) | schedule | Y | S | L |
+
+### 3Q. Schedule, travel, rest (5)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| Q01 | Rest differential (team rest minus opponent rest) as a continuous covariate in A01 (arXiv 2112.14649: +0.35 net rating per rest day) | calendar | Y | S | L |
+| Q02 | 3-games-in-4-nights team effect on minutes of starters (paper: -1.29 net rating) | calendar | Y | S | L |
+| Q03 | West-to-east red-eye / travel-sequence (Charest 2021: away-home -4% per 500 km) | arenas, calendar | Y | S | L |
+| Q04 | Back-to-back on the road vs home as a game-level pace/total factor | calendar | Y | S | L |
+| Q05 | Season-phase effects (post All-Star, March load management, tanking teams) | calendar | Y | S | M |
+
+### 3R. In-season trends and regression to the mean (8)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| R01 | Regression of recent over-performance: legs whose L10 mean beats season mean by >1 sd regress (Over on spike lines) | game log | Y | S | M |
+| R02 | Line stickiness: books anchor on season mean while L10 mean moved - test line-minus-L10 gap by side | game log + lines | Y | S | M |
+| R03 | Season-start vs season-end calibration drift of hre (month-of-season) | legs_graded | Y | S | M |
+| R04 | Bayesian updating of the day factor (league-wide Under bias) with exponential decay | legs_graded | Y | S | M |
+| R05 | Calibration by days-since-last-injury | game log | Y | S | L |
+| R06 | Minutes trend vs stat-rate trend decomposition (which one persists) | game log | Y | S | M |
+| R07 | Player-specific hit-rate persistence by prop (random-effects variance) | legs_graded | Y | S | M |
+| R08 | 3-season-weighted priors for per-minute rates with age adjustment | game log | Y | S | L |
+
+### 3S. Pace and possessions (4)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| S01 | Pace-adjusted per-possession rates replace per-minute rates in A01 | four_factors, advanced | Y | M | M |
+| S02 | Matchup pace = f(team pace, opp pace) vs the book total as the pace input | team_game_log_advanced | Y | S | L |
+| S03 | Possession share change when a ball-handler is out | game log | Y | M | M |
+| S04 | Pace regime by month (rule changes 2026 tweaks per KSL/AP) | team logs | Y | S | L |
+
+### 3T. Evaluation and meta-method (10)
+| ID | Hypothesis | Data | DB | Cost | Pri |
+|---|---|---|---|---|---|
+| V01 | CLV-proxy harness: score every candidate signal by window->close consensus move and by closing-line p (variance 30x lower than W/L); rebuild 26/27 close from board_snapshots | board_snapshots close | Y | M | H |
+| V02 | Leg-level proper-score harness (log-loss, Brier, calibration slope) across all legs, paired day-block bootstrap, as the first gate for every signal | legs_graded | Y | S | H |
+| V03 | Minimum detectable effect table: ROI MDE for each set given n slips and day clustering; kill tests whose MDE > the target lift | any | Y | S | M |
+| V04 | Frozen forward-test registry with pre-registered rule list (R12 idea 1) run on a scheduled task | x_ tables | Y | M | M |
+| V05 | Common random numbers for tie-breaks: a deterministic, seed-averaged evaluator (baseline moves +-5 pts with row order) | evaluator | Y | S | H |
+| V06 | Nested walk-forward for every adoption (config choice on prior months only) | any | Y | M | M |
+| V07 | Selection-bias estimator: simulate the best-of-N procedure on shuffled outcomes to deflate per family size, not a flat -8 | any | Y | S | M |
+| V08 | Season-block bootstrap of rank order stability for T/RK plateaus | any | Y | S | L |
+| V09 | Out-of-universe test: train on props, test on props never seen in qualification (new-prop cold start) | legs_graded | Y | S | M |
+| V10 | Replay-freeze test (conflict #15 still open): replay 5 days with maps frozen | production replay | P | M | M |
+
+Count: 3A 22 + 3B 24 + 3C 14 + 3D 12 + 3E 8 + 3F 10 + 3G 8 + 3H 8 + 3I 8 + 3J 10 + 3K 6 + 3L 8 + 3M 7 + 3N 8 + 3O 4 + 3P 8 + 3Q 5 + 3R 8 + 3S 4 + 3T 10 = 192 ideas (S about 113, M about 70, L about 9).
+Seed-expansion check (owner rule: 3 examples -> ~50, 6 -> ~100): the 6 owner families (rankings, trailings, layering, signals, composition, structure) were extended to 192 ideas across 20 families; about 113 of them are "S" cost (one script run).
