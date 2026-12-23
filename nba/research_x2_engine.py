@@ -29,18 +29,24 @@ COLMAP = {c: c for c in (
 BOOK_COLS = ["p_pin", "p_dk", "p_fd", "p_mgm", "p_bov", "p_nov", "p_px"]
 REQUIRED = ["game_date", "app", "name_key", "prop", "line", "side", "line_type", "mult", "mult_src"]
 
-# base_dec: decimal value of a 1.0x leg for FLAT single-leg ROI = 1 / best per-leg break-even of the app (X2_PRICING_CERT).
-# Apps whose multiplier already is a decimal price (Sleeper, Fliff) use 1.0.
+# `mult` means different things by app. PrizePicks / Underdog: payout MODIFIER relative to the table (regular 1.0); Sleeper / Fliff:
+# the per-leg decimal price; Betr: no multiplier (table payout). Flat single-leg value = mult x base_dec, where base_dec is the
+# per-leg equivalent of the reference table: 1 / break-even from the pricing module (Underdog 2-pick Standard = sqrt(3.5)).
+# Apps not listed (fliff_sb = unidentified second Fliff feed, pick6 = not one of the owner's five) are refused.
+def _per_leg(app, structure, n):
+    return 1 / breakeven(app, structure, n)
+
+
 APP_CFG = {
-    "prizepicks": dict(base_dec=1 / 0.5421, one_per_game=False, min_teams=2, max_player_slips=2, max_shared_players=None,
+    "prizepicks": dict(base_dec=_per_leg("prizepicks", "flex", 6), max_per_team=None, one_per_game=False, min_teams=2, max_player_slips=2, max_shared_players=None,
                        structures=[("power", n) for n in (2, 3, 4, 5, 6)] + [("flex", n) for n in (2, 3, 4, 5, 6)]),
-    "underdog": dict(base_dec=1 / 0.5345, one_per_game=False, min_teams=2, max_player_slips=None, max_shared_players=1,
+    "underdog": dict(base_dec=_per_leg("underdog", "standard", 2), max_per_team=1, one_per_game=False, min_teams=2, max_player_slips=None, max_shared_players=1,
                      structures=[("standard", 2), ("standard", 3)] + [("flex", n) for n in (3, 4, 5, 6)]),
-    "sleeper": dict(base_dec=1.0, one_per_game=False, min_teams=2, max_player_slips=None, max_shared_players=3,
+    "sleeper": dict(base_dec=1.0, max_per_team=None, one_per_game=False, min_teams=2, max_player_slips=None, max_shared_players=3,
                     structures=[("max", n) for n in (2, 3, 4, 5, 6)] + [("flex", n) for n in (3, 4, 5, 6)]),
-    "fliff": dict(base_dec=1.0, one_per_game=True, min_teams=1, max_player_slips=None, max_shared_players=3,
+    "fliff": dict(base_dec=1.0, max_per_team=None, one_per_game=True, min_teams=1, max_player_slips=None, max_shared_players=3,
                   structures=[("max", n) for n in (2, 3, 4, 5, 6)]),
-    "betr": dict(base_dec=1 / 0.5425, one_per_game=False, min_teams=2, max_player_slips=None, max_shared_players=None,
+    "betr": dict(base_dec=_per_leg("betr", "dynamic", 5), max_per_team=None, one_per_game=False, min_teams=2, max_player_slips=None, max_shared_players=None,
                  structures=[("perfect", n) for n in (2, 3, 4, 5, 6)] + [("dynamic", n) for n in (2, 3, 4, 5, 6)]),
 }
 BASE_PERIODS = ["2425", "2526", "26A", "26B1", "26B2"]
