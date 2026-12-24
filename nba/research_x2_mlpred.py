@@ -375,7 +375,7 @@ def leak(raw, ex, stat, ctx):
 QS = [.05, .1, .2, .3, .4, .5, .6, .7, .8, .9, .95]
 def save(c, ctx, LC, LD, exp):
     r, D = ctx["rows"], ctx["D"]; m = np.flatnonzero(LD.oof & (D >= "2024-10-01").values & (np.maximum(LD.mp, LC.mp) >= exp)); m = m[np.lexsort((r.pid.values[m], D.values[m]))]; ds = D.dt.strftime("%Y-%m-%d").values; arr = lambda v: "{" + ",".join(f"{x:.4g}" for x in v) + "}"; T = SCH + "_proj"; q = []
-    for s in EV: F = ladder(LD, s, m); q.append(np.column_stack([np.round(np.maximum(quant(F, a), 0) * 10).astype(int) for a in QS]))
+    for s in EV: F = ens(ctx, LD, ctx["old"], s, m)[0]; q.append(np.column_stack([np.round(np.maximum(quant(F, a), 0) * 10).astype(int) for a in QS]))
     QQ = np.hstack(q); A = [np.column_stack([getattr(L, k)[s][m] for s in TG]) for L in (LC, LD) for k in ("mu", "ph")]; assert all(np.isfinite(a).all() for a in A)
     with c.cursor() as cur:
         cur.execute(f"DROP TABLE IF EXISTS {SCH}_proj, {SCH}_props, {SCH}_cal"); cur.execute(f"CREATE TABLE {T} (game_date date, player_id int, game_id int, asof_universe boolean, status \"char\", exp_min real, mean real[], phi real[], abs_exp_min real, abs_mean real[], abs_phi real[], abs_q10 smallint[])")
