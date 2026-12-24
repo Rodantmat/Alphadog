@@ -400,6 +400,10 @@ def finish_means(MU, FX, mp, qm, qs=None, RQ=None):
     adj = [qm[i] / np.maximum(mp * FX["SH"][f"min_q{i+1}"], .1) for i in range(4)]
     for s in BASE:
         z = [FX["SH"][f"{s}_q{i+1}"] * adj[i] for i in range(4)]; tot = sum(z); k = np.where(tot > 1, 1 / tot, 1.)
+        if RQ is not None:
+            for i in range(4): RQ[f"{s}_q{i+1}"] = np.maximum(MU[s] * z[i] * k, .003)
+        if qs:
+            z = [np.exp(np.clip(qs[f"{s}_q{i+1}"][0] + qs[f"{s}_q{i+1}"][1] * np.log(np.maximum(MU[s] * z[i] * k, .003)) + qs[f"{s}_q{i+1}"][2] * np.log(qref(FX, s, str(i + 1), mp)), -8, 6)) / MU[s] for i in range(4)]; tot = sum(z); k = np.where(tot > 1, 1 / tot, 1.)
         for i in range(4): MU[f"{s}_q{i+1}"] = np.maximum(MU[s] * z[i] * k, .003)
         MU[s + "_h1"] = MU[s + "_q1"] + MU[s + "_q2"]; MU[s + "_h2"] = np.maximum(MU[s] - MU[s + "_h1"], .003)
     for x in [""] + ["_" + a for a in PERIODS]:
