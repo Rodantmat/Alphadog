@@ -43,3 +43,10 @@ def test_picture_download_waits_when_asked_and_stops_on_refusal(monkeypatch):
     assert B.Pace().get("https://h.example/a.jpg").status_code == 403 and not answers
     answers[:] = [_R(429, {"Retry-After": "3600"})]
     assert B.Pace().get("https://h.example/a.jpg").status_code == 429 and not answers
+
+
+def test_store_cdn_names_share_one_slow_queue():
+    import barcode_pics as B
+    a, b = B.limit_group("carulla.vteximg.com.br"), B.limit_group("metroio.vteximg.com.br")
+    assert a == b and a[1] >= 5
+    assert B.limit_group("images.openfoodfacts.org") == ("images.openfoodfacts.org", 1.0)

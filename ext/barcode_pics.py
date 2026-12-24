@@ -297,6 +297,12 @@ def stage_pages(con, only=None):
 
 
 # ---------------------------------------------------------------- verify and apply
+def limit_group(host):
+    """Hosts that share one rate limit, and the gap between our requests to them. The VTEX picture CDN answered 429 at
+    one request a second per store name, so all store names share one queue at one request every 5 seconds."""
+    return ("vtex-cdn", 5.0) if host.endswith(".vteximg.com.br") else (host, 1.0)
+
+
 class Pace:
     """Polite picture download: a gap between requests; on 429 wait what the host asks (once) and slow down."""
     def __init__(self, gap=1.0):
@@ -323,20 +329,22 @@ def stage_apply(con):
     rows = con.execute("""select c.ean, c.url from cpdb.pic_candidates c join cpdb.products p using(ean)
         where """ + NO_PIC + """ and c.status='new' and not cpdb.img_is_junk(c.url, c.ean)""").fetchall()
     rows = [r for r in rows if urlsplit(r[1]).hostname not in REFUSED]
-    blocked, slots, lock = {}, collections.defaultdict(Pace), threading.Lock()
+    rows.sort(key=lambda r: r[1])
+    blocked, slots, lock, have = {}, {}, threading.Lock(), collections.Counter()
 
     def check(row):
         ean, url = row
         host = urlsplit(url).hostname
+        group, gap = limit_group(host)
         with lock:
-            pace = slots[host]
+            pace = slots.setdefault(group, Pace(gap))
         with pace.lock:   # one request at a time per image host, at least a second apart
-            if host in blocked:
+            if group in blocked or have[ean]:   # one good picture per product is enough
                 return ean, url, "new", None
             try:
                 r = pace.get(url)
                 if r.status_code in (403, 429):   # refused, or still limiting us after waiting: leave the host alone
-                    blocked[host] = r.status_code
+                    blocked[group] = r.status_code
                     print("blocked, image host skipped:", host, r.status_code, flush=True)
                     return ean, url, "new", None
                 if r.status_code != 200 or not r.headers.get("content-type", "").startswith("image/"):
@@ -347,6 +355,7 @@ def stage_apply(con):
                 lo = im.convert("L").resize((32, 32)).getextrema()
                 if lo[1] - lo[0] < 25:
                     return ean, url, "blank", None
+                have[ean] += 1
                 return ean, url, "ok", hashlib.md5(r.content).hexdigest()
             except Exception:
                 return ean, url, "broken", None

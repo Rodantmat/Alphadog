@@ -47,7 +47,9 @@ def call(prov, key, q):
     if prov == "serper":
         r = requests.post("https://google.serper.dev/images", headers={"X-API-KEY": key, "Content-Type": "application/json"},
                           json={"q": q, "gl": "co", "hl": "es", "num": 20}, timeout=30)
-        if r.status_code != 200: return None, r.status_code
+        if r.status_code != 200:
+            print("serper answered", r.status_code, r.text[:200], flush=True)
+            return None, r.status_code
         return [(x.get("title"), x.get("imageUrl"), x.get("link"), x.get("imageWidth"), x.get("imageHeight"))
                 for x in r.json().get("images", [])], 200
     if prov == "serpapi":

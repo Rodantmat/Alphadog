@@ -38,7 +38,7 @@ def main():
         and p.ean !~ '^2' and not exists (select 1 from cpdb.pic_search_log s where s.ean=p.ean)
         and not exists (select 1 from cpdb.pic_candidates c where c.ean=p.ean and c.status in ('new','ok'))
         order by (p.ean ~ '^77[01]') desc, (p.nutrition is not null) desc, p.n_sources desc, p.ean limit %s""", (budget,)).fetchall()
-    hit = 0
+    hit = done = 0
     for ean, name, brand in rows:
         res, st = A.call("serper", key, f"{name} {brand}".strip())
         if st != 200:
@@ -48,8 +48,9 @@ def main():
             q("insert into cpdb.pic_candidates (ean,url,source,rank) values (%s,%s,'serper',%s) on conflict do nothing", (ean, img, rank))
         hit += bool(imgs)
         q("insert into cpdb.pic_search_log (ean, found) values (%s,%s) on conflict do nothing", (ean, bool(imgs)))
+        done += 1
         time.sleep(0.3)
-    print({"searched": len(rows), "with_candidate": hit}, flush=True)
+    print({"searched": done, "with_candidate": hit}, flush=True)
 
 
 if __name__ == "__main__":
