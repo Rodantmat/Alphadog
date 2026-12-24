@@ -579,6 +579,8 @@ def evaluate_app_rows(d, u, p_over):
                     for margin in [0.0, 0.02, 0.04]:
                         sel = a.loc[ix]
                         s = sel[(sel[col] > be.loc[ix] + margin) & sel.won.notna()]
+                        if who == "model_priced":
+                            s = s[s.priced]
                         row = {"app": app, "season": season, "rule": label, "by": who, "margin": margin,
                                "n": int(len(s)), "per_day": round(len(s) / max(days, 1), 2)}
                         if len(s):
