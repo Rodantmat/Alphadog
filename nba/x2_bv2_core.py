@@ -76,7 +76,7 @@ def load(c, datadir="nba/data"):
 
 def prep(raw, before=None):
     """before = D: every result dated on or after D is removed first (live path). Schedule rows stay."""
-    h, t, p, s = raw["h"].copy(), raw["t"].copy(), raw["p"], raw["s"]
+    h, t, p, s = raw["h"].copy(), raw["t"].copy(), raw["p"], raw["s"]; ident = t[["gid", "tid", "d", "season", "matchup"]]     # who plays whom and when: schedule facts, no result
     if before is not None: h = h[h.d < before]; t = t[t.d < before]
     h["fg2a"] = h.fga - h.fg3a; h["fg2m"] = h.fgm - h.fg3m
     p = p.copy(); p["fg2a"] = p.fga - p.fg3a; p["fg2m"] = p.fgm - p.fg3m
