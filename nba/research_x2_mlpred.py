@@ -369,8 +369,9 @@ def leak(raw, ex, stat, ctx):
         for A, B, nm in ((ctx["C"][i], b["C"][j], ctx["cn"]), (ctx["A"][i], b["A"][j], ctx["an"])): e = ~np.isclose(A, B, rtol=1e-4, atol=1e-4, equal_nan=True); bad += int(e.sum()); tot += e.size; who += [nm[q] for q in np.flatnonzero(e.any(0))]
         pr = []
         for z, q in ((ctx, i), (b, j)): tr = np.flatnonzero(z["played"] & (z["D"] < d).values); dt = Data(np.hstack([z["C"], z["A"]]), tr, weights(z["D"], d, tr, HP["hl"])); pr.append([dt.gbm(np.maximum(z["y"][s].values[tr], 0), ob, 100, te=q)[0] for s, ob in (("min", "regression"), ("pts", "poisson"), ("pra", "poisson"))])
-        o.append((str(d.date()), full, len(k), tot, bad, ",".join(who[:12]), *[float(np.abs(a - c_).max()) for a, c_ in zip(*pr)])); log("leak", o[-1])
-    show("leak_audit", pd.DataFrame(o, columns=["date", "rows_full_asof", "rows_matched", "values", "different", "which", "max_diff_min", "max_diff_pts", "max_diff_pra"]))
+        df = ~(np.isclose(ctx["C"][i], b["C"][j], rtol=1e-4, atol=1e-4, equal_nan=True).all(1) & np.isclose(ctx["A"][i], b["A"][j], rtol=1e-4, atol=1e-4, equal_nan=True).all(1)); debut = b["FX"]["ix"][j] < 0
+        o.append((str(d.date()), full, len(k), tot, bad, ",".join(who[:12]), int(df.sum()), int((df & debut).sum()), *[float(np.abs(a - c_)[~df].max()) for a, c_ in zip(*pr)])); log("leak", o[-1])
+    show("leak_audit", pd.DataFrame(o, columns=["date", "rows_full_asof", "rows_matched", "values", "different", "which", "rows_different", "of_which_no_earlier_game", "max_diff_min_other_rows", "max_diff_pts", "max_diff_pra"]))
 
 
 # ------------------------------------------------------------------ storage (own tables only)
