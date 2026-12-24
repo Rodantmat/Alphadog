@@ -321,8 +321,8 @@ def benchmark(c, ctx, LD, LC, old):
     for nm, Z in (("all", one), ("no_pushes", one[one.won.notna()]), ("prizepicks", L[L.app == "prizepicks"]), ("underdog", L[L.app == "underdog"])):
         for (s, se), x in Z.groupby(["prop", "season"]):
             if len(x) < 100: continue
-            e, m, hl = AE(x, "line"), AE(x, "med_day"), AE(x, "hl_day"); o.append((nm, s, se, len(x), e.mean(), AE(x, "med_prototype").mean(), AE(x, "med_v2_day").mean(), AE(x, "med_core").mean(), m.mean(), AE(x, "hl_prototype").mean(), AE(x, "hl_v2_day").mean(), hl.mean(), (hl - e).mean(), *boot(x.d.values, hl - e), float((hl < e - 1e-9).mean()), float((hl > e + 1e-9).mean()), float((x.mean_day - x.sa).mean()), float((x.line - x.sa).mean())))
-    show("line_benchmark", pd.DataFrame(o, columns=["set", "stat", "season", "n", "line", "med_prototype", "med_v2_day", "med_core", "med_day", "half_prototype", "half_v2_day", "half_day", "gap_half_day", "lo", "hi", "engine_closer", "line_closer", "bias_mean", "bias_line"]), 40); o = []
+            e, m, hl = AE(x, "line"), AE(x, "med_day"), AE(x, "hl_day"); o.append((nm, s, se, len(x), e.mean(), AE(x, "med_prototype").mean(), AE(x, "med_v2_day").mean(), AE(x, "med_core").mean(), m.mean(), AE(x, "hl_prototype").mean(), AE(x, "hl_v2_day").mean(), AE(x, "hl_engine_only").mean(), hl.mean(), (hl - e).mean(), *boot(x.d.values, hl - e), float((hl < e - 1e-9).mean()), float((hl > e + 1e-9).mean()), float((x.mean_day - x.sa).mean()), float((x.line - x.sa).mean())))
+    show("line_benchmark", pd.DataFrame(o, columns=["set", "stat", "season", "n", "line", "med_prototype", "med_v2_day", "med_core", "med_day", "half_prototype", "half_v2_day", "half_engine", "half_day", "gap_half_day", "lo", "hi", "engine_closer", "line_closer", "bias_mean", "bias_line"]), 40); o = []
     for nm, m in sb.items():
         x = one[m[one.ri.values]]
         for se, z in x.groupby("season"):
