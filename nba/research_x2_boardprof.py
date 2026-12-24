@@ -453,7 +453,15 @@ def step2(stage, lo, hi):
     save_out(stage, OUT)
 
 # pre-registered rules: (id, scope, profile-or-flag, base selection (sel, N), action: None = skip the day | (sel, N) = play instead). Filled and committed before STAGE=final.
-PREREG = []
+UD15, PP10, PP20, DEF10 = ("underdog|U|ALL", 15), ("prizepicks|U|ALL", 10), ("prizepicks|U|ALL", 20), ("pooled|U|def", 10)
+PREREG = [("R1", "day", "flag:blowout_heavy", UD15, ("underdog|U|ALL", 10)),
+          ("R2", "day", "flag:many_out", UD15, ("underdog|U|reb", 10)),
+          ("R3", "day", "flag:blowout_heavy", PP20, PP10),
+          ("R4", "day", "flag:big_slate", UD15, ("underdog|O|ALL", 5)),
+          ("R5", "day", "DA3", DEF10, ("pooled|U|def", 5)),
+          ("R6", "day", "DA3", UD15, ("underdog|U|combo", 10)),
+          ("R7", "day", "flag:many_out", DEF10, None),
+          ("R8", "day", "flag:many_out", UD15, ("underdog|U|ALL", 5))]
 def final():
     lo, hi = "2026-07-01", "2026-12-31"
     OUT = []; emit = emitter("final", OUT)
