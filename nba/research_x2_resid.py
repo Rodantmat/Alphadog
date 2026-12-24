@@ -697,6 +697,7 @@ def main():
     else:
         pops = [("priced", priced), ("unpriced", ~priced)]
     all_p = np.full(len(u), np.nan)
+    all_p2 = np.full(len(u), np.nan)
     for pname, pm in pops:
         run = f"{POP}_{pname}"
         v = u[pm].reset_index(drop=True)
