@@ -295,7 +295,7 @@ def run():
     L["fb"] = np.round(np.log(L.m) / math.log(1.05)).astype(int)
     L["mb"] = ""
     for a, g in L.groupby("app"): L.loc[g.index, "mb"] = mbucket(a, g.m.values)
-    L["e_base"] = L.pb - L.be; L["e_mkt"] = L.p_mkt - L.be; L["e_both"] = np.where(L.p_mkt.notna(), np.minimum(L.e_base, L.e_mkt), np.nan)
+    L["e_raw"] = L.pb_raw - L.be; L["e_base"] = L.pb - L.be; L["e_mkt"] = L.p_mkt - L.be; L["e_both"] = np.where(L.p_mkt.notna(), np.minimum(L.e_base, L.e_mkt), np.nan)
     # app sets: (name, mask, periods: first two are the two test periods, period label per leg)
     sea = L.season; half = np.where(L.d <= "2026-11-20", "26A", "26B")
     sets = [("pp_all", L.app == "prizepicks", ["2025-26", "2026-27", "2024-25"], sea),
