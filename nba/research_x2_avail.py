@@ -702,7 +702,7 @@ def median_cal(df):
             df.loc[te, "med"] = df.loc[te, "mean"] + np.interp(df.loc[te, "mean"], mid.values, off.reindex(mid.index).values)
     df["med"] = df.med.clip(lower=0)
     return df.drop(columns="y")
-for c in CUTS:
+for c in CUTS + ["noavail"]:
     PROJ[c] = median_cal(PROJ[c])
     emit(f"median calibration {c} done t={time.time()-T0:.0f}s")
 
