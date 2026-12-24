@@ -84,7 +84,7 @@ PROB3, same capture:
 Any time (upper bound), PROB3: 2-pick ROI -8 to -13% everywhere. 3-pick PP +16 [-16,50] and +4 [-17,23], Betr -0.4, UD -7 and -16. LINE0.5 slips and default-included Underdog are in the results table; none is positive with an interval above zero.
 
 ## 6. Sample needed
-Legs for 95% confidence (two-sided) and 80% power against break-even 55.03%: true hit 58% about 2,200; 57% about 4,900; 55.9% (observed PP PROB5) about 25,600, roughly 100 seasons at 1.2 legs a day. The PROB3 point estimates are below break-even, so more data would not show profit unless the truth differs from them. The PP PROB3 upper bound (56.4%) already argues against an edge larger than about 1.4 points.
+Legs for 95% confidence (two-sided) and 80% power against break-even 55.03%: true hit 58% about 2,200; 57% about 5,000; 55.9% (observed PP PROB5) about 25,600, roughly 100 seasons at 1.2 legs a day. The PROB3 point estimates are below break-even, so more data would not show profit unless the truth differs from them. The PP PROB3 upper bound (56.4%) already argues against an edge larger than about 1.4 points.
 
 ## 7. What live measurement would need (proposal only, nothing changed)
 - A second sportsbook prop capture per tip slot at about T-35, saved under a new label (never 'window', which it would overwrite), with the app boards read at the same moment. The existing close capture fires once, at first tip minus 25, and takes apps only, so later tip slots would be hours earlier than the history.
