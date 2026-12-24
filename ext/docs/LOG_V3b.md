@@ -100,3 +100,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 ## 2026-12-24 17:23 UTC - pictures from refused hosts (owner: "do not skip, find another way")
 - 20 refused hosts: 5325 products touched, 2639 left with no usable picture (only 4 had another one in our listings).
 - ext/refused_hosts.txt + barcode_pics.py now treat these as missing and search Open*Facts, store catalogs and store pages by exact barcode; old links backed up in cpdb.img_bak_barcode_pics. Run 51633757871 dispatched.
+
+## 2026-12-24 18:07 UTC - check
+- listings 930848, products 191061, ingredients 29288 (+36 since 16:40).
+- Laptop: saved 587152, waiting 1104448, failed 31816, 24.50 GB (~17k/h, slower than the morning). R2 uploaded 444166 at 13:05 local, rclone.log empty.
+- barcode-pics run 51633757871 still in the store-catalog stage (candidates so far: 105 store, 26 open databases). Image search waits for it.
+- Fixed discovery run 51595409100 and eanimg run 51595263182 still running; load not confirmed yet.
