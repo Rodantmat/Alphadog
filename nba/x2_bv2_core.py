@@ -444,6 +444,8 @@ def fit_dist(FX, y, D, played, m0, P):
         for k in range(NQ): z = np.sort(u[b == k]); G[k] = (np.searchsorted(z, UG, "right") + 150 * UG) / (len(z) + 150); G[k, 0] = 0; G[k, -1] = 1
         B["cal"][s] = [[float(x) for x in cuts], [[float(x) for x in f32(np.round(r, 5))] for r in G]]
     return B
+def mbin(FX, mp): return np.searchsorted([10, 16, 22, 28, 33], mp) * 3 + np.searchsorted([5, 7.5], np.nan_to_num(FX["F"].min_sd.values, nan=6.))
+def minq(B, FX, mp): a = np.array(B["mq"] or [[-9., 8., 7.]] * 18)[mbin(FX, mp)]; return np.clip(mp + a[:, 0], 0, 48), np.clip(mp + a[:, 1], 0, 53), a[:, 2]
 def f32(x): return np.asarray(x, np.float32).astype(float)
 def q3(x): return np.clip(np.round(np.asarray(x) * 1000), 1, 32000) / 1000
 def xdd(MU, PH): p = [np.clip(1 - cdf("nb", MU[s], PH[s], np.full(len(MU[s]), 9.)), 1e-5, 1 - 1e-5) for s in ("pts", "reb", "ast")]; a, b, c = p; d = a * b + a * c + b * c - 2 * a * b * c; return np.column_stack([lgt(a), lgt(b), lgt(c), lgt(d), lgt(a * b * c)])
