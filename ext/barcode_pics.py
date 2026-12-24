@@ -306,6 +306,11 @@ def limit_group(host):
     return ("vtex-cdn", 5.0) if host.endswith(".vteximg.com.br") else (host, 1.0)
 
 
+def cdn_off(host):
+    """The VTEX picture CDN still answered 429 at one request every 5 seconds (2026-12-24), so these checks do not ask it."""
+    return (host or "").endswith(".vteximg.com.br")
+
+
 class Pace:
     """Polite picture download: a gap between requests; on 429 wait what the host asks (once) and slow down."""
     def __init__(self, gap=1.0):
@@ -331,7 +336,7 @@ def stage_apply(con):
     from PIL import Image
     rows = con.execute("""select c.ean, c.url from cpdb.pic_candidates c join cpdb.products p using(ean)
         where """ + NO_PIC + """ and c.status='new' and not cpdb.img_is_junk(c.url, c.ean)""").fetchall()
-    rows = [r for r in rows if urlsplit(r[1]).hostname not in REFUSED]
+    rows = [r for r in rows if urlsplit(r[1]).hostname not in REFUSED and not cdn_off(urlsplit(r[1]).hostname)]
     rows.sort(key=lambda r: r[1])
     blocked, slots, lock, have = {}, {}, threading.Lock(), collections.Counter()
 

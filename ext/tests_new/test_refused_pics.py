@@ -50,3 +50,9 @@ def test_store_cdn_names_share_one_slow_queue():
     a, b = B.limit_group("carulla.vteximg.com.br"), B.limit_group("metroio.vteximg.com.br")
     assert a == b and a[1] >= 5
     assert B.limit_group("images.openfoodfacts.org") == ("images.openfoodfacts.org", 1.0)
+
+
+def test_store_picture_cdn_is_left_alone():
+    import barcode_pics as B
+    assert B.cdn_off("carulla.vteximg.com.br")
+    assert not B.cdn_off("images.openfoodfacts.org")
