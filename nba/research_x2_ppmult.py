@@ -201,7 +201,7 @@ def errstat(g, col):
     r, p = r[ok], p[ok]
     if not len(r): return dict(n=0)
     rel = p / r - 1
-    return dict(n=int(len(r)), real=float(r.mean()), model=float(p.mean()), mae=float(np.abs(p - r).mean()), med_abs_pct=float(np.median(np.abs(rel))),
+    return dict(n=int(len(r)), real=float(r.mean()), pred=float(p.mean()), mae=float(np.abs(p - r).mean()), med_abs_pct=float(np.median(np.abs(rel))),
                 bias_pct=float(rel.mean()), med_pct=float(np.median(rel)), over5=float((rel > .05).mean()), over15=float((rel > .15).mean()),
                 under5=float((rel < -.05).mean()), within3=float((np.abs(rel) <= .03).mean()), p10=float(np.quantile(rel, .1)), p90=float(np.quantile(rel, .9)))
 
