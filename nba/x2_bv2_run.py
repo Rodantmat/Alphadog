@@ -185,7 +185,13 @@ def fresh_reports(D, cut, have):
 def live(c, raw, D, layers, dry=False, trigger_fetch=True):
     t0 = time.time(); D = pd.Timestamp(D); mth = D.to_period("M")
     if E("PURGE") == "1": n0 = len(raw["h"]); gids = set(raw["h"].gid[raw["h"].d >= D]); raw = {**raw, "h": raw["h"][raw["h"].d < D], "p": raw["p"][~raw["p"].gid.isin(gids)]}; X.log("PURGE: removed", n0 - len(raw["h"]), "player-games dated on or after", D.date())
-    h, t, rows, y, played, FX = X.assemble(raw, before=D); m = (rows.d == D).values
+    cut = X.cutoffs(raw, [D])[D]; extra = None
+    if "D" in layers:
+        got = X.load_reports(c, D, D); got = got[got.ts <= cut] if len(got) else got; age = (cut - got.ts.max()).total_seconds() / 60 if len(got) else 9e9
+        if age > 40 and trigger_fetch and pd.Timestamp.now(tz="UTC") - cut < pd.Timedelta(days=3): extra = fresh_reports(D, cut, got)
+    lst, _ = get_listings(c, raw, D, today=D if "D" in layers else None, extra=extra, store=not dry); cuts = {D: cut}; used = dict(zip(lst.d[lst.s == "T"], lst.ts[lst.s == "T"]))
+    if "D" in layers: assert D in used, f"no injury report at or before the cut-off {cut} - DAY not built"
+    h, t, rows, y, played, FX = X.assemble(raw, lst, before=D); m = (rows.d == D).values
     if not m.any(): note(c, game_date=D, stage="live-" + layers, status="no_games", rows=0, duration_s=time.time() - t0); return 0
     lag = {"box_last": str(h.d.max().date()), "quarters_last": str(h.d[h.min_q1.notna()].max().date()), "dunks_last": str(h.d[h.dunks.notna()].max().date())}
     cuts = X.cutoffs(raw, [D]); extra = None; B = bundles(c, [mth]); refit = mth not in B; used = {}
