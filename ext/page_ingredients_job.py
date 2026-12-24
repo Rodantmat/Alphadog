@@ -12,6 +12,7 @@ import psycopg, requests
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from inci_parse import html_to_text
 from listing_ingredients_job import extract, similar
+import vocab_gate
 
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
 MODE = sys.argv[1]
@@ -33,11 +34,16 @@ COSMETIC_SHOPS = ("dl_magnacosmetics_co", "dl_loi_com_uy")
 
 def page_lists(text, src=""):
     got, kind, why = _page_lists(text)
+    if got:  # trailing highlight / analysis blocks are not part of the list
+        got = re.sub(r"(?i)\.?\s*(ingredientes destacados|an[aá]lisis garantizado)\s*:.*$", ".", got, flags=re.S)
     if got and (GENERIC.search(got) or (src in COSMETIC_SHOPS and COSMETIC_SUMMARY.search(got))):
         return None, kind, "generic"
     # magnacosmetics is seller-typed: its short comma lists were mostly partial or marketing
     if got and src == "dl_magnacosmetics_co" and 2 <= len(got.split(",")) <= 8:
         return None, kind, "short_seller_list"
+    # seller-typed lists: every item must be a known ingredient / INCI name (typos hide allergens); nothing is corrected
+    if got and src == "dl_magnacosmetics_co" and not vocab_gate.passes(got):
+        return None, kind, "unknown_item"
     return got, kind, why
 
 
@@ -98,6 +104,9 @@ def crawl(src, links):
             continue
         c["pages"] += 1
         got, kind, why = page_lists(r.text, src)
+        # a VTEX address not ending in /p is a brand / search page: its list belongs to some other product
+        if got and kind == "vtex_state" and not all(urlsplit(x).path.rstrip("/").endswith("/p") for x in (u, r.url)):
+            got, why = None, "not_a_product_page"
         c[kind + ":" + why] += 1
         if got:
             c["CLEAN"] += 1

@@ -181,7 +181,7 @@ def main():
         for i in range(0, len(items), 100):
             for ean, r in items[i:i + 100]:
                 old = con.execute("SELECT ingredients FROM cpdb.products WHERE ean=%s AND coalesce(ingredients,'')='' FOR UPDATE", (ean,)).fetchone()
-                if old:
+                if old and not con.execute("SELECT 1 FROM cpdb.ingredients_fill_log WHERE ean=%s AND source_key LIKE 'revert%%' AND old_ingredients=%s LIMIT 1", (ean, r["ing"])).fetchone():
                     con.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key) VALUES (%s,%s,%s,%s,'full_dump')",
                                 (ean, old[0], r["ing"], r["source"]))
                     con.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s", (r["ing"], ean))

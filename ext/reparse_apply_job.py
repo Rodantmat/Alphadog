@@ -41,6 +41,11 @@ def main():
                 source_kind text, quality text, confidence text, applied_at timestamptz DEFAULT now())""")
             for g in high:
                 src = g.get("origin_source") or "listing"
+                cur.execute("SELECT to_regclass('cpdb.ingredients_fill_log') IS NOT NULL")
+                if cur.fetchone()[0]:
+                    cur.execute("SELECT 1 FROM cpdb.ingredients_fill_log WHERE ean=%s AND source_key LIKE 'revert%%' AND old_ingredients=%s LIMIT 1", (g["ean"], g["ingredients"]))
+                    if cur.fetchone():
+                        continue
                 cur.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s AND ingredients IS NULL", (g["ingredients"], g["ean"]))
                 if cur.rowcount:
                     applied[g["domain"]] += 1
