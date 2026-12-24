@@ -175,9 +175,8 @@ def features(h, t, S, rows):
     ds = dfp.groupby(["pos", "d"]).sum().sort_index(); pk = ds.index.get_level_values(0).values; pd_ = ds.index.get_level_values(1).values; V = ds.values; cs = np.zeros_like(V)
     for k in (1, 2, 3): cs[pk == k] = np.cumsum(V[pk == k], axis=0)
     PR = np.where(cs[:, m:] > 0, cs[:, :m] / np.maximum(cs[:, m:], 1), np.nan)
-    posmap = dict(zip(h.pid, pc_h))
-    def prior(pids, dd):
-        pc = np.array([posmap.get(x, 2) for x in pids]); i = lookup(pk, pd_, pc, dd); r = PR[np.maximum(i, 0)].copy(); r[i < 0] = np.nan; return r, pc
+    def prior(pc, dd):
+        i = lookup(pk, pd_, pc, dd); r = PR[np.maximum(i, 0)].copy(); r[i < 0] = np.nan; return r
     hli = np.array([HL.index(RCFG[s][0]) for s in FULL]); K = np.array([float(RCFG[s][1]) for s in FULL])
     def rates(ix, pr):
         J = np.maximum(ix, 0); a = Sm[J][:, hli, si]; b = Wm[J][:, hli, si]; a[ix < 0] = 0; b[ix < 0] = 0; pr0 = np.nan_to_num(pr); return np.where(b + K > 0, (a + K * pr0) / (b + K), np.nan)
