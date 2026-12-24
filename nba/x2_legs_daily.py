@@ -293,7 +293,7 @@ def grade(ctx, d):
                     na = a_ is None or a_ != a_
                     if na != (b_ is None) or (not na and b_ is not None and abs(float(a_) - float(b_)) > 1e-4):
                         drift[c] += 1
-                if (r.opp or None) != (x.opp or None):
+                if B.clean(r.opp, "opp") != B.clean(x.opp, "opp"):
                     drift["opp"] += 1
             elif r.player_id is None or r.player_id != r.player_id:
                 vals = [None, None, False, "unmatched_player"]
