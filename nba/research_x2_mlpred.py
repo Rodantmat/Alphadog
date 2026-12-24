@@ -241,10 +241,10 @@ def subsets(ctx, LD):
     return {"fresh_absence25": A["new_out"] >= 25, "same_pos_absence20": A["new_same"] >= 20, "role_up": tr >= 4, "role_down": tr <= -4, "return": (mis >= 3) | (sg < 3), "minutes_up_vs_l10": np.nan_to_num(LD.mp - F.min_ew10.values) >= 4, "mismatch": F.mis.values >= 9, "b2b": F.b2b.values == 1, "starter_l1": s1 == 1, "bench_l1": s1 == 0}
 
 def forest_rows(LD, ctx, s, i):
-    ym = ctx["ym"]; F = np.zeros((len(i), KM[s]), np.float32); pos = np.full(len(ym), -1); pos[i] = np.arange(len(i))
+    i, back = np.unique(i, return_inverse=True); ym = ctx["ym"]; F = np.zeros((len(i), KM[s]), np.float32); pos = np.full(len(ym), -1); pos[i] = np.arange(len(i))
     for fi, f in enumerate(ctx["folds"]):
         if (s, fi) in LD.RF: te = np.flatnonzero(((ym >= P(f[0])) & (ym <= P(f[1]))).values); k = pos[te]; F[k[k >= 0]] = LD.RF[(s, fi)][k >= 0]
-    return F
+    return F[back]
 
 def ens(ctx, LD, old, s, i):
     """ENSEMBLE ladder and mean: equal-weight pool of this engine, baseline v2 DAY and the quantile forest (weights fixed on the 2024-25 / 2025-26 sample run, before any 2026-27 result)"""
