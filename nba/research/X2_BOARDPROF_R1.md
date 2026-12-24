@@ -39,3 +39,12 @@ Calendar / slate flags (opening, Christmas, post All-Star, late season, playoffs
 top-fifth players out, back-to-back >= 30%) are predefined overlays, not fitted.
 
 Not available: board change between snapshots (x2_legs keeps one snapshot), star-player flag.
+
+## PRE-REGISTRATION (committed after development <= 2026-01-31 and validation 02-01..06-30, before 2026-27)
+On development and validation no profile separated the frozen selections (all between-profile p > .09 on validation and on the
+run-preserving test) and no profile lost in both windows, so these are leads, not findings. Chosen as the largest same-direction gains among
+profiles / flags that exist in 2026-27 (playoff leads cannot be tested there).
+R1 blowout-heavy day: UD Unders top 15 -> top 10. R2 many-out day: UD top 15 -> UD rebound Unders top 10.
+R3 blowout-heavy: PP Unders top 20 -> top 10. R4 big slate: UD top 15 -> UD Overs top 5.
+R5 DA3 healthy day: defence Unders top 10 -> top 5. R6 DA3: UD top 15 -> UD combo Unders top 10.
+R7 many-out: SKIP defence Unders. R8 many-out: UD top 15 -> top 5.
