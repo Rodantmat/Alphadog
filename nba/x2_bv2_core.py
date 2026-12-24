@@ -292,7 +292,7 @@ def day_features(rows, FX, status, mp):
     nw = w * (miss < 1); A["new_out"] = tot(nw * m10); A["new_same"] = tot(nw * m10, pc); rt = (1 - w) * (miss >= 1) * (miss < 15) * s1; A["ret"] = tot(rt * m10); A["ret_same"] = tot(rt * m10, pc)
     A["st_out"] = tot(w * stl); A["st_out_same"] = tot(w * stl, pc); A["act_min"] = tot(act * mp) + mp; A["act_same"] = tot(act * mp, pc)
     z = pd.DataFrame({"c": code, "p": pc, "v": np.where(~s1, -2., np.where(w >= .7, -1., mp * act))}); A["rk"] = z.groupby("c").v.rank(ascending=False, method="first").values; A["rk_same"] = z.groupby(["c", "p"]).v.rank(ascending=False, method="first").values
-    A["q"] = (status == "Q") * 1.; A["pr"] = (status == "P") * 1.; A["av"] = (status == "A") * 1.; A["od"] = np.isin(status, ["O", "D"]) * 1.; A["ns"] = (status == "N") * 1.; A["mis_"] = miss
+    A["q"] = (status == "Q") * 1.; A["pr"] = (status == "P") * 1.; A["av"] = (status == "A") * 1.; A["od"] = np.isin(status, ["O", "D", "X"]) * 1.; A["ns"] = (status == "N") * 1.; A["mis_"] = miss
     return pd.DataFrame(A)
 
 
