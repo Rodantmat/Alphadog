@@ -152,6 +152,7 @@ for d in (M, A):
 
 sec("JOIN coverage: share of x2_legs rows with final_hp on the exact line (by season/app/line_type)")
 C = pd.concat(SCOV)
+c = C[C.line_type == "regular"].groupby(["season", "app", "whole"])[["size", "sum"]].sum().reset_index(); c["rate"] = c["sum"] / c["size"]; table(c)
 c = C.groupby(["season", "app", "line_type"])[["size", "sum"]].sum().reset_index(); c["rate"] = c["sum"] / c["size"]; table(c)
 c = C[C.line_type == "regular"].groupby(["prop"])[["size", "sum"]].sum().reset_index(); c["rate"] = c["sum"] / c["size"]; table(c)
 
