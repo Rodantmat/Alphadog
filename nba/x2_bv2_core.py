@@ -590,6 +590,6 @@ def walk(rows, y, played, FX, status, months, bundles, on_fit=None, on_month=Non
 
 def month_predict(b, rows, fx, status, want="CD"):
     """rows must hold complete games. Returns core means, core dispersion, day means, day dispersion, day features"""
-    o = predict_core(b["C"], fx); ph = predict_dist(b["Cd"], fx, o)
+    o = predict_core(b["C"], fx, b["qs"]); ph = predict_dist(b["Cd"], fx, o)
     if "D" not in want: return o, ph, None, None, None
     ax = day_features(rows, fx, status, o["mp"]); od = predict_day(b["D"], fx, o, ax); return o, ph, od, predict_dist(b["Dd"], fx, od), ax
