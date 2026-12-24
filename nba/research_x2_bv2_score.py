@@ -48,7 +48,8 @@ def score():
     L = legs(); M = {"CORE": "pC", "DAY": "pD", "OLD": "old", "MKT": "pu"}; one = L[~L.alt & L["lt"].isin(["regular"])].sort_values("side").drop_duplicates(["d", "app", "pid", "prop", "line"])
     rk = {"prizepicks": 0, "underdog": 1}; u = one.assign(k=one.app.map(rk).fillna(2)).sort_values("k").drop_duplicates(["d", "pid", "prop"]); o = []
     for (s, z), g in [((s, z), g) for (s, z), g in u.groupby(["prop", "season"])] + [(("ALL", z), g) for z, g in u.groupby("season")]:
-        w = g[g.oproj.notna()]; e = lambda f, k: float(np.abs(f.sa - f[k]).mean()) if len(f) else np.nan
+        w = g[g.oproj.notna() & (g["prop"] != "fg3m")]; e =      # the old store's rate36 for threes is in another unit (MAE 3.5 against 1.2), so threes are left out of the old comparison
+        e = lambda f, k: float(np.abs(f.sa - f[k]).mean()) if len(f) else np.nan
         o.append((s, z, len(g), e(g, "line"), e(g, "medC"), e(g, "medD"), len(w), e(w, "line"), e(w, "oproj"), e(w, "medC"), e(w, "medD"), float((g.muC - g.sa).mean()), float((g.muD - g.sa).mean()), float((g.line - g.sa).mean())))
     show("projection MAE on regular lines (median forecast; right block = rows with an old projection)", pd.DataFrame(o, columns=["prop", "season", "n", "line", "core", "day", "n_old", "line_o", "old_o", "core_o", "day_o", "bias_core", "bias_day", "bias_line"]))
     def tab(z, keys, nm):
