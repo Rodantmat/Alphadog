@@ -666,7 +666,7 @@ def matrix(r, pool):
     for v in both_be:
         for s in ["2024-25"] + two:
             if s in v:
-                emit("matrix_hold", {k: x for k, x in v[s].items() if k != "_dr"})
+                emit("matrix_hold", {"pool": pool, **{k: x for k, x in v[s].items() if k != "_dr"}})
     for c in cells:
         OUT.append(("matrix_all", {k: x for k, x in c.items() if k != "_dr"}))
 
