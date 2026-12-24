@@ -557,7 +557,7 @@ def main():
     for by, sec in ((["season", "app"], "m_app"), (["season", "ltype"], "m_ltype"), (["season", "ltype", "atype"], "m_ltype_atype"),
                     (["season", "app", "ltype"], "m_app_ltype"), (["season", "fam", "ltype"], "m_fam_ltype"), (["season", "atype", "fam"], "m_atype_fam"),
                     (["season", "app", "ltype", "atype", "fam"], "m_cell")):
-        metrics(V, ["b_r", "c", "c_r"] if sec in ("m_cell",) else designs, by, sec)
+        metrics(V, ["b_r", "c", "c_nobase", "c_app"] if sec in ("m_cell",) else designs, by, sec)
     Vb = V[np.isfinite(V.h_raw_adj) & np.isfinite(V.h_raw_core)]
     metrics(Vb, ["raw_core", "raw_adj", "a_core", "a_adj", "b_r", "c_r"], ["season", "ltype"], "m_withbase")
     log("metrics done")
