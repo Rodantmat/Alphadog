@@ -22,7 +22,12 @@ def clean(v):
 def emit(sec, **r): OUT.append((STAGE, sec, len(OUT), json.dumps({k: clean(v) for k, v in r.items()}, default=str)))
 
 # ------------------------------------------------------------------ rules (frozen before the final run)
-RULES = []   # filled after the development run
+def _r(name, app, side, filt, rank, N): return dict(name=name, app=app, side=side, filt=filt, rank=rank, N=N)
+RULES = [_r("pp_newmkt_under", "prizepicks", "U", "u3", "base", 10), _r("betr_unpriced_under", "betr", "U", "u1", "hp", 5),
+         _r("pooled_shooting_under", "pooled", "U", "shooting_u1", "base", 10), _r("pooled_unpriced_under", "pooled", "U", "u1", "ev", 10),
+         _r("pooled_newmkt_over", "pooled", "O", "u3", "ev", 10), _r("pooled_period_under", "pooled", "U", "period", "ev", 20),
+         _r("pooled_defense_unpriced_under", "pooled", "U", "defense_u1", "ev", 10), _r("pp_newmkt_over", "prizepicks", "O", "u3", "base", 5),
+         _r("c1_priced", "prizepicks", "U", "priced", "base", 10), _r("c4_priced", "pooled", "U", "priced", "ev", 10)]
 
 def group_of(bp):
     if bp.endswith(("_q1", "_h1")): return "period"
