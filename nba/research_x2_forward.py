@@ -244,7 +244,7 @@ def be_of(x, r):
 
 
 def select(pool, r, base, dedupe=True):
-    """pool may span many dates. -> top-N per date with score, rank, breakeven."""
+    """pool may span many dates. -> top-N per date (n=None: all legs beating break-even) with score, rank, breakeven."""
     if not len(pool):
         return pool.assign(score=[], rank=[], breakeven=[])
     if r["key"] == "mkt":
