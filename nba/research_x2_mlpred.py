@@ -306,7 +306,7 @@ def benchmark(c, ctx, LD, LC, old):
     rows, D, ym = ctx["rows"], ctx["D"], ctx["ym"]; L = load_legs(c, ctx); L["prop"] = L["prop"].map(LEG); i0 = np.flatnonzero(ctx["played"] & LD.oof & np.isfinite(old["prototype"]["mp"]) & np.isfinite(old["v2_day"]["mp"])); key = pd.Series(i0, index=pd.MultiIndex.from_arrays([D.values[i0], rows.pid.values[i0]])); key = key[~key.index.duplicated()]
     L["ri"] = key.reindex(pd.MultiIndex.from_arrays([L.d.values, L.pid.values])).values; log("legs", len(L), "share without a prototype row", round(float(L.ri.isna().mean()), 4)); L = L[L.ri.notna()].copy(); L["ri"] = L.ri.astype(int); L["season"] = rows.season.values[L.ri]
     L = L.sort_values(["d", "pid", "prop", "app", "line"]).drop_duplicates(["d", "pid", "prop", "app"]).reset_index(drop=True)
-    MD = {"prototype": lambda s, i: old_ladder(old["prototype"], s, i, ym), "v2_day": lambda s, i: old_ladder(old["v2_day"], s, i, ym), "core": lambda s, i: ladder(LC, s, i), "day": lambda s, i: ladder(LD, s, i)}
+    MD = {"prototype": lambda s, i: old_ladder(old["prototype"], s, i, ym), "v2_day": lambda s, i: old_ladder(old["v2_day"], s, i, ym), "core": lambda s, i: ladder(LC, s, i), "engine_only": lambda s, i: ladder(LD, s, i), "day": lambda s, i: ens(ctx, LD, old, s, i)[0]}      # "day" in the benchmark tables = the ENSEMBLE
     for k in [a + m for m in MD for a in ("p_", "med_", "hl_")] + ["mean_day"]: L[k] = np.nan
     for s, g in L.groupby("prop"):
         i = g.ri.values; ln = g.line.values; whole = np.abs(ln - np.round(ln)) < 1e-6; k = np.floor(ln + 1e-6).astype(int); L.loc[g.index, "mean_day"] = LD.mu[s][i]
