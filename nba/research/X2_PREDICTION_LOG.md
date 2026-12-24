@@ -18,3 +18,12 @@ Own check: PP points Nov 2026, 2,771 legs: line MAE 4.89 vs last-10 5.16; last-1
 - Still running: prototype board-agnostic baseline (Opus; nba/research_x2_base2.py, table x2_base2; told to build all four quarters and both halves, minutes and bias first).
 - Round 2 launched: (a) daily availability layer - as-of injury snapshots, minutes model, vacated usage; scorecard vs line (x2_avail_*; X2_AVAIL_R1.md). (b) market-anchored residual model - which feature groups add information beyond the market; hold-out 2026-27 (x2_resid_*; X2_RESID_R1.md).
 - Open with owner: fix the live step-4b override or leave to the other chat.
+
+## 00:11 Owner: free hand, decisions grounded on research/data/test, nothing dropped. Launched read-only audit of the live step-4b override (X2_STEP4B_AUDIT.md): confirm, test fix on graded legs, propose diff; apply only if the test confirms.
+
+## 01:03 Check 2
+- X2_RESID_R1.md (market-anchored residual, 209k priced regular legs, walk-forward monthly, 2026-27 held out): none of 12 feature groups (form vs line, minutes/role trends, book disagreement, cross-app gap, rest, spread/total, opponent/pace, teammate-out, referees, old baseline/final HP, past hit rate) adds out-of-sample information beyond the recalibrated market price; no regular-line test survives Holm over 60 tests; all features together worse than recalibrated price. Unpriced PP/UD lines: AUC ~0.52. Only stable gain: recalibration of the price (Under tilt).
+- Bands that hold in all three seasons: Underdog Under ordered by market price. Own SQL check (x2_legs, underdog, regular, Under, top 5 a day by p_mkt): PRA 56.0% (1,065) / 57.2% (1,053) / 58.5% (236); rebounds 55.9 / 54.6 / 56.3; points 53.8 / 55.1 / 57.7. Agent's figures 56.3/56.6/59.3 etc. - consistent. Break-even 53.45% (2-pick Standard today; era payouts lower in 2024-26). These come from the market price, not from the system's numbers. No PrizePicks band passes.
+- Not yet tested (the two running agents): rebuilt minutes model and availability layer; also untested: line movement / news after board capture.
+- DB 83 GB. New tables: x2_base2 89 MB, x2_avail_minutes 26 MB, others < 6 MB. Pipelines undisturbed.
+- Running: prototype baseline (Opus), availability layer, step-4b audit.
