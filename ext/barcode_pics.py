@@ -2,9 +2,9 @@
 Stages (each writes candidates to cpdb.pic_candidates; only 'apply' touches cpdb.products):
   off    Open Food/Beauty/Products/Pet Food Facts dumps: selected FRONT photo of that barcode (old and new dump schema)
   vtex   public VTEX catalog search by EAN; the matched SKU's own ean must equal ours
-  pages  the store pages we already hold for the barcode (Shopify product .js, else product page showing the barcode)
+  pages [hosts]  the store pages we already hold for the barcode (Shopify product .js, else product page showing the barcode)
   apply  download every candidate, reject non-images / tiny / shared pictures, back up, fill img1-3 where img1 is empty
-  sheet [n]  print a contact sheet of n applied pictures as base64 lines (for a visual check from the run log)
+  sheet [n] [source prefix]  print a contact sheet of n applied pictures as base64 lines (for a visual check from the run log)
 robots.txt is respected; a host that answers 403/429 or a captcha is left alone for the rest of the run.
 Env: DATABASE_URL."""
 import base64, collections, concurrent.futures as cf, gzip, hashlib, html as H, io, json, multiprocessing as mp, os, re, sys, threading, time, urllib.request
@@ -204,7 +204,8 @@ def stage_vtex(con):
 
 
 # ---------------------------------------------------------------- store product pages
-ASSET = re.compile(r"logo|banner|icon|favicon|default|no.?disponible|no.?image|sin.?imagen|placeholder|share|medios.?de.?pago|whatsapp|letrero", re.I)
+# whole words only for the short ones: "KILOGOPPA" is a product, not a logo
+ASSET = re.compile(r"(^|[-_.])(logo|banner|icon|favicon|default|share|letrero)([-_.0-9]|$)|no.?disponible|no.?image|sin.?imagen|placeholder|medios.?de.?pago|whatsapp", re.I)
 
 
 def ld_products(text):
@@ -250,7 +251,11 @@ def page_images(text, url, ean):
     return out
 
 
-def stage_pages(con):
+# krika answered 429 (and had no usable picture in the pages it did serve): leave it alone
+SKIP_HOSTS = {"www.krika.co"}
+
+
+def stage_pages(con, only=None):
     lock = threading.Lock()
     rows = con.execute(f"""select distinct l.ean, l.link from cpdb.listings l join cpdb.products p using(ean)
         where {MISSING} and l.link ~ '^https://' and l.link !~* '\\.pdf|netsuite|open(food|beauty|products|petfood)facts|nal\\.usda'
@@ -258,7 +263,7 @@ def stage_pages(con):
     groups = collections.defaultdict(list)
     for ean, link in rows:
         host = urlsplit(link).hostname
-        if host not in CO_STORES and host not in INTL:
+        if host not in CO_STORES and host not in INTL and host not in SKIP_HOSTS and (not only or host in only):
             groups[host].append((ean, link))
 
     def one(h, host, it):
@@ -354,10 +359,11 @@ def stage_apply(con):
     print(json.dumps({"checked_now": len(rows), "candidate_status": st, "products_filled": n, "still_missing": left}), flush=True)
 
 
-def stage_sheet(con, n):
+def stage_sheet(con, n, src=""):
     from PIL import Image, ImageDraw
     rows = con.execute("""select distinct on (md5(p.ean)) md5(p.ean), p.ean, p.name, p.img1, c.source from cpdb.products p
-        join cpdb.pic_candidates c on c.ean=p.ean and c.url=p.img1 order by md5(p.ean) limit %s""", (n,)).fetchall()
+        join cpdb.pic_candidates c on c.ean=p.ean and c.url=p.img1
+        where c.source like %s order by md5(p.ean) limit %s""", (src + "%", n)).fetchall()
     cols, W, Ht = 5, 200, 215
     sheet = Image.new("RGB", (cols * W, Ht * ((len(rows) + cols - 1) // cols)), "white")
     d = ImageDraw.Draw(sheet)
@@ -380,9 +386,11 @@ def stage_sheet(con, n):
 if __name__ == "__main__":
     con = db(); stage = sys.argv[1]
     if stage == "sheet":
-        stage_sheet(con, int(sys.argv[2]) if len(sys.argv) > 2 else 25)
+        stage_sheet(con, int(sys.argv[2]) if len(sys.argv) > 2 else 25, sys.argv[3] if len(sys.argv) > 3 else "")
     elif stage == "auto":
         for f in (stage_off, stage_vtex, stage_pages, stage_apply):
             f(con)
+    elif stage == "pages" and len(sys.argv) > 2:
+        stage_pages(con, set(sys.argv[2].split(",")))
     else:
         {"off": stage_off, "vtex": stage_vtex, "pages": stage_pages, "apply": stage_apply}[stage](con)
