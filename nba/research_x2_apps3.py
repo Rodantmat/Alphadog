@@ -336,7 +336,7 @@ def rule_eval(D, rule, period):
         st.update(boot_lo=round(float(np.quantile(bs, .025)), 4), boot_hi=round(float(np.quantile(bs, .975)), 4),
                   p_roi_le0=round(float((bs <= 0).mean()), 4), avg_p=round(float(S[RANKERS[rule["ranker"]][0]].mean()), 4))
     slips = slip_sim(rule["app"], S, days, rule["id"], period)
-    return (None if st is None else dict(rule=rule["id"], period=period, **{k: rule[k] for k in ("app", "side", "fam", "bucket", "ranker", "n")}, **st)), slips
+    return (None if st is None else dict(rule=rule["id"], period=period, top=rule["n"], **{k: rule[k] for k in ("app", "side", "fam", "bucket", "ranker")}, **st)), slips
 
 # ----------------------------------------------------------------
 def save(c, append):
