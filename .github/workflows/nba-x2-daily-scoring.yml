@@ -1,13 +1,14 @@
 name: NBA X2 Daily Scoring
 
 # Availability minutes + final HP / final score for every posted leg, before first tip (nba/research/X2_DAILY_SCORING.md).
-# Research tables nba_research.x2_daily_* only. No commits, no deploys, triggers nothing else.
+# Writes nba_research.x2_daily_*; the LAST step runs the frozen paper tracker nba/research_x2_forward.py (writes nba_research.x2_fwd_* only).
+# No commits, no deploys, triggers nothing else.
 on:
   workflow_run:
     workflows: ["NBA X2 Legs Daily", "NBA P2A Results (last night)"]
     types: [completed]
   schedule:
-    - cron: '41 14 * * *'     # early slates: availability + baseline before an early first tip
+    - cron: '47 12 * * *'     # early slates: availability + baseline, before the early-day P2B (14:41 UTC)
     - cron: '37 18 * * *'
     - cron: '17 23 * * *'     # after the legs fallback (22:53 UTC)
     - cron: '23 13 1 * *'     # 1st of the month: fit that month's baseline models
@@ -44,9 +45,10 @@ jobs:
           CRON: ${{ github.event.schedule }}
           IN_TASKS: ${{ github.event.inputs.tasks }}
           IN_DATE: ${{ github.event.inputs.date }}
+          WR_NAME: ${{ github.event.workflow_run.name }}
         run: |
           set -euo pipefail
-          tasks=auto; go=1
+          tasks=auto; go=1; fwd=0; busy=0
           if [ "$EVENT" = "workflow_dispatch" ]; then tasks="$IN_TASKS"; fi
           if [ "$EVENT" = "schedule" ] && [ "$CRON" = "23 13 1 * *" ]; then tasks="bundle_if_missing:$(date -u +%Y-%m)"; fi
           re='^(auto|verify|(bundle|bundle_if_missing):[0-9]{4}-[0-9]{2}|(base|pre|score|replay):[0-9]{4}-[0-9]{2}-[0-9]{2})(,(auto|verify|(bundle|bundle_if_missing):[0-9]{4}-[0-9]{2}|(base|pre|score|replay):[0-9]{4}-[0-9]{2}-[0-9]{2}))*$'
@@ -74,18 +76,22 @@ jobs:
               if [ "$done_" != "0" ]; then echo "already done"; go=0; fi
             fi
           fi
+          # forward tracker: after anything that scores, and always after P2A (that is when last night can be graded)
+          if [[ "$tasks" =~ (^|,)(auto|score:) ]] && [ "$go" = "1" ]; then fwd=1; fi
+          if [ "${WR_NAME:-}" = "NBA P2A Results (last night)" ] && [ "$busy" = "0" ]; then fwd=1; fi
           echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+          echo "fwd=$fwd" >> "$GITHUB_OUTPUT"
           echo "go=$go" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
-        if: steps.g.outputs.go == '1'
+        if: steps.g.outputs.go == '1' || steps.g.outputs.fwd == '1'
         with:
           ref: main
       - uses: actions/setup-python@v5
-        if: steps.g.outputs.go == '1'
+        if: steps.g.outputs.go == '1' || steps.g.outputs.fwd == '1'
         with:
           python-version: '3.11'
       # versions of the research runs that built the history (2026-12-24)
-      - if: steps.g.outputs.go == '1'
+      - if: steps.g.outputs.go == '1' || steps.g.outputs.fwd == '1'
         run: python -m pip install --upgrade pip "psycopg[binary]==3.3.11" numpy==2.4.6 pandas==3.1.2 scipy==1.17.1 lightgbm==4.5.0
       - name: Run
         if: steps.g.outputs.go == '1'
@@ -95,3 +101,13 @@ jobs:
           DATE: ${{ github.event.inputs.date }}
           PYTHONHASHSEED: "0"
         run: python -u nba/x2_daily_final.py
+      # frozen forward tracker (another file, run unchanged): selects before first tip, grades whatever has complete box scores
+      - name: Forward tracker (paper only)
+        if: always() && steps.g.outputs.fwd == '1'
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MODE: run
+          PYTHONHASHSEED: "0"
+        run: python -u nba/research_x2_forward.py
