@@ -187,7 +187,7 @@ def load(c):
 def build(raw, ex, stat, before=None):
     """features for every candidate. before = D: nothing dated >= D is visible except the schedule (live path)"""
     h, t, S = X.prep(raw, before); ro = raw["ro"] if before is None else raw["ro"][raw["ro"].d <= before]; S = S[S.d <= (h.d.max() if before is None else before)]
-    rows = X.universe(h, S, ro, True); y = rows[["pid", "gid"]].merge(X.outcomes(h)[["pid", "gid", "min", "starter"] + X.BASE + list(X.CW)], on=["pid", "gid"], how="left"); played = y["min"].notna().values
+    rows = X.universe(h, S, ro, True); rows["posg"] = rows.pid.map(dict(zip(raw["pos"].pid, raw["pos"].pos.astype(str).str[0]))).fillna("F"); y = rows[["pid", "gid"]].merge(X.outcomes(h)[["pid", "gid", "min", "starter"] + X.BASE + list(X.CW)], on=["pid", "gid"], how="left"); played = y["min"].notna().values
     FX = X.features(h, t, S, rows); FX["src1"] = rows.src.values == 1; FX = X.add_vacancy(h, t, rows, FX, played); g = ex["g"]
     z = pd.concat([S.loc[S.home == b, ["gid", "tid"]].merge(g[["gid", k, q]].rename(columns={k: "km", q: "tz"}), on="gid") for b, k, q in ((1, "hk", "hz"), (0, "ak", "az"))]).drop_duplicates(["gid", "tid"])
     cn, C, mp0 = extra(rows, y, played, FX, S, dict(born=ex["born"], travel=z)); D = rows.d; status = stat(rows, raw); an, A = day_extra(rows, FX, status, mp0, D)
