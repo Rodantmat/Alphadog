@@ -433,3 +433,15 @@ These directives were already given and not followed! So in fable 5.2, in one ni
 Keep going and apply all layering, signals, enhancement possible to be more assertive and beat the apps, find stronger ROI on all prop lines and apps. Remember that you have free will, extensive data, extensive access and huge history and documentation.
 
 (x2 note: layering and signals are now applied on top of the new baseline ranking, where the system's own signal was found, for all five apps, both sides and every prop family - under a strict development / validation / once-only final test so that a layer found by searching is not mistaken for an edge.)
+
+## 2026-12-24 12:25
+The only must is strong and reliable ROI! Use all you got to do it!
+
+## 2026-12-24 12:43
+The idea is a high amount of slips around 25/30 I'd say of even more, so we do not depend on a few slips. Of course, being possible. And don't stop when you find them, cover everything with the same level of research and we will use the best of the best.
+
+Do not drift, keep documentation updated and online research for improvements and expansions.
+
+Never lose focus and always validate deep the numbers you find and report to be sure they are real and reliable
+
+(x2 notes: target volume 25-30+ slips a day across apps, if the data supports it; finding one candidate does not end the search - every app, side and prop family gets the same depth, and the final set is the best of all of it; every reported number gets an independent re-derivation before it is relied on; online research continues in rounds.)
