@@ -82,7 +82,9 @@ LEG = ("game_date gd, season, app, player_id, prop, line::float line, left(upper
 legs = []
 for a, b in MONTHS:
     legs.append(q(f"select {LEG} from nba_research.x2_legs where app in ('prizepicks','underdog') and line_type='regular' and game_date>='{a}' and game_date<'{b}' and player_id is not null"))
-legs = pd.concat(legs, ignore_index=True)
+legs = pd.concat([x for x in legs if len(x)], ignore_index=True)
+for c_ in ("line", "actual", "p_mkt", "sd20"):
+    legs[c_] = pd.to_numeric(legs[c_], errors="coerce").astype(float)
 legs["gd"] = pd.to_datetime(legs.gd); legs["pid"] = legs.player_id.astype("int64").astype(str)
 legs["snap"] = pd.to_datetime(legs.snap, utc=True, format="ISO8601")
 legs = legs[legs.playable.astype(str).str[0] != "f"].copy()
