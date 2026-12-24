@@ -161,7 +161,9 @@ def prep(K, G, Pl, A, T):
     K = K.merge(TG[["d", "team", "gid", "total", "absspread", "blowp", "b2b", "hightot", "tot_surp", "margin", "blow", "ot", "pace"]], on=["d", "team"], how="left")
     K["gid"] = np.where(K.gid.notna(), K.gid.astype(str), K.team.astype(str) + "_" + K.d.astype(str))
     K["pid"] = pd.to_numeric(K.pid, errors="coerce").astype(float); Pl["pid"] = Pl.pid.astype(float); A["pid"] = A.pid.astype(float)
-    K = K.merge(Pl, on=["d", "pid"], how="left").merge(A.rename(columns={"min": "amin"}), on=["d", "pid"], how="left")
+    K = K.merge(Pl, on=["d", "pid"], how="left").merge(A[["d", "pid", "min"]].rename(columns={"min": "amin"}), on=["d", "pid"], how="left")
+    V = A.dropna(subset=["min_vol"])[["d", "pid", "min_vol"]].assign(dd=lambda x: pd.to_datetime(x.d)).drop(columns="d").sort_values("dd")
+    K = pd.merge_asof(K.assign(dd=pd.to_datetime(K.d)).sort_values("dd"), V, on="dd", by="pid", allow_exact_matches=False).drop(columns="dd")   # strictly earlier games
     K["min_surp"] = K.amin - K.min_l10
     K["season"] = season(K.d.values); K["per"] = period(K.d.values)
     return K.sort_values(["sel", "d", "rnk"], kind="stable").reset_index(drop=True), G
