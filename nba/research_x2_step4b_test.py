@@ -299,12 +299,13 @@ def topn(df, name, cols, Ns=(5, 10, 20), base="a", B=3000, seed=11):
 
 
 def save():
+    tb = "nba_research.x2_step4b_out_stored" if os.environ.get("X2_STORED_ALL") == "1" else "nba_research.x2_step4b_out"
     with _real_connect(URL) as w_:
         w_.execute("CREATE SCHEMA IF NOT EXISTS nba_research")
-        w_.execute("CREATE TABLE IF NOT EXISTS nba_research.x2_step4b_out (ord int, section text, body jsonb, built_at timestamptz DEFAULT now())")
-        w_.execute("DELETE FROM nba_research.x2_step4b_out")
+        w_.execute(f"CREATE TABLE IF NOT EXISTS {tb} (ord int, section text, body jsonb, built_at timestamptz DEFAULT now())")
+        w_.execute(f"DELETE FROM {tb}")
         with w_.cursor() as cur:
-            cur.executemany("INSERT INTO nba_research.x2_step4b_out (ord, section, body) VALUES (%s,%s,%s)", OUT)
+            cur.executemany(f"INSERT INTO {tb} (ord, section, body) VALUES (%s,%s,%s)", OUT)
 
 
 # ------------------------------------------------------------ main
