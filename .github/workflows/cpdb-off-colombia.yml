@@ -36,6 +36,8 @@ jobs:
           wait
           tail -n 2 out/*.log
           ls -l out
+      - name: Keep pictures found elsewhere (loader must never overwrite img with NULL)
+        run: sed -i 's/img1=EXCLUDED.img1, img2=EXCLUDED.img2, img3=EXCLUDED.img3,/img1=coalesce(EXCLUDED.img1, cpdb.products.img1), img2=coalesce(EXCLUDED.img2, cpdb.products.img2), img3=coalesce(EXCLUDED.img3, cpdb.products.img3),/' cpdb/loader/load.py
       - name: Compare, load, fill
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
