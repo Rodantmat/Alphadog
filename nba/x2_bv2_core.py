@@ -549,7 +549,7 @@ def assemble(raw, lst, before=None):
     h, t, S = prep(raw, before); ro = raw["ro"] if before is None else raw["ro"][raw["ro"].d < before]
     if before is not None: S = S[S.d <= before]
     else: S = S[S.d <= h.d.max()]
-    rows = universe(h, S, ro, box); rows["posg"] = rows.pid.map(dict(zip(raw["pos"].pid, raw["pos"].pos.astype(str).str[0]))).fillna("F")     # position: the static list, never his later games
+    lst = lst if before is None else lst[lst.d <= before]; rows = universe(h, S, ro, lst); rows["posg"] = rows.pid.map(dict(zip(raw["pos"].pid, raw["pos"].pos.astype(str).str[0]))).fillna("F")     # position: the static list, never his later games
     y = rows[["pid", "gid"]].merge(outcomes(h), on=["pid", "gid"], how="left"); played = y["min"].notna().values
     FX = features(h, t, S, rows); FX["src1"] = rows.src.values == 1; FX = add_vacancy(h, t, rows, FX, played); return h, t, rows, y, played, FX
 
