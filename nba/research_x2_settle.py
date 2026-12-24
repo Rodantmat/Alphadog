@@ -566,13 +566,13 @@ def measure():
         raw["yn"] = y_of(raw.status.values)
         raw["season"] = season_of(raw.d.values)
         # ---- (a) flat: all regular legs
-        a = raw[playable & (raw.lt == "regular") & ~raw.is_alt.astype(str).isin(["t", "True", "true"])]
+        a = raw[playable & (raw["lt"] == "regular") & ~raw.is_alt.astype(str).isin(["t", "True", "true"])]
         be = flat_be(a.app.values, a.mult.values.astype(float))
         for (app, side, se), ix in a.groupby(["app", "side", "season"]).indices.items():
             g = a.iloc[ix]
             flat.add((app, "MORE" if side == "O" else "LESS", se), g.d.values, g.yo.values, g.yn.values, be[ix])
         # ---- the scored frame (same code as research_x2_final / newmkt / slipsim)
-        legs = raw[playable & (raw.lt != "promo")].sort_values(["d", "app", "nk", "prop", "line", "side", "lt"], kind="stable").reset_index(drop=True)
+        legs = raw[playable & (raw["lt"] != "promo")].sort_values(["d", "app", "nk", "prop", "line", "side", "lt"], kind="stable").reset_index(drop=True)
         use = m if m in PARS else max(PARS)
         L = F.build(legs, B, PARS[use]["phid"])
         if m in PARS:
@@ -585,7 +585,7 @@ def measure():
         def add_sel(name, T):
             for se, g in T.groupby("season"):
                 sel.add((name, se, "official"), g.d.values, g.yo.values, g.yn.values, g.be.values)
-                five = (g.flags.values & FL["under5min"]) > 0
+                five = (g["flags"].values & FL["under5min"]) > 0
                 sel.add((name, se, "official+under5min_void"), g.d.values, g.yo.values, np.where(five, np.nan, g.yn.values), g.be.values)
 
         def top(S, key, n):
@@ -685,6 +685,217 @@ def slips(c, pools, SS):
         log(f"slips {name}")
 
 
+# =====================================================================================================  whole vs half lines (MODE=lines)
+LTAB = "nba_research.x2_settle_lines"
+EV_STRUCTS = (("power", 2), ("power", 3), ("power", 5), ("flex", 4))
+
+
+def is_whole(line):
+    v = np.asarray(line, float)
+    return np.abs(v - np.round(v)) < 1e-6
+
+
+def ev_table(app, s, n, mult):
+    """T[w, t] = payout of an n-leg slip with w wins, t ties (rest losses), legs on different teams, under settle_slip."""
+    app2 = "fliff" if app == "fliff" else app
+    st = {"fliff": "max", "fliff_sb": "max"}.get(app, s)
+    if app in ("fliff", "fliff_sb") and s == "flex":
+        return None
+    T = np.zeros((n + 1, n + 1))
+    for w in range(n + 1):
+        for t in range(n + 1 - w):
+            stat = "W" * w + "T" * t + "L" * (n - w - t)
+            legs = [{"status": x, "team": "T%d" % i, "game_id": "g%d" % i, "side": "more", "line_type": "standard", "player": "p%d" % i,
+                     "mult": mult} for i, x in enumerate(stat)]
+            T[w, t] = settle_slip(app2, st, legs)
+    return T
+
+
+def ev_of(T, w, t):
+    """expected payout - 1 for iid legs with win rate w, tie rate t (arrays allowed)."""
+    n = T.shape[0] - 1
+    l = np.clip(1 - w - t, 0, 1)
+    out = 0.0
+    for a in range(n + 1):
+        for b in range(n + 1 - a):
+            out = out + math.factorial(n) // (math.factorial(a) * math.factorial(b) * math.factorial(n - a - b)) * w ** a * t ** b * l ** (n - a - b) * T[a, b]
+    return out - 1
+
+
+def line_rows(section, F_, keys):
+    """F_: one row per leg with cols keys + d, W, L, T (0/1), be, mult."""
+    rng = np.random.default_rng(13)
+    for key, g in F_.groupby(keys, sort=True):
+        key = key if isinstance(key, tuple) else (key,)
+        app = g.app.iloc[0]
+        g = g.assign(rw=np.where(g.W == 1, 1 / g.be, 0.0), k=g.W + g.L, sdrop=np.where(g.W == 1, 1 / g.be - 1, np.where(g.L == 1, -1.0, 0.0)))
+        day = g.groupby("d")[["W", "L", "T", "k", "sdrop", "rw"]].sum()
+        n = len(g)
+        ix = rng.integers(0, len(day), (BOOT, len(day)))
+        S = {c_: day[c_].values[ix].sum(1) for c_ in day.columns}
+        ci = lambda v: [float(np.nanquantile(v, .025)), float(np.nanquantile(v, .975))]
+        W, L_, T_ = g.W.sum(), g.L.sum(), g["T"].sum()
+        with np.errstate(invalid="ignore", divide="ignore"):
+            drop = S["sdrop"] / S["k"]
+        r = dict(zip(keys, key))
+        r.update(n=n, days=len(day), win=W / n, loss=L_ / n, tie=T_ / n, hit_ex_tie=W / max(W + L_, 1),
+                 roi_drop=g.sdrop.sum() / max(g.k.sum(), 1), roi_drop_lo=ci(drop)[0], roi_drop_hi=ci(drop)[1], roi_tie_as_loss=g.rw.sum() / n - 1)
+        price = float(np.nanmean(g.mult.values)) if app in ("underdog", "sleeper", "fliff", "fliff_sb") else 1.0
+        if not np.isfinite(price):
+            price = 1.0
+        for s, k in EV_STRUCTS:
+            if app == "pick6":
+                continue
+            Tb = ev_table(app, s, k, price)
+            if Tb is None:
+                continue
+            r[f"slip_{s}{k}"] = float(ev_of(Tb, W / n, T_ / n))
+            if (s, k) == ("power", 3):
+                v = ev_of(Tb, S["W"] / (S["W"] + S["L"] + S["T"]), S["T"] / (S["W"] + S["L"] + S["T"]))
+                r["slip_power3_lo"], r["slip_power3_hi"] = ci(v)
+        emit(section, **r)
+
+
+def as_legs(T, app, label):
+    st = T.status.values
+    return pd.DataFrame({"sel": label, "app": app, "season": T.season.values, "d": T.d.values, "whole": np.where(is_whole(T.line.values), "whole", "half"),
+                         "prop": T["prop"].values, "W": (st == "W").astype(float), "L": (st == "L").astype(float), "T": (st == "T").astype(float),
+                         "be": T.be.values.astype(float), "mult": T.mult.values.astype(float)})
+
+
+def lines_analysis():
+    import research_x2_final as F
+    import research_x2_newmkt as NM
+    import research_x2_slipsim as SS
+    c = conn()
+    B = F.load_base(c, "game_date BETWEEN '2024-10-01' AND '2026-12-31'")
+    with c.cursor() as cur:
+        cur.execute("SELECT data FROM nba_research.x2_final_out WHERE section='params' ORDER BY data->>'month'")
+        PARS = {r[0]["month"]: r[0] for r in cur.fetchall()}
+    hist = q(c, "SELECT DISTINCT app, prop FROM nba_research.x2_legs WHERE game_date<'2026-07-01'")
+    REG, SEL, GAP, RANK = [], [], [], []
+    pools = {"PP_LESS_top20_baseline_halfrefill": [], "PP_LESS_top20_slipsim_wholeonly": []}
+    for m in months(c):
+        raw = q(c, "SELECT game_date d, app, name_key nk, player_id pid, prop, line, side, line_type lt, is_alt, playable, mult, mult_src, mult_model, "
+                   f"p_mkt, n_books, won, void, void_reason, stat_actual, game_id, team, opp FROM nba_research.x2_legs WHERE {mrange(m)}")
+        s = q(c, f"SELECT game_date d, app, name_key nk, prop, line, side, status::text status, flags FROM {TAB} WHERE {mrange(m)}")
+        raw["d"], s["d"] = raw.d.astype(str), s.d.astype(str)
+        raw = raw.merge(s, on=["d", "app", "nk", "prop", "line", "side"], how="left", validate="one_to_one")
+        playable = ~raw.playable.astype(str).isin(["f", "False", "false"])
+        raw["yo"], raw["yn"] = raw.won.astype(float), y_of(raw.status.values)
+        raw["season"] = season_of(raw.d.values)
+        reg = raw[playable & (raw["lt"] == "regular") & ~raw.is_alt.astype(str).isin(["t", "True", "true"])].reset_index(drop=True)
+        reg["be"] = flat_be(reg.app.values, reg.mult.values.astype(float))
+        x = as_legs(reg[reg.status.isin(["W", "L", "T"]) & (reg.be > 0)], None, "")
+        g_ = reg[reg.status.isin(["W", "L", "T"]) & (reg.be > 0)]
+        x["app"], x["side"] = g_.app.values, np.where(g_.side.values == "O", "MORE", "LESS")
+        x["mult"] = x["mult"].where(np.isfinite(x["mult"]), np.nan)
+        REG.append(x.drop(columns=["sel"]))
+        # line-setting: each app's regular line against the median of the OTHER apps' regular lines, same player-prop-day
+        u = reg[reg.side == "U"].drop_duplicates(["app", "d", "nk", "prop"])[["app", "d", "nk", "prop", "line", "season", "status"]]
+        for app in u.app.unique():
+            oth = u[(u.app != app) & u.app.isin(["underdog", "betr", "sleeper", "prizepicks"])].groupby(["d", "nk", "prop"]).line.median().rename("oline")
+            j = u[u.app == app].join(oth, on=["d", "nk", "prop"], how="inner")
+            if len(j):
+                gp = j.line.values.astype(float) - j.oline.values.astype(float)
+                GAP.append(pd.DataFrame({"app": app, "season": j.season.values, "whole": np.where(is_whole(j.line), "whole", "half"), "gap": gp,
+                                         "above": (gp > 1e-6).astype(float), "below": (gp < -1e-6).astype(float)}))
+        legs = raw[playable & (raw["lt"] != "promo")].sort_values(["d", "app", "nk", "prop", "line", "side", "lt"], kind="stable").reset_index(drop=True)
+        L = F.build(legs, B, PARS[m if m in PARS else max(PARS)]["phid"])
+        L["hp"] = F.final_of(L, F.deser(PARS[m]["c"]), F.deser(PARS[m]["r"]), PARS[m]["design"])[0] if m in PARS else np.nan
+        L["be"] = F.breakevens(L)
+        L["score"] = L.hp / L.be - 1
+        L["base"] = np.where(L.side == "O", L.p_adj, 1 - L.p_adj)
+
+        def top(S, key, n):
+            S = S[np.isfinite(S[key])]
+            S = S.sort_values(["d", key, "nk", "line"], ascending=[True, False, True, True], kind="stable").drop_duplicates(["d", "nk"])
+            return S[S.groupby("d").cumcount() < n]
+        for half_only in (False, True):
+            suf = " |half-line refill" if half_only else ""
+            Lx = L[~is_whole(L.line)] if half_only else L
+            E = NM.prepare(L.copy(), hist)
+            if half_only:
+                E = E[~is_whole(E.line)]
+            reg_ = lambda app, side: Lx[(Lx.app == app) & (Lx.ltype == "regular") & (Lx.side == side) & np.isfinite(Lx.be)]
+            picks = [("PP LESS top10 baseline", "prizepicks", top(reg_("prizepicks", "U"), "base", 10)),
+                     ("PP LESS top20 baseline", "prizepicks", top(reg_("prizepicks", "U"), "base", 20)),
+                     ("PP MORE top20 baseline (extra)", "prizepicks", top(reg_("prizepicks", "O"), "base", 20)),
+                     ("Betr LESS top5 finalHP", "betr", top(reg_("betr", "U"), "hp", 5)),
+                     ("UD LESS top15 finalscore", "underdog", top(Lx[(Lx.app == "underdog") & (Lx.side == "U") & Lx.ltype.isin(["regular", "higher", "lower"]) & np.isfinite(Lx.be)], "score", 15))]
+            for label, app, name in (("pooled defense unpriced LESS top10 (R23)", "betr", "pooled_defense_unpriced_under"), ("PP newmkt MORE top5 (R25)", "prizepicks", "pp_newmkt_over")):
+                r = next(z for z in NM.RULES if z["name"] == name)
+                _, T = NM.apply_rule(E, r)
+                picks.append((label, app, T.assign(season=season_of(T.d.values)) if len(T) else T))
+            _, T = NM.apply_rule(E, dict(app="pooled", side="U", filt="defense", rank="ev", N=10))
+            picks.append(("pooled defense all LESS top10", "betr", T.assign(season=season_of(T.d.values)) if len(T) else T))
+            for label, app, T in picks:
+                if len(T):
+                    z = as_legs(T[T.status.isin(["W", "L", "T"])], app, label + suf)
+                    SEL.append(z)
+            if half_only:
+                pools["PP_LESS_top20_baseline_halfrefill"].append(picks[1][2])
+            elif m in PARS:
+                pp = reg_("prizepicks", "U")
+                pp = pp[np.isfinite(pp.hp)]
+                pools["PP_LESS_top20_slipsim_wholeonly"].append(top(pp[is_whole(pp.line)], "score", 20))
+        # does the baseline ranking prefer whole lines: eligible PrizePicks / Betr / Underdog regular LESS vs its top 20
+        for app in ("prizepicks", "betr", "underdog"):
+            el = L[(L.app == app) & (L.ltype == "regular") & (L.side == "U") & np.isfinite(L.base)]
+            tp = top(el, "base", 20)
+            for name, S in (("eligible", el), ("top20", tp)):
+                if len(S):
+                    RANK.append(pd.DataFrame({"app": app, "set": name, "season": S.season.values, "prop": S["prop"].values,
+                                              "whole": np.where(is_whole(S.line), "whole", "half"), "base": S.base.values.astype(float),
+                                              "W": (S.status.values == "W").astype(float), "L": (S.status.values == "L").astype(float),
+                                              "T": (S.status.values == "T").astype(float), "priced": S.p_mkt.notna().values.astype(float)}))
+        log(f"lines {m}")
+    REG = pd.concat(REG, ignore_index=True)
+    line_rows("lines_all", REG, ["app", "side", "season", "whole"])
+    SEL = pd.concat(SEL, ignore_index=True)
+    SEL["sel_app"] = SEL.app
+    line_rows("lines_sel", SEL, ["sel", "season", "whole"])
+    line_rows("lines_sel_total", SEL, ["sel", "season"])
+    for key, g in REG.groupby(["app", "side", "season", "prop"]):
+        w, h = g[g.whole == "whole"], g[g.whole == "half"]
+        if len(w) >= 300 and len(h) >= 300:
+            emit("lines_prop", app=key[0], side=key[1], season=key[2], prop=key[3], n_whole=len(w), n_half=len(h), whole_win=w.W.mean(), whole_tie=w["T"].mean(),
+                 whole_hit_ex_tie=w.W.sum() / (w.W.sum() + w.L.sum()), half_hit=h.W.sum() / (h.W.sum() + h.L.sum()))
+    # prop-matched summary (weights = whole-line n per prop): win = Under at line-0.5, win+tie = Under at line+0.5
+    for key, g in REG.groupby(["app", "side", "season"]):
+        acc = np.zeros(5)
+        for _, p in g.groupby("prop"):
+            w, h = p[p.whole == "whole"], p[p.whole == "half"]
+            if len(w) >= 50 and len(h) >= 50:
+                acc += len(w) * np.array([w.W.mean(), w.W.sum() / max(w.W.sum() + w.L.sum(), 1), w.W.mean() + w["T"].mean(), h.W.sum() / max(h.W.sum() + h.L.sum(), 1), 1])
+        if acc[4] == 0:
+            continue
+        nw = int((g.whole == "whole").sum())
+        emit("lines_matched", app=key[0], side=key[1], season=key[2], whole_n=nw, whole_win_only=acc[0] / acc[4], whole_hit_ex_tie=acc[1] / acc[4],
+             whole_win_plus_tie=acc[2] / acc[4], half_hit_same_props=acc[3] / acc[4])
+    if GAP:
+        G_ = pd.concat(GAP, ignore_index=True)
+        for key, g in G_.groupby(["app", "season", "whole"]):
+            emit("lines_gap", app=key[0], season=key[1], whole=key[2], n=len(g), mean_gap=g.gap.mean(), share_above_others=g.above.mean(), share_below_others=g.below.mean())
+    R_ = pd.concat(RANK, ignore_index=True)
+    for key, g in R_.groupby(["app", "set", "season", "whole"]):
+        tot = len(R_[(R_.app == key[0]) & (R_["set"] == key[1]) & (R_.season == key[2])])
+        k = g.W.sum() + g.L.sum()
+        emit("lines_rank", app=key[0], set=key[1], season=key[2], whole=key[3], n=len(g), share=len(g) / tot, mean_base_pred=g.base.mean(),
+             hit_ex_tie=g.W.sum() / max(k, 1), tie=g["T"].sum() / max(k + g["T"].sum(), 1), priced_share=g.priced.mean())
+    for key, g in R_[R_.app == "prizepicks"].groupby(["set", "season", "prop"]):
+        if key[0] == "top20" and len(g) >= 100:
+            emit("lines_rank_prop", set=key[0], season=key[1], prop=key[2], n=len(g), whole_share=(g.whole == "whole").mean(), base=g.base.mean(),
+                 hit_ex_tie=g.W.sum() / max(g.W.sum() + g.L.sum(), 1))
+    slips(c, {k: v for k, v in pools.items() if v}, SS)
+    c.execute(f"CREATE TABLE IF NOT EXISTS {LTAB} (section text, row_no int, data jsonb)")
+    c.execute(f"DELETE FROM {LTAB}")
+    with c.cursor() as cur, cur.copy(f"COPY {LTAB} FROM STDIN") as cp:
+        for r in OUT:
+            cp.write_row(r)
+    c.close()
+
+
 def save(c):
     c.execute(f"CREATE TABLE IF NOT EXISTS {OUTTAB} (section text, row_no int, data jsonb)")
     c.execute(f"DELETE FROM {OUTTAB}")
@@ -694,6 +905,10 @@ def save(c):
 
 
 def main():
+    if MODE == "lines":
+        lines_analysis()
+        log("done")
+        return
     _, bad = run_tests(verbose=True)
     assert not bad, "unit tests failed"
     emit("unit_tests", cases=len(unit_cases()), failed=len(bad))
