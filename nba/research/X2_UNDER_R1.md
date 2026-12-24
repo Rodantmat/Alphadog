@@ -99,8 +99,8 @@ all legs (several correlated legs per player, not ranked by day) hits only .52-.
 | Sleeper regular Under | - / - / -4.7 [-8.9, -0.5] (-8.5) | .626 (be .655) | priced away |
 | Fliff regular Under | - / - / -1.8 [-6.1, 2.5] (-5.8) | .641 (be .652) | priced away |
 
-The selection effect (about +4 to +9 hit points over all legs of the pool) is **not** PrizePicks-specific. Whether it pays depends on the app's
-price. (Underdog including higher/lower lines in 2026-27 is price-skewed: -10.9.)
+The selection effect is **not** PrizePicks-specific: about +2.5 to +7 hit points over all legs of the pool on PrizePicks, Underdog and Betr (on
+Sleeper and Fliff the gap is about +11-12 points but their prices rise with it). Whether it pays depends on the app's price. (Underdog including higher/lower lines in 2026-27 is price-skewed: -10.9.)
 
 ## What a daily job must produce (not built here)
 1. As-of player universe for today's slate and base2-style mean/phi per prop plus that month's calibration map. `x2_base2` is a research backfill
