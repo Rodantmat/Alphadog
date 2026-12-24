@@ -431,7 +431,7 @@ def predict_day(B, FX, core, AX, qs=None):
     for s in FULL:
         b0 = np.maximum(core["MU"][s] * mb / mp, .003); MU[s] = np.maximum(b0 * np.exp(pred(B["r"][s], xday(FX, AX, s, b0, mb, mp), True)), .003) if B["r"][s] else b0
     qm = [a * mb / mp for a in core["qm"]]
-    return dict(mp=mb, pp=pred(B["play"], np.column_stack([core["pp"], X])), qm=qm, MU=finish_means(MU, FX, mb, qm))
+    return dict(mp=mb, pp=pred(B["play"], np.column_stack([core["pp"], X])), qm=qm, MU=finish_means(MU, FX, mb, qm, qs))
 
 PHX = ["min_sd", "min_ew20", "st_ew20", "career", "since_gap", "missed", "posc", "mis", "newteam"]
 def xphi(FX, s, mu, mp): return np.column_stack([np.log(np.maximum(mu, .003)), mp, mu / np.maximum(mp, 1), FX["vr"].get(s, FX["vr"]["pts"]), FX["vr"]["min"], FX["F"][PHX].values])
