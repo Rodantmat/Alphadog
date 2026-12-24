@@ -509,7 +509,7 @@ def main():
     emit("tuning", [dict(lam=k, logloss=v) for k, v in lams.items()] + [dict(chosen=LAM)])
     PO = {}; PARS = {}
     for des in designs:
-        PO[des], PARS[des] = walk(des, LAM if des == "c" else 100.); log("design", des, "done")
+        PO[des], PARS[des] = walk(des, LAM if des.startswith("c") else 100.); log("design", des, "done")
     # ---- d: boosted trees on top of b (same features plus identifiers), monthly, seeded
     try:
         try: import lightgbm as lgb
