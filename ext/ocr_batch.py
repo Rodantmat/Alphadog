@@ -11,6 +11,7 @@ import requests, psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # ext/ocr_reader.py (improved copy)
 import ocr_reader  # noqa: E402
 from nutrition_sanity import sanitize_per100  # noqa: E402
+from match_guards import barcode_mismatch, bad_images  # noqa: E402
 
 SHARD, NSH, MAXP = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
 MODEL = "ocr-v1"
