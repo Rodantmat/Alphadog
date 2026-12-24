@@ -569,7 +569,7 @@ def main():
         calib(V, des, ["season", "prop", "side"], "cal_prop")
     log("calibration done")
     # ---- final = lowest 2025-26 log loss among the designs live mode can replay from stored coefficients (b_r, c, c_r); d is a comparison
-    cand = ["b_r", "c", "c_r"]
+    cand = ["b_r", "c", "c_r", "c_app"]
     tv = V[V.season == ("2025-26" if STAGE == "all" else "2026-27")]
     pick = min(cand, key=lambda d: ll(tv["h_" + d].values, tv.y.values.astype(float)).mean()) if STAGE == "all" else "c_r"
     emit("chosen", [dict(design=pick, lam=LAM)])
