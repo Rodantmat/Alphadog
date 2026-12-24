@@ -70,6 +70,15 @@ def code_check():
         if sha != pin: out[f] = f"changed since pinned: {sha} != {pin}"; print(f"::warning::{f} blob {sha} differs from the pinned {pin}", flush=True)
     return out
 
+# ------------------------------------------------------------------ stored availability models (x2_daily_avail.MODEL_STORE)
+def model_store(c):
+    def load(m):
+        b = one(c, f"SELECT bundle FROM {R}x2_daily_models WHERE month=%s", (f"avail:{m}",))
+        return None if b is None else pickle.loads(zlib.decompress(bytes(b)))
+    def save(m, sp_mean, model):
+        c.execute(f"INSERT INTO {R}x2_daily_models (month, bundle) VALUES (%s,%s) ON CONFLICT (month) DO NOTHING", (f"avail:{m}", zlib.compress(pickle.dumps((sp_mean, model)))))
+    return load, save
+
 # ================================================================== interim baseline (research_x2_base2 formula)
 _B2 = {}
 def b2_data():
@@ -560,6 +569,7 @@ def auto(c):
 
 def main():
     c = conn(); failed = False
+    A.MODEL_STORE = model_store(c)
     for task in os.environ.get("TASKS", "auto").split(","):
         k, _, v = task.strip().partition(":"); t0 = time.time()
         try:

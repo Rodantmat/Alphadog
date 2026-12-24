@@ -8,7 +8,10 @@ Differences, all stated in nba/research/X2_DAILY_SCORING.md:
      which let under 1% of 2026-27 legs see a later report). Roster additions from a report also use only reports at or before the cut-off;
   3. choices the research made on 2024-25 + 2025-26 are frozen constants (minutes model = gbm, rate half-lives, usage adjustment);
   4. the fill value for a missing spread is frozen on rows up to SPREAD_FREEZE (research: mean over all rows of its run);
-  5. only the models the output needs are fitted (no ridge / no-availability ablation / evaluation).
+  5. only the models the output needs are fitted (no ridge / no-availability ablation / evaluation);
+  6. the minutes trees and the spread fill are fitted once per fit month and stored (MODEL_STORE): a refit on every run moves
+     e_min by 0.07-0.18 min on average, so a rebuild would not equal what the live run produced;
+  7. every iteration over a set is sorted, so the result does not depend on PYTHONHASHSEED.
 Writes only nba_research.x2_daily_avail. env (CLI): DATE=YYYY-MM-DD CUT=ISO-timestamp|HHMM(ET)|now"""
 import io, os, re, sys, time, unicodedata, datetime as dt
 import numpy as np, pandas as pd
@@ -112,6 +115,7 @@ class Ctx:
         # names, positions
         ref = pd.concat([q(conn, "select nba_player_id::text pid, full_name, position from nba_ref.players"),
                          q(conn, "select nba_player_id::text pid, full_name, position from nba_ref.players_asof")]).dropna(subset=["pid"])
+        ref = ref.sort_values(["pid", "full_name", "position"], kind="mergesort")
         ref["pid"] = ref.pid.str.replace(r"\.0$", "", regex=True)
         NAME = {}
         for p, n in zip(ref.pid, ref.full_name):
@@ -137,6 +141,7 @@ class Ctx:
             b = a + pd.offsets.MonthBegin(1)
             inj.append(q(conn, f"select game_date gd, team, player_name nm, status, source_url url from nba_daily.injury_report_snapshots where game_date>='{a.date()}' and game_date<'{b.date()}' and game_date<='{upto.date()}'"))
         inj = pd.concat([x for x in inj if len(x)], ignore_index=True)
+        inj = inj.sort_values(list(inj.columns), kind="mergesort").reset_index(drop=True)
         urls = pd.DataFrame({"url": inj.url.unique()})
         m = urls.url.str.extract(r"Report_(\d{4}-\d\d-\d\d)_(\d\d)(?:_(\d\d))?([AP]M)")
         hh = m[1].astype(float) % 12 + np.where(m[3] == "PM", 12, 0)
@@ -280,7 +285,7 @@ def walk(C, targets):
 
         def absent_info(weights):
             v = {"G": 0.0, "F": 0.0, "C": 0.0}; u = a_ = r = 0.0; ab = []
-            for p, w in weights.items():
+            for p, w in sorted(weights.items()):
                 if p not in cand or p not in B or B[p]["norm"] < 12 or w <= 0:
                     continue
                 x = B[p]
@@ -291,14 +296,14 @@ def walk(C, targets):
 
         for c, T in specs:
             if c == "oracle":
-                status = {p: "Out" for p in cand if p not in bm}; snap_ts = None
+                status = {p: "Out" for p in sorted(cand) if p not in bm}; snap_ts = None
             else:
                 status, snap_ts = stat[c]
             if c != "oracle" and snap_ts is None and hist:
-                status = {p: "Presumed" for p in cand if p not in hist[-1]["mins"]}
+                status = {p: "Presumed" for p in sorted(cand) if p not in hist[-1]["mins"]}
             W_ = {p: {"Out": 1.0, "Doubtful": 1.0, "Questionable": 0.5, "Presumed": 0.7}.get(s, 0.0) for p, s in status.items()}
             if d.year == 2023 or season == "2023-24":
-                status = {p: "Out" for p in cand if p not in bm}; W_ = {p: 1.0 for p in status}
+                status = {p: "Out" for p in sorted(cand) if p not in bm}; W_ = {p: 1.0 for p in status}
             v, u, a_, r, ab = absent_info(W_)
             out_set = {p for p, s in status.items() if s in ("Out", "Doubtful")}
             fresh25 = float(any(x[2] >= 25 and x[1] >= 1 and x[4] >= 1 for x in ab))
@@ -401,7 +406,7 @@ def walk(C, targets):
             T["atline"] = al if al is not None else T["t90"]
             specs = [("morning", T["morning"]), ("t90", T["t90"]), ("atline", T["atline"]), ("oracle", None)]
             cand, B, absent_info = team_game(d, gid, team, season, bm, bs, bv, specs, [], H_rows, H_cols, None)
-            vv, vu, va, vr, _ = absent_info({p: 1.0 for p in cand if p not in bm})
+            vv, vu, va, vr, _ = absent_info({p: 1.0 for p in sorted(cand) if p not in bm})
             def upd(team=team, d=d, gid=gid, bm=bm, bs=bs, bv=bv, vv=vv, vu=vu, va=va, vr=vr, season=season):
                 h = TM[team]
                 ix = len(h)
@@ -491,9 +496,14 @@ def fill(X, sp_mean):
     X[:, col["spread_x"]] = np.where(np.isnan(X[:, col["spread_x"]]), sp_mean * X[:, col["st10"]], X[:, col["spread_x"]])
     return np.nan_to_num(X)
 
+MODEL_STORE = None          # (load(month) -> (spread fill, model) or None, save(month, spread fill, model))
+
 def predict(X, R, XS, RS, hbox):
     """monthly walk-forward: every parameter used for month M is fitted on rows dated before the first day of its fit month"""
-    sp_mean = np.nanmean(X[(R.gd <= SPREAD_FREEZE).values, col["spread"]])
+    frozen = MODEL_STORE[0]("sp") if MODEL_STORE else None
+    sp_mean = frozen[0] if frozen else np.nanmean(X[(R.gd <= SPREAD_FREEZE).values, col["spread"]])
+    if MODEL_STORE and not frozen and R.gd.max() >= SPREAD_FREEZE - pd.Timedelta(days=1):
+        MODEL_STORE[1]("sp", float(sp_mean), None)
     X = fill(X, sp_mean); XS = fill(XS, sp_mean)
     R = R.assign(mo=R.gd.dt.strftime("%Y-%m")); RS = RS.assign(mo=RS.gd.dt.strftime("%Y-%m"))
     MOS = sorted(set(R[R.gd >= EVAL_FROM].mo) | set(RS.mo))
@@ -516,9 +526,17 @@ def predict(X, R, XS, RS, hbox):
         mi = MOS.index(mo)
         fm = MOS[mi] if mi % 2 == 0 else MOS[mi - 1]          # research refits the trees every second month
         if fm not in models:
-            trp = (R.gd < pd.Timestamp(fm + "-01")).values & t9
-            models[fm] = fit_gbm(X[trp], act[trp], base_min[trp])
-            log(f"minutes model {fm}: train {trp.sum():,}")
+            stored = MODEL_STORE[0](fm) if MODEL_STORE else None
+            if stored:
+                models[fm] = stored[1]
+                log(f"minutes model {fm}: stored")
+            else:
+                trp = (R.gd < pd.Timestamp(fm + "-01")).values & t9
+                models[fm] = fit_gbm(X[trp], act[trp], base_min[trp])
+                log(f"minutes model {fm}: train {trp.sum():,}")
+                complete = R.gd.max() >= pd.Timestamp(fm + "-01") - pd.Timedelta(days=4)      # the training window was fully loaded
+                if MODEL_STORE and complete:
+                    MODEL_STORE[1](fm, float(sp_mean), models[fm])
         out.loc[te, "e_min"] = np.clip(pred_gbm(models[fm], XS[te], XS[te][:, col["ew3"]]), 1, 42)
         before = (R.gd < pd.Timestamp(mo + "-01")).values
         tra = before & (cut == "t90") & R.incand.values.astype(bool) & (R.season != "2023-24").values
