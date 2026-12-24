@@ -188,7 +188,10 @@ def live(c, raw, D, layers, dry=False, trigger_fetch=True):
     cut = X.cutoffs(raw, [D])[D]; extra = None
     if "D" in layers:
         got = X.load_reports(c, D, D); got = got[got.ts <= cut] if len(got) else got; age = (cut - got.ts.max()).total_seconds() / 60 if len(got) else 9e9
-        if age > 40 and trigger_fetch and pd.Timestamp.now(tz="UTC") - cut < pd.Timedelta(days=3): extra = fresh_reports(D, cut, got)
+        if (age > 40 and trigger_fetch and pd.Timestamp.now(tz="UTC") - cut < pd.Timedelta(days=3)) or E("FETCH") == "1": extra = fresh_reports(D, cut, got)
+        if E("FETCH") == "1":      # test of the archive path: the lines of the fetched reports alone against the lines from the database
+            nm = X.load_names(c); a, b = (X.listings(z, {D: cut}, nm) for z in (X.load_reports(c, "2023-01-01", "2023-01-01", extra), X.load_reports(c, D, D))); sa, sb = (set(zip(z.tid, z.pid, z.s, z.ts.astype(str))) for z in (a, b))
+            note(c, game_date=D, stage="fetch_check", status="ok" if sa == sb else "DIFF", rows=len(a), cut_at=cut, info={"fetched": len(a), "database": len(b), "only_fetched": [str(q) for q in sorted(sa - sb)][:10], "only_database": [str(q) for q in sorted(sb - sa)][:10]})
     lst, _ = get_listings(c, raw, D, today=D if "D" in layers else None, extra=extra, store=not dry); cuts = {D: cut}; used = dict(zip(lst.d[lst.s == "T"], lst.ts[lst.s == "T"]))
     if "D" in layers: assert D in used, f"no injury report at or before the cut-off {cut} - DAY not built"
     h, t, rows, y, played, FX = X.assemble(raw, lst, before=D); m = (rows.d == D).values
