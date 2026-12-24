@@ -135,6 +135,6 @@ jobs:
         run: |
           . "$RUNNER_TEMP/due.sh"
           if due barpics-auto 168; then
-            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=barpics-auto -f cmd="MAX_SECONDS=11000 python ../ext/barcode_pics.py auto"
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=barpics-auto -f cmd="MAX_SECONDS=9000 python ../ext/barcode_pics.py auto"
             echo "exact-barcode picture search started" >> $GITHUB_STEP_SUMMARY
           fi
