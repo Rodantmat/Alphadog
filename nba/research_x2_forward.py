@@ -500,6 +500,10 @@ def run(days, bases):
                             (rid, d, int(x.rank), int(x.player_id), x.name_key, x.prop, float(x.line), x.side, x.line_type,
                              None if pd.isna(x.mult) else float(x.mult), x.mult_src, float(x.breakeven), float(x.score), src, snap, cal,
                              bool(x.late_capture), evidence(d, cal, now)))
+                        if r["app"] in OLD_MARKETS:       # sharp_price = a sportsbook two-way price existed at this exact line
+                            conn.execute("UPDATE nba_research.x2_fwd_picks SET market_class=%s, sharp_price=%s "
+                                         "WHERE rule_id=%s AND game_date=%s AND rank=%s",
+                                         (market_class(r["app"], x.prop), not pd.isna(x.p_mkt), rid, d, int(x.rank)))
                 conn.execute("INSERT INTO nba_research.x2_fwd_days (rule_id, game_date, status, n_pool, n_picks, baseline_src, note) "
                              "VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (rule_id, game_date) DO UPDATE SET status=excluded.status, "
                              "n_pool=excluded.n_pool, n_picks=excluded.n_picks, baseline_src=excluded.baseline_src, note=excluded.note, updated_at=now()",
