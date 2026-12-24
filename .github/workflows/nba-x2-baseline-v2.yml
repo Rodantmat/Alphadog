@@ -33,10 +33,21 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'cancelled' }}
+    if: ${{ github.event_name != 'workflow_run' || (github.event.action == 'completed' && github.event.workflow_run.name != 'NBA PP Payout Map' && github.event.workflow_run.conclusion != 'cancelled') || (github.event.action == 'requested' && github.event.workflow_run.name == 'NBA PP Payout Map') }}
     runs-on: ubuntu-latest
     timeout-minutes: 170
     steps:
+      # the payout map also runs at other hours: go on only inside the hour before today's P3 (a few seconds, no install)
+      - name: Gate
+        id: gate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_run" ] && [ "${{ github.event.action }}" = "requested" ]; then
+            T=$(TZ=America/Los_Angeles date +%F)
+            G=$(psql "$DATABASE_URL" -Atqc "SELECT count(*) FROM nba_control.scheduler_plan WHERE run_key='$T' AND first_tip IS NOT NULL AND now() BETWEEN p3 - interval '60 min' AND p3 - interval '9 min'")
+            [ "$G" = "1" ] && echo "go=1" >> "$GITHUB_OUTPUT" || echo "outside the hour before P3 ($T): nothing to do"
+          else echo "go=1" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         with:
           ref: main
