@@ -215,7 +215,7 @@ def compare(c, D, l, z):
         a = S.pop((int(z["pid"][i]), int(z["gid"][i])), None)
         if a is None: miss += 1; continue
         A = np.concatenate([np.array(a[4:9], np.float32), np.array(a[9], np.float32), np.array(a[10], np.float32)]); B_ = np.concatenate([z["nums"][i], z["mean"][i], z["phi"][i].astype(np.float32)]).astype(np.float32); mx = max(mx, float(np.abs(A.astype(float) - B_.astype(float)).max())); nv += len(A); ds += int(z["status"] is not None and a[3] != z["status"][i])
-    return {"rows": len(z["pid"]), "values": nv, "max_abs_diff": mx, "status_diff": ds, "rows_only_live": miss, "rows_only_stored_src3": sum(1 for v in S.values() if v[2] == 3), "rows_only_stored_other": sum(1 for v in S.values() if v[2] != 3)}
+    return {"rows": len(z["pid"]), "values": nv, "max_abs_diff": mx, "status_diff": ds, "rows_only_live": miss, "rows_only_stored": len(S)}
 
 def refit_check(c, M):
     """fit the bundle of month M again from inputs that hold nothing dated in M or later, and compare it with the stored bundle: determinism and no look-ahead in the fitted part"""
