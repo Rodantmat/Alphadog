@@ -20,6 +20,7 @@ from scipy import stats as st
 
 import grade_board_outcomes as G
 import research_x2_legs_build as LB
+import research_x2_pricing as PR
 
 warnings.filterwarnings("ignore")
 T0 = time.time()
