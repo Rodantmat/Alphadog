@@ -740,7 +740,7 @@ def main():
                         OUT.append(("group_by_family", {"run": run, "group": gname, "family": fam, "period": per, **c}))
             if coefs:
                 for f in coefs[-1]:
-                    if f in ("icpt", "_z", "_ladder"):
+                    if f == "icpt" or f.startswith("_"):
                         continue
                     vals = np.array([c_[f] for c_ in coefs if f in c_])
                     sg = np.sign(np.median(vals))
