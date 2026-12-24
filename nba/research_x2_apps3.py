@@ -25,7 +25,31 @@ FAMSEL = ["all", "points", "rebounds", "assists", "threes", "combo", "defense", 
           "points_q1", "rebounds_q1", "assists_q1", "points_h1"]
 
 # frozen after the dev run, before the final run.  dict(id, app, side O/U/OU, fam, bucket all/low/mid/high, ranker, n)
-RULES = []
+RULES = [dict(id=i, app=a, ranker=r, side=s, fam=f, bucket=b, n=n) for i, a, r, s, f, b, n in [
+    ('U1', 'underdog', 'ev', 'U', 'all', 'all', 10),
+    ('U2', 'underdog', 'ev', 'OU', 'all', 'all', 10),
+    ('U3', 'underdog', 'ev', 'OU', 'rebounds', 'all', 5),
+    ('U4', 'underdog', 'evbase', 'OU', 'defense', 'mid', 5),
+    ('U5', 'underdog', 'hp', 'U', 'rebounds', 'mid', 5),
+    ('U6', 'underdog', 'hp', 'OU', 'period', 'mid', 5),
+    ('S1', 'sleeper', 'ev', 'OU', 'all', 'all', 10),
+    ('S2', 'sleeper', 'evbase', 'U', 'defense', 'all', 10),
+    ('S3', 'sleeper', 'mkt_price', 'U', 'period', 'low', 5),
+    ('S4', 'sleeper', 'evhp', 'OU', 'all', 'all', 10),
+    ('S5', 'sleeper', 'ev', 'U', 'fantasy', 'mid', 5),
+    ('S6', 'sleeper', 'evpos', 'U', 'all', 'all', 10),
+    ('F1', 'fliff', 'ev', 'OU', 'all', 'all', 10),
+    ('F2', 'fliff', 'ev', 'U', 'rebounds', 'mid', 10),
+    ('F3', 'fliff', 'evpos', 'U', 'defense', 'all', 10),
+    ('F4', 'fliff', 'evbase', 'U', 'defense', 'all', 30),
+    ('F5', 'fliff', 'hp', 'O', 'threes', 'high', 5),
+    ('B1', 'fliff_sb', 'ev', 'OU', 'all', 'all', 10),
+    ('B2', 'fliff_sb', 'ev', 'U', 'period', 'low', 5),
+    ('B3', 'fliff_sb', 'hp', 'U', 'all', 'low', 10),
+    ('B4', 'fliff_sb', 'hp', 'U', 'defense', 'low', 5),
+    ('B5', 'fliff_sb', 'evbase', 'O', 'assists', 'high', 5),
+    ('B6', 'fliff_sb', 'mkt_price', 'O', 'threes', 'high', 5),
+]]
 
 OUTROWS = []
 def emit(section, rows):
