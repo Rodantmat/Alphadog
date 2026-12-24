@@ -19,7 +19,50 @@ cv2.setNumThreads(1)
 SHARD, NSH, MAXP = int(ARGS[0]), int(ARGS[1]), int(ARGS[2])
 DEADLINE = time.time() + 60 * float(ARGS[3] if len(ARGS) > 3 else 300)
 
+# Reject-only checks from the 2026-12-23 picture review of ocr-v6 rows. They add to the ocr_batch gates, never relax them.
+def valid_ean13(c):
+    return len(c) == 13 and c.isdigit() and (10 - sum(int(d) * (3 if i % 2 else 1) for i, d in enumerate(c[:12])) % 10) % 10 == int(c[12])
+
+
+def foreign_barcode(url, ean):
+    """The picture's file name carries another product's barcode (and not this one's)."""
+    name = url.split("?")[0].rsplit("/", 1)[-1]
+    codes = [c for c in re.findall(r"(?<!\d)\d{13}(?!\d)", name) if valid_ean13(c)]
+    return bool(codes) and str(ean).zfill(13) not in codes
+
+
+def serving_grams(serving_size, fallback=None):
+    """Grams or ml of one serving: the number in parentheses; the parser's own figure only when there is no text."""
+    m = re.search(r"\(\s*(?:aprox\.?\s*)?(\d+(?:[.,]\d+)?)\s*(?:g|ml)\b", str(serving_size or ""), re.I)
+    return float(m.group(1).replace(",", ".")) if m else (None if serving_size else fallback)
+
+
+def column_reason(n100, serving, sg):
+    """Why the two columns cannot both be right (swapped columns, '0 g' read as 60, 'g' read as 9)."""
+    for k, v in (n100 or {}).items():
+        if k.endswith("_g") and isinstance(v, (int, float)) and v >= 1:
+            s = repr(float(v)).split(".")[1]
+            if len(s) == 2 and s[1] == "9":
+                return "unit_glued:" + k
+    try:
+        sg = float(sg)
+    except (TypeError, ValueError):
+        return None
+    if not serving or sg <= 0:
+        return None
+    for k, s in serving.items():
+        v = (n100 or {}).get(k)
+        if not isinstance(v, (int, float)) or not isinstance(s, (int, float)):
+            continue
+        floor = 8.0 if k.endswith("_mg") or k == "energy_kcal" else 0.6
+        if abs(v * sg / 100.0 - s) > max(0.15 * abs(s), floor):
+            return "columns_disagree:" + k
+    return None
+
+
+# A picture linked to more than 6 barcodes is a store placeholder (one tofu photo was on 234), not this product's label.
 PICK = r"""
+WITH shared AS MATERIALIZED (SELECT image_url FROM cpdb.label_reads GROUP BY image_url HAVING count(DISTINCT ean) > 6)
 SELECT p.ean, p.name, f.domain, p.ingredients IS NULL, p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect',
        (array_agg(json_build_array(r.image_url,
           coalesce(r.result->>'ingredients_low_quality' = 'true' OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M', false),
