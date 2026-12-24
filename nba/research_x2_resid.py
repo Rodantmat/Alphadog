@@ -595,9 +595,16 @@ def evaluate_app_rows(d, u, p_over):
                                        hi=round(float(np.quantile(dist, .975)), 4))
                         emit("threshold", row)
     # owner matrix: per prop and side, top N a day
+    for pool in ["all", "priced"]:
+        matrix(r, pool)
+
+
+def matrix(r, pool):
     NS = [1, 2, 3, 5, 7, 10, 15, 20]
     D = 1000
     m = r[r.app.isin(["prizepicks", "underdog"])].copy()
+    if pool == "priced":
+        m = m[m.priced].copy()
     m["pmk"] = np.where(m.priced, (m.pm.fillna(0.5) / 0.025).round(), -1)
     m["jit"] = RNG.random(len(m))
     ck = ["app", "season", "prop", "side"]
