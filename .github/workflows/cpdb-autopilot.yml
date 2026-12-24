@@ -138,3 +138,10 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=barpics-auto -f cmd="MAX_SECONDS=9000 python ../ext/barcode_pics.py auto"
             echo "exact-barcode picture search started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Extra VTEX catalogs found by the dead-domain probe, weekly (robots checked, stops at 403/429)
+        run: |
+          . "$RUNNER_TEMP/due.sh"
+          if due vtexextra-auto 168; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=vtexextra-auto -f cmd="python ../ext/vtex_extra_job.py"
+            echo "extra VTEX catalogs started" >> $GITHUB_STEP_SUMMARY
+          fi
