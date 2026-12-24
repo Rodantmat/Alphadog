@@ -59,6 +59,8 @@ RULES = {
     "R9": R("fliff_sb", "U", ["rebounds_q1"], "base", 10, "any_rung", None),
     "R11a": R("prizepicks", "U", ["rebounds"], "base", 7, "pp_standard", .542),
     "R11b": R("prizepicks", "U", ["rebounds"], "base", 10, "pp_standard", .542),
+    # X2_ALT_R1: threshold rule, n=None = EVERY leg with raw baseline P(Under) > its own break-even (no top-N, no per-player cap)
+    "R12": R("fliff", "U", ["steals", "blocks", "stocks"], "base", None, "fliff_pickem", None),
 }
 NOT_SCORED = {"R10": "X2_AVAIL availability projection has no as-of daily output (its script only walks completed games)"}
 
