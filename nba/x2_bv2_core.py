@@ -424,7 +424,7 @@ def predict_core(B, FX, qs=None):
         MU[s] = np.maximum(m, .003)
     return dict(mp=mp, pp=pred(B["play"], X), qm=qm, MU=finish_means(MU, FX, mp, qm, qs, RQ), RQ=RQ)
 
-def predict_day(B, FX, core, AX):
+def predict_day(B, FX, core, AX, qs=None):
     mp = core["mp"]
     if B is None: return dict(mp=mp.copy(), pp=core["pp"].copy(), qm=core["qm"], MU={k: v.copy() for k, v in core["MU"].items()})
     X = np.column_stack([mp, xmin(FX), AX.values]); mb = np.clip(mp + pred(B["min"], X), 1, 43); MU = {}
