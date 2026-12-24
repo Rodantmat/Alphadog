@@ -520,30 +520,27 @@ def load_reports(c, d0, d1, extra=None):
 def load_names(c):
     z = pd.concat([q(c, "SELECT player_id::bigint pid, display_name nm FROM nba_ref.player_name_map WHERE player_id ~ '^[0-9]+$'"), q(c, "SELECT nba_player_id pid, alias_value nm FROM nba_ref.player_aliases WHERE nba_player_id IS NOT NULL"), q(c, "SELECT nba_player_id pid, full_name nm FROM nba_ref.players WHERE nba_player_id IS NOT NULL")])
     z = z[z.nm.notna()].copy(); z["k"] = z.nm.map(nkey); z = z.sort_values("pid", kind="stable"); return dict(zip(z.k, z.pid.astype(int)))    # two players with one name: the newer NBA id
-def statuses(rows, rep, cuts, names):
-    """status letter per row as of the slate cut-off, and the publish time of the report used"""
-    out = np.full(len(rows), "", dtype="<U1"); used = {}; rk = {}
-    if len(rep):
-        nm = {x: names.get(nkey(" ".join(reversed(x.split(",", 1))))) for x in rep.nm.dropna().unique() if "," in x}
-        for d, g in rep.groupby("d"):
-            cut = cuts.get(d)
-            if cut is None: continue
-            g = g[g.ts <= cut]
-            if not len(g): continue
-            lt = g.ts.max(); used[d] = lt; ns = set(g.tid[(g.ts == lt) & (g.s == "N")])
-            for tid, k in g.groupby("tid"):
-                if tid in ns:      # not submitted in the latest report: his last submitted one, else unknown
-                    z = k[k.s != "N"]
-                    if not len(z): rk[(d, tid)] = None; continue
-                    z = z[z.ts == z.ts.max()]
-                else: z = k[(k.ts == lt) & (k.s != "N")]
-                rk[(d, tid)] = {nm.get(a): b for a, b in zip(z.nm, z.s) if nm.get(a)}
-    ds = rows.d.values; uni = {d: pd.Timestamp(d) for d in np.unique(ds)}
-    for i, (d, tid, pid) in enumerate(zip(ds, rows.tid.values, rows.pid.values)):
-        e = uni[d]
-        if e not in used: out[i] = "N"; continue
-        z = rk.get((e, tid), {}); out[i] = "N" if z is None else z.get(pid, "")
-    return out, used
+def listings(rep, cuts, names):
+    """every player line of the report in force at each date's cut-off: d, tid, pid, s, ts. A team that had not submitted by then uses its last submitted report of that date; if there is none it gets
+    one line pid 0, s 'N'. Every date with a report also has one line tid 0, pid 0, s 'T' (the report's publish time)."""
+    out = []; nm = {x: names.get(nkey(" ".join(reversed(x.split(",", 1))))) for x in rep.nm.dropna().unique() if "," in x} if len(rep) else {}
+    for d, g in rep.groupby("d") if len(rep) else []:
+        g = g[g.ts <= cuts[d]] if d in cuts else g.iloc[:0]
+        if not len(g): continue
+        lt = g.ts.max(); out.append((d, 0, 0, "T", lt)); ns = set(g.tid[(g.ts == lt) & (g.s == "N")])
+        for tid, k in g.groupby("tid"):
+            z = k[k.s != "N"]
+            if tid in ns:
+                if not len(z): out.append((d, int(tid), 0, "N", lt)); continue
+                z = z[z.ts == z.ts.max()]
+            else: z = z[z.ts == lt]
+            out += [(d, int(tid), int(nm[a]), b, lt) for a, b in zip(z.nm, z.s) if nm.get(a)]
+    o = pd.DataFrame(out, columns=["d", "tid", "pid", "s", "ts"]); o["d"] = pd.to_datetime(o.d); return o.sort_values(["d", "tid", "pid", "s"]).drop_duplicates(["d", "tid", "pid"]).reset_index(drop=True)
+def statuses(rows, lst):
+    """status letter per row. 'X' = today's report lists him with another team."""
+    k = lst[lst.pid > 0].drop_duplicates(["d", "pid"], keep="last"); z = rows[["d", "tid", "pid"]].merge(k.rename(columns={"tid": "ltid"})[["d", "pid", "ltid", "s"]], on=["d", "pid"], how="left")
+    ns = set(zip(lst.d[lst.s == "N"], lst.tid[lst.s == "N"])); T = set(lst.d[lst.s == "T"]); no = np.array([(a not in T) or ((a, b) in ns) for a, b in zip(rows.d, rows.tid)], bool)
+    return np.where(z.ltid.notna().values, np.where(z.ltid.values == z.tid.values, z.s.fillna("").values.astype(str), "X"), np.where(no, "N", "")).astype("<U1")
 
 
 # ------------------------------------------------------------------ assembled views
