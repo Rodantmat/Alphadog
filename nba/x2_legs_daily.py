@@ -169,6 +169,11 @@ INV_PROP = {v: k for k, v in B.PROP.items()}
 
 
 def base_of(prop):
+    m, direct = _mapped_base(prop), "player_" + prop
+    return direct if G.BASE.get(m) is None and G.BASE.get(direct) is not None else m
+
+
+def _mapped_base(prop):
     for suf in B.PERIOD:
         if prop.endswith(suf):
             core = prop[:-len(suf)]
