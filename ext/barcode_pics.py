@@ -32,6 +32,9 @@ def db():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     con.execute("""create table if not exists cpdb.pic_candidates (ean text not null, url text not null, source text not null,
                    rank int not null default 0, status text not null default 'new', md5 text, at timestamptz default now(), primary key (ean, url))""")
+    if con.execute("select to_regclass('cpdb.refused_hosts')").fetchone()[0]:   # keep the rebuild guard's list in step
+        for h in REFUSED:
+            con.execute("insert into cpdb.refused_hosts (host) values (%s) on conflict do nothing", (h,))
     return con
 
 
