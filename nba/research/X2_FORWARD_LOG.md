@@ -1,0 +1,104 @@
+# X2 FORWARD LOG - shadow tracking of the frozen rules (paper only, nothing is ever placed)
+
+Rules: `nba/research/X2_FORWARD_REGISTRY.md`. Script: `nba/research_x2_forward.py`. Tables: `nba_research.x2_fwd_picks` (every pick), `x2_fwd_days`, `x2_fwd_log`.
+This file is a snapshot written by hand from run 51624840235 (2026-12-24 about 16:30 UTC). The workflow is read-only and does not update it.
+
+## Read this first
+- **There is no truly forward evidence yet.** No stored pick was made before its day's first tip. 12-22 is `pre_freeze_maybe_seen`, 12-23 is `pre_freeze_unseen_by_studies`.
+- **12-24 has no games**, so there are no picks for today.
+- **R4-R9, R11a/b and R12 cannot be tracked past 2026-12-22**: `x2_base2` ends there and `x2_baseline_v2` did not exist when checked. Until a daily as-of baseline is written in that layout before first tip, only R1-R3 collect days. A baseline added later yields `stored_after_tip` picks (12-23: `pre_freeze_unseen_by_studies`), not forward ones.
+- 12-25: the first tip (17:00 UTC) is before the window capture (about 21:20 UTC), so nothing that day can be stored before the first tip.
+
+## Results so far (12-22 and 12-23, graded)
+| rule | 12-22 (maybe seen) hit/graded | 12-22 flat ROI % | 12-23 (unseen by studies) hit/graded | 12-23 flat ROI % |
+|---|---|---|---|---|
+| R1 | 0/2, 1 void | -100.0 | 2/5 | -25.2 |
+| R2 | no eligible leg | - | 1/1 | +87.1 |
+| R3 | no eligible leg | - | 1/3 | -37.6 |
+| R4 | 4/5 | +47.6 | no baseline | - |
+| R5 | 1/2 | -7.7 | no baseline | - |
+| R6 | 0/3 | -100.0 | no baseline | - |
+| R7 | 4/5 | +49.7 | no baseline | - |
+| R8 | 6/10 | +10.6 | no baseline | - |
+| R9 | 4/9, 1 void | -31.5 | no baseline | - |
+| R11a | 4/6, 1 void | +23.0 | no baseline | - |
+| R11b | 5/9, 1 void | +2.5 | no baseline | - |
+| R12 | 9/16 | -6.5 | no baseline | - |
+| R10 | registered, not scored | - | - | - |
+
+These samples are far too small to say anything about any rule. R11a is a subset of R11b. R12 flat ROI pays the multiplier (about 1 / break-even); its 16 legs are on 11 players.
+
+## Reproduction on the back data
+`study` ranks the way the source study did; `frozen` applies the registered rule.
+
+| rule | season | study n | study hit % | frozen n | frozen hit % | frozen break-even % | frozen ROI % | frozen legs/day | frozen days |
+|---|---|---|---|---|---|---|---|---|---|
+| R1 | 2024-25 | 1027 | 55.5 | 1027 | 55.5 | 53.4 | 3.8 | 5.0 | 214 |
+| R1 | 2025-26 | 1013 | 57.1 | 1013 | 57.1 | 53.4 | 6.8 | 5.0 | 212 |
+| R1 | 2026-27 | 231 | 59.3 | 231 | 59.3 | 53.4 | 11.0 | 4.0 | 59 |
+| R2 | 2024-25 | 954 | 55.8 | 954 | 55.8 | 53.4 | 4.3 | 4.7 | 213 |
+| R2 | 2025-26 | 933 | 55.1 | 933 | 55.1 | 53.4 | 3.1 | 4.7 | 209 |
+| R2 | 2026-27 | 170 | 57.1 | 170 | 57.1 | 53.4 | 6.8 | 3.5 | 50 |
+| R3 | 2024-25 | 1030 | 53.7 | 1030 | 53.7 | 53.4 | 0.4 | 5.0 | 214 |
+| R3 | 2025-26 | 1010 | 55.6 | 1010 | 55.6 | 53.4 | 4.1 | 5.0 | 212 |
+| R3 | 2026-27 | 210 | 58.6 | 210 | 58.6 | 53.4 | 9.6 | 4.2 | 53 |
+| R4 | 2024-25 | 1013 | 55.1 | 969 | 54.3 | 54.2 | 0.2 | 4.8 | 213 |
+| R4 | 2025-26 | 1038 | 57.0 | 1006 | 56.9 | 54.2 | 4.9 | 5.0 | 208 |
+| R4 | 2026-27 | 295 | 59.0 | 268 | 59.7 | 54.2 | 10.2 | 5.0 | 59 |
+| R5 | 2024-25 | 326 | 53.4 | 314 | 53.2 | 54.2 | -1.9 | 1.8 | 178 |
+| R5 | 2025-26 | 379 | 57.8 | 367 | 58.0 | 54.2 | 7.1 | 1.9 | 197 |
+| R5 | 2026-27 | 114 | 59.6 | 111 | 60.4 | 54.2 | 11.4 | 2.0 | 58 |
+| R6 | 2024-25 | 639 | 52.0 | 561 | 53.1 | 54.2 | -2.0 | 3.0 | 213 |
+| R6 | 2025-26 | 627 | 55.0 | 551 | 55.4 | 54.2 | 2.1 | 3.0 | 209 |
+| R6 | 2026-27 | 177 | 59.3 | 166 | 59.6 | 54.2 | 10.0 | 3.0 | 59 |
+| R7 | 2026-27 | 193 | 64.8 | 185 | 64.9 | 58.0 | 11.3 | 4.8 | 40 |
+| R8 | 2026-27 | 517 | 58.2 | 491 | 59.3 | 54.3 | 9.2 | 9.9 | 52 |
+| R9 | 2026-27 | 476 | 65.3 | 462 | 64.9 | 61.5 | 6.0 | 8.7 | 55 |
+| R11a | 2024-25 | 1488 | 54.6 | 1334 | 54.5 | 54.2 | 0.5 | 7.0 | 213 |
+| R11a | 2025-26 | 1463 | 55.5 | 1295 | 55.6 | 54.2 | 2.6 | 7.0 | 209 |
+| R11a | 2026-27 | 413 | 56.4 | 370 | 55.7 | 54.2 | 2.7 | 7.0 | 59 |
+| R11b | 2024-25 | 2095 | 53.3 | 1894 | 53.4 | 54.2 | -1.5 | 9.9 | 213 |
+| R11b | 2025-26 | 2065 | 55.0 | 1842 | 55.4 | 54.2 | 2.3 | 10.0 | 209 |
+| R11b | 2026-27 | 588 | 56.5 | 525 | 56.6 | 54.2 | 4.4 | 10.0 | 59 |
+| R12 | 2026-27 | 1352 | 56.1 | 1352 | 56.1 | 53.3 | 4.5 | 26.6 | 53 |
+
+- 2026-27 study counts equal the registry's for R1-R8, R11a and R11b; hit rates are within 0.5 points. R9 has 476 legs against 478.
+- R1-R3 2024-25 do **not** reproduce (R1 1,027 legs v 844; R2 954 v 775; R3 1,030 v 841). Likely cause, not verified: the study's walk-forward price recalibration has no value in the first months, while the frozen rule ranks on the raw market probability. 2025-26 matches except R1 (1,013 at 57.1 v 1,011 at 56.6).
+
+R12 against X2_ALT_R1:
+
+| baseline rows | half | legs | days | hit % | flat ROI % |
+|---|---|---|---|---|---|
+| all rows (as the study) | 10-20..11-20 | 637 | 25 | 56.7 | 4.6 |
+| all rows (as the study) | 11-21.. | 719 | 28 | 55.8 | 4.9 |
+| asof_universe (frozen) | 10-20..11-20 | 636 | 25 | 56.6 | 4.4 |
+| asof_universe (frozen) | 11-21.. | 716 | 28 | 55.6 | 4.6 |
+
+The study's R12 leg counts, hit rates and ROI reproduce exactly with all rows.
+
+Forward path (legs builder run now) v stored `x2_legs` path on 10-28, 11-14, 12-05, 12-18, 12-21: **100 % identical picks for every rule** (R1 21, R2 12, R3 20, R4 25, R5 10, R6 15, R7 18, R8 50, R9 39, R11a 35, R11b 48, R12 135).
+
+## Daily run
+Workflow `nba-research-run.yml`, inputs: `script=research_x2_forward.py`, `env=MODE=run`
+Run after the window capture (about 21:20 UTC) and before the first tip; a later run grades. No schedule was created. Check that no NBA pipeline is running first.
+A (rule, date) already selected is never reselected. `no_legs`, `no_baseline` and `no_score` days are retried.
+
+## Sample needed
+About 3,500 independent legs tell a true 54.5 % from 52.4 % (one-sided 5 %, 80 % power). It is a common yardstick, not each rule's own break-even. Legs are not fully independent, so these are minimums. About 170 slate days a season.
+
+| rule | graded legs/day (2026-27 back data) | slate days for 3,500 | seasons |
+|---|---|---|---|
+| R1 | 3.9 | 900 | 5.3 |
+| R2 | 3.4 | 1,030 | 6.1 |
+| R3 | 4.0 | 875 | 5.1 |
+| R4 | 4.5 | 780 | 4.6 |
+| R5 | 1.9 | 1,840 | 10.8 |
+| R6 | 2.8 | 1,250 | 7.4 |
+| R7 | 4.6 | 760 | 4.5 |
+| R8 | 9.4 | 370 | 2.2 |
+| R9 | 8.4 | 420 | 2.5 |
+| R11a | 6.3 | 560 | 3.3 |
+| R11b | 8.9 | 390 | 2.3 |
+| R12 | 25.5 | 140 | 0.8 (more in practice: one player supplies several correlated legs) |
+
+R1-R3 are likely to be far slower than shown: Underdog 1.0x Under lines have nearly vanished in December (12-22: 3 picks in R1, none in R2 or R3; 12-23: 5, 1, 3).
