@@ -428,3 +428,8 @@ Keep working non stop! No idle! Always continuous and autonomous! With something
 These directives were already given and not followed! So in fable 5.2, in one night you already drifted! That is unbelievably bad!
 
 (x2 note - what went wrong on 12-24 02:20: both running agents ended as "stopped by the user"; x2 did not restart them and did not schedule a next check, and the work sat idle for about 8.5 hours. RULE FROM NOW ON: a stopped or stalled agent is restarted at once without asking; every turn ends with a loop check scheduled 30-45 minutes ahead; at least 4-5 parallel streams run until the mission is complete; only a message from Rodo himself saying stop pauses the work.)
+
+## 2026-12-24 12:24
+Keep going and apply all layering, signals, enhancement possible to be more assertive and beat the apps, find stronger ROI on all prop lines and apps. Remember that you have free will, extensive data, extensive access and huge history and documentation.
+
+(x2 note: layering and signals are now applied on top of the new baseline ranking, where the system's own signal was found, for all five apps, both sides and every prop family - under a strict development / validation / once-only final test so that a layer found by searching is not mistaken for an edge.)
