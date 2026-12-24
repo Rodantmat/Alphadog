@@ -346,7 +346,7 @@ def main():
     # ---- live slips with a goblin / demon leg
     L = q(c, "SELECT game_date::text d, strategy, k, size, structure, status, legs_json::text legs FROM nba_score.live_slips WHERE game_date >= '2026-12-17'")
     LQ = q(c, "SELECT game_date::text d, strategy, k, power::text power, flex::text flex, legs::text legs, quoted_at::text AS qat FROM nba_score.live_slip_quotes WHERE game_date >= '2026-12-17' AND status = 200")
-    LQ = LQ.sort_values("at").drop_duplicates(["d", "strategy", "k"], keep="last").set_index(["d", "strategy", "k"])
+    LQ = LQ.sort_values("qat").drop_duplicates(["d", "strategy", "k"], keep="last").set_index(["d", "strategy", "k"])
     pm = {(r.d, r.pid, r.prop, r.line, r.side): r.est for r in R.itertuples()}
     fr = {(r.d, r.pid, r.prop, r.line, r.side): r.f_real for r in W.itertuples() if pd.notna(r.f_real)}
     fc = {(r.d, r.pid, r.prop, r.line, r.side): r.ridge_key for r in W.itertuples() if pd.notna(r.ridge_key)}
