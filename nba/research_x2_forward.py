@@ -236,6 +236,8 @@ def be_of(x, r):
     m = pd.to_numeric(x.mult, errors="coerce")
     if r["app"] == "fliff_sb":
         return 1 / m
+    if r["app"] == "fliff":
+        return m.map(fliff_be)
     if r["app"] == "underdog":
         return r["be"] / m.fillna(1.0)
     return pd.Series(r["be"], index=x.index)
