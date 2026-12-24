@@ -396,3 +396,12 @@ Use the best coherent model for each task.
 Now get it done!
 
 (x2 notes: order of work is now baseline -> final HP / final score -> slips. Baseline must be board-agnostic and daily-data-agnostic and cover all possible outcomes every day. The limits in Parts 1-3 stay in force: x2_ names only, no change to builder, screen or live pipelines without his go-ahead, NBA only, no bets, no credentials. The Underdog shadow tracker and slip studies are paused by his 22:10 message.)
+
+## 2026-12-23 22:37
+Expand the back data if needed to have baseline cover all, again, you have free will, what the database size and adjust and clean accordingly.
+You already know your missing for this system!
+
+## 2026-12-23 22:37 (second message)
+Granulate the formula whenever you need, change, weight, again, free will!
+
+(x2 notes: back data may be expanded and the formula re-cut, re-weighted and made more granular freely. This is done in x2's own parallel baseline and tables; swapping it into the live pipeline is still shown to him first. Cleaning covers x2's own tables; other chats' tables are listed for him, not deleted.)
