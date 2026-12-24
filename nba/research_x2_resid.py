@@ -662,7 +662,7 @@ def matrix(r, pool):
             sim += (v["2025-26"]["_dr"] > v["2025-26"]["be"]) & (v["2026-27"]["_dr"] > v["2026-27"]["be"])
         real.update(above_be_both_under_placebo_mean=round(float(sim.mean()), 1),
                     above_be_both_under_placebo_p95=float(np.quantile(sim, .95)))
-    emit("matrix_summary", real)
+    emit("matrix_summary", {"pool": pool, **real})
     for v in both_be:
         for s in ["2024-25"] + two:
             if s in v:
