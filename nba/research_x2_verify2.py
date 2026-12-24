@@ -78,7 +78,7 @@ def base_tables():
     for m in months():
         x = q(f"SELECT game_date d, player_id pid, prop bp, mean, phi, exp_min, asof_universe asof FROM nba_research.x2_base2_v WHERE {mrange(m)}")
         if len(x): B.append(x)
-    B = pd.concat(B, ignore_index=True).drop_duplicates(["d", "pid", "bp"]); B["pid"] = B.pid.astype(float); B["asof"] = tf(B.asof)
+    B = pd.concat(B, ignore_index=True).drop_duplicates(["d", "pid", "bp"]); B["pid"] = B.pid.astype(float); B["asof"] = tf(B["asof"])
     log("base rows", len(B))
     return P, maps, B
 
