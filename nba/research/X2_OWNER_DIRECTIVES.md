@@ -450,3 +450,8 @@ Never lose focus and always validate deep the numbers you find and report to be 
 The amount of slips is not mandatory but ideal to cover dependence, also leave room to work correlation, leg exposure, game exposure, player exposure and similar factors. But keep going with research, let's see the final product and we take decisions when we finish the complete study.
 
 (x2 notes: slip count is a goal, not a requirement; the portfolio stage must handle correlation and leg / game / player exposure; no decisions are asked of him until the complete study is presented as a final product.)
+
+## 2026-12-24 12:52
+If there is any factor that would help mine and backfill it, any granulation on player profile or any other aspect, do it. If you can find board profiles that we can apply different logic is also welcome. As well as methods to avoid bad days and/or use alternatives strategies
+
+(x2 notes: three streams opened - player-profile factors mined and backfilled as-of for three seasons; board profiles defined from the board alone first and only then tested, per his earlier board-profile rules; bad-day anatomy, pre-tip day-quality predictors and alternative policies.)
