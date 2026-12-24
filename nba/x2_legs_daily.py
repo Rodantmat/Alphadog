@@ -286,7 +286,7 @@ def grade(ctx, d):
         for r in pend.itertuples(index=False):
             x = rb.get(keyset(r.app, r.name_key, r.prop, r.line, r.side))
             if x is not None:
-                vals = [B.clean(x.stat_actual, "stat_actual"), B.clean(x.won, "won"), B.clean(x.void, "void"), x.void_reason]
+                vals = [B.clean(x.stat_actual, "stat_actual"), B.clean(x.won, "won"), B.clean(x.void, "void"), B.clean(x.void_reason, "void_reason")]
                 how["from_rebuild"] += 1
                 for c in ("mult", "p_mkt"):
                     a_, b_ = getattr(r, c), B.clean(getattr(x, c), c)
