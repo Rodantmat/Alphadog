@@ -151,7 +151,7 @@ def status_at(d, team, T):
     return {}, latest
 
 # ---------------------------------------------------------------- walk through team-games in order
-HL_R = [5, 10, 20, 40]; KS = [100, 300]; HL_M = [1, 2, 3, 5, 10]
+HL_R = [10, 20, 40, 80]; KS = [100, 300]; HL_M = [1, 2, 3, 5, 10]
 CUTS = ["morning", "t90", "atline", "oracle"]
 P = {}      # player state
 TM = {}     # team history: list of games
