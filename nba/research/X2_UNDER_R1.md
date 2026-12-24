@@ -1,6 +1,6 @@
 # X2 UNDER R1: PrizePicks regular Under top-20 (research only)
 
-## PRE-REGISTRATION (committed after the dev run, before the validation and final runs)
+## PRE-REGISTRATION (committed after the dev run, before the validation and final runs; commit bc3c23ba)
 Dev run 51632189041 (`STAGE=dev`, loads nothing after 2026-01-31). Script `nba/research_x2_under.py`.
 
 Original rule (`orig`): PrizePicks regular Unders, one leg per player per day, top 20 a day by the baseline probability (base2 + at-line availability
@@ -20,3 +20,15 @@ zero AND at least 1.0 point above `orig` on the same window. Otherwise the chose
 
 Contamination, stated up front: earlier X2 studies already showed the full 2025-26 and the 2026-27 results of the original rule (+2.2% and +4.6% with
 voids removed), and I read them. The 2026-27 test is therefore not blind for `orig`; it is blind only for the new candidate variants' numbers.
+
+## VALIDATION and CHOICE (committed before the final run)
+| rule | legs | hit | ROI [95% day bootstrap] | without best 5 days | minus `orig` [95%] |
+|---|---|---|---|---|---|
+| orig | 2147 | .567 | +3.0 [-0.7, 6.8] | +1.3 | - |
+| n10 | 1100 | .567 | +3.1 [-2.8, 8.8] | -0.2 | +0.0 [-4.1, 4.2] |
+| q60 | 2147 | .557 | +1.2 [-2.4, 4.7] | -0.7 | -1.9 [-4.0, 0.4] |
+| q60+n10 | 1100 | .570 | +3.5 [-2.1, 9.2] | +0.3 | +0.5 [-4.2, 5.2] |
+| agree50+n10 | 1100 | .575 | +4.5 [-0.9, 10.1] | +1.3 | +1.4 [-2.3, 5.3] |
+| blend+n10 | 1100 | .565 | +2.6 [-3.1, 8.2] | -0.9 | -0.5 [-4.4, 3.5] |
+
+**CHOSEN, by the pre-written rule: `agree50+n10`** (+4.5 > 0 and 1.4 points above `orig`). The gap is not statistically distinguishable from zero.
