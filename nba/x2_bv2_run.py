@@ -241,6 +241,10 @@ def auto(c):
         if L: due.append((d, L))
     info = {"due": [(str(a.date()), b) for a, b in due], "busy": busy, "games_today": int((sl.d == D).sum()), "p3": str(p3), "first_tips": {str(a.date()): str(b) for a, b in first.items() if a >= D}}; X.log(info)
     if not due: X.log("nothing due" if (sl.d == D).any() else "no games today"); note(c, game_date=D, stage="auto", status="nothing_due" if (sl.d >= D).any() else "no_games", rows=0, duration_s=time.time() - X.T0, info=info); return
+    t1 = time.time(); q_ = "SELECT string_agg(pipeline,',') FROM nba_control.pipeline_runs WHERE status='claimed' AND finished_at IS NULL AND claimed_at > now() - interval '3 hours'"
+    late = lambda: p3 is not None and not p3done and pd.Timedelta(0) <= p3 - pd.Timestamp.now(tz="UTC") < pd.Timedelta(minutes=4)
+    while busy and time.time() - t1 < 900 and not late() and not E("NOW"): X.log("waiting for", busy); time.sleep(45); busy = c.execute(q_).fetchone()[0]     # early slates: P2B may still be running when the DAY cut-off passes
+    now = now if E("NOW") else pd.Timestamp.now(tz="UTC")
     if busy: note(c, game_date=D, stage="auto", status="deferred_pipeline_running", rows=0, duration_s=time.time() - X.T0, info=info); return
     if p3 is not None and not p3done and pd.Timedelta(0) <= p3 - now < pd.Timedelta(minutes=8): note(c, game_date=D, stage="auto", status="deferred_p3_about_to_start", rows=0, duration_s=time.time() - X.T0, info=info); return
     miss = sl[(sl.d < D) & ~sl.gid.isin(boxed)]
