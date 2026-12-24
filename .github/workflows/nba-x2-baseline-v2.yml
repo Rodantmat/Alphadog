@@ -11,8 +11,8 @@ name: NBA X2 Baseline V2 (CORE after P2A, DAY before P3)
 # The crons are fallbacks at off minutes. The script decides what is due, never starts while P1/P2/P3 is running or P3 is about to start, and exits in seconds otherwise.
 on:
   workflow_run:
-    workflows: ["NBA P2A Results (last night)", "NBA P3 Afternoon Light"]
-    types: [completed]
+    workflows: ["NBA P2A Results (last night)", "NBA P3 Afternoon Light", "NBA PP Payout Map"]
+    types: [requested, completed]     # the job condition below keeps: P2A / P3 completed, payout map requested
   schedule:
     - cron: '23 12 * * *'
     - cron: '27 17 * * *'
