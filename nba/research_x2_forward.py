@@ -62,7 +62,17 @@ RULES = {
     # X2_ALT_R1: threshold rule, n=None = EVERY leg with raw baseline P(Under) > its own break-even (no top-N, no per-player cap)
     "R12": R("fliff", "U", ["steals", "blocks", "stocks"], "base", None, "fliff_pickem", None),
 }
-NOT_SCORED = {"R10": "X2_AVAIL availability projection has no as-of daily output (its script only walks completed games)"}
+NOT_SCORED = {"R10": "X2_AVAIL availability projection has no as-of daily output (its script only walks completed games)",
+              "R13": "no as-of daily scorer: needs final-HP inputs (x2_base2 and x2_avail_minutes rows for the date), which end 2026-12-22",
+              "R14": "no as-of daily scorer: needs final-HP inputs (x2_base2 and x2_avail_minutes rows for the date), which end 2026-12-22; also needs the exact-line price stamped at or before the board snapshot",
+              "R15": "no as-of daily scorer: needs final-HP inputs (x2_base2 and x2_avail_minutes rows for the date), which end 2026-12-22"}
+# frozen market classes: regular-line props each app had in x2_legs before 2026-07-01; any other prop is new in 2026-27
+OLD_MARKETS = {"prizepicks": "assists blocks points pra pts_ast pts_reb reb_ast rebounds steals stocks threes_made turnovers".split(),
+               "betr": "assists blocks double_double points pra pts_ast pts_reb reb_ast rebounds steals stocks threes_made turnovers".split()}
+
+
+def market_class(app, prop):
+    return None if app not in OLD_MARKETS else ("old" if prop in OLD_MARKETS[app] else "new")
 
 
 def log(m):
