@@ -297,8 +297,8 @@ def late_features(raw, D, rep, names, L, mins, u10, F, groups):
     m10 = np.nan_to_num(mins[10]); code = pd.factorize(D.gid.astype(str) + "_" + D.tid.astype(str))[0]; n = code.max() + 1
     out0 = D.exp_out.values.astype(bool); pos = D.pos.values
     for tag, cuts in (("cap", cap), ("tip", pre)):
-        stl, _ = C.statuses(rows, rep, cuts, names)
-        known = stl != "N"; outl = np.isin(stl, ["O", "D"])
+        stl = C.statuses(rows, C.listings(rep, cuts, names))     # core v2.2 interface; "X" = listed by another team that day
+        known = stl != "N"; outl = np.isin(stl, ["O", "D", "X"])
         new = known & outl & ~out0; clr = known & out0 & ~outl & np.isin(D.status.values, ["O", "D", "Q"])
         delta = m10 * (m10 >= 10) * (new.astype(float) - clr.astype(float))
         def tot(x, by=None):
