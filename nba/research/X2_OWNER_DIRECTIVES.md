@@ -455,3 +455,8 @@ The amount of slips is not mandatory but ideal to cover dependence, also leave r
 If there is any factor that would help mine and backfill it, any granulation on player profile or any other aspect, do it. If you can find board profiles that we can apply different logic is also welcome. As well as methods to avoid bad days and/or use alternatives strategies
 
 (x2 notes: three streams opened - player-profile factors mined and backfilled as-of for three seasons; board profiles defined from the board alone first and only then tested, per his earlier board-profile rules; bad-day anatomy, pre-tip day-quality predictors and alternative policies.)
+
+## 2026-12-24 12:54
+As for the prediction, is use the data of the past seasons and even the past days on the current season and run logic to train the system to be a prediction machine, as perfect as possible. That will give the edge for the rest of the system and enhance everything with other layers, signals and everything else possible
+
+(x2 note: a dedicated training engine stream opened - models trained on all past seasons plus the current season's past days, retrained as days arrive, full predictive distributions, judged on realised stats and benchmarked against the posted line; the best engine becomes the baseline's next version. Prediction first; layers and signals sit on top.)
