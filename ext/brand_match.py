@@ -11,6 +11,8 @@ Usage: python brand_match.py <source> <brand regex>      Env: DATABASE_URL
 import json, os, re, sys, unicodedata
 import psycopg
 
+from match_guards import process_conflict
+
 SRC, BRAND = sys.argv[1], sys.argv[2]
 STOP = set("""de del la el los las con sin y en por para x und unds unidad unidades sabor sabores vaso bolsa garrafa botella
 caja pet lata doypack sachet display pack paquete tarro frasco tetra pak ml l lt g gr grs kg cc oz mg porcion presentacion
