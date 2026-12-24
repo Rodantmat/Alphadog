@@ -353,7 +353,10 @@ def check(days, bases):
             b = select(pool.copy(), r, base, dedupe=True)
             got[rid]["study"].append(a)
             got[rid]["frozen"].append(b)
+            if rid == "R12" and m >= pd.Period("2026-10", freq="M"):
+                alt.append(select(pool[pool.won.notna()].copy(), r, alt_base))
         base.cache.clear()
+        alt_base.cache.clear()
         log(f"checked {m}")
     for rid in RULES:
         if not got[rid]["study"]:
