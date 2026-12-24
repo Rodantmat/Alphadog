@@ -387,7 +387,7 @@ def save(c, ctx, LC, LD, exp):
         with cur.copy(f"COPY {SCH}_cal FROM STDIN") as cp:
             for x in LC.cal + LD.cal: cp.write_row((x[0], x[1], to[x[1]], TG.index(x[2]), x[3], x[4], x[5], "{" + ",".join(f"{v:.5g}" for v in x[6]) + "}"))
         cur.execute(f"CREATE INDEX x2_mlpred_proj_i ON {T} (game_date, player_id)")
-        cur.execute(f"COMMENT ON TABLE {T} IS 'Research, nba/research/X2_MLPRED_R1.md. mean/phi = CORE, abs_* = DAY (injury report as of the cut-off). Arrays by x2_mlpred_props.prop_id+1. abs_q10 = calibrated DAY quantiles {QS} x 10, 11 per prop from q_offset+1.'")
+        cur.execute(f"COMMENT ON TABLE {T} IS 'Research, nba/research/X2_MLPRED_R1.md. mean/phi = CORE, abs_* = DAY (injury report as of the cut-off). Arrays by x2_mlpred_props.prop_id+1. abs_q10 = ENSEMBLE (engine + baseline v2 DAY + forest) quantiles {QS} x 10, 11 per prop from q_offset+1.'")
         cur.execute(f"SELECT count(*), pg_total_relation_size('{T}')/1048576, min(game_date), max(game_date) FROM {T}"); print("SAVED", cur.fetchone(), flush=True)
 def save_eval(c, stage):
     c.execute(f"CREATE TABLE IF NOT EXISTS {SCH}_eval (stage text, section text, row_no int, data jsonb, run_id text, built_at timestamptz default now())"); c.execute(f"DELETE FROM {SCH}_eval WHERE stage=%s", (stage,)); rid = os.environ.get("GITHUB_RUN_ID", "")
