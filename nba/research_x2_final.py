@@ -564,7 +564,7 @@ def main():
     for des in ["a_core", "a_adj", "b_r", "c", "c_r", "c_app", "c_nobase"] + (["d_r"] if "d_r" in designs else []):
         calib(V, des, ["season"], "cal_season")
         calib(V, des, ["season", "ltype"], "cal_ltype")
-    for des in ["b_r", "c_r"]:
+    for des in ["b_r", "c", "c_app"]:
         calib(V, des, ["season", "app", "ltype", "side"], "cal_cell")
         calib(V, des, ["season", "prop", "side"], "cal_prop")
     log("calibration done")
