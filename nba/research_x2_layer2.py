@@ -20,7 +20,14 @@ FN.LEGCOLS = ("game_date d, app, name_key nk, player_id pid, prop, line, side, l
               "p_pin, hr5, hr10, hr20, mean10, sd10, mean20, min5, min10, rest_days, gp, spread, total, is_home, b2b, opp_b2b")
 
 # (app, side, fam, rank key, N, layer) - FROZEN after the search stage, before the test stage
-SHORTLIST = []
+SHORTLIST = [
+    ("prizepicks", "U", "threes", "sc", 20, "gap 0-.25"), ("prizepicks", "U", "threes", "sc", 40, "pb>=.55"),
+    ("prizepicks", "O", "ALL", "hp", 20, "gap>.25sd & total_side_fav"), ("prizepicks", "B", "ALL", "hp", 5, "gap>0"),
+    ("betr", "O", "points", "pb", 20, "agree_base_mkt"), ("betr", "U", "combo", "hp", 5, "spread>=10"),
+    ("betr", "B", "ALL", "pb", 3, "spread>=10"), ("betr", "U", "threes", "hp", 40, "pb>=.55"), ("betr", "B", "defense", "pb", 5, "pb>=.55"),
+    ("underdog", "B", "threes", "hp", 3, "disagree_base_mkt"), ("underdog", "B", "threes", "pb", 3, "mkt<.50"), ("underdog", "B", "combo", "hp", 20, "mkt>=.58"),
+    ("sleeper", "O", "ALL", "sc", 5, "not_b2b & vol_low"), ("sleeper", "U", "ALL", "pb", 3, "mean10_side<0"), ("fliff", "U", "threes", "hp", 10, "hr5>=.8"),
+]
 
 PCOL = {"points": "points", "rebounds": "rebounds", "assists": "assists", "threes_made": "threes_made", "steals": "steals", "blocks": "blocks",
         "turnovers": "turnovers", "pra": "pra", "pts_reb": "pts_reb", "pts_ast": "pts_ast", "reb_ast": "reb_ast", "stocks": "stocks", "fantasy_points": "fantasy"}
