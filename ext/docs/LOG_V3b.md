@@ -75,3 +75,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Laptop: saved 402591, waiting 1298295, failed 22531, 16.20 GB. R2 uploaded 250231 at 06:28 local, rclone.log empty.
 - New refused host www.soriana.com (10 now pending the app list; deploy needs owner yes).
 - cpdb-autopilot dispatched.
+
+## 2026-12-24 13:31 UTC - check
+- listings 929849 (+993), products 190986, ingredients 29166 (+53), nutrition 12596 (suspect 921, shown 11675), no_photo 4142 (-145), waiting locks 0.
+- Laptop: saved 470022, waiting 1229646, failed 23748, 19.50 GB. R2 uploaded 308959 at 08:27 local, rclone.log empty.
+- Refused hosts unchanged; 10 still pending the app list (needs owner yes).
+- cpdb-autopilot dispatched.
