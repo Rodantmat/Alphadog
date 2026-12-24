@@ -626,9 +626,6 @@ def save(c, rows, D, isoof, LAY, CAL):
         cur.execute("CREATE INDEX x2_base2_i ON nba_research.x2_base2 (game_date, player_id)")
         with cur.copy("COPY nba_research.x2_base2_cal FROM STDIN") as cp:
             for x in CAL: cp.write_row((x[0], x[1], x[2], x[3], x[4], "{" + ",".join(map(str, x[5])) + "}"))
-        with cur.copy("COPY nba_research.x2_base2_eval FROM STDIN") as cp:
-            for k, df in EV.items():
-                for i, z in enumerate(json.loads(df.to_json(orient="records"))): cp.write_row((k, i, json.dumps(z)))
         cur.execute("CREATE VIEW nba_research.x2_base2_v AS SELECT b.game_date, b.player_id, b.game_id, p.prop, p.dist, b.asof_universe, b.exp_min, b.mean[p.prop_id+1] mean, b.phi[p.prop_id+1] phi, b.abs_exp_min, b.abs_mean[p.prop_id+1] abs_mean, b.abs_phi[p.prop_id+1] abs_phi FROM nba_research.x2_base2 b CROSS JOIN nba_research.x2_base2_props p")
         cur.execute("SELECT count(*), pg_total_relation_size('nba_research.x2_base2')/1048576, min(game_date), max(game_date), count(DISTINCT game_date) FROM nba_research.x2_base2"); print("SAVED", cur.fetchone(), flush=True)
 
