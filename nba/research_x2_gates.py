@@ -18,7 +18,17 @@ CAND = ["line_harder_than_apps", "line_harder_than_mktline", "mkt<.50", "base_un
         "opp_dvp_unfav", "opp_allow_unfav", "emin<20", "vsopp_side<0", "hr5<=.2", "hr10<=.4", "disagree_base_mkt", "b2b"]
 
 # ---------------------------------------------------------------- PRE-REGISTERED GATE SETS (frozen before STAGE=final)
-GATES = {}   # filled after the catalogue; see X2_GATES_R1.md
+_LINE = ["line_harder_than_apps", "line_harder_than_mktline"]
+_MATCH = ["opp_dvp_unfav", "opp_allow_unfav"]
+def _g(loose, core, extra): return {"loose": loose, "core": core, "strict": core + extra}
+_PP = _g(_LINE, _LINE + ["mkt<.50", "pb<.52"], ["gap<0"] + _MATCH)
+_BETR = _g(_LINE, _LINE + ["mkt<.50", "pb<.52"], ["gap<0"])
+_NEW = _g(_LINE, ["pb<.52"], ["gap<0", "mkt<.50"])
+GATES = {"prizepicks": {"U": _PP, "O": _PP},
+         "underdog": {"U": _g(_LINE, _LINE + ["pb<.52"], ["gap<0", "emin<20"] + _MATCH),
+                      "O": _g(_LINE, _LINE + ["mkt<.50", "pb<.52"], ["gap<0", "emin<20"] + _MATCH)},
+         "betr": {"U": _BETR, "O": _BETR},
+         "sleeper": {"U": _NEW, "O": _NEW}, "fliff": {"U": _NEW, "O": _NEW}}
 
 def log(*a): print(f"[{time.time()-T0:6.0f}s]", *a, flush=True)
 def clean(v):
