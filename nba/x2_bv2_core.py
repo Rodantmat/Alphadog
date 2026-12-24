@@ -378,8 +378,25 @@ def fit_means(FX, y, D, played, m0, layer, core=None):
 def pmin(B, FX): X = xmin(FX); return np.clip(OPT["w_l1"] * pred(B["min"][1], X) + (1 - OPT["w_l1"]) * pred(B["min"][0], X), 1, 42)
 def xday(FX, AX, s, b0, mb, mp): return np.column_stack([np.log(b0), mb, mb / mp, FX["F"].posc.values, FX["rs"][:, FULL.index(s)] * 36, FX["R"][:, 2, [FULL.index(k) for k in ("fga", "ast", "reb", "fta")]], AX.values])
 
-def finish_means(MU, FX, mp, qm):
-    """combos and periods from the 18 full-game means: quarter mean = full mean x his shrunk quarter share x (expected / usual quarter minutes)"""
+def pfit(Z, v, w, it=25):
+    """weighted Poisson regression with log link, started at 'keep the forecast'"""
+    b = np.zeros(Z.shape[1]); b[1] = 1.
+    for _ in range(it):
+        m = np.exp(np.clip(Z @ b, -8, 6)); s = np.linalg.solve((Z.T * (w * m)) @ Z + 1e-6 * np.eye(len(b)), Z.T @ (w * (v - m))); b += s
+        if np.abs(s).max() < 1e-9: break
+    return b
+def qref(FX, s, i, mp):
+    """long-run reference for a quarter: steadier minutes x slow own rate x the league's quarter share as of the day before"""
+    j = FULL.index(s); r80 = np.where(np.isfinite(FX["R"][:, 4, j]), FX["R"][:, 4, j] / 36, FX["rs"][:, j]); m = .5 * np.nan_to_num(FX["F"].min_ew20.values, nan=12.) + .5 * mp
+    return np.maximum(m * (.7 * r80 + .3 * FX["rs"][:, j]) * FX["LS"][f"{s}_q{i}"], .003)
+def fit_quarters(FX, y, D, played, m0, C):
+    """quarter forecasts were over-confident (lab 2): log E = a + b log(forecast) + c log(reference), from earlier months' out-of-fold forecasts"""
+    past = played & C["oof"] & (D < m0).values & (C["mp"] >= 8) & ~np.isnan(y.min_q1.values)
+    if past.sum() < 5000: return None
+    w = age(D, m0)[past]; fx = sub(FX, past); return {f"{s}_q{i}": [float(v) for v in pfit(np.column_stack([np.ones(past.sum()), np.log(C["RQ"][f"{s}_q{i}"][past]), np.log(qref(fx, s, i, C["mp"][past]))]), y[f"{s}_q{i}"].values[past], w)] for s in BASE for i in "1234"}
+
+def finish_means(MU, FX, mp, qm, qs=None, RQ=None):
+    """combos and periods from the 18 full-game means: quarter mean = full mean x his shrunk quarter share x (expected / usual quarter minutes), then pulled to the reference"""
     adj = [qm[i] / np.maximum(mp * FX["SH"][f"min_q{i+1}"], .1) for i in range(4)]
     for s in BASE:
         z = [FX["SH"][f"{s}_q{i+1}"] * adj[i] for i in range(4)]; tot = sum(z); k = np.where(tot > 1, 1 / tot, 1.)
