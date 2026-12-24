@@ -1,0 +1,77 @@
+name: NBA X2 Legs Daily
+
+# Extends nba_research.x2_legs every day with the certified builder (nba/x2_legs_daily.py; see nba/research/X2_LEGS_DAILY.md).
+# Research table only. No commits, no deploys.
+on:
+  # pre-tip stage: right after P3 finishes (P3 takes the 'window' board snapshot; on early-tip days it runs earlier)
+  workflow_run:
+    workflows: ["NBA P3 Afternoon Light"]
+    types: [completed]
+  schedule:
+    - cron: '53 22 * * *'    # pre-tip fallback (14:53 PST / 15:53 PDT)
+    - cron: '13 15 * * *'    # grading + backfill + certification, the morning after (07:13 PST / 08:13 PDT)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "pretip | grade | backfill | cert | determinism"
+        default: "grade"
+        required: true
+      dates:
+        description: "optional YYYY-MM-DD[,YYYY-MM-DD]"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: alphadog-nba-x2-legs-daily
+  cancel-in-progress: false
+
+jobs:
+  legs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Mode, and stand aside while P3 is still running
+        id: m
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          IN_MODE: ${{ github.event.inputs.mode }}
+          IN_DATES: ${{ github.event.inputs.dates }}
+        run: |
+          set -euo pipefail
+          case "$EVENT" in
+            workflow_run) mode=pretip ;;
+            schedule) if [ "$CRON" = "13 15 * * *" ]; then mode=grade; else mode=pretip; fi ;;
+            *) mode="$IN_MODE" ;;
+          esac
+          [[ "$mode" =~ ^(pretip|grade|backfill|cert|determinism)$ ]] || { echo "refused mode"; exit 1; }
+          [[ "${IN_DATES:-}" =~ ^[0-9,-]*$ ]] || { echo "refused dates"; exit 1; }
+          go=1
+          if [ "$mode" = "pretip" ] && [ "$EVENT" != "workflow_dispatch" ]; then
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nba-p3-afternoon-light.yml/runs?status=in_progress" --jq .total_count || echo 0)
+            if [ "$busy" != "0" ]; then echo "P3 still running - its completion starts this workflow again"; go=0; fi
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.m.outputs.go == '1'
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        if: steps.m.outputs.go == '1'
+        with:
+          python-version: '3.11'
+      - if: steps.m.outputs.go == '1'
+        run: python -m pip install --upgrade pip "psycopg[binary]" numpy scipy pandas
+      - name: Run
+        if: steps.m.outputs.go == '1'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          XD_MODE: ${{ steps.m.outputs.mode }}
+          XD_DATES: ${{ github.event.inputs.dates }}
+        run: python -u nba/x2_legs_daily.py
