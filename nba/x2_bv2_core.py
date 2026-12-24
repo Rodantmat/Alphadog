@@ -544,9 +544,9 @@ def statuses(rows, lst):
 
 
 # ------------------------------------------------------------------ assembled views
-def assemble(raw, before=None, box=True):
-    """features for every candidate row; before = D gives the live path (nothing dated >= D is visible except the schedule)"""
-    h, t, S = prep(raw, before); ro = raw["ro"] if before is None else raw["ro"][raw["ro"].d <= before]
+def assemble(raw, lst, before=None):
+    """features for every candidate row; lst = listings(); before = D gives the live path (nothing dated >= D is visible except the schedule and D's own report as of the cut-off)"""
+    h, t, S = prep(raw, before); ro = raw["ro"] if before is None else raw["ro"][raw["ro"].d < before]
     if before is not None: S = S[S.d <= before]
     else: S = S[S.d <= h.d.max()]
     rows = universe(h, S, ro, box); rows["posg"] = rows.pid.map(dict(zip(raw["pos"].pid, raw["pos"].pos.astype(str).str[0]))).fillna("F")     # position: the static list, never his later games
