@@ -35,3 +35,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Open: ext/app/src/price.js reads cpdb.listings directly and applies none of these filters, so a product page can still show a foreign-currency or per-gram price.
 - Not done: R2 thumbnails (products.img_r2 = 0, bucket cpdb-thumbs exists); backup copy to the owner's D: drive (no job or log entry found; his computer was not touched).
 - Nutrition counted over both key formats (per_100): products 180,453; nutrition 11,453; ingredients 22,213; both 5,287; energy 10,246; all seven 7,291; listings 661,306; cpdb schema 3,417 MB.
+
+## 2026-12-24 04:25 UTC - scheduled check
+- listings 913744, products 190564, ingredients 27539, nutrition 12034, no photo 4293, suspect nutrition 1072 (hidden in app), 0 waiting locks. cpdb-autopilot dispatched.
+- Photo download (laptop, 23:25 local): saved 62520, failed 2901, waiting 261685, 2.70 GB. Still the first script version; restart needed later to load remaining lists and retry failures.
+- Suspect nutrition hidden in the live app (commit on main, deployed from branch hide-suspect). Audits: 4% / 3% errors, bad rows re-hidden.
