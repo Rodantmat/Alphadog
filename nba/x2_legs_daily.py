@@ -60,7 +60,8 @@ def pull_board(conn, a, b, books):
         return df
     bov = df.book == "bovada"
     # history (10-20..11-04): the stored table holds NO Bovada rebounds / assists from either source (points kept)
-    hist = bov & (df.game_date <= BOVADA_END) & df.market_key.str.match(r"^player_(rebounds|assists)(_alternate)?$")
+    hist = bov & (df.game_date >= date(2026, 10, 20)) & (df.game_date <= BOVADA_END) \
+        & df.market_key.str.match(r"^player_(rebounds|assists)(_alternate)?$")
     # any later date: only if ParlayAPI Bovada rows are back AND that day's payload shows the mislinked text
     cand = bov & (df.game_date > BOVADA_END) & (df.event_id.astype(str).str.len() == 16) & df.market_key.str.match(BOV_RE)
     bad_dates = {d for d in set(df.game_date[cand]) if parlay_mismatch(conn, d) > 0}
