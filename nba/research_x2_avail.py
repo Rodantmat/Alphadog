@@ -527,7 +527,7 @@ R["emin"] = R[FINAL]
 old = []
 for a, b in MONTHS:
     old.append(q(f"select distinct on (game_date, player_id) game_date gd, player_id::text pid, proj_min::float proj_min from nba_score.baseline_history where game_date>='{a}' and game_date<'{b}' and proj_min is not null and coalesce(period,'FULL')='FULL' and prop='points'"))
-old = pd.concat(old, ignore_index=True); old["gd"] = pd.to_datetime(old.gd); old["pid"] = old.pid.str.replace("nba_", "")
+old = pd.concat([x for x in old if len(x)], ignore_index=True); old["proj_min"] = old.proj_min.astype(float); old["gd"] = pd.to_datetime(old.gd); old["pid"] = old.pid.str.replace("nba_", "")
 R = R.merge(old.drop_duplicates(["gd", "pid"]), on=["gd", "pid"], how="left")
 EV = R.gd >= pd.Timestamp(EVAL_FROM)
 rng = np.random.default_rng(7)
