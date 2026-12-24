@@ -494,6 +494,17 @@ def certify(con):
 def main():
     if MODE == "probe":
         return probe()
+    if MODE == "repo":  # no network: only quarter rows already in nba/data (cdn.nba.com returned 403 to the runner, 2026-12-23)
+        with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as con:
+            con.execute(DDL[2])
+            repo_periods(con)
+            for k in ("repo_periods_vs_game_log",):
+                print("CERT", k, [list(map(str, r)) for r in con.execute(CERT[k]).fetchall()], flush=True)
+            for r in con.execute("""SELECT season, period, count(*), count(DISTINCT game_id), min(game_date), max(game_date),
+                    count(*)-count(DISTINCT (game_id,player_id)) dups FROM nba_research.x2_raw_player_period GROUP BY 1,2 ORDER BY 1,2""").fetchall():
+                print("CERT loaded", list(map(str, r)), flush=True)
+        print("DONE", flush=True)
+        return
     with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as con:
         if MODE == "load":
             load(con)
