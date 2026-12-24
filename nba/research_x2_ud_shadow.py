@@ -699,6 +699,17 @@ def run_pack():
     md(f"base rule slips {len(base)}, same game/team violations {viol}, late-capture slip share "
        f"{np.mean([any(late[i] for i in s) for _, s in base]):.3f}")
 
+    base_pay, no_on = grade(base, "standard"), defaultdict(int)
+    for k, (day_, s) in enumerate(base):
+        gd = str(dates[day_])
+        if gd >= TRACK_START:
+            no_on[gd] += 1
+            for ln, i in enumerate(s, 1):
+                print(f"P1|{gd}|{no_on[gd]}.{ln}|{player[i]}|{prop[i]} {side[i]}{float(df.line.iat[i]):g} x{mult[i]:g}|"
+                      f"{int(y[i])}|{base_pay[k]:g}", flush=True)
+    if ENV.get("CHECK_ONLY") == "1":
+        return
+
     VAR = [("2-pick K10 (RULE)", POOLS, 10, 2, "standard", "chunk")]
     VAR += [(f"2-pick K{k}", POOLS, k, 2, "standard", "chunk") for k in (6, 8, 12, 16, 20, 30)]
     VAR += [("2-pick full pool", POOLS, None, 2, "standard", "chunk"),
