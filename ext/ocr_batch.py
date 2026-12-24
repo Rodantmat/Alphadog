@@ -384,7 +384,7 @@ def read(job):
         except Exception as e:  # never stop the batch
             r = {"error": str(e)[:200]}
         out.append((ean, u, r))
-        if r.get("ingredients") and r.get("nutrition_per_100"):
+        if r.get("ingredients") and r.get("nutrition_per_100") and not barcode_mismatch(ean, r.get("ocr_text")):
             break
     return out
 
