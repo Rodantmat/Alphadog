@@ -20,7 +20,7 @@ def legs():
             AND app IN ('prizepicks','underdog','sleeper','betr','pick6','fliff') AND won IS NOT NULL AND player_id IS NOT NULL AND playable AND line_type<>'promo' AND (app IN ('prizepicks','underdog') OR NOT is_alt)""")
         if not len(z): continue
         L.append(z); V.append(q(f"""SELECT b.game_date d, b.player_id pid, b.layer::text l, x.prop_id, b.mean[x.prop_id+1] mu, b.phi[x.prop_id+1] ph, b.src FROM {T}_rows b JOIN (SELECT DISTINCT g.game_date, g.player_id, p.prop_id FROM nba_research.x2_legs g LEFT JOIN {T}_alias a ON a.app_prop=g.prop
-            JOIN {T}_props p ON p.prop=coalesce(a.prop,g.prop) WHERE g.game_date BETWEEN '{a}' AND '{b}' AND g.won IS NOT NULL) x ON x.game_date=b.game_date AND x.player_id=b.player_id WHERE b.game_date BETWEEN '{a}' AND '{b}'"""))
+            JOIN {T}_props p ON p.prop=coalesce(a.prop,g.prop) WHERE g.game_date BETWEEN '{a}' AND '{b}' AND g.won IS NOT NULL) x ON x.game_date=b.game_date AND x.player_id=b.player_id WHERE b.game_date BETWEEN '{a}' AND '{b}' ORDER BY coalesce(b.status::text,'')='X'"""))
         O.append(q(f"SELECT game_date d, player_id::bigint pid, prop app_prop, line::real line, max(baseline_hp)::real old FROM nba_score.final_hp WHERE game_date BETWEEN '{a}' AND '{b}' AND side='Over' AND player_id ~ '^[0-9]+$' AND baseline_hp IS NOT NULL GROUP BY 1,2,3,4"))
         P.append(q(f"SELECT DISTINCT ON (game_date, player_id, prop) game_date d, replace(player_id,'nba_','') pid, prop app_prop, (proj_min*rate36/36)::real oproj FROM nba_score.baseline_history_h WHERE game_date BETWEEN '{a}' AND '{b}' ORDER BY game_date, player_id, prop"))
         X.log(m, len(L[-1]), len(V[-1]), len(O[-1]))
