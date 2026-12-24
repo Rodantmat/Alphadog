@@ -25,12 +25,12 @@ def log(*a): print(f"[{time.time()-T0:7.0f}s]", *a, flush=True)
 
 BASE = ["pts", "reb", "ast", "fg3m", "fg3a", "stl", "blk", "tov", "fga", "fgm", "fta", "ftm", "fg2a", "fg2m", "oreb", "dreb", "pf"]
 PSTAT = ["pts", "reb", "ast", "fg3m"]
-PERS = {"q1": [1], "h1": [1, 2], "h2": [3, 4], "q4": [4]}
+PERS = {"q1": [1], "q2": [2], "q3": [3], "q4": [4], "h1": [1, 2], "h2": None}   # h2 = full game minus H1 (overtime included)
 PER = [f"{s}_{p}" for p in PERS for s in PSTAT]
 ALLS = BASE + PER
 COMBO = {"pra": {"pts": 1, "reb": 1, "ast": 1}, "pr": {"pts": 1, "reb": 1}, "pa": {"pts": 1, "ast": 1}, "ra": {"reb": 1, "ast": 1},
          "stocks": {"stl": 1, "blk": 1}, "fantasy": {"pts": 1, "reb": 1.2, "ast": 1.5, "stl": 3, "blk": 3, "tov": -1},
-         "pra_q1": {"pts_q1": 1, "reb_q1": 1, "ast_q1": 1}, "pra_h1": {"pts_h1": 1, "reb_h1": 1, "ast_h1": 1}}
+         **{f"pra_{x}": {f"{s}_{x}": 1 for s in ("pts", "reb", "ast")} for x in PERS}}
 PROPS = ALLS + list(COMBO)
 PCODE = {p: i for i, p in enumerate(PROPS)}
 LEG2 = {"points": "pts", "rebounds": "reb", "assists": "ast", "threes_made": "fg3m", "threes_attempted": "fg3a", "steals": "stl", "blocks": "blk",
@@ -62,7 +62,8 @@ def load(c):
     ss = pd.concat([q(c, f"SELECT replace(player_id,'nba_','')::bigint pid, game_id::bigint gid, max(is_starter) starter FROM nba_stats.player_game_starter_status{s} GROUP BY 1,2") for s in ("", "_postseason")]).drop_duplicates(["pid", "gid"])
     h = h.drop_duplicates(["pid", "gid"]).merge(ss, on=["pid", "gid"], how="left")
     t = pd.concat([q(c, f"SELECT nba_team_id tid, game_id::bigint gid, season, game_date d, matchup, plus_minus pm, fga, fta, oreb, tov FROM nba_team.team_game_log{s}") for s in ("", "_postseason")], ignore_index=True).drop_duplicates(["tid", "gid"])
-    p = q(c, "SELECT replace(player_id,'nba_','')::bigint pid, game_id::bigint gid, period, pts, reb, ast, fg3m FROM nba_stats.player_period_log WHERE period<=4")
+    p = q(c, """SELECT replace(player_id,'nba_','')::bigint pid, game_id::bigint gid, period, pts, reb, ast, fg3m FROM nba_stats.player_period_log WHERE period<=4
+        UNION ALL SELECT replace(player_id,'nba_','')::bigint, game_id::bigint, period, pts, oreb+dreb, ast, fg3m FROM nba_research.x2_raw_player_period WHERE period<=4""").drop_duplicates(["pid", "gid", "period"])
     pos = q(c, "SELECT player_id::bigint pid, max(position) pos FROM nba_research.x2_signals_player WHERE position IS NOT NULL GROUP BY 1")
     for f in (h, t): f["d"] = pd.to_datetime(f["d"])
     return h, t, p, pos
@@ -72,10 +73,13 @@ def prep(h, t, p, pos):
     h = h.copy(); h["fg2a"] = h.fga - h.fg3a; h["fg2m"] = h.fgm - h.fg3m
     have = set(p.gid.unique())
     for nm, ps in PERS.items():
+        if ps is None: continue
         g = p[p.period.isin(ps)].groupby(["pid", "gid"])[PSTAT].sum()
         g.columns = [f"{s}_{nm}" for s in PSTAT]; h = h.merge(g.reset_index(), on=["pid", "gid"], how="left")
     ok = h.gid.isin(have)
-    for s in PER: h[s] = np.where(ok, h[s].fillna(0), np.nan)
+    for s in PER:
+        if not s.endswith("_h2"): h[s] = np.where(ok, h[s].fillna(0), np.nan)
+    for s in PSTAT: h[s + "_h2"] = (h[s] - h[s + "_h1"]).clip(lower=0)
     h["posg"] = h.pid.map(dict(zip(pos.pid, pos.pos.str[0]))).fillna("F")
     t = t.copy(); t["home"] = t.matchup.str.contains("vs").astype(int)
     o = t[["gid", "tid"]].rename(columns={"tid": "opp"}); t = t.merge(o, on="gid"); t = t[t.tid != t.opp]
@@ -240,7 +244,6 @@ def features(h, t, rows, rate_cfg):
         mu = Sg[J, 3, j] / np.maximum(Wg[J, 3, j], 1e-9); v = Q[J, 0, j] / np.maximum(Wg[J, 3, j], 1e-9) - mu ** 2
         x = np.maximum(v, 0) / np.maximum(mu, .2); x[no] = np.nan; vr[c] = x
         y = Sg[J, 0, j] / np.maximum(Wg[J, 0, j], 1e-9); y = y.astype(float); y[no] = np.nan; mg[c] = y
-    grid = None
     return dict(F=pd.DataFrame(F).astype(np.float32), R=R, rs=rs, of=of, ofp=ofp, vr=vr, mg=mg, ix=ix, S=S, W=W, pr=pr)
 
 MINF = ["min_ew3", "min_ew5", "min_ew10", "min_ew20", "min_l1", "min_sd", "st_l1", "st_ew5", "st_ew20", "rest", "career", "since_gap", "last_gap", "sgames",
@@ -249,7 +252,7 @@ CTX = ["min_ew5", "min_ew20", "min_sd", "st_l1", "st_ew20", "rest", "career", "s
        "missed", "last_vac", "month", "post", "pace_t", "pace_o"]
 
 def lgbm(X, y, params, rounds, w=None, init=None):
-    p = dict(verbosity=-1, num_leaves=15, learning_rate=.04, min_data_in_leaf=200, feature_fraction=.6, bagging_fraction=.8, bagging_freq=1, lambda_l2=5., seed=7, num_threads=os.cpu_count()); p.update(params)
+    p = dict(verbosity=-1, num_leaves=10, learning_rate=.03, min_data_in_leaf=400, feature_fraction=.6, bagging_fraction=.8, bagging_freq=1, lambda_l2=5., seed=7, num_threads=os.cpu_count()); p.update(params)
     return lgb.train(p, lgb.Dataset(X, y, weight=w, init_score=init, free_raw_data=True), rounds)
 
 def dev(y, mu): mu = np.maximum(mu, 1e-3); return 2 * (np.where(y > 0, y * np.log(np.maximum(y, 1e-9) / mu), 0) - (y - mu))
@@ -352,8 +355,51 @@ def main():
         MU[s] = W[s] * MU[s] + (1 - W[s]) * MU0[s]
     show("rate_model_deviance (mp>=12)", pd.DataFrame(o, columns=["stat"] + [f"{a}_{b}" for b in ("2425", "2526", "2627") for a in ("formula", "gbm", "avg")] + ["w_gbm"]))
     for cn, w in COMBO.items(): MU[cn] = np.maximum(sum(MU[k] * v for k, v in w.items()), .05)
-    # --- dispersion + PIT calibration, from earlier folds' out-of-fold predictions only
-    PHI = {}; CAL = []; GID = {}
+    PHI, GID, CG, CAL = dist(y, MU, mp, F, FX, played, isoof, folds, ym, D); log("dispersion + calibration done", len(CAL))
+    LAY = {"new": (mp, MU, PHI, GID, CG)}
+    a_ = absence(c, rows, D, y, played, isoof, folds, ym, F, FX, h, mp, MU, age)
+    LAY["abs"] = (*a_, *dist(y, a_[1], a_[0], F, FX, played, isoof, folds, ym, D)[:3]); log("absence layer done")
+    mm["abs"] = a_[0][mm.index.values]; mm["d"] = D.values[mm.index.values]
+    grade(c, h, rows, y, D, played, isoof, LAY, mm)
+    if STAGE == "all": save(c, rows, D, isoof, LAY, CAL)
+    log("DONE")
+
+
+def absence(c, rows, D, y, played, isoof, folds, ym, F, FX, h, mp, MU, age):
+    """OPTIONAL daily layer (kept apart from the baseline): minutes and full-game rates re-fitted with teammates listed Out/Doubtful in the last
+    injury report taken at or before the slate's board time (x2_signals_player.inj_status_w). A missing status counts as available."""
+    s = q(c, "SELECT game_date d, player_id::bigint pid, inj_status_w s FROM nba_research.x2_signals_player WHERE inj_status_w IS NOT NULL"); s["d"] = pd.to_datetime(s.d)
+    z = rows[["pid", "tid", "gid", "d", "uni"]].merge(s.drop_duplicates(["d", "pid"]), on=["d", "pid"], how="left")
+    out = z.s.isin(["Out", "Doubtful"]).values; N = len(rows); has = (D >= "2024-10-01").values; pc = F.posc.values
+    m10 = np.nan_to_num(F.min_ew10.values.astype(float)); miss = np.nan_to_num(F.missed.values.astype(float), nan=0.); uni = rows.uni.values == 1
+    si = {a: j for j, a in enumerate(ALLS)}; val = lambda k: FX["rs"][:, si[k]] * m10
+    G = rows.gid.values.astype(np.int64) * 100 + rows.tid.values % 100; code = pd.factorize(G)[0]; ng = code.max() + 1
+    def tot(v, mask, same=False):   # team total of v over masked candidates, excluding the player himself
+        v = np.where(mask & uni, np.nan_to_num(v), 0.)
+        if not same: return np.bincount(code, v, ng)[code] - v
+        k = code * 4 + pc.astype(int); return np.bincount(k, v, ng * 4)[k] - v
+    new = out & (miss < 1); old = out & (miss >= 1) & (miss < 10); ret = ~out & (miss >= 1) & (miss < 10); act = ~out & (miss < 10); wt = np.maximum(0, 1 - .15 * miss)
+    X = [tot(m10, new), tot(m10, new, True), tot(m10, old), tot(m10, ret), tot(m10, ret, True), tot(mp * wt, act) + mp, tot(mp * wt, act, True)] + [tot(val(k), new) for k in ("fga", "ast", "reb", "fta")] + [tot(val("fga"), old), tot(val("ast"), old)]
+    q_ = z.s.isin(["Questionable"]).values.astype(float); AX = np.column_stack(X + [q_, miss]); AX[~has] = np.nan
+    ymin = y["min"].values; mb = mp.copy(); XM = np.column_stack([mp, F[MINF].values, AX]); MB = {k: v.copy() for k, v in MU.items()}
+    for f in folds:
+        f0 = f.start_time; te = (ym == f).values; tr = played & isoof & has & (D < f0).values
+        if te.any() and tr.sum() > 1500: mb[te] = np.clip(mp[te] + lgbm(XM[tr], ymin[tr] - mp[tr], {"objective": "regression"}, 200, age(f0)[tr]).predict(XM[te]), 1, 43)
+    rat = mb / mp; full = {}
+    for k in BASE:
+        base = np.maximum(MU[k] * rat, .01); mu = base.copy(); ys = y[k].values; XR = np.column_stack([np.log(base), mb, rat, pc, FX["rs"][:, si[k]] * 36, FX["R"][20][:, [si[a] for a in ("fga", "ast", "reb", "fta")]], AX])
+        for f in folds:
+            f0 = f.start_time; te = (ym == f).values & np.isfinite(base); tr = played & isoof & has & (D < f0).values & np.isfinite(base) & ~np.isnan(ys)
+            if te.any() and tr.sum() > 1500: mu[te] = base[te] * np.exp(lgbm(XR[tr], ys[tr], {"objective": "poisson"}, 80, age(f0)[tr], np.log(base[tr])).predict(XR[te], raw_score=True))
+        MB[k] = mu; full[k] = mu / np.maximum(MU[k], 1e-6)
+    for k in PER: MB[k] = MU[k] * full[k.split("_")[0]]
+    for cn, w in COMBO.items(): MB[cn] = np.maximum(sum(MB[k] * v for k, v in w.items()), .05)
+    return mb, MB
+
+
+def dist(y, MU, mp, F, FX, played, isoof, folds, ym, D):
+    """dispersion + PIT calibration, from earlier folds' out-of-fold predictions only"""
+    PHI = {}; CAL = []; GID = {}; N = len(D)
     for s in PROPS:
         ys = y[s].values; mu = MU[s]; phi = np.full(N, np.nan); gi = np.full(N, -1); r2 = (ys - mu) ** 2 / np.maximum(mu, .05); lab = isoof & played & ~np.isnan(ys) & np.isfinite(mu)
         X = np.column_stack([np.log(np.maximum(mu, .01)), mp, mu / np.maximum(mp, 1), FX["vr"][s], F[["min_sd", "min_ew20", "st_ew20", "career", "since_gap", "missed", "posc", "mis", "newteam"]].values]).astype(np.float32)
@@ -364,7 +410,7 @@ def main():
             cap = np.quantile(r2[tr], .999); lo = 1.02 if s != "fantasy" else .3
             b = lgbm(X[tr], np.minimum(r2[tr], cap) + 1e-3, {"objective": "gamma", "num_leaves": 7, "min_data_in_leaf": 400}, 80); phi[te] = np.clip(b.predict(X[te]), lo, 25)
             ok = tr & np.isfinite(phi) & (mp >= 8) & ~(D < f.start_time - pd.Timedelta(days=800)).values
-            ok2 = ok & (np.arange(N) >= 0)
+            ok2 = ok
             if ok2.sum() >= 1500 and np.unique(ym[ok2]).size >= 2:
                 a = ys[ok2]; hi = cdf(s, mu[ok2], phi[ok2], a); lw = hi if s == "fantasy" else cdf(s, mu[ok2], phi[ok2], a - 1); u = lw + rng.random(len(a)) * (hi - lw)
                 cuts = np.quantile(mu[ok2], [.25, .5, .75, .9]); bb = np.searchsorted(cuts, mu[ok2])
@@ -374,10 +420,7 @@ def main():
                 gi[te] = len(CAL) - 5 + np.searchsorted(cuts, mu[te])
             seen |= te
         PHI[s] = phi; GID[s] = gi
-    CG = np.array([x[5] for x in CAL] + [UG.tolist()]); log("dispersion + calibration done", len(CAL))
-    grade(c, h, rows, y, D, played, isoof, mp, MU, PHI, GID, CG)
-    if STAGE == "all": save(c, rows, D, isoof, mp, MU, PHI, CAL, played)
-    log("DONE")
+    return PHI, GID, np.array([x[5] for x in CAL] + [UG.tolist()]), CAL
 
 
 def leak(h, t, rows, cfg, FX):
@@ -412,13 +455,18 @@ def oldhp(c, a, b):
     x = pd.concat(L, ignore_index=True); x["prop"] = x["prop"].map(lambda s: LEG2.get(s, OLD2.get(s))); x = x[x["prop"].notna()]; x["d"] = pd.to_datetime(x.d); return x.drop_duplicates(["d", "pid", "prop", "line"])
 
 
-def grade(c, h, rows, y, D, played, isoof, mp, MU, PHI, GID, CG):
+def grade(c, h, rows, y, D, played, isoof, LAY, mm):
+    mp, MU, PHI, GID, CG = LAY["new"]
     a, b = ("2026-01", "2026-01") if STAGE == "sample" else ("2024-10", "2026-12")
     L = legs(c, a, b); log("legs", len(L))
     if STAGE == "sample": L = L[(L.d >= "2026-01-05") & (L.d <= "2026-01-25")]
     O = oldhp(c, a, b); L = L.merge(O, on=["d", "pid", "prop", "line"], how="left")
     P = q(c, f"SELECT DISTINCT ON (game_date, player_id, prop) game_date d, replace(player_id,'nba_','') pid, prop, anchor, (proj_min*rate36/36)::real oproj, proj_min::real omin FROM nba_score.baseline_history_h WHERE game_date>='{a}-01' ORDER BY game_date, player_id, prop")
     P["pid"] = pd.to_numeric(P.pid, errors="coerce"); P["prop"] = P["prop"].map(lambda s: LEG2.get(s, OLD2.get(s))); P["d"] = pd.to_datetime(P.d); P = P.dropna(subset=["pid", "prop"]).drop_duplicates(["d", "pid", "prop"]); P["pid"] = P.pid.astype(int)
+    z = mm.merge(P[P.omin.notna()].groupby(["d", "pid"]).omin.first().reset_index(), on=["d", "pid"]); o = []
+    for nm, k in (("all with old proj_min", z.y > 0), ("role-up l5-l10>=4", z.l5 - z.l10 >= 4), ("role-down l10-l5>=4", z.l10 - z.l5 >= 4)):
+        for sea, g in z[k].groupby("season"): o.append((nm, sea, len(g), *[np.abs(g.y - g[x]).mean() for x in ("new_l2", "new_l1", "abs", "omin", "l5", "l10")], *[(g[x] - g.y).mean() for x in ("new_l2", "abs", "omin", "l5")]))
+    show("minutes_mae vs old baseline", pd.DataFrame(o, columns=["set", "season", "n", "new_l2", "new_l1", "abs_layer", "old_proj", "last5", "last10", "bias_new", "bias_abs", "bias_old", "bias_last5"]))
     L = L.merge(P, on=["d", "pid", "prop"], how="left"); log("old baseline merged; share of regular PP legs with old hp", round(float(L[(L.app == "prizepicks") & ~L.is_alt.isin([True, "t"])].old.notna().mean()), 3))
     L["is_alt"] = L.is_alt.isin([True, "t"])
     # attach the new baseline (played rows: a graded leg implies the player played)
@@ -436,6 +484,8 @@ def grade(c, h, rows, y, D, played, isoof, mp, MU, PHI, GID, CG):
             if not np.isnan(md).any(): break
             m2 = m2 + step
         L.loc[g.index, "med"] = pd.Series(md, index=u.r.values).reindex(r).values
+    L["abs"] = np.nan; L["mu_abs"] = np.nan; _, MB, PB, GB, CB = LAY["abs"]
+    for s, g in L.groupby("prop"): r = g.ri.values; L.loc[g.index, "abs"] = pover(s, MB[s][r], PB[s][r], g.line.values, CB[GB[s][r]]); L.loc[g.index, "mu_abs"] = MB[s][r]
     L = L[L.new.notna()]; log("legs scored", len(L), "unmatched share", round(float(miss), 4)); L["pu"] = np.where(L.side == "O", L.p_mkt, 1 - L.p_mkt)
     # join check: x2_legs.stat_actual must equal the box value this script trains on
     o = []
@@ -449,8 +499,8 @@ def grade(c, h, rows, y, D, played, isoof, mp, MU, PHI, GID, CG):
     for (s, sea), g in q1.groupby(["prop", "season"]):
         z = g[g.oproj.notna()]; e = lambda x, k: float(np.abs(x.sa - x[k]).mean()) if len(x) else np.nan
         zz = g[g.anchor.notna()]
-        o.append((s, sea, len(g), e(g, "mu"), e(g, "med"), e(g, "line"), len(z), e(z, "mu"), e(z, "med"), e(z, "oproj"), e(z, "line"), len(zz), e(zz, "med"), e(zz, "anchor"), e(zz, "line"), float((g.mu - g.sa).mean()), float((g.line - g.sa).mean())))
-    show("projection_mae", pd.DataFrame(o, columns=["prop", "season", "n", "new_mean", "new_median", "line", "n_old", "new_mean_s", "new_med_s", "old_proj_s", "line_s", "n_anchor", "new_med_a", "old_anchor_a", "line_a", "bias_new", "bias_line"]))
+        o.append((s, sea, len(g), e(g, "mu"), e(g, "med"), e(g, "line"), len(z), e(z, "mu"), e(z, "med"), e(z, "oproj"), e(z, "line"), len(zz), e(zz, "med"), e(zz, "anchor"), e(zz, "line"), float((g.mu - g.sa).mean()), float((g.line - g.sa).mean()), e(g, "mu_abs"), float((g.mu_abs - g.sa).mean())))
+    show("projection_mae", pd.DataFrame(o, columns=["prop", "season", "n", "new_mean", "new_median", "line", "n_old", "new_mean_s", "new_med_s", "old_proj_s", "line_s", "n_anchor", "new_med_a", "old_anchor_a", "line_a", "bias_new", "bias_line", "abs_mean", "bias_abs"]))
     # 2. calibration / AUC / log loss
     def met(g, k):
         g = g[g[k].notna()]
@@ -460,9 +510,9 @@ def grade(c, h, rows, y, D, played, isoof, mp, MU, PHI, GID, CG):
         o = []
         for kk, g in z.groupby(keys):
             kk = kk if isinstance(kk, tuple) else (kk,); both = g[g.old.notna()]; b3 = g[g.old.notna() & g.pu.notna()]
-            r = [*kk, *met(g, "new")]; r += [*met(both, "old")]; r += [met(both, "new")[3], met(both, "new")[4]]; r += [met(b3, "new")[0], met(b3, "new")[3], met(b3, "old")[3], met(b3, "pu")[3], met(b3, "new")[4], met(b3, "old")[4], met(b3, "pu")[4], met(b3, "pu")[1]]
+            r = [*kk, *met(g, "new")]; r += [*met(both, "old")]; r += [met(both, "new")[3], met(both, "new")[4]]; r += [met(b3, "new")[0], met(b3, "new")[3], met(b3, "old")[3], met(b3, "pu")[3], met(b3, "new")[4], met(b3, "old")[4], met(b3, "pu")[4], met(b3, "pu")[1]]; r += [*met(g, "abs")[1:], met(b3, "abs")[3], met(b3, "abs")[4]]
             o.append(r)
-        show(nm, pd.DataFrame(o, columns=[*(keys if isinstance(keys, list) else [keys]), "n", "new_slope", "new_se", "new_auc", "new_ll", "n_old", "old_slope", "old_se", "old_auc", "old_ll", "new_auc_s", "new_ll_s", "n_3way", "auc3_new", "auc3_old", "auc3_mkt", "ll3_new", "ll3_old", "ll3_mkt", "mkt_slope"]))
+        show(nm, pd.DataFrame(o, columns=[*(keys if isinstance(keys, list) else [keys]), "n", "new_slope", "new_se", "new_auc", "new_ll", "n_old", "old_slope", "old_se", "old_auc", "old_ll", "new_auc_s", "new_ll_s", "n_3way", "auc3_new", "auc3_old", "auc3_mkt", "ll3_new", "ll3_old", "ll3_mkt", "mkt_slope", "abs_slope", "abs_se", "abs_auc", "abs_ll", "auc3_abs", "ll3_abs"]))
     table(one, ["app", "season"], "calib_regular by app"); table(one[one.app == "prizepicks"], ["prop", "season"], "calib_regular PP by prop"); table(one[one.app == "underdog"], ["prop", "season"], "calib_regular UD by prop")
     alt = L[L.is_alt].sort_values("side").drop_duplicates(["d", "app", "pid", "prop", "line"]); table(alt, ["app", "season"], "calib_alt by app"); al = L[L.is_alt & (L.app == "prizepicks")]
     o = []
@@ -476,6 +526,7 @@ def grade(c, h, rows, y, D, played, isoof, mp, MU, PHI, GID, CG):
         for k in ("old", "pu"):
             z = g[g[k].notna()]
             if len(z) > 200: x = ll(z.new.values, z.over.values) - ll(z[k].values, z.over.values); o.append((ap, sea, "new-" + k, len(z), x.mean(), dayse(x, z.d.values)))
+        x = ll(g["abs"].values, g.over.values) - ll(g.new.values, g.over.values); o.append((ap, sea, "abs-new", len(g), x.mean(), dayse(x, g.d.values)))
         x = ll(g.new.values, g.over.values) - np.log(2); o.append((ap, sea, "new-coinflip", len(g), x.mean(), dayse(x, g.d.values)))
         z = g[g.pu.notna()]
         if len(z) > 200: x = ll(z.pu.values, z.over.values) - np.log(2); o.append((ap, sea, "mkt-coinflip", len(z), x.mean(), dayse(x, z.d.values)))
@@ -483,13 +534,13 @@ def grade(c, h, rows, y, D, played, isoof, mp, MU, PHI, GID, CG):
     # probability buckets PP
     o = []
     z = one[one.app == "prizepicks"]
-    for k in ("new", "old"):
+    for k in ("new", "abs", "old"):
         for (sea, bk), g in z[z[k].notna()].assign(bk=lambda x: pd.cut(x[k], [0, .2, .3, .4, .45, .5, .55, .6, .7, .8, 1])).groupby(["season", "bk"], observed=True): o.append((k, sea, str(bk), len(g), g[k].mean(), g.over.mean()))
     show("buckets PP regular (Over)", pd.DataFrame(o, columns=["model", "season", "bucket", "n", "pred", "hit"]))
     # does the new baseline add to the market? fit before the season, test on it
     o = []
-    for ap in ("prizepicks", "underdog", "all"):
-        z = one if ap == "all" else one[one.app == ap]
+    for ap, mk in [(a_, b_) for b_ in ("new", "abs") for a_ in ("prizepicks", "underdog", "all")]:
+        z = (one if ap == "all" else one[one.app == ap]).copy(); z["new"] = z[mk]
         if ap == "all": z = z.drop_duplicates(["d", "pid", "prop", "line"])
         z = z[z.pu.notna()]
         for te in ("2025-26", "2026-27"):
@@ -498,11 +549,11 @@ def grade(c, h, rows, y, D, played, isoof, mp, MU, PHI, GID, CG):
             b1, s1 = logit_fit(lgt(tr.pu.values), tr.over.values); b2, s2 = logit_fit(np.column_stack([lgt(tr.pu.values), lgt(tr.new.values)]), tr.over.values)
             sg = lambda x: 1 / (1 + np.exp(-x)); p1 = sg(b1[0] + b1[1] * lgt(tt.pu.values)); p2 = sg(b2[0] + b2[1] * lgt(tt.pu.values) + b2[2] * lgt(tt.new.values)); x = ll(p2, tt.over.values) - ll(p1, tt.over.values)
             bt, st_ = logit_fit(np.column_stack([lgt(tt.pu.values), lgt(tt.new.values)]), tt.over.values)
-            o.append((ap, te, len(tr), len(tt), b2[1], b2[2], s2[2], bt[2], st_[2], x.mean(), dayse(x, tt.d.values), auc(p1, tt.over.values), auc(p2, tt.over.values)))
+            o.append((ap + "+" + mk, te, len(tr), len(tt), b2[1], b2[2], s2[2], bt[2], st_[2], x.mean(), dayse(x, tt.d.values), auc(p1, tt.over.values), auc(p2, tt.over.values)))
     show("market_plus_new (train earlier seasons)", pd.DataFrame(o, columns=["app", "test", "n_tr", "n_te", "b_mkt", "b_new", "se_new", "b_new_in_test", "se_in_test", "ll_gain(neg=better)", "day_se", "auc_mkt", "auc_both"]))
     # 3. disagreement with the line
-    o = []; one2 = one.assign(z=(one.med + 0 - one.line) / one.sd, zp=one.new - .5)
-    for ap in ("prizepicks", "underdog"):
+    o = []; one2 = pd.concat([one.assign(zp=one[k] - .5, app=one.app + "+" + k) for k in ("new", "abs", "old")])
+    for ap in sorted(a_ for a_ in one2.app.unique() if a_.startswith(("prizepicks", "underdog"))):
         for sea, g in one2[one2.app == ap].groupby("season"):
             for lo, hi in ((0, .02), (.02, .05), (.05, .1), (.1, .15), (.15, .2), (.2, .5)):
                 for sd in ("O", "U"):
@@ -526,7 +577,7 @@ def matrix(reg):
     for (ap, s, sd, sea), g in reg[reg.app.isin(["prizepicks", "underdog"])].groupby(["app", "prop0", "side", "season"]):
         if len(g) < 60: continue
         w = g.won.values.astype(float)
-        for mdl in ("new", "old"):
+        for mdl in ("new", "abs", "old"):
             pv = g[mdl].values; pv = pv if sd == "O" else 1 - pv; ok = ~np.isnan(pv)
             if ok.sum() < 60: continue
             dd = pd.factorize(g.d.values[ok])[0]; ww = w[ok]; x = pv[ok]
@@ -549,31 +600,32 @@ def matrix(reg):
         k = ["app", "prop", "side", "top", "model"]; a = M[M.season == "2025-26"].merge(M[M.season == "2026-27"], on=k, suffixes=("", "_h")); a = a.merge(M[M.season == "2024-25"][k + ["hit", "plc_p95", "legs"]].rename(columns={"hit": "hit_24", "plc_p95": "p95_24", "legs": "legs_24"}), on=k, how="left")
         a["both"] = (a.hit > a.plc_p95) & (a.hit_h > a.plc_p95_h); a["both55"] = a.both & (a.hit >= .55) & (a.hit_h >= .55)
         u = a[a.top < 999]; show("bands: cells beating placebo p95 in 2025-26 AND 2026-27", u.groupby(["app", "model"]).agg(cells=("both", "size"), beat25=("hit", lambda x: (x > u.loc[x.index, "plc_p95"]).mean()), beat26=("hit_h", lambda x: (x > u.loc[x.index, "plc_p95_h"]).mean()), both=("both", "sum"), both55=("both55", "sum")).reset_index())
-        show("band list new", u[u.both55 & (u.model == "new")][["app", "prop", "side", "top", "legs_24", "hit_24", "p95_24", "legs", "hit", "plc_p95", "legs_h", "hit_h", "plc_p95_h"]])
+        show("band list", u[u.both55 & (u.model != "old")][["model", "app", "prop", "side", "top", "legs_24", "hit_24", "p95_24", "legs", "hit", "plc_p95", "legs_h", "hit_h", "plc_p95_h"]])
 
 
-def save(c, rows, D, isoof, mp, MU, PHI, CAL, played):
+def save(c, rows, D, isoof, LAY, CAL):
+    mp, MU, PHI, _, _ = LAY["new"]; mb, MB, PB, _, _ = LAY["abs"]
     m = isoof & (D >= "2024-10-01").values & (mp >= 8); r = rows[m]; log("saving", int(m.sum()), "player-days x", len(PROPS))
     with c.cursor() as cur:
         cur.execute("DROP VIEW IF EXISTS nba_research.x2_base2_v"); cur.execute("DROP TABLE IF EXISTS nba_research.x2_base2, nba_research.x2_base2_props, nba_research.x2_base2_cal, nba_research.x2_base2_eval")
-        cur.execute("CREATE TABLE nba_research.x2_base2 (game_date date, player_id int, game_id int, prop_id smallint, asof_universe boolean, exp_min real, mean real, phi real)")
+        cur.execute("CREATE TABLE nba_research.x2_base2 (game_date date, player_id int, game_id int, asof_universe boolean, exp_min real, mean real[], phi real[], abs_exp_min real, abs_mean real[], abs_phi real[])")
         cur.execute("CREATE TABLE nba_research.x2_base2_props (prop_id smallint primary key, prop text, dist text)")
         cur.execute("CREATE TABLE nba_research.x2_base2_cal (prop_id smallint, month text, mu_bin smallint, mu_from real, n int, g real[])")
         cur.execute("CREATE TABLE nba_research.x2_base2_eval (section text, row_no int, data jsonb)")
         for s, i in PCODE.items(): cur.execute("INSERT INTO nba_research.x2_base2_props VALUES (%s,%s,%s)", (i, s, "gamma" if s == "fantasy" else "negbin"))
         ds = D[m].dt.strftime("%Y-%m-%d").values; o = np.lexsort((r.pid.values, ds))
-        mus = np.column_stack([MU[s][m] for s in PROPS]); phs = np.column_stack([PHI[s][m] for s in PROPS]); mpm = mp[m]
+        A = [np.column_stack([Z[s][m] for s in PROPS]) for Z in (MU, PHI, MB, PB)]; mpm = mp[m]; mbm = mb[m]
+        arr = lambda v: "{" + ",".join(f"{x:.4g}" if np.isfinite(x) else "NULL" for x in v) + "}"
         with cur.copy("COPY nba_research.x2_base2 FROM STDIN") as cp:
             for i in o:
-                a = f"{ds[i]}\t{r.pid.values[i]}\t{r.gid.values[i]}\t"; b = f"{'t' if r.uni.values[i] == 1 else 'f'}\t{mpm[i]:.2f}\t"
-                cp.write("".join(f"{a}{j}\t{b}{mus[i, j]:.4g}\t{phs[i, j]:.4g}\n" for j in range(len(PROPS)) if np.isfinite(mus[i, j]) and np.isfinite(phs[i, j])))
+                cp.write(f"{ds[i]}\t{r.pid.values[i]}\t{r.gid.values[i]}\t{'t' if r.uni.values[i] == 1 else 'f'}\t{mpm[i]:.2f}\t{arr(A[0][i])}\t{arr(A[1][i])}\t{mbm[i]:.2f}\t{arr(A[2][i])}\t{arr(A[3][i])}\n")
         cur.execute("CREATE INDEX x2_base2_i ON nba_research.x2_base2 (game_date, player_id)")
         with cur.copy("COPY nba_research.x2_base2_cal FROM STDIN") as cp:
             for x in CAL: cp.write_row((x[0], x[1], x[2], x[3], x[4], "{" + ",".join(map(str, x[5])) + "}"))
         with cur.copy("COPY nba_research.x2_base2_eval FROM STDIN") as cp:
             for k, df in EV.items():
                 for i, z in enumerate(json.loads(df.to_json(orient="records"))): cp.write_row((k, i, json.dumps(z)))
-        cur.execute("CREATE VIEW nba_research.x2_base2_v AS SELECT b.game_date, b.player_id, b.game_id, p.prop, p.dist, b.asof_universe, b.exp_min, b.mean, b.phi FROM nba_research.x2_base2 b JOIN nba_research.x2_base2_props p USING (prop_id)")
+        cur.execute("CREATE VIEW nba_research.x2_base2_v AS SELECT b.game_date, b.player_id, b.game_id, p.prop, p.dist, b.asof_universe, b.exp_min, b.mean[p.prop_id+1] mean, b.phi[p.prop_id+1] phi, b.abs_exp_min, b.abs_mean[p.prop_id+1] abs_mean, b.abs_phi[p.prop_id+1] abs_phi FROM nba_research.x2_base2 b CROSS JOIN nba_research.x2_base2_props p")
         cur.execute("SELECT count(*), pg_total_relation_size('nba_research.x2_base2')/1048576, min(game_date), max(game_date), count(DISTINCT game_date) FROM nba_research.x2_base2"); print("SAVED", cur.fetchone(), flush=True)
 
 if __name__ == "__main__":
