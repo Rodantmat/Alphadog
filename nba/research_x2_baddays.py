@@ -643,7 +643,7 @@ def portfolio(K, Z, wins):
         # effective independent bets: same bet corr 1, same player other bet .42, else 0 (X2_SLIPSIM)
         neff = []
         for d, t in g:
-            nk = t.nk.values; key = (t.nk.astype(str) + "|" + t["prop"].astype(str) + "|" + t.line.astype(str) + t.side.astype(str)).values; n = len(t)
+            nk = t.nk.to_numpy(dtype=object); key = (t.nk.astype(str) + "|" + t["prop"].astype(str) + "|" + t.line.astype(str) + t.side.astype(str)).to_numpy(dtype=object); n = len(t)
             C = np.where(key[:, None] == key[None, :], 1., np.where(nk[:, None] == nk[None, :], .42, 0.))
             neff.append(n * n / C.sum())
         emit("expo", win=w, days=len(days), legs_d=per.legs.mean(), distinct_bets_d=per.bets.mean(), players_d=per.players.mean(), games_d=per.games.mean(), n_eff_d=float(np.mean(neff)),
