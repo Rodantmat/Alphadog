@@ -416,7 +416,7 @@ def xphi(FX, s, mu, mp): return np.column_stack([np.log(np.maximum(mu, .003)), m
 
 def fit_dist(FX, y, D, played, m0, P):
     """dispersion, tail props and calibration maps from earlier months' out-of-fold predictions only. P: dict(mp, MU, oof)"""
-    B = {"phi": {}, "cal": {}, "x": {}}; mp, MU = P["mp"], P["MU"]; past = played & P["oof"] & (D < m0).values; rng = np.random.default_rng(1); u01 = rng.random(len(D)); recent = (D >= m0 - pd.Timedelta(days=800)).values
+    B = {"phi": {}, "cal": {}, "x": {}, "mq": None}; mp, MU = P["mp"], P["MU"]; past = played & P["oof"] & (D < m0).values; rng = np.random.default_rng(1); u01 = rng.random(len(D)); recent = (D >= m0 - pd.Timedelta(days=800)).values
     for s in FPROPS + PPROPS:
         ys = y[s].values; g = past & ~np.isnan(ys); r2 = (ys - MU[s]) ** 2 / np.maximum(MU[s], .01)
         if g.sum() < 1500: B["phi"][s] = ("c", 3. if s in ("pts", "pra", "pr", "pa", "fantasy") else 1.4); continue
