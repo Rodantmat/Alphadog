@@ -279,7 +279,7 @@ def add_vacancy(h, t, rows, FX, played):
     return FX
 
 def day_features(rows, FX, status, mp):
-    """status: per row 'O','D','Q','P','A','' (not on the report) or 'N' (team not submitted by the cut-off: its last absentees are presumed at 0.7)."""
+    """status: per row 'O','D','Q','P','A','X' (listed by another team today),'' (not on the report) or 'N' (team not submitted by the cut-off: its last absentees are presumed at 0.7)."""
     F = FX["F"]; miss = np.nan_to_num(F.missed.values); s1 = rows.src.values == 1; pc = F.posc.values.astype(int) - 1; i = np.arange(len(rows)); m10 = np.nan_to_num(F.min_ew10.values)
     w = np.select([np.isin(status, ["O", "D"]), (status == "N") & (miss >= 1), (status == "") & (miss >= 5)], [1., .7, .7], 0.) * s1; fd = fade(miss); wq = np.where(status == "Q", 1., 0.) * s1
     code = pd.factorize(rows.gid.values.astype(np.int64) * 100 + rows.tid.values % 100)[0]; ng = code.max() + 1
