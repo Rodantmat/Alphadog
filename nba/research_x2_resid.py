@@ -701,6 +701,16 @@ def main():
         if POP == "alt":
             Xv["_ladder"] = Xv["gap_xapp_med"]
             ref_feats.append("_ladder")
+        if pname != "priced":
+            # no market price: the reference already knows prop and line-size base rates
+            low = (v.line.values <= 1.5).astype(float)
+            for f in FAMS:
+                isf = (v.family.values == f).astype(float)
+                for nm, val in [("_f_" + f, isf), ("_low_" + f, isf * low)]:
+                    Xv[nm] = val.astype(np.float32)
+                    ref_feats.append(nm)
+            Xv["_logline"] = np.log(np.maximum(v.line.values, 0.5)).astype(np.float32)
+            ref_feats.append("_logline")
         wf = WF(v, Xv)
         y = wf.y
         base = v.base_p.values.astype(float)
