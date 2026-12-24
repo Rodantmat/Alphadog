@@ -4,21 +4,22 @@ X2 BASELINE V2 runner. One code path (x2_bv2_core) for history and live. Writes 
 env STAGE = history  rebuild every date with the current formula version (staged, then swapped in one transaction)
             auto     what the workflow runs: decides by itself what is due (CORE, DAY, catch-up of missing days) and exits in seconds when nothing is
             live     DATE=YYYY-MM-DD LAYER=C|D|CD, exactly the auto build for one date; DRY=1 compares with the stored rows and writes nothing
+            refit_check  MONTH=YYYY-MM, fits that month's bundle again without any later data and compares it with the stored one
     PURGE=1 (with DRY=1): every result dated on or after DATE is deleted from the inputs in memory before anything is computed (leak test)
 """
 import json, os, sys, time, traceback
 import numpy as np, pandas as pd
 import x2_bv2_core as X
 
-E = os.environ.get; STAGE = E("STAGE", "auto"); T = "nba_research.x2_baseline_v2"; SHA = (E("GITHUB_SHA") or "")[:12]
+E = os.environ.get; STAGE = E("STAGE", "auto"); T = "nba_research.x2_baseline_v2"; R = T + "_rows"; SHA = (E("GITHUB_SHA") or "")[:12]
 NEED = pd.Timestamp("2024-10-01"); M0 = pd.Period("2023-12", "M")
 
 DDL = f"""
-CREATE TABLE IF NOT EXISTS {T} (game_date date NOT NULL, layer "char" NOT NULL, player_id int NOT NULL, game_id int NOT NULL, team_id int NOT NULL, opp_id int NOT NULL, home boolean, src smallint, status "char",
+CREATE TABLE IF NOT EXISTS {R} (game_date date NOT NULL, layer "char" NOT NULL, player_id int NOT NULL, game_id int NOT NULL, team_id int NOT NULL, opp_id int NOT NULL, home boolean, src smallint, status "char",
   exp_out boolean, missed smallint, p_play real, exp_min real, min_q10 real, min_q90 real, min_sd real, mean real[] NOT NULL, phi smallint[] NOT NULL, formula_version text NOT NULL, cut_at timestamptz, built_at timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (game_date, layer, player_id, game_id));
 CREATE TABLE IF NOT EXISTS {T}_models (formula_version text, month date, bundle bytea NOT NULL, n_train int, fitted_at timestamptz DEFAULT now(), code_sha text, PRIMARY KEY (formula_version, month));
-CREATE TABLE IF NOT EXISTS {T}_cal (formula_version text, month date, layer "char", prop_id smallint, cuts real[], g real[], PRIMARY KEY (formula_version, month, layer, prop_id));
+CREATE TABLE IF NOT EXISTS {T}_maps (formula_version text, month date, layer "char", prop_id smallint, cuts real[], g real[], PRIMARY KEY (formula_version, month, layer, prop_id));
 CREATE TABLE IF NOT EXISTS {T}_props (prop_id smallint PRIMARY KEY, prop text UNIQUE, stat text, period text, dist text);
 CREATE TABLE IF NOT EXISTS {T}_alias (app_prop text PRIMARY KEY, prop text NOT NULL);
 CREATE TABLE IF NOT EXISTS {T}_runs (run_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, started_at timestamptz DEFAULT now(), game_date date, stage text, trigger text, status text, rows int, duration_s real, formula_version text, cut_at timestamptz,
@@ -60,8 +61,16 @@ CREATE OR REPLACE VIEW nba_research.x2_baseline_v2_v AS
 SELECT b.game_date, b.layer, b.player_id, b.game_id, b.team_id, b.opp_id, b.home, b.status, b.exp_out, b.src, b.missed, b.p_play, b.exp_min, b.min_q10, b.min_q90, p.prop_id, p.prop, p.stat, p.period, p.dist, b.mean[p.prop_id + 1] AS mean, b.phi[p.prop_id + 1] / 1000.0::float8 AS phi,
   c.g[1 + 51 * ((b.mean[p.prop_id + 1] > c.cuts[1])::int + (b.mean[p.prop_id + 1] > c.cuts[2])::int + (b.mean[p.prop_id + 1] > c.cuts[3])::int + (b.mean[p.prop_id + 1] > c.cuts[4])::int) : 51 * (1 + (b.mean[p.prop_id + 1] > c.cuts[1])::int + (b.mean[p.prop_id + 1] > c.cuts[2])::int + (b.mean[p.prop_id + 1] > c.cuts[3])::int + (b.mean[p.prop_id + 1] > c.cuts[4])::int)] AS g,
   b.formula_version, b.cut_at, b.built_at
-FROM nba_research.x2_baseline_v2 b CROSS JOIN nba_research.x2_baseline_v2_props p
-LEFT JOIN nba_research.x2_baseline_v2_cal c ON c.formula_version = b.formula_version AND c.month = date_trunc('month', b.game_date)::date AND c.layer = b.layer AND c.prop_id = p.prop_id;
+FROM nba_research.x2_baseline_v2_rows b CROSS JOIN nba_research.x2_baseline_v2_props p
+LEFT JOIN nba_research.x2_baseline_v2_maps c ON c.formula_version = b.formula_version AND c.month = date_trunc('month', b.game_date)::date AND c.layer = b.layer AND c.prop_id = p.prop_id;
+-- compatibility views in the layout of the prototype (x2_base2 / x2_base2_cal), CORE layer; abs_* = DAY layer. Read by nba/research_x2_forward.py
+CREATE OR REPLACE FUNCTION nba_research.x2_bv2_phi(p smallint[]) RETURNS real[] LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $f$ SELECT array_agg((v / 1000.0)::real ORDER BY o) FROM unnest(p) WITH ORDINALITY z(v, o) $f$;
+CREATE OR REPLACE VIEW nba_research.x2_baseline_v2 AS
+SELECT b.game_date, b.player_id, b.game_id, b.src <> 3 AS asof_universe, b.exp_min, b.mean, nba_research.x2_bv2_phi(b.phi) AS phi, a.exp_min AS abs_exp_min, a.mean AS abs_mean, nba_research.x2_bv2_phi(a.phi) AS abs_phi, a.exp_out, b.formula_version, b.built_at
+FROM nba_research.x2_baseline_v2_rows b LEFT JOIN nba_research.x2_baseline_v2_rows a ON a.game_date = b.game_date AND a.layer = 'D' AND a.player_id = b.player_id AND a.game_id = b.game_id WHERE b.layer = 'C';
+CREATE OR REPLACE VIEW nba_research.x2_baseline_v2_cal AS
+SELECT prop_id, to_char(month, 'YYYY-MM') AS month, k::smallint AS mu_bin, CASE WHEN k = 0 THEN 0::real ELSE cuts[k] END AS mu_from, g[51 * k + 1 : 51 * k + 51] AS g FROM nba_research.x2_baseline_v2_maps CROSS JOIN generate_series(0, 4) k
+WHERE layer = 'C' AND formula_version = (SELECT formula_version FROM nba_research.x2_baseline_v2_rows LIMIT 1);
 -- price one board line. p_prop = our prop name or any app name in x2_baseline_v2_alias
 CREATE OR REPLACE FUNCTION nba_research.x2_bv2_price(p_date date, p_layer "char", p_player int, p_prop text, p_line float8) RETURNS TABLE (p_over float8, p_under float8, p_push float8, mean real, exp_min real, exp_out boolean) LANGUAGE sql STABLE AS $f$
   SELECT x[1], x[2], x[3], mean, exp_min, exp_out FROM (SELECT nba_research.x2_bv2_px(v.dist, v.mean::float8, v.phi, p_line, v.g) x, v.mean, v.exp_min, v.exp_out FROM nba_research.x2_baseline_v2_v v
@@ -107,8 +116,8 @@ def save_bundle(c, m, b, n):
     m = str(m.start_time.date())
     with c.transaction(), c.cursor() as cur:
         cur.execute(f"INSERT INTO {T}_models (formula_version,month,bundle,n_train,code_sha) VALUES (%s,%s,%s,%s,%s) ON CONFLICT (formula_version,month) DO UPDATE SET bundle=EXCLUDED.bundle,n_train=EXCLUDED.n_train,code_sha=EXCLUDED.code_sha,fitted_at=now()", (X.VERSION, m, X.pack(b), n, SHA))
-        cur.execute(f"DELETE FROM {T}_cal WHERE formula_version=%s AND month=%s", (X.VERSION, m))
-        with cur.copy(f"COPY {T}_cal FROM STDIN") as cp:
+        cur.execute(f"DELETE FROM {T}_maps WHERE formula_version=%s AND month=%s", (X.VERSION, m))
+        with cur.copy(f"COPY {T}_maps FROM STDIN") as cp:
             for l, k in (("C", "Cd"), ("D", "Dd")):
                 for s, v in b[k]["cal"].items():
                     if v: cp.write_row((X.VERSION, m, l, X.PID[s], "{" + ",".join(f"{x:.9g}" for x in v[0]) + "}", "{" + ",".join(f"{x:.9g}" for r in v[1] for x in r) + "}"))
@@ -125,7 +134,7 @@ def day_status(c, raw, rows, played, extra=None):
 def history(c):
     raw = X.load(c); X.log("loaded"); h, t, rows, y, played, FX = X.assemble(raw); X.log("assembled", len(rows)); stt, cuts, used = day_status(c, raw, rows, played); X.log("reports as of the cut-off for", len(used), "dates")
     ym = rows.d.dt.to_period("M"); months = [m for m in sorted(ym.unique()) if m >= M0]; B = bundles(c); X.log("bundles already stored", len(B)); S = T + "_stage"
-    c.execute(f"DROP TABLE IF EXISTS {S}"); c.execute(f"CREATE TABLE {S} (LIKE {T} INCLUDING DEFAULTS)"); tot = [0]
+    c.execute(f"DROP TABLE IF EXISTS {S}"); c.execute(f"CREATE TABLE {S} (LIKE {R} INCLUDING DEFAULTS)"); tot = [0]
     def om(m, te, C, Y):
         if m.start_time < NEED: return
         fx = X.sub(FX, te); r = rows[te].reset_index(drop=True); g = lambda P: dict(mp=P["mp"][te], pp=P["pp"][te], MU={s: v[te] for s, v in P["MU"].items()})
@@ -133,8 +142,8 @@ def history(c):
         X.log("stored", m, tot[0])
     X.walk(rows, y, played, FX, stt, months, B, on_fit=lambda m, b: save_bundle(c, m, b, int((played & (rows.d < m.start_time).values).sum())), on_month=om)
     with c.transaction(), c.cursor() as cur:
-        cur.execute(f"TRUNCATE {T}"); cur.execute(f"INSERT INTO {T} SELECT * FROM {S} ORDER BY game_date, layer, team_id, player_id"); cur.execute(f"DELETE FROM {T}_models WHERE formula_version<>%s", (X.VERSION,)); cur.execute(f"DELETE FROM {T}_cal WHERE formula_version<>%s", (X.VERSION,))
-    c.execute(f"DROP TABLE {S}"); c.execute(f"ANALYZE {T}"); note(c, stage="history", status="ok", rows=tot[0], duration_s=time.time() - X.T0, info={"months": len(months), "dates": int(rows.d[rows.d >= NEED].nunique()), "report_dates": len(used)})
+        cur.execute(f"TRUNCATE {R}"); cur.execute(f"INSERT INTO {R} SELECT * FROM {S} ORDER BY game_date, layer, team_id, player_id"); cur.execute(f"DELETE FROM {T}_models WHERE formula_version<>%s", (X.VERSION,)); cur.execute(f"DELETE FROM {T}_maps WHERE formula_version<>%s", (X.VERSION,))
+    c.execute(f"DROP TABLE {S}"); c.execute(f"ANALYZE {R}"); note(c, stage="history", status="ok", rows=tot[0], duration_s=time.time() - X.T0, info={"months": len(months), "dates": int(rows.d[rows.d >= NEED].nunique()), "report_dates": len(used)})
 
 # ------------------------------------------------------------------ live (also used to replay a past date)
 def fresh_reports(D, cut, have):
@@ -178,31 +187,42 @@ def live(c, raw, D, layers, dry=False, trigger_fetch=True):
         if l not in layers: continue
         z = cols(r, l, a, p, B[mth], fx, stt, cuts); check(z); assert len(r) >= 9 * r.tid.nunique(), f"only {len(r)} players for {r.tid.nunique()} teams"
         if dry: res[l] = compare(c, D, l, z); n += len(r); continue
-        with c.transaction(): c.execute(f"DELETE FROM {T} WHERE game_date=%s AND layer=%s", (D, l)); n += write(c, z, T)
+        with c.transaction(): c.execute(f"DELETE FROM {R} WHERE game_date=%s AND layer=%s", (D, l)); n += write(c, z, R)
     note(c, game_date=D, stage=("replay-" if dry else "live-") + layers, status="ok" if all(v.get("max_abs_diff", 0) == 0 and v.get("rows_only_live", 0) == 0 for v in res.values()) else "DIFF", rows=n, duration_s=time.time() - t0, cut_at=cuts[D] if "D" in layers else None, report_ts=used.get(D), info={**lag, "refit": refit, "purged": E("PURGE") == "1", "compare": res, "teams": int(r.tid.nunique()), "out": int(np.isin(stt, ["O", "D"]).sum()), "status_counts": pd.Series(stt).value_counts().to_dict()})
     return n
 
 def compare(c, D, l, z):
-    s = c.execute(f"SELECT player_id, game_id, src, status, p_play, exp_min, min_q10, min_q90, min_sd, mean, phi FROM {T} WHERE game_date=%s AND layer=%s", (D, l)).fetchall(); S = {(a[0], a[1]): a for a in s}; mx = 0.; nv = 0; ds = 0; miss = 0
+    s = c.execute(f"SELECT player_id, game_id, src, status, p_play, exp_min, min_q10, min_q90, min_sd, mean, phi FROM {R} WHERE game_date=%s AND layer=%s", (D, l)).fetchall(); S = {(a[0], a[1]): a for a in s}; mx = 0.; nv = 0; ds = 0; miss = 0
     for i in range(len(z["pid"])):
         a = S.pop((int(z["pid"][i]), int(z["gid"][i])), None)
         if a is None: miss += 1; continue
         A = np.concatenate([np.array(a[4:9], np.float32), np.array(a[9], np.float32), np.array(a[10], np.float32)]); B_ = np.concatenate([z["nums"][i], z["mean"][i], z["phi"][i].astype(np.float32)]).astype(np.float32); mx = max(mx, float(np.abs(A.astype(float) - B_.astype(float)).max())); nv += len(A); ds += int(z["status"] is not None and a[3] != z["status"][i])
     return {"rows": len(z["pid"]), "values": nv, "max_abs_diff": mx, "status_diff": ds, "rows_only_live": miss, "rows_only_stored_src3": sum(1 for v in S.values() if v[2] == 3), "rows_only_stored_other": sum(1 for v in S.values() if v[2] != 3)}
 
+def refit_check(c, M):
+    """fit the bundle of month M again from inputs that hold nothing dated in M or later, and compare it with the stored bundle: determinism and no look-ahead in the fitted part"""
+    M = pd.Period(M, "M"); raw = X.load(c); D1 = min(d for d in list(raw["t"].d) + list(raw["s"].d) if d >= M.start_time); g = set(raw["h"].gid[raw["h"].d >= D1]); raw = {**raw, "h": raw["h"][raw["h"].d < D1], "p": raw["p"][~raw["p"].gid.isin(g)]}
+    h, t, rows, y, played, FX = X.assemble(raw, before=D1); stt, _, _ = day_status(c, raw, rows, played); B = bundles(c); old = B.pop(M); past = [m for m in sorted(rows.d.dt.to_period("M").unique()) if M0 <= m <= M]; X.walk(rows, y, played, FX, stt, past, B); new = B[M]; diff = []
+    def cmp(a, b, p):
+        if isinstance(a, dict): [cmp(a[k], b.get(k), p + "/" + k) for k in a]
+        elif a != b: diff.append(p)
+    for k in ("C", "Cd", "D", "Dd"): cmp(old[k], new[k], k)
+    note(c, game_date=D1, stage="refit_check", status="ok" if not diff else "DIFF", rows=len(rows), duration_s=time.time() - X.T0, info={"month": str(M), "last_input_date": str(h.d.max().date()), "parts_that_differ": diff[:40], "n_differ": len(diff)})
+
 # ------------------------------------------------------------------ auto: what is due now
 def auto(c):
-    now = pd.Timestamp.now(tz="UTC"); D = pd.Timestamp(now.tz_convert("America/Los_Angeles").date()); done = {(str(a), b) for a, b in c.execute(f"SELECT game_date, layer::text FROM {T} WHERE game_date > %s::date - 9 AND formula_version=%s GROUP BY 1,2", (D, X.VERSION)).fetchall()}
+    now = pd.Timestamp(E("NOW"), tz="UTC") if E("NOW") else pd.Timestamp.now(tz="UTC"); D = pd.Timestamp(now.tz_convert("America/Los_Angeles").date()); done = {(str(a), b) for a, b in c.execute(f"SELECT game_date, layer::text FROM {R} WHERE game_date > %s::date - 9 AND formula_version=%s GROUP BY 1,2", (D, X.VERSION)).fetchall()}
     busy = c.execute("SELECT string_agg(pipeline,',') FROM nba_control.pipeline_runs WHERE status='claimed' AND finished_at IS NULL AND claimed_at > now() - interval '3 hours'").fetchone()[0]
-    sl = X.q(c, f"SELECT game_date d, game_id::bigint gid, game_datetime_utc tip FROM nba_calendar.slate_games WHERE game_date BETWEEN '{D.date()}'::date - 8 AND '{D.date()}'"); sl["d"] = pd.to_datetime(sl.d); cut = X.cutoffs({"s": sl, "t": pd.DataFrame({"gid": [], "d": pd.to_datetime([])}), "sg": pd.DataFrame({"gid": [], "tip": []})}, sorted(sl.d.unique()))
+    sl = X.q(c, f"SELECT game_date d, game_id::bigint gid, game_datetime_utc tip FROM nba_calendar.slate_games WHERE game_date BETWEEN '{D.date()}'::date - 8 AND '{D.date()}'::date + 8"); sl["d"] = pd.to_datetime(sl.d); cut = X.cutoffs({"s": sl, "t": pd.DataFrame({"gid": [], "d": pd.to_datetime([])}), "sg": pd.DataFrame({"gid": [], "tip": []})}, sorted(sl.d.unique()))
     boxed = {a for a, in c.execute("SELECT DISTINCT game_id::bigint FROM nba_team.team_game_log WHERE game_date > %s::date - 9", (D,)).fetchall()} | {a for a, in c.execute("SELECT DISTINCT game_id::bigint FROM nba_team.team_game_log_postseason WHERE game_date > %s::date - 9", (D,)).fetchall()}
     p3 = c.execute("SELECT max(p3) FROM nba_control.scheduler_plan WHERE run_key=%s", (D,)).fetchone()[0]; p3 = pd.Timestamp(p3) if p3 else None; p3done = c.execute("SELECT count(*) FROM nba_control.pipeline_runs WHERE pipeline='P3' AND run_key=%s AND finished_at IS NOT NULL", (D,)).fetchone()[0] > 0
-    due = []
+    # CORE of the next slate is due as soon as no game is left to be played before it (off days, and the night before an early tip once every game is final)
+    nxt = sl.d[sl.d > D].min(); left = sl[(sl.d <= D) & ~sl.gid.isin(boxed)]; sl = sl[(sl.d <= D) | ((sl.d == nxt) & (len(left) == 0))]; first = sl.groupby("d").tip.min(); due = []
     for d in sorted(sl.d.unique()):
         d = pd.Timestamp(d); L = "".join(l for l in "CD" if (str(d.date()), l) not in done and (l == "C" or now >= cut[d]))
         if L: due.append((d, L))
-    info = {"due": [(str(a.date()), b) for a, b in due], "busy": busy, "games_today": int((sl.d == D).sum()), "p3": str(p3)}; X.log(info)
-    if not due: X.log("nothing due" if (sl.d == D).any() else "no games today"); note(c, game_date=D, stage="auto", status="nothing_due" if (sl.d == D).any() else "no_games", rows=0, duration_s=time.time() - X.T0, info=info); return
+    info = {"due": [(str(a.date()), b) for a, b in due], "busy": busy, "games_today": int((sl.d == D).sum()), "p3": str(p3), "first_tips": {str(a.date()): str(b) for a, b in first.items() if a >= D}}; X.log(info)
+    if not due: X.log("nothing due" if (sl.d == D).any() else "no games today"); note(c, game_date=D, stage="auto", status="nothing_due" if (sl.d >= D).any() else "no_games", rows=0, duration_s=time.time() - X.T0, info=info); return
     if busy: note(c, game_date=D, stage="auto", status="deferred_pipeline_running", rows=0, duration_s=time.time() - X.T0, info=info); return
     if p3 is not None and not p3done and pd.Timedelta(0) <= p3 - now < pd.Timedelta(minutes=8): note(c, game_date=D, stage="auto", status="deferred_p3_about_to_start", rows=0, duration_s=time.time() - X.T0, info=info); return
     miss = sl[(sl.d < D) & ~sl.gid.isin(boxed)]
@@ -221,6 +241,7 @@ if __name__ == "__main__":
         elif STAGE == "live":
             raw = X.load(c); X.log("loaded")
             for z in d.split(","): live(c, raw, z, E("LAYER", "CD"), dry=E("DRY") == "1")
+        elif STAGE == "refit_check": refit_check(c, E("MONTH"))
         else: auto(c)
     except SystemExit: raise
     except BaseException as e:
