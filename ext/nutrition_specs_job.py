@@ -6,8 +6,9 @@ settled, and skipped when two checks disagree:
   label_per100    our stored label read of the same barcode has a per-100 column equal to specs*100/portion
   label_serving   the label read's per-serving column equals the specs and states the same portion size
   label_both      the label text prints both kcal figures (portion and per 100) plus a second nutrient pair
-  label_is_100    the label read's per-100 column equals the specs as they are
-  portion_size    the values cannot fit in the stated portion (so they are per 100), portion matches the net content
+A label column equal to the specs as they are does NOT apply a row (label reads can take the portion column for the
+per-100 one), it only vetoes a "per serving" verdict. A portion larger than the pack, and a dry mix whose numbers are
+those of the prepared drink or dessert, are rejected.
 Then: required fields, Atwater check, mass limits and nutrition_sanity (any repair needed = reject).
 Every write is logged with the old value in cpdb.nutrition_fill_log (source jumbo_specs:<rule>).
 
@@ -22,6 +23,7 @@ FIELDS = {"energy_kcal": "Energía (kCal)", "fat_g": "Grasas Totales (g)", "satu
           "trans_fat_g": "Grasas trans (g)", "carbohydrates_g": "Hidratos de Carbono disponibles (g)",
           "sugars_g": "Azúcares totales (g)", "fiber_g": "Fibra (g)", "protein_g": "Proteínas (g)", "sodium_mg": "Sodio (mg)"}
 MACROS = ("fat_g", "carbohydrates_g", "protein_g")
+PREPARED = re.compile(r"(?i)polvo|\bmezcla|gelatina|instant|en sobres?\b|para preparar|frutiño")
 CHECK = ("fat_g", "carbohydrates_g", "protein_g", "sugars_g", "saturated_fat_g", "sodium_mg")
 
 
@@ -140,16 +142,20 @@ def decide(spec, portion, reads, name, specs):
                 votes.setdefault("100", "label_is_100")
             if label_both(r.get("ocr_text"), spec, scaled, portion):
                 votes.setdefault("serving", "label_both")
-        net, packs = net_content(specs, name), val(specs.get("Porciones por envase"))
-        if (10 <= portion < 100 and sum(spec.get(m, 0) for m in MACROS) > 1.1 * portion and net and packs
-                and near(net, portion * packs, 0.15)):
-            votes.setdefault("100", "portion_size")
     if not votes:
         return None, "basis not settled"
     if len(votes) > 1:
         return None, "checks disagree"
     basis, rule = votes.popitem()
-    return (scale(spec, 100 / portion) if basis == "serving" else dict(spec)), rule
+    if rule == "label_is_100":
+        return None, "only a same-numbers label column"
+    p100 = scale(spec, 100 / portion) if basis == "serving" else dict(spec)
+    net = net_content(specs, name)
+    if net and portion > 1.05 * net:
+        return None, "portion larger than the pack"
+    if PREPARED.search(name or "") and p100.get("energy_kcal", 0) < 200:
+        return None, "dry mix with prepared values"
+    return p100, rule
 
 
 SELECT = """
@@ -187,9 +193,9 @@ def main():
                 stats["skip: " + bad] += 1
                 continue
             new = {"source": "jumbo_specs", "per_100": p100, "serving_size": "%g g/ml" % portion, "confirmed_by": rule}
-            if rule != "label_is_100" and rule != "portion_size":
+            if portion != 100:
                 new["per_serving"] = spec
-                new["derived_from_serving"] = portion != 100
+                new["derived_from_serving"] = True
             if shown[rule] < show:
                 shown[rule] += 1
                 print("SPEC", rule, ean, name[:60], "portion=%g" % portion, json.dumps(spec), "->", json.dumps(p100))
