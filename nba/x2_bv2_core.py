@@ -415,8 +415,8 @@ def sub(FX, m):
     for k in ("vr", "mg", "comp", "SH", "LS"): o[k] = {a: b[m] for a, b in FX[k].items()}
     return o
 
-def predict_core(B, FX):
-    mp = pmin(B, FX); X = xmin(FX); MU = {}
+def predict_core(B, FX, qs=None):
+    mp = pmin(B, FX); X = xmin(FX); MU = {}; RQ = {}
     qm = [np.maximum(mp * FX["SH"][f"min_q{i+1}"], .1) * np.exp(pred(B["q"][i], np.column_stack([X, np.log(np.maximum(mp * FX["SH"][f"min_q{i+1}"], .1)), FX["SH"][f"min_q{i+1}"]]), True)) for i in range(4)]
     for s in FULL:
         mu0 = mu_formula(FX, s, mp); m = mu0
