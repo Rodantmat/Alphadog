@@ -450,6 +450,9 @@ def main():
         if not games_of(conn, d0):
             log(f"{d0}: no games - nothing to do")
             return
+        if not dates and len(stored_apps(conn, d0)) >= 6:
+            log(f"{d0}: all six apps already stored - nothing to do")
+            return
         todo = [d0]
     elif mode == "grade":
         if dates:
