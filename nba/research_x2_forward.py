@@ -94,8 +94,9 @@ def truthy(s):
 class Baseline:
     """src = x2_base2, or x2_baseline_v2 if it exists with the same layout (mean[], phi[], _props, _cal)."""
 
-    def __init__(self, src):
+    def __init__(self, src, all_rows=False):
         self.src = src
+        self.all_rows = all_rows          # True only for the check of X2_ALT, which did not filter asof_universe
         p = qc(f"SELECT prop_id, prop FROM nba_research.{src}_props")
         self.pid_of = dict(zip(p["prop"], p.prop_id))
         cal = qc(f"SELECT prop_id, month, mu_bin, mu_from, g FROM nba_research.{src}_cal")
