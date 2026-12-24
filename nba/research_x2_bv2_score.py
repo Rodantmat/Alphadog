@@ -119,7 +119,7 @@ if PART in ("score", "both"): score()
 if PART in ("cert", "both"): cert()
 c.execute(f"CREATE TABLE IF NOT EXISTS {T}_eval (section text, row_no int, data jsonb, formula_version text)")
 with c.transaction(), c.cursor() as cur:
-    cur.execute(f"DELETE FROM {T}_eval WHERE section=ANY(%s)", (list(EV),))
+    cur.execute(f"DELETE FROM {T}_eval WHERE section=ANY(%s) AND formula_version=%s", (list(EV), X.VERSION))      # earlier versions stay for comparison
     with cur.copy(f"COPY {T}_eval FROM STDIN") as cp:
         for k, df in EV.items():
             for i, z in enumerate(json.loads(df.to_json(orient="records", date_format="iso"))): cp.write_row((k, i, json.dumps(z), X.VERSION))
