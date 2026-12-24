@@ -110,7 +110,10 @@ def build_deltas(conn, dates):
         rec = pd.DataFrame(list(CAPTURE), columns=cols)
         if len(rec):
             rec["game_date"] = d
-        if d >= LIVE_FROM:                                   # pre-tip record: use what was actually stored that afternoon
+        # X2_STORED_ALL=1: replay dates use the stored delta too (the one the back-data board was scored with; a recompute today
+        # runs on PRUNED ladders and does not reproduce it)
+        if d >= LIVE_FROM or (os.environ.get("X2_STORED_ALL") == "1" and conn.execute(
+                "SELECT 1 FROM nba_score.availability_delta WHERE game_date = %s LIMIT 1", (d,)).fetchone()):
             st = q(conn, "SELECT game_date, player_id, prop, line::float8 line, side, old_hp::float8 old_hp, new_hp::float8 new_hp, reason "
                          "FROM nba_score.availability_delta WHERE game_date = %s", (d,))
             n_common, same = 0, None
