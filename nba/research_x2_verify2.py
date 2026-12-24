@@ -498,7 +498,7 @@ def part_a(L, par, BT):
 
 def part_bc(L, par, BT):
     key = ["d", "nk", "prop", "line"]
-    reg = (L.lt == "regular") & ~L.is_alt
+    reg = (L["lt"] == "regular") & ~L.is_alt
     regrade, _ = make_regrade()
     # B: slips
     SL = q("SELECT band, game_date d, rank, name_key nk, prop, line, side, game, team, res, mult FROM nba_research.x2_slipsim_legs WHERE band IN ('PP_ALL20','PP_ALL20_BASE','PP_ALL20_int')")
