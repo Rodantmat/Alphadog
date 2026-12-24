@@ -460,3 +460,8 @@ If there is any factor that would help mine and backfill it, any granulation on 
 As for the prediction, is use the data of the past seasons and even the past days on the current season and run logic to train the system to be a prediction machine, as perfect as possible. That will give the edge for the rest of the system and enhance everything with other layers, signals and everything else possible
 
 (x2 note: a dedicated training engine stream opened - models trained on all past seasons plus the current season's past days, retrained as days arrive, full predictive distributions, judged on realised stats and benchmarked against the posted line; the best engine becomes the baseline's next version. Prediction first; layers and signals sit on top.)
+
+## 2026-12-24 13:05
+Everything you write new and is proven reliable and replicated to the full dataset, remove the old data. Extremely careful to do not delete anything important without a chance to recover it
+
+(x2 note - retirement rule: old data is removed only when ALL hold: (1) the new replacement exists for every date the old one covers and its certification document passed; (2) nothing live still reads the old table (pipeline/screen switched first); (3) it is a product, never a raw captured ingredient (boards, odds, box scores, injury reports are never deleted); (4) a recovery route exists and was tested - staged move to a trash schema first, then a verified compressed export, then drop; (5) the step is logged. Nothing is deleted before that. Plan: X2_RETIREMENT_PLAN.md.)
