@@ -112,3 +112,11 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - apply now asks one picture per host per second, waits when told (429), stops on a refusal, logs the code. Run pics-apply dispatched: apply, image search (strict), apply.
 - Laptop saved 696006, waiting 986776; R2 531764. New refused hosts added: farmacosta, vitau.mx, ecofarma.co.
 - Next: after pics-apply, add a list file in photos_all\lists for the newly filled barcodes.
+
+## 2026-12-24 21:40 UTC check
+- pics-apply 51658488427: 20 pictures filled; VTEX picture CDN answered 429 on every store name; image search stopped on HTTP 400 (nothing marked as searched). Now: one shared queue for that CDN (1 request / 5 s), search prints the answer; re-run 51671287592 in progress. If the CDN still answers 429, leave it.
+- A data rebuild had put refused-site links back over 36 filled pictures. Fixed with a database guard (ext/db/keep_good_pics.sql); links restored.
+- 3 filled pictures checked by eye: all the right product.
+- Laptop list c_fill_0001.tsv (1,906 pictures) added. New refused host: www.ecofarmacias.cl.
+- Laptop 16:35 local: saved 777803, waiting 896483, failed 49134, 31.65 GB. R2 599241.
+- listings 937295, products 191061, ingredients 29347.
