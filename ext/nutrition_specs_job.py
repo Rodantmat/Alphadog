@@ -110,6 +110,8 @@ def plausible(p100, name, category):
         return "no energy or macros"
     if any(v < 0 or (key.endswith("_g") and v > 100) for key, v in p100.items()) or sum(p100.get(m, 0) for m in MACROS) > 101:
         return "over mass limits"
+    if 0 < p100.get("sodium_mg", 0) < 1:
+        return "sodium looks like grams"
     atw = 9 * p100.get("fat_g", 0) + 4 * p100.get("carbohydrates_g", 0) + 4 * p100.get("protein_g", 0)
     if not near(atw, k, 0.20, 20):
         return "atwater"
