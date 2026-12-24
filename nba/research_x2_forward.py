@@ -423,6 +423,7 @@ DDL = [
        prop text, line real, side text, line_type text, mult real, mult_src text, breakeven real, score real, baseline_src text,
        snapshot_ts timestamptz, first_tip timestamptz, late_capture boolean, evidence text, stat_actual real, result text,
        created_at timestamptz NOT NULL default now(), graded_at timestamptz, PRIMARY KEY (rule_id, game_date, rank))""",
+    "ALTER TABLE nba_research.x2_fwd_picks ADD COLUMN IF NOT EXISTS market_class text, ADD COLUMN IF NOT EXISTS sharp_price boolean",
     """CREATE TABLE IF NOT EXISTS nba_research.x2_fwd_days (rule_id text, game_date date, status text, n_pool int, n_picks int,
        baseline_src text, note text, updated_at timestamptz default now(), PRIMARY KEY (rule_id, game_date))""",
     """CREATE TABLE IF NOT EXISTS nba_research.x2_fwd_log (rule_id text, game_date date, baseline_src text, evidence text, legs int,
