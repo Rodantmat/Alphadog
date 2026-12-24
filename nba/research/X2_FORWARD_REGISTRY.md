@@ -100,3 +100,32 @@ No rule here selects them. If any future rule does, it is graded on **captured**
 
 ## Evidence labels (stored per pick)
 `forward` = stored before the day's first tip (the only truly pre-registered evidence). `pre_freeze_maybe_seen` = 2026-12-22 (no rows in x2_legs, but inside the stated windows of several studies). `pre_freeze_unseen_by_studies` = 2026-12-23 (played before the freeze; in no study's leg data). `stored_after_tip` = any later date selected after its first tip.
+
+## R26-R39 (added 2026-12-24; freeze timestamp 2026-12-24 19:30 UTC; code commit 6b1d052f, script blob 991505f1)
+R1-R25 are unchanged: the script change replaces only the `__main__` block and adds code above it; every R1-R25 definition hash is the same before and after. No forward pick existed for R26-R39 at freeze.
+
+**Definition hash** = sha256 of the rule's definition in the script (`NEW_RULES`: id, code, kind, app, side, top N, source, exact text, parameters; `def_hash`). Stored with the freeze time in `nba_research.x2_fwd_rules` (R1-R25 are stored there too, hashed from `RULES` / `NOT_SCORED`). A new rule whose hash differs from the stored one is not selected. The hash covers the definition, not the code.
+
+**Common.** A new rule writes a real pick only when stored **before the day's first tip**, for dates from 2026-12-25; a past date is never written as a pick (`missed_pre_tip`). A missing input gives status `input_missing`, note `not scored: input missing - ...`, and is retried. One leg per player a day. A did-not-play or a push is a void, never replaced.
+`PP base` = PrizePicks Under, `ltype` regular, leg of `x2_daily_final` with `pre_tip` true, player id, `hp`, `p_adj`, `break_even`; ranked by `p_adj` (availability-adjusted baseline P(Under)) high to low, ties name key then line (the R13 `orig` rank).
+
+| id | exact definition | one-line rationale | study | computable daily | def hash (first 16) |
+|---|---|---|---|---|---|
+| R26 X2G-R13S | PP base top 20 after PP strict gates: drop line harder than other apps or sportsbook by 0.5+, `p_mkt` < .50, `p_adj` < .52, adjusted-mean gap < 0, unfavourable opponent position defence, unfavourable opponent allowance; gates before top N; a missing input keeps the leg | strict vetoes on the R13 list | X2_GATES_R1 | **no** | 87b197667ac08f08 |
+| R27 X2G-PPU10S | the same gates, top 10 | strict vetoes on the top 10 | X2_GATES_R1 | **no** | 15b4f28b16642f9f |
+| R28 X2G-R15S | Betr Under top 5 by final HP (R15) after line-harder, `p_mkt`, `p_adj`, gap gates | strict vetoes on R15 | X2_GATES_R1 | **no** | de18ac63efd141b9 |
+| R29 X2G-HYG | every unranked PP and Betr Under leg after line-harder, `p_mkt`, `p_adj`; every Underdog Under leg after line-harder, `p_adj` | do-not-use filter, expected near break-even | X2_GATES_R1 | **no** | f82ec04b94087910 |
+| R30 | PP base top 20, **then** drop whole-number lines, no refill | half-point legs ran below whole lines inside the same selection | X2_VERIFY_R2 | yes | ffca383d90a5ed0d |
+| R31 | the same at top 10 | same, shallower rank | X2_VERIFY_R2 | yes | 0402b3b1fb91a1a0 |
+| R32 | PP base restricted to half-point lines **before** ranking (refill), top 10 | control; about zero in the studies | X2_VERIFY_R2 | yes | a209c03be577cb86 |
+| R33 | the same at top 20 | control | X2_VERIFY_R2 | yes | da4325b87ae1086e |
+| R34 | PP window-board Under legs (regular, playable, not alt) ranked by the uncalibrated minutes-mixture P(Under, no push): node ratios from layer D player-games in earlier months, layer D mean of the day, `x2_dist_params` run `final` family `mix` (latest month <= slate month); ties player id % 997; top 10 | another outcome distribution picks a different top 10 | X2_DIST_R1 | yes | 0b7d19fb2c6648df |
+| R35 | 6A derived line high, Under: child props pooled over PP, Underdog, Betr, Sleeper, Fliff; line - parent line x player's share over the last 20 games >= 0.5; rank gap/sd; top 10. Baseline row for eligibility: `x2_base2` else `x2_daily_base`. The study's outcome-based app x prop filter is not applied | derived lines set high against the parent; failed dev, passed December only | X2_R5TEST_R1 | yes | c270f3aa86d69f19 |
+| R36 | Betr regular Under, half-point lines only (before ranking, refill), rank `hp`, top 5 | R15 on half-point lines | X2_VERIFY_R2 | yes | 977907615f4aeb6e |
+| R37 | Underdog regular Under, rank `hp` / break-even - 1, one per player, then one per team, top 15 | less same-game correlation | X2_BADDAYS_R1 | yes | deccb28d928831b5 |
+| R38 | PP base, then one per team, with refill, top 20 | passed the bad-day study's pre-registered rule | X2_BADDAYS_R1 | yes | 2c16544c12d664a8 |
+| R39 | PP base ranked by P(win) = `p_adj` x (1 - P(push)); push only on whole lines, from layer D (`x2_bv2_price`); whole lines allowed; top 20 | a push is not a win | this variant was requested; X2_VERIFY_R2 whole-line finding | yes | 0f1559809839e200 |
+
+Why R26-R29 are not computable: `x2_signals_player` (opponent defence, allowance, sportsbook main line) ends 2026-12-22 and the availability-adjusted mean behind the gap gate is not stored in `x2_daily_final`. Gate code and features are at `research_x2_gates.py` ee6dee41 and `research_x2_layer2.py` d9076e72.
+
+**Added for every rule's picks** (`x2_fwd_picks`, selections untouched): `app`, `whole_or_half` (`other` = a line that is neither, such as a fantasy line of 38.55), `priced`, `prop_group`, `official_status` (W/L/V/T/N), `official_flags`, `official_src`: `x2_settle_legs` when the leg is there, else `box_only` from the box score. A `box_only` row is replaced once the settlement table has the leg. `result` stays the box-score grade.
