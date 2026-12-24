@@ -206,7 +206,7 @@ def live(c, raw, D, layers, dry=False, trigger_fetch=True):
         z = keep(cols(r, l, a, p, B[mth], fx, stt, cuts)); check(z); assert len(r) >= 9 * r.tid.nunique(), f"only {len(r)} players for {r.tid.nunique()} teams"
         if dry: res[l] = compare(c, D, l, z); n += len(z["pid"]); continue
         with c.transaction(): c.execute(f"DELETE FROM {R} WHERE game_date=%s AND layer=%s", (D, l)); n += write(c, z, R)
-    note(c, game_date=D, stage=("replay-" if dry else "live-") + layers, status="ok" if all(v.get("max_abs_diff", 0) == 0 and v.get("rows_only_live", 0) == 0 for v in res.values()) else "DIFF", rows=n, duration_s=time.time() - t0, cut_at=cuts[D] if "D" in layers else None, report_ts=used.get(D), info={**lag, "refit": refit, "purged": E("PURGE") == "1", "compare": res, "teams": int(r.tid.nunique()), "out": int(np.isin(stt, ["O", "D"]).sum()), "status_counts": pd.Series(stt).value_counts().to_dict()})
+    note(c, game_date=D, stage=("replay-" if dry else "live-") + layers, status="ok" if all(v.get("max_abs_diff", 0) == 0 and v.get("rows_only_live", 0) == 0 and v.get("rows_only_stored", 0) == 0 and v.get("status_diff", 0) == 0 for v in res.values()) else "DIFF", rows=n, duration_s=time.time() - t0, cut_at=cuts[D] if "D" in layers else None, report_ts=used.get(D), info={**lag, "refit": refit, "purged": E("PURGE") == "1", "compare": res, "teams": int(r.tid.nunique()), "out": int(np.isin(stt, ["O", "D"]).sum()), "status_counts": pd.Series(stt).value_counts().to_dict()})
     return n
 
 def compare(c, D, l, z):
