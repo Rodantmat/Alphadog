@@ -44,6 +44,20 @@ Added at the orchestrator's request, from `nba/research/X2_ALT_R1.md` ("Forward-
 - Legs of the same player (steals, blocks, stocks) are correlated, so read the day-clustered p-value, not only the plain one.
 - 2026-12-22 is inside the study's stated second half, so it is not unseen evidence for R12.
 
+## R13-R15 (added later; freeze timestamp 2026-12-24 17:33 UTC). Registered, **NOT SCORED YET**
+Added at the orchestrator's request. No forward selection exists for them and past days are not selected retroactively. The definitions are the code at these blob shas: `research_x2_under.py` 5225bc9d, `research_x2_verify.py` 44110d44, `research_x2_betr_under.py` ebba77e0, `research_x2_final.py` 61744b37. All drop to one leg per player (name key) a day and keep voids in the ranking.
+
+| id | frozen definition | BE % | back data (flat ROI) | source |
+|---|---|---|---|---|
+| R13 | PrizePicks regular Under, `rule(pool, "orig")`: legs with a final-HP row and finite break-even, ranked by baseline P(Under) = base2 plus at-line availability adjustment (`1 - p_adj`), ties by name key then line, **top 20** | 55.03 | +1.6 / +2.0 / +4.3 (2024-25 / 2025-26 / 2026-27) | X2_UNDER_R1 |
+| R14 | `agree50+n10`: as R13 but first drop legs whose exact-line sportsbook price gives Under < 50% (legs with no exact price stay), **top 10**. In forward use the price must be stamped **at or before the board snapshot** (the back data has a 2.2-minute median lookahead on it) | 55.03 | +2.2 / +3.6 / +8.3 | X2_UNDER_R1 |
+| R15 | Betr regular Under, **top 5** by final HP (`research_x2_final`, the month's walk-forward parameters), ties by HP, name key, line. Old and new markets logged separately | 55.03 | dev +5.8, validation +3.6, final test +9.5 (interval includes zero); on props that existed in 2025-26, 2026-27 is -3.0 | X2_BETR_UNDER_R1 |
+
+Why not scored: all three need `x2_base2` and `x2_avail_minutes` rows for the day, and both end at 2026-12-22. No as-of daily scorer for them is wired into the tracker.
+
+## Market class and sharp price (logged for every PrizePicks and Betr pick)
+`market_class`: `old` = the app had that regular-line prop in `x2_legs` before 2026-07-01, else `new` (lists frozen in the script, `OLD_MARKETS`). `sharp_price` = a sportsbook two-way price existed at the exact line. Added as logging only; no rule changed. Picks stored before this get the class on the next run; their `sharp_price` stays empty.
+
 ## PrizePicks goblin and demon legs
 No rule here selects them. If any future rule does, it is graded on **captured** quotes only, never modelled ones (X2_ALT_R1: modelled multipliers overstate real quotes on the legs they select). The script enforces this.
 
