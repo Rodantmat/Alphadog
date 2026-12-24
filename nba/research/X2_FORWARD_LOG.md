@@ -102,3 +102,27 @@ About 3,500 independent legs tell a true 54.5 % from 52.4 % (one-sided 5 %, 80 %
 | R12 | 25.5 | 140 | 0.8 (more in practice: one player supplies several correlated legs) |
 
 R1-R3 are likely to be far slower than shown: Underdog 1.0x Under lines have nearly vanished in December (12-22: 3 picks in R1, none in R2 or R3; 12-23: 5, 1, 3).
+
+## 2026-12-24 about 19:25 UTC - R26-R39 frozen; self-test run 51651910602 (success)
+- Command: `MODE=dry DRY_DATE=2026-12-23` (commit 6b1d052f). Freeze timestamp 19:30 UTC. Definition hashes: registry and `x2_fwd_rules`.
+- R1-R25 unchanged: definition hashes identical before and after; the stored R1-R12 picks have the same per-rule fingerprint (rank, player, prop, line, side, multiplier, break-even, score, evidence, result) before and after.
+- R26-R39 have no row in `x2_fwd_picks` or `x2_fwd_days`. The dry-run selections are in `x2_fwd_dryrun` only.
+- The 80 stored R1-R12 picks got the new flags; all 80 settle from `x2_settle_legs`. `priced` for them was filled once by SQL from `x2_legs.p_mkt` (21 priced).
+
+**Dry run on 2026-12-23. This is NOT forward evidence**: a played date, replay rows of `x2_daily_final` (`pre_tip` false). It shows that the selectors work; the hit counts say nothing about a rule.
+
+| rule | eligible | picks | hit | miss | void | half / whole | priced |
+|---|---|---|---|---|---|---|---|
+| R26-R29 | not scored: input missing | 0 | - | - | - | - | - |
+| R30 | 2020 | 11 | 7 | 4 | 0 | 11 / 0 | 3 |
+| R31 | 2020 | 5 | 3 | 2 | 0 | 5 / 0 | 2 |
+| R32 | 1680 | 10 | 5 | 5 | 0 | 10 / 0 | 3 |
+| R33 | 1680 | 20 | 12 | 7 | 1 | 20 / 0 | 6 |
+| R34 | 2036 | 10 | 8 | 2 | 0 | 5 / 5 | 1 |
+| R35 | 1774 | 10 | 6 | 4 | 0 | 9 / 1 | 1 |
+| R36 | 1231 | 5 | 2 | 3 | 0 | 5 / 0 | 0 |
+| R37 | 256 | 15 | 7 | 8 | 0 | 13 / 0 (2 other) | 3 |
+| R38 | 2020 | 20 | 13 | 6 | 1 | 12 / 8 | 3 |
+| R39 | 2020 | 20 | 12 | 7 | 1 | 19 / 1 | 6 |
+
+**To collect forward days.** `MODE=run` must run before the first tip, after `x2_daily_final` has `pre_tip` rows and (R34, R39) after layer D of the day exists. No schedule was created here. On 12-25 the first tip is 17:00 UTC; if the legs or layer D are not there by then, R26+ record `missed_pre_tip` or `input_missing` and no pick. A (rule, date) once selected is never reselected.
