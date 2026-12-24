@@ -207,7 +207,7 @@ def features(h, t, S, rows):
         else: since[i] = 50 if not same else 20
     career = h.groupby("pid").cumcount().values
     # ---- rows
-    r = rows; rd = dn(r.d); ix = lookup(pv, hd, r.pid.values, rd); no = ix < 0; J = np.maximum(ix, 0); pr, pc = prior(r.pid.values, rd); F = {}
+    r = rows; rd = dn(r.d); ix = lookup(pv, hd, r.pid.values, rd); no = ix < 0; J = np.maximum(ix, 0); pc = r.posg.map(pcode).fillna(2).astype(int).values; pr = prior(pc, rd); F = {}
     def put(k, v): v = np.asarray(v, float).copy(); v[no] = np.nan; F[k] = v
     e = lambda hl, j: Sg[J, GI[hl], j] / np.maximum(Wg[J, GI[hl], j], 1e-9)
     for hl in (1, 2, 3, 5, 10, 20): put(f"min_ew{hl}", e(hl, 0))
