@@ -82,6 +82,22 @@ LIMIT %s
 """
 
 
+# 2026-12-23: food / pet / supplement products with a photo, no nutrition and no read at all. PICK never reached them: it
+# only looks at listings.images (never products.img1-3) and drops a store listing's first picture, often the only one.
+# They go first; back photos (img2/img3) are read before the front one.
+NUTGAP = r"""
+SELECT p.ean, array_remove(array_remove(ARRAY[p.img2, p.img3, p.img1], NULL), ''),
+       CASE f.domain WHEN 'food' THEN 'food' WHEN 'supplement' THEN 'supp' ELSE 'rest' END
+FROM cpdb.products p JOIN cpdb.product_flags f ON f.ean = p.ean
+WHERE f.domain IN ('food','pet','supplement') AND p.nutrition IS NULL AND coalesce(p.img1,'') <> ''
+  AND (hashtext(p.ean) & 2147483647) %% %s = %s
+  AND NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = p.ean)
+  AND coalesce(p.name,'') !~* '(cepillo|pa[nñ]alera|colch[oó]n|cojin|morral|juguete|tetero|biber[oó]n|chupo|mordedor|cuna|pa[nñ]al|l[aá]mpara|lonchera)'
+ORDER BY (coalesce(p.img2,'') <> '' OR coalesce(p.img3,'') <> '') DESC, (f.domain = 'pet'), p.n_sources DESC, md5(p.ean)
+LIMIT %s
+"""
+
+
 HOST_FAILS = {}   # per worker process: host -> consecutive download failures (dead/slow hosts must not stall a shard)
 
 
@@ -424,14 +440,20 @@ def main():
     cur.execute("""CREATE OR REPLACE FUNCTION cpdb.unaccent_safe(t text) RETURNS text LANGUAGE sql IMMUTABLE AS
         $$ SELECT translate(t, 'áéíóúüñÁÉÍÓÚÜÑàèìòùâêîôûç', 'aeiouunAEIOUUNaeiouaeiouc') $$""")
     build_vocab(cur)
-    if SHARD == 0:   # one shard re-checks and re-scores stored reads; the others go straight to new images
+    mode = os.environ.get("OCR_LANES", "").strip()
+    if SHARD == 0 and mode != "nutgap":   # one shard re-checks and re-scores stored reads; the others go straight to new images
         recheck(cur)
     pick_sql = PICK
-    if os.environ.get("OCR_LANES", "").strip() == "food":   # 2026-12-21: extra food-only runs (nutrition lives on food labels); default stays equal-share
+    if mode == "food":   # 2026-12-21: extra food-only runs (nutrition lives on food labels); default stays equal-share
         pick_sql = PICK.replace("SELECT ean, urls, lane FROM lanes\n", "SELECT ean, urls, lane FROM lanes WHERE lane = 'food'\n")
         print("food-only lane", flush=True)
-    cur.execute(pick_sql, (NSH, SHARD, MAXP))
+    cur.execute(NUTGAP, (NSH, SHARD, MAXP))
     jobs = cur.fetchall()
+    print(f"nutrition-gap products first: {len(jobs)}", flush=True)
+    if mode != "nutgap" and len(jobs) < MAXP:
+        cur.execute(pick_sql, (NSH, SHARD, MAXP))
+        seen = {j[0] for j in jobs}
+        jobs += [j for j in cur.fetchall() if j[0] not in seen][:MAXP - len(jobs)]
     cur.execute("SELECT ean, name FROM cpdb.products WHERE ean = ANY(%s)", ([j[0] for j in jobs],))
     names = dict(cur.fetchall())
     print(f"shard {SHARD}/{NSH}: {len(jobs)} products to read", flush=True)

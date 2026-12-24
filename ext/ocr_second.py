@@ -23,7 +23,8 @@ PICK = r"""
 SELECT p.ean, p.name, f.domain, p.ingredients IS NULL, p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect',
        (array_agg(json_build_array(r.image_url,
           coalesce(r.result->>'ingredients_low_quality' = 'true' OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M', false),
-          coalesce(r.result->>'nutrition_rejected' = 'true' OR r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|tabla nutricional', false))
+          coalesce(f.domain IN ('food','pet','supplement') OR r.result->>'nutrition_rejected' = 'true'
+                   OR r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|tabla nutricional', false))
           ORDER BY (r.result->>'ocr_text' ~* 'ngredient') DESC NULLS LAST, r.image_url))[1:6]
 FROM cpdb.label_reads r JOIN cpdb.products p USING (ean) LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
 WHERE r.model = 'ocr-v1' AND r.result->>'gate' IS NULL AND NOT (r.result ? 'error') AND NOT (r.result ? 'v6')
