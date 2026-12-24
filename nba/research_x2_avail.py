@@ -716,7 +716,9 @@ bm_ = []
 for a, b in MONTHS:
     fh = q(f"select game_date gd, player_id::text pid, prop, line::float line, baseline_hp::float bhp from nba_score.final_hp where game_date>='{a}' and game_date<'{b}' and left(side,1)='O'")
     fh["gd"] = pd.to_datetime(fh.gd); fh["pid"] = fh.pid.str.replace("nba_", ""); fh["prop"] = fh.prop.replace({"fantasy_points": "fantasy_score"})
-    bm_.append(ladder_median(fh[fh.prop.isin(PROPS)]))
+    if len(fh):
+        fh["line"] = fh.line.astype(float); fh["bhp"] = fh.bhp.astype(float)
+        bm_.append(ladder_median(fh[fh.prop.isin(PROPS)]))
     emit(f"final_hp {a} t={time.time()-T0:.0f}s")
 bm_ = pd.concat(bm_, ignore_index=True)
 
