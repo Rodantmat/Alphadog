@@ -582,7 +582,7 @@ def main():
         a = S.assign(ret=S.y / S.be - 1).groupby(["season", "app", "ltype"]).agg(n=("y", "size"), days=("d", "nunique"), hit=("y", "mean"), pred=(col, "mean"), be=("be", "mean"), roi=("ret", "mean")).reset_index()
         a["design"] = des; emit("positive_score", a.round(4).to_dict("records"))
     # ---- parameters of the chosen design, per month (what live mode loads)
-    bd = pick[0]; use_r = pick.endswith("_r"); RP = RPAR[bd] if use_r else {}; blam = LAM if bd == "c" else 100.
+    use_r = pick.endswith("_r"); bd = pick[:-2] if use_r else pick; RP = RPAR[bd] if use_r else {}; blam = 100. if bd == "b" else LAM
     for m in PARS[bd]:
         emit("params", [dict(month=m, design=bd, lam=blam, phid=PHID, base=BASE_TABLE, c=ser(PARS[bd][m]), r=ser(RP.get(m)))])
     save(c)
