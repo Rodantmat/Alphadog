@@ -482,7 +482,7 @@ def cutoffs(raw, dates):
     """one DAY cut-off per slate date: 15:20 ET, or 85 minutes before the slate's first tip when that is earlier. (P3 starts at 16:15 ET or first tip - 30 min.)"""
     s = raw["s"][["gid", "d", "tip"]]; t = raw["t"][["gid", "d"]].drop_duplicates("gid"); z = pd.concat([s, t[~t.gid.isin(set(s.gid))].merge(raw["sg"], on="gid", how="left")]); z["tip"] = pd.to_datetime(z.tip, utc=True, format="ISO8601"); f = z.groupby("d").tip.min(); o = {}
     for d in dates:
-        c = (pd.Timestamp(d) + pd.Timedelta(hours=15, minutes=30)).tz_localize("America/New_York").tz_convert("UTC"); x = f.get(pd.Timestamp(d)); o[pd.Timestamp(d)] = c if x is None or pd.isna(x) else min(c, x - pd.Timedelta(minutes=75))
+        c = (pd.Timestamp(d) + pd.Timedelta(hours=15, minutes=20)).tz_localize("America/New_York").tz_convert("UTC"); x = f.get(pd.Timestamp(d)); o[pd.Timestamp(d)] = c if x is None or pd.isna(x) else min(c, x - pd.Timedelta(minutes=85))
     return o
 def load_reports(c, d0, d1, extra=None):
     L = []
