@@ -406,6 +406,19 @@ def main():
                 emit("slips", slips)
             log("rule", rule["id"])
         save(c, True)
+        # secondary: the Underdog rules on the older seasons (not comparable prices; 1.0 placeholders; today's payout table)
+        O = pd.concat([load(c, lo, h, PHID, PARAMS, ["underdog"]) for lo, h in (("2024-10-01", "2025-06-30"), ("2025-10-01", "2026-06-30"))], ignore_index=True)
+        for v in ("r1", "r2", "r3"): O["p_" + v] = recal(O, v)
+        O = add_scores(prep(O, edges))
+        for per, S in (("old_2024-25", O[O["d"] < "2025-07-01"]), ("old_2025-26_dev", O[(O["d"] > "2025-07-01") & (O["d"] <= "2026-01-31")]),
+                       ("old_2025-26_val", O[O["d"] > "2026-01-31"])):
+            for rule in RULES:
+                if rule["app"] != "underdog": continue
+                st, slips = rule_eval(S, rule, per)
+                if st: emit("rule", [st])
+                emit("slips", slips)
+        log("older seasons done")
+        save(c, True)
     log("done")
 
 if __name__ == "__main__":
