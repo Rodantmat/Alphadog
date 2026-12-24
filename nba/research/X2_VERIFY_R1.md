@@ -95,7 +95,7 @@ ROI after removing the best 3 / best 5 days:
 | B4 | n/a | +3.6 / +2.7 | +6.9 / +4.6 |
 | B5 | -0.4 / -0.9 | +2.9 / +2.5 | -0.8 / -2.2 |
 
-- Months (positive / total, 24-25 / 25-26 / 26-27): B1 2/7, 6/9, 3/3. B2 3/7, 6/9, 3/3. B3 1/7, 6/9, 2/3. B4 25-26 6/8, 26-27 2/3. B5 3/7, 6/9, 2/3.
+- Months (positive / total, 24-25 / 25-26 / 26-27): B1 2/7, 6/9, 3/3. B2 3/7, 5/9, 3/3. B3 1/7, 6/9, 2/3. B4 25-26 6/8, 26-27 2/3. B5 3/7, 6/9, 2/3.
 - Home and away are both positive for every band in 2025-26 and 2026-27 except B5 2026-27 away (-2.4%).
 - Prop mix changes sharply in 2026-27. B1: rebounds 44% -> 10%, with fantasy points 17% and FGA 13% (both negative). B4 and B5 are mostly new quarter/half/steals markets, and B5 2026-27 is largely `higher` lines. So the 2026-27 result is the same rule on different bets, not a repeat of the same bets.
 
