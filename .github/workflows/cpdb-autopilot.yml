@@ -148,3 +148,10 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=vtexextra-auto -f cmd="python ../ext/vtex_extra_job.py"
             echo "extra VTEX catalogs started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Nutrition from Jumbo/Metro spec fields daily (basis must be settled; label reads keep growing; empty only, logged)
+        run: |
+          . "$RUNNER_TEMP/due.sh"
+          if due nutspecs-auto 24; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=nutspecs-auto -f cmd="python ../ext/nutrition_specs_job.py --show 100"
+            echo "spec nutrition started (report line in that run's Crawl step log and cpdb.nutrition_fill_log)" >> $GITHUB_STEP_SUMMARY
+          fi
