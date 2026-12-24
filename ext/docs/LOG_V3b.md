@@ -85,3 +85,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 ## 2026-12-24 13:45 UTC - flat window found and fixed
 - discovery-auto 09:50 failed at load: a JSON-LD object in a text field stopped the COPY, so every file after it was not loaded. Added ext/clean_rows.py step to cpdb-crawl (64 tests pass), re-dispatched discovery-auto.
 - GitHub cron for cpdb-autopilot barely fires, so collection only advances on check-ins: check-ins now hourly.
+
+## 2026-12-24 15:52 UTC - check
+- listings 929996, products 191061 (+75), ingredients 29192 (+26), nutrition 12611 (suspect 921, shown 11690), no_photo 4142, waiting locks 0.
+- Laptop: saved 547777, waiting 1147742, failed 27899, 22.80 GB. R2 uploaded 392161 at 10:50 local, rclone.log empty.
+- Long crawls (discovery, eanimg, ocr) still running; fixed discovery run is queued behind the 13:31 one. Re-check whether listings rise after it loads.
