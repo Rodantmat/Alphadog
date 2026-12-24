@@ -4,8 +4,10 @@
 - On box scores the current full-game distribution (NB or gamma + calibration map) is already close to the best tested. Slope 1.01, no family beats it by a
   practical amount, several are clearly worse. **Keep it for all 24 full-game stats and dunks.**
 - The low calibration slope against posted lines is **not** a distribution-shape problem: the same probabilities have slope about 1.0 on box-score outcomes, and
-  no family moves the line slope materially. The cause is the mean where it disagrees with the line.
-- First-quarter and first-half props have one small, repeated gain: power-law variance instead of the 6-bin constant (log loss better in all three periods).
+  no family moves the line slope materially. Inference (not tested directly): the cause is the mean where it disagrees with the line.
+- First-quarter and first-half props have one small gain: power-law variance instead of the 6-bin constant. Log loss is better in all three periods for pts,
+  reb, ast and pra (fg3m: flat or slightly worse on development); CRPS is mixed (-0.23% to +0.11%). Using it for every Q1 / H1 stat is a choice made after
+  seeing 2026-27, not the pre-registered one.
 - Top-10 / top-20 Under ranking: **no dependable gain.**
 
 Script `nba/research_x2_dist.py` (workflow `nba-research-run.yml`). Runs: `STAGE=dev` 51643580932, `STAGE=final` after the pre-registration commit.
