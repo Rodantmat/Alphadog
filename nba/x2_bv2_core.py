@@ -115,30 +115,29 @@ def outcomes(h):
     for k in (3, 5): N[f"qtr{k}"] = sum((h[f"pts_q{i}"] >= k).astype(float) for i in "1234").where(h.pts_q1.notna())
     return pd.concat([y, pd.DataFrame(N)], axis=1)
 
-def universe(h, S, ro, box=True):
-    """src 1: latest appearance before the date was for this team, within its last WINDOW games. src 2: weekly roster snapshot at or before the date puts
-    him on this team and src 1 does not. src 3 (seasons without snapshots only, NOT as-of): he played, neither rule had him."""
-    idx = {}; G = {}
-    for tid, g in S.groupby("tid", sort=True): G[tid] = (g.gid.values, g.d.values, g.opp.values, g.home.values, g.season.values); idx[tid] = dict(zip(g.gid.values, range(len(g))))
-    nd = h.groupby("pid").d.shift(-1).values; out = []
-    for pid, tid, gid, nxt in zip(h.pid.values, h.tid.values, h.gid.values, nd):
-        gi, dd, op, hm, sn = G[tid]; i = idx[tid][gid]
-        for j in range(i + 1, min(i + 1 + WINDOW, len(gi))):
-            if not np.isnat(nxt) and dd[j] > nxt: break
-            out.append((pid, tid, gi[j], dd[j], op[j], hm[j], sn[j], 1))
-    cols = ["pid", "tid", "gid", "d", "opp", "home", "season", "src"]; u = pd.DataFrame(out, columns=cols)
-    if len(ro):
-        rd = np.sort(ro.d.unique()); R = {k: g for k, g in ro.groupby("d")}; S2 = S[S.d >= rd[0]]; x = []
-        for d, g in S2.groupby("d"):
-            r = R[pd.Timestamp(rd[np.searchsorted(rd, np.datetime64(d), side="right") - 1])]; z = g.merge(r[["pid", "tid"]], on="tid"); x.append(z)
-        if x:
-            x = pd.concat(x, ignore_index=True); k = pd.MultiIndex.from_frame(u[["pid", "d"]]); x = x[~pd.MultiIndex.from_frame(x[["pid", "d"]]).isin(k)]
-            x["src"] = 2; u = pd.concat([u, x[cols]], ignore_index=True)
-    if box:
-        b = h[["pid", "tid", "gid", "d", "opp", "home", "season"]]; b = b[~pd.MultiIndex.from_frame(b[["pid", "gid"]]).isin(pd.MultiIndex.from_frame(u[["pid", "gid"]]))]
-        if len(ro): b = b[b.d < ro.d.min()]
-        u = pd.concat([u, b.assign(src=3)], ignore_index=True)
-    # a player can be a candidate of his old team and already have played for a new one the same day: keep one row per player and game
+def universe(h, S, ro, lst):
+    """AS-OF row universe, the same rule for history and live. A player belongs to the team of the latest dated evidence STRICTLY before the game date: an appearance, his line on an
+    injury report (as of that date's cut-off) or a weekly roster snapshot (ignored when it contradicts evidence of the 10 days before it). He stays a candidate for that team's next WINDOW games.
+    src 1 = the team he last played for; 4 = another team by the injury report; 2 = another team (or never played) by the roster; 5 = first listed today, DAY layer only;
+    9 = helper, never stored: he left this team less than 15 games ago, so his minutes there are vacated. Nobody is added because he played."""
+    G = {k: (g.gid.values, g.d.values, g.opp.values, g.home.values, g.season.values) for k, g in S.groupby("tid", sort=True)}; cols = ["pid", "tid", "gid", "d", "opp", "home", "season", "src"]
+    # a roster snapshot counts from the first slate on or after its date: CORE may be built days ahead (off days), and must not depend on a snapshot that lands in between
+    sd = np.sort(S.d.unique()); j = np.searchsorted(sd, ro.d.values, side="left"); ro = ro[j < len(sd)].assign(d=sd[j[j < len(sd)]]) if len(ro) else ro
+    a = pd.concat([h[["pid", "d", "tid"]].assign(k=3), lst.loc[lst.pid > 0, ["pid", "d", "tid"]].assign(k=2), ro[["pid", "d", "tid"]].assign(k=1)], ignore_index=True).sort_values(["pid", "d", "k"], kind="stable").reset_index(drop=True)
+    if len(ro):       # stale snapshot: drop it when an appearance or listing of the previous 10 days names another team
+        hard = a[a.k > 1]; i = lookup(hard.pid.values, dn(hard.d), a.pid.values, dn(a.d) + 1); J = np.maximum(i, 0); a = a[~((a.k.values == 1) & (i >= 0) & (hard.tid.values[J] != a.tid.values) & (dn(a.d) - dn(hard.d)[J] <= 10))]
+    a = a.drop_duplicates(["pid", "d"], keep="last"); nx = a.groupby("pid").d.shift(-1).values; out = []
+    for pid, d, tid, k, n in zip(a.pid.values, a.d.values, a.tid.values, a.k.values, nx):
+        if tid not in G: continue
+        gi, dd, op, hm, sn = G[tid]; lo = np.searchsorted(dd, d, side="right"); hi = len(dd) if np.isnat(n) else np.searchsorted(dd, n, side="right")
+        for j in range(lo, min(hi, lo + WINDOW)): out.append((pid, tid, gi[j], dd[j], op[j], hm[j], sn[j], k))
+    u = pd.DataFrame(out, columns=cols); i = lookup(h.pid.values, dn(h.d), u.pid.values, dn(u.d)); lt = np.where(i >= 0, h.tid.values[np.maximum(i, 0)], 0); u["src"] = np.where(lt == u.tid.values, 1, np.where(u.src.values == 1, 2, 4))
+    have = set(zip(u.pid.values, u.gid.values)); L5 = lst[lst.pid > 0][["pid", "tid", "d"]].merge(S, on=["tid", "d"]).assign(src=5); L5 = L5[[k not in have for k in zip(L5.pid.values, L5.gid.values)]]; gh = []
+    for pid, d, tid, n in zip(h.pid.values, h.d.values, h.tid.values, h.groupby("pid").d.shift(-1).values):
+        gi, dd, op, hm, sn = G[tid]; lo = np.searchsorted(dd, d, side="right"); hi = len(dd) if np.isnat(n) else np.searchsorted(dd, n, side="right")
+        for j in range(lo, min(hi, lo + 15)):
+            if (pid, gi[j]) not in have: gh.append((pid, tid, gi[j], dd[j], op[j], hm[j], sn[j], 9))
+    u = pd.concat([x for x in (u, L5[cols], pd.DataFrame(gh, columns=cols)) if len(x)], ignore_index=True)
     return u.sort_values(["d", "gid", "tid", "pid", "src"]).drop_duplicates(["pid", "gid"]).reset_index(drop=True)
 
 
