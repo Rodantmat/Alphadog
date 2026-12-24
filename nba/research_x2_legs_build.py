@@ -150,7 +150,9 @@ class Logs:
             for n in self.names_of.get(pid, ()):
                 self.season_names[season_of(d)].setdefault(n, set()).add(pid)
             if team:
-                self.team_day[(team, d)] = (opp, home, r.game_id)
+                votes[(team, d)][(opp, home, r.game_id)] += 1
+        # one wrong player row must not decide a team's opponent: majority of rows, text order on a tie
+        self.team_day = {k: max(v.items(), key=lambda kv: (kv[1], str(kv[0])))[0] for k, v in votes.items()}
         self.alias = {s: NN.build_alias_index(set(m)) for s, m in self.season_names.items()}
         self.dates = {d for _, d in self.rec}
         self._vals, self._res = {}, {}
