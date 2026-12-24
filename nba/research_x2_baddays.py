@@ -710,7 +710,7 @@ def save():
         cur.execute(f"SELECT pg_total_relation_size('{OT}')/1048576"); log("out table MB", cur.fetchone()[0])
 
 # pre-registered policies for the single 2026-27 run (filled after STEP=dev, committed before STEP=final)
-PREREG = []
+PREREG = ["skip20", "scale", "tau02", "switch", "capg2", "capt1", "hedge", "stop1", "stop2", "noHiTot"]
 
 def main():
     signal.alarm(int(os.environ.get("MAX_MIN", "25")) * 60)
