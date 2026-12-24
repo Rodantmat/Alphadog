@@ -388,7 +388,7 @@ def part_a(L, par, BT):
     allp = allp.assign(po=np.where(allp.side == "O", allp.p_mkt, 1 - allp.p_mkt))
     pl = allp.groupby(key).po.mean().reset_index(); pl["dist"] = (pl.po - .5).abs().round(6)
     anc = pl.sort_values(["d", "nk", "prop", "dist", "line"]).drop_duplicates(["d", "nk", "prop"]).rename(columns=dict(line="aline", po="apo"))
-    cons = L[L.lt == "regular"].drop_duplicates(key).groupby(["d", "nk", "prop"]).line.median().rename("cline").reset_index()
+    cons = L[L["lt"] == "regular"].drop_duplicates(key).groupby(["d", "nk", "prop"]).line.median().rename("cline").reset_index()
     X = PP.merge(anc[["d", "nk", "prop", "aline", "apo"]], on=["d", "nk", "prop"], how="left").merge(cons, on=["d", "nk", "prop"], how="left")
     V = project(X[["d", "pid", "prop", "line"]].drop_duplicates(), BT)
     X = X.merge(V[["d", "pid", "prop", "line", "phi_", "gam"]], on=["d", "pid", "prop", "line"], how="left")
