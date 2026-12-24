@@ -31,7 +31,7 @@ LEG = {"points": "pts", "rebounds": "reb", "assists": "ast", "threes_made": "fg3
 P = lambda x: pd.Period(x, "M")
 E = lambda k, d: type(d)(os.environ.get(k, d))
 # hyper-parameters: chosen with STAGE=tune on 2024-25 and 2025-26 only
-HP = dict(hl=E("HL", 500.), leaves=E("LEAVES", 16), lr=.04, mind=E("MIND", 200), r_min=E("RMIN", 250), r_st=E("RST", 200))
+HP = dict(hl=E("HL", 250.), leaves=E("LEAVES", 16), lr=.04, mind=E("MIND", 200), r_min=E("RMIN", 400), r_st=E("RST", 450))
 FOLDS = [("2024-01", "2024-02"), ("2024-03", "2024-06"),                        # warm-up blocks: out-of-fold rows for stacking / dispersion / calibration only
          ("2024-10", "2024-11"), ("2024-12", "2025-01"), ("2025-02", "2025-03"), ("2025-04", "2025-06"),
          ("2025-10", "2025-11"), ("2025-12", "2026-01"), ("2026-02", "2026-03"), ("2026-04", "2026-06"),
