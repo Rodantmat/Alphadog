@@ -266,7 +266,8 @@ def evaluate(ctx, LD, LC, old, pool):
             i = base[SE[base] == se]; yk = yi(s, yv[i]); Fs = {}; mus = {}; d = D.values[i]
             for nm in old: Fs[nm] = old_ladder(old[nm], s, i, ym); mus[nm] = old[nm]["mu"][s][i]
             for L in (LC, LD): Fs[L.name] = ladder(L, s, i); mus[L.name] = L.mu[s][i]
-            Fs["day_no_calibration"] = ladder(LD, s, i, False); mus["day_no_calibration"] = LD.mu[s][i]; rf = forest_rows(LD, ctx, s, i); Fs["day_forest"] = rf; mus["day_forest"] = LD.c[s]["rf"][i]; Fs["day_pool"] = (1 - pool) * Fs["day"] + pool * rf; mus["day_pool"] = LD.mu[s][i]
+            Fs["day_no_calibration"] = ladder(LD, s, i, False); mus["day_no_calibration"] = LD.mu[s][i]; rf = forest_rows(LD, ctx, s, i); Fs["day_forest"] = rf; mus["day_forest"] = LD.c[s]["rf"][i]; Fs["day_pool"], mus["day_pool"] = ens(ctx, LD, old, s, i); Fs["day_v2_avg"] = .5 * Fs["day"] + .5 * Fs["v2_day"]; mus["day_v2_avg"] = .5 * mus["day"] + .5 * mus["v2_day"]
+            for z in (.3, .5): Fs[f"day_rf{z}"] = (1 - z) * Fs["day"] + z * rf; mus[f"day_rf{z}"] = (1 - z) * mus["day"] + z * mus["day_forest"]
             for nm, F in Fs.items(): o.append((s, se, nm, len(i), *met(F, yk, yv[i], mus[nm])))
             for nm in ("formula", "rate", "direct"): v = LD.c[s][nm][i]; o.append((s, se, "day_mean_" + nm, len(i), np.abs(yv[i] - v).mean(), np.sqrt(((yv[i] - v) ** 2).mean()), (v - yv[i]).mean(), *[np.nan] * 5))
             sc = {nm: (np.abs(median(F) - yv[i]), crps(F, yk), nlog(F, yk)) for nm, F in Fs.items()}
