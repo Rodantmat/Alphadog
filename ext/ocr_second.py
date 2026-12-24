@@ -93,7 +93,10 @@ def read(job):
             continue
         t0, v, ing, nut = time.time(), {}, None, None
         try:
-            b = ob.fetch(u)
+            if foreign_barcode(u, ean):
+                v["rejected"] = "foreign_barcode"
+                has_ing = has_nut = False
+            b = ob.fetch(u) if has_ing or has_nut else None
             a = None if b is None else ocr_block.decode(b)
             if a is None:
                 v["error"] = "download"
