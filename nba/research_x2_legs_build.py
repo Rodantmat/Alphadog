@@ -66,10 +66,23 @@ def season_of(d):
     return f"{y}-{str(y + 1)[2:]}"
 
 
+# determinism test hook: a seed shuffles every raw read BEFORE the canonical sort, so two seeds must give identical legs
+SHUFFLE = [int(os.environ["X2_SHUFFLE"]) if os.environ.get("X2_SHUFFLE") else None]
+
+
+def canon(df):
+    """canonical row order (every column, stable): nothing downstream may depend on the order Postgres returns rows in"""
+    if len(df) > 1:
+        if SHUFFLE[0] is not None:
+            df = df.sample(frac=1, random_state=SHUFFLE[0])
+        df = df.sort_values(list(df.columns), kind="mergesort", na_position="last").reset_index(drop=True)
+    return df
+
+
 def q(conn, sql, params=None):
     with conn.cursor() as cur:
         cur.execute(sql, params)
-        return pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
+        return canon(pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description]))
 
 
 # ---------------------------------------------------------------- game logs (loaded once)
