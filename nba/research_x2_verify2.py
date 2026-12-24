@@ -517,6 +517,23 @@ def part_bc(L, par, BT):
             T = T.assign(y=np.where(T.res >= 0, T.res, np.nan))[["d", "nk", "prop", "line", "game", "y"]]
             slipsim("theirs_" + b, T); save()
     PP = pool_pp(L, par, BT)
+    po = np.where(L.side == "O", L.p_mkt, 1 - L.p_mkt)
+    mu_ = 1 - pd.Series(po, index=L.index).groupby([L.d, L.nk, L["prop"], L.line]).transform("mean")
+    PP = PP.merge(L.assign(mkt_u=mu_)[key + ["mkt_u"]].drop_duplicates(key), on=key, how="left")
+    inj = q("SELECT game_id gid, report_ts FROM nba_research.x2_avail_team WHERE cut='atline' AND report_ts IS NOT NULL")
+    inj["report_ts"] = ts(inj.report_ts); inj = inj.groupby(inj.gid.astype(str).str.lstrip("0")).report_ts.max()
+    for name, S in (("orig", orig(PP)), ("refined", refined(PP, 10))):
+        for sea, g in S.groupby(season(S.d.values)):
+            for half, h in g.groupby("half"): emit("whole_split", rule=name, season=sea, halfpoint=bool(half), **st(h))
+            gr = g[g.won.notna() | (g.void_reason == "push")]
+            emit("push_as_loss", rule=name, season=sea, legs=len(gr), roi=100 * (gr.won.fillna(0) / BE - 1).mean())
+            rt = pd.to_datetime(g.game_id.astype(str).str.replace(r"\.0$", "", regex=True).str.lstrip("0").map(inj), utc=True)
+            late = (rt > ts(g.snap)).values
+            emit("drop_late_injury_report", rule=name, season=sea, dropped=int(late.sum()), **st(g[~late]))
+    A0 = PP[PP.won.notna()].drop_duplicates(key)
+    for (sea, half), g in A0.groupby([season(A0.d.values), A0.half]):
+        emit("all_unders_by_linetype", season=sea, halfpoint=bool(half), n=len(g), hit=g.won.mean(), roi=100 * (g.won / BE - 1).mean())
+    save()
     mine = orig(PP[PP.half], 20)
     mine = mine.assign(y=mine.won, game=mine.game_id.astype(str))
     mine.loc[mine.game_id.isna(), "game"] = mine.team.astype(str)
