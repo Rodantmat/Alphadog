@@ -668,7 +668,7 @@ def matrix(r, pool):
             if s in v:
                 emit("matrix_hold", {"pool": pool, **{k: x for k, x in v[s].items() if k != "_dr"}})
     for c in cells:
-        OUT.append(("matrix_all", {k: x for k, x in c.items() if k != "_dr"}))
+        OUT.append(("matrix_all", {"pool": pool, **{k: x for k, x in c.items() if k != "_dr"}}))
 
 
 def main():
