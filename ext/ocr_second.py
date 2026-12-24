@@ -113,11 +113,17 @@ def read(job):
                 if need_nut and has_nut:
                     r = ocr_block.read_nutrition(a)
                     if r.get("nutrition_per_100") and ob.plausible_rec(r, name):
-                        nut = {"per_100": ob.clean_per100(r["nutrition_per_100"], name, r), "per_serving": r.get("nutrition_per_serving"),
-                               "serving_size": r.get("serving_size"), "source": "ocr-v6",
-                               "derived_from_serving": r.get("per_100_derived_from_serving", False)}
-                        need_nut = False
-                        v["nutrition"] = nut
+                        per100 = ob.clean_per100(r["nutrition_per_100"], name, r)
+                        why = column_reason(per100, r.get("nutrition_per_serving"),
+                                            serving_grams(r.get("serving_size"), r.get("serving_g")))
+                        if why:
+                            v["rejected"] = why
+                        else:
+                            nut = {"per_100": per100, "per_serving": r.get("nutrition_per_serving"),
+                                   "serving_size": r.get("serving_size"), "source": "ocr-v6",
+                                   "derived_from_serving": r.get("per_100_derived_from_serving", False)}
+                            need_nut = False
+                            v["nutrition"] = nut
         except Exception as e:  # never stop the batch
             v["error"] = str(e)[:200]
         v["secs"] = round(time.time() - t0, 1)
