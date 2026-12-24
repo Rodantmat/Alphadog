@@ -755,7 +755,7 @@ def main():
         if STAGE == "sample":
             surv = ["a_line_vs_form", "c_books"]
         emit("survivors", {"run": run, "groups": surv})
-        drop_u = lambda f: pname == "unpriced" and f.endswith("_vs_cons")
+        drop_u = lambda f: pname != "priced" and f.endswith("_vs_cons")
         everything = [f for g, fs in G.items() if g not in ("k_old_hp", "i_referee") for f in fs if not drop_u(f)]
         sfe = [f for g in surv for f in G[g] if not drop_u(f)]
         finals = {"ref_only": p_ref}
