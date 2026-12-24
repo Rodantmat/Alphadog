@@ -322,7 +322,7 @@ def make_regrade():
     return regrade, G1
 
 def pool_pp(L, par, BT):
-    reg = (L.lt == "regular") & ~L.is_alt
+    reg = (L["lt"] == "regular") & ~L.is_alt
     key = ["d", "nk", "prop", "line"]
     both = L[(L.app == "prizepicks") & reg].groupby(key).side.nunique()
     PP = L[(L.app == "prizepicks") & reg & (L.side == "U") & (L.d.str[:7] >= par)].copy()
