@@ -169,7 +169,7 @@ def features(D, thr):
     a("starter", f("starter_share_l10") >= .8); a("bench", f("starter_share_l10") <= .2); a("swing_role", (f("starter_share_l10") > .2) & (f("starter_share_l10") < .8))
     a("role_up", tobool(D.role_up)); a("role_down", tobool(D.role_down)); a("new_team", tobool(D.new_team))
     a("back_from_absence", f("games_since_return") <= 3)
-    a("b2b", tobool(D.b2b)); a("not_b2b", ~tobool(D.b2b)); a("opp_b2b", tobool(D.opp_b2b)); a("rest>=2d", drest >= 3); a("rest_1d", drest == 2)
+    a("b2b", tobool(D.b2b)); a("not_b2b", ~tobool(D.b2b)); a("opp_b2b", tobool(D.opp_b2b)); a("rest>=2d", drest >= (3 if os.environ.get("REST_VER", "2") == "1" else 2)); a("rest_1d", drest == (2 if os.environ.get("REST_VER", "2") == "1" else 1))
     a("3in4", tobool(D.team_three_in_4)); a("4in6", tobool(D.team_four_in_6)); a("player_g7>=4", f("g_last7") >= 4); a("player_g7<=2", f("g_last7") <= 2)
     a("rest_adv", trest > orest); a("rest_disadv", trest < orest); a("travel>1500", f("travel_km") > 1500); a("no_travel", f("travel_km") < 50)
     a("tz_change", np.abs(f("tz_change")) >= 2); a("altitude", tobool(D.high_alt_venue))
