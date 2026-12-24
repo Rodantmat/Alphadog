@@ -529,6 +529,7 @@ def main():
     global RU, FOLDS
     c = None if SYN else X.conn(); log("core sha256", hashlib.sha256(open(X.__file__, "rb").read()).hexdigest()[:16], "version", X.VERSION, "HP", HP)
     if STAGE == "sample": FOLDS = [("2025-01", "2025-02"), ("2025-03", "2025-04"), ("2025-12", "2025-12"), ("2026-01", "2026-01")]
+    if STAGE == "less": less(c); save_eval(c, "less"); log("DONE"); return          # current baseline v2, whole vs half-point lines, LESS top N per app; stored tables only
     raw, ex = load(c); stat = statuser(c); ctx = build(raw, ex, stat); N = len(ctx["rows"]); RU = np.random.default_rng(1).random(N)
     log("built", N, "rows,", int(ctx["played"].sum()), "played; CORE features", len(ctx["cn"]), "DAY +", len(ctx["an"])); show("status_and_share_played", pd.DataFrame({"season": ctx["rows"].season.values, "status": ctx["status"], "p": ctx["played"]}).groupby(["season", "status"]).p.agg(["size", "mean"]).reset_index())
     if STAGE == "tune": tune(ctx); log("DONE"); return
