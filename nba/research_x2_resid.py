@@ -220,7 +220,7 @@ def prior_resid(u, keys, k):
 def build_features(u, main_ref):
     u = u.reset_index(drop=True)
     u["base_p"] = u.p_mkt.fillna(0.5)
-    u["family"] = u["prop"].map(FAMILY).fillna("other")
+    u["family"] = u["prop"].map(FAMILY).fillna("period")
     L = u.line.values.astype(float)
     sdf = np.fmax(np.nan_to_num(u.sd20.fillna(u.sd10).values.astype(float)), 0.7 * np.sqrt(np.maximum(L, 0.5)))
     F = {}
