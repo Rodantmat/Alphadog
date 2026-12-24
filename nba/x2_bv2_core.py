@@ -33,7 +33,7 @@ RCFG = {"pts": (10, 25), "reb": (40, 75), "ast": (20, 75), "fg3m": (20, 25), "fg
         "fgm": (20, 75), "fta": (20, 75), "ftm": (40, 75), "fg2a": (10, 25), "fg2m": (10, 25), "oreb": (80, 75), "dreb": (40, 75), "pf": (80, 75), "dunks": (40, 150)}
 HL = [5, 10, 20, 40, 80]; WINDOW = 41                # a player stays a candidate for 41 team games after his last appearance
 UG = np.linspace(0, 1, 51); NQ = 5
-OPT = dict(minfeat="ext", ratefeat="ext", w_l1=0.5, min_rounds=300, rate_rounds=150, period="minshare", dayfeat="ext")
+OPT = dict(minfeat="ext", ratefeat="ext", w_l1=0.5, min_rounds=600, rate_rounds=300, period="minshare", dayfeat="ext")
 
 
 # ------------------------------------------------------------------ data
