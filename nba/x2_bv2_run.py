@@ -129,10 +129,24 @@ def bundles(c, months=None):
     w = "" if months is None else " AND month IN (" + ",".join(f"'{m.start_time.date()}'" for m in months) + ")"
     return {pd.Period(str(m)[:7], "M"): X.unpack(b) for m, b in c.execute(f"SELECT month, bundle FROM {T}_models WHERE formula_version=%s{w} ORDER BY month", (X.VERSION,)).fetchall()}
 
-def day_status(c, raw, rows, played, extra=None):
-    """report statuses for every row since 2024-10; warm-up season 2023-24 (training only, never stored) uses the actual absences because no reports exist"""
-    dts = [d for d in sorted(rows.d.unique()) if d >= NEED]; cuts = X.cutoffs(raw, dts); rep = X.load_reports(c, dts[0], dts[-1], extra); stt, used = X.statuses(rows, rep, cuts, X.load_names(c))
-    old = (rows.d < NEED).values; stt[old] = np.where(~played[old] & (rows.src.values[old] == 1), "O", ""); return stt, cuts, used
+def get_listings(c, raw, upto, today=None, extra=None, rebuild=False, store=True):
+    """injury-report lines as of each cut-off for every slate date before `upto` (and for `today` when given, always read again from the reports). Dates already worked out come from {T}_listing."""
+    dts = sorted({pd.Timestamp(d) for d in list(raw["t"].d) + list(raw["s"].d) if NEED <= d < upto}); cuts = X.cutoffs(raw, dts + ([today] if today is not None else []))
+    z = pd.DataFrame(c.execute(f"SELECT game_date, team_id, player_id, status::text, report_ts FROM {T}_listing WHERE game_date < %s", (upto,)).fetchall() if not rebuild else [], columns=["d", "tid", "pid", "s", "ts"]); z["d"] = pd.to_datetime(z.d); z["ts"] = pd.to_datetime(z.ts, utc=True)
+    have = set(z.d); need = [d for d in dts if d not in have] + ([today] if today is not None else []); names = X.load_names(c) if need else {}; L = [z]
+    for m in sorted({d.to_period("M") for d in need}):
+        k = [d for d in need if d.to_period("M") == m]; n = X.listings(X.load_reports(c, min(k), max(k), extra), {d: cuts[d] for d in k}, names)
+        if len(n):
+            L.append(n)
+            if store:
+                with c.transaction(), c.cursor() as cur:
+                    cur.execute(f"DELETE FROM {T}_listing WHERE game_date = ANY(%s)", ([d.date() for d in sorted(set(n.d))],))
+                    with cur.copy(f"COPY {T}_listing FROM STDIN") as cp:
+                        for a in n.itertuples(index=False): cp.write_row((a.d.date(), int(a.tid), int(a.pid), a.s, a.ts.to_pydatetime()))
+    z = pd.concat([x for x in L if len(x)] or [z], ignore_index=True).sort_values(["d", "tid", "pid"]).reset_index(drop=True); return z.astype({"tid": "int64", "pid": "int64"}), cuts
+def day_status(rows, played, lst):
+    """report status of every row since 2024-10. 2023-24 has no reports: blank (those rows never train the DAY layer)"""
+    s = X.statuses(rows, lst); s[(rows.d < NEED).values] = ""; return s
 
 # ------------------------------------------------------------------ history
 def history(c):
