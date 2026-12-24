@@ -418,7 +418,7 @@ def determinism(ctx, dates):
                     ex[c] = [[r["app"], r["name_key"], r["prop"], r["line"], r["side"], str(r[c + "_o"]), str(r[c + "_n"])]
                              for _, r in bad.head(3).iterrows()]
             # self-test of the stored-row grader used by the grade stage
-            gbad, gn = 0, 0
+            gbad, gn, gex = 0, 0, []
             for r in old.itertuples(index=False):
                 if pd.isna(r.player_id) or base_of(r.prop) in G.COMBO:
                     continue
