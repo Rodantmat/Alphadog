@@ -26,3 +26,20 @@ def test_search_result_must_be_the_same_product():
     assert not P.strict(ean, name, "Galletas Festival Chocolate 403 g", "https://cdn.example/a.jpg", page, 600, 600)
     assert not P.strict(ean, name, "Galletas Festival Fresa 200 g", "https://cdn.example/a.jpg", page, 600, 600)
     assert not P.strict(ean, name, "x", f"https://zenu.com.co/{ean}.jpg", page, 600, 600)
+
+
+class _R:
+    def __init__(self, code, headers=None):
+        self.status_code, self.headers = code, headers or {}
+
+
+def test_picture_download_waits_when_asked_and_stops_on_refusal(monkeypatch):
+    import barcode_pics as B
+    slept, answers = [], [_R(429, {"Retry-After": "7"}), _R(200)]
+    monkeypatch.setattr(B.time, "sleep", slept.append)
+    monkeypatch.setattr(B.requests, "get", lambda *a, **k: answers.pop(0))
+    assert B.Pace().get("https://h.example/a.jpg").status_code == 200 and 7 in slept
+    answers[:] = [_R(403)]
+    assert B.Pace().get("https://h.example/a.jpg").status_code == 403 and not answers
+    answers[:] = [_R(429, {"Retry-After": "3600"})]
+    assert B.Pace().get("https://h.example/a.jpg").status_code == 429 and not answers

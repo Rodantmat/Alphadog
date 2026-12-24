@@ -297,28 +297,47 @@ def stage_pages(con, only=None):
 
 
 # ---------------------------------------------------------------- verify and apply
+class Pace:
+    """Polite picture download: a gap between requests; on 429 wait what the host asks (once) and slow down."""
+    def __init__(self, gap=1.0):
+        self.lock, self.gap, self.last = threading.Lock(), gap, 0.0
+
+    def get(self, url):
+        for attempt in (1, 2):
+            time.sleep(max(0, self.last + self.gap - time.time()))
+            self.last = time.time()
+            r = requests.get(url, headers={"User-Agent": UA}, timeout=25)
+            if r.status_code != 429 or attempt == 2:
+                return r
+            wait = r.headers.get("Retry-After", "")
+            wait = int(wait) if wait.isdigit() else 60
+            if wait > 300:
+                return r
+            self.gap *= 3
+            print("asked to slow down:", urlsplit(url).hostname, "waiting", wait, flush=True)
+            time.sleep(wait)
+
+
 def stage_apply(con):
     from PIL import Image
     rows = con.execute("""select c.ean, c.url from cpdb.pic_candidates c join cpdb.products p using(ean)
         where """ + NO_PIC + """ and c.status='new' and not cpdb.img_is_junk(c.url, c.ean)""").fetchall()
     rows = [r for r in rows if urlsplit(r[1]).hostname not in REFUSED]
-    streak, blocked, slots, lock = collections.Counter(), set(), collections.defaultdict(lambda: threading.Semaphore(3)), threading.Lock()
+    blocked, slots, lock = {}, collections.defaultdict(Pace), threading.Lock()
 
     def check(row):
         ean, url = row
         host = urlsplit(url).hostname
         with lock:
-            slot = slots[host]
-        with slot:
+            pace = slots[host]
+        with pace.lock:   # one request at a time per image host, at least a second apart
             if host in blocked:
                 return ean, url, "new", None
             try:
-                r = requests.get(url, headers={"User-Agent": UA}, timeout=25)
-                if r.status_code in (403, 429):
-                    with lock:
-                        streak[host] += 1
-                        if streak[host] >= 3:
-                            blocked.add(host); print("blocked, image host skipped:", host, flush=True)
+                r = pace.get(url)
+                if r.status_code in (403, 429):   # refused, or still limiting us after waiting: leave the host alone
+                    blocked[host] = r.status_code
+                    print("blocked, image host skipped:", host, r.status_code, flush=True)
                     return ean, url, "new", None
                 if r.status_code != 200 or not r.headers.get("content-type", "").startswith("image/"):
                     return ean, url, "broken", None
@@ -361,7 +380,7 @@ def stage_apply(con):
                            where p.ean=%s and """ + NO_PIC + """ returning img1""", (*u, ean)).fetchone()
         n += bool(r and r[0])
     st = dict(con.execute("select status, count(*) from cpdb.pic_candidates group by 1").fetchall())
-    left = con.execute("select count(*) from cpdb.products where coalesce(img1,'')=''").fetchone()[0]
+    left = con.execute("select count(*) from cpdb.products p where " + NO_PIC).fetchone()[0]
     print(json.dumps({"checked_now": len(rows), "candidate_status": st, "products_filled": n, "still_missing": left}), flush=True)
 
 
