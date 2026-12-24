@@ -1,0 +1,97 @@
+name: NBA X2 Daily Scoring
+
+# Availability minutes + final HP / final score for every posted leg, before first tip (nba/research/X2_DAILY_SCORING.md).
+# Research tables nba_research.x2_daily_* only. No commits, no deploys, triggers nothing else.
+on:
+  workflow_run:
+    workflows: ["NBA X2 Legs Daily", "NBA P2A Results (last night)"]
+    types: [completed]
+  schedule:
+    - cron: '41 14 * * *'     # early slates: availability + baseline before an early first tip
+    - cron: '37 18 * * *'
+    - cron: '17 23 * * *'     # after the legs fallback (22:53 UTC)
+    - cron: '23 13 1 * *'     # 1st of the month: fit that month's baseline models
+  workflow_dispatch:
+    inputs:
+      tasks:
+        description: "comma list: auto | bundle:YYYY-MM | base:DATE | pre:DATE | score:DATE | replay:DATE | verify"
+        default: "auto"
+        required: true
+      date:
+        description: "optional slate date for 'auto' (YYYY-MM-DD)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: alphadog-nba-x2-daily-scoring
+  cancel-in-progress: false
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Tasks, and the cheap gate (is there anything to do)
+        id: g
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          IN_TASKS: ${{ github.event.inputs.tasks }}
+          IN_DATE: ${{ github.event.inputs.date }}
+        run: |
+          set -euo pipefail
+          tasks=auto; go=1
+          if [ "$EVENT" = "workflow_dispatch" ]; then tasks="$IN_TASKS"; fi
+          if [ "$EVENT" = "schedule" ] && [ "$CRON" = "23 13 1 * *" ]; then tasks="bundle_if_missing:$(date -u +%Y-%m)"; fi
+          re='^(auto|verify|(bundle|bundle_if_missing):[0-9]{4}-[0-9]{2}|(base|pre|score|replay):[0-9]{4}-[0-9]{2}-[0-9]{2})(,(auto|verify|(bundle|bundle_if_missing):[0-9]{4}-[0-9]{2}|(base|pre|score|replay):[0-9]{4}-[0-9]{2}-[0-9]{2}))*$'
+          [[ "$tasks" =~ $re ]] || { echo "refused tasks"; exit 1; }
+          [[ "${IN_DATE:-}" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2})?$ ]] || { echo "refused date"; exit 1; }
+          if [ "$EVENT" != "workflow_dispatch" ]; then
+            busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nba-p3-afternoon-light.yml/runs?status=in_progress" --jq .total_count || echo 0)
+            if [ "$busy" != "0" ]; then echo "P3 is running: its completion starts the legs job, which starts this one"; go=0; fi
+          fi
+          if [ "$go" = "1" ] && [ "$tasks" = "auto" ] && [ "$EVENT" != "workflow_dispatch" ]; then
+            # skip when: no slate today (slate day rolls at 04:00 ET); or these exact legs are already scored; or
+            # there are no legs yet and availability + baseline were already built in the last 3 hours.
+            todo=$(psql "$DATABASE_URL" -Atc "
+              with d as (select ((now() at time zone 'America/New_York') - interval '4 hours')::date as d),
+              s as (select count(*) n, min(game_datetime_utc) first_tip from nba_calendar.slate_games, d where game_date = d.d),
+              l as (select count(*) n from nba_research.x2_legs, d where game_date = d.d and playable and line_type <> 'promo')
+              select case when (select n from s) = 0 then 'no_slate' else 'go' end || ' ' || (select d from d) || ' ' || (select n from l) from s" || echo "go unknown 0")
+            read -r state day nlegs <<< "$todo"
+            echo "slate day $day, legs $nlegs, state $state"
+            [ "$state" = "no_slate" ] && go=0
+            if [ "$go" = "1" ] && [[ "$day" =~ ^[0-9-]+$ ]]; then
+              done_=$(psql "$DATABASE_URL" -Atc "select count(*) from nba_research.x2_daily_runs where game_date = '$day' and
+                  ((stage = 'live' and status in ('ok','missed_pre_tip_partial') and (info->>'legs')::int = $nlegs)
+                   or ($nlegs = 0 and stage = 'pre' and status = 'ok' and computed_at > now() - interval '3 hours'))" || echo 0)
+              if [ "$done_" != "0" ]; then echo "already done"; go=0; fi
+            fi
+          fi
+          echo "tasks=$tasks" >> "$GITHUB_OUTPUT"
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.g.outputs.go == '1'
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        if: steps.g.outputs.go == '1'
+        with:
+          python-version: '3.11'
+      # versions of the research runs that built the history (2026-12-24)
+      - if: steps.g.outputs.go == '1'
+        run: python -m pip install --upgrade pip "psycopg[binary]==3.3.11" numpy==2.4.6 pandas==3.1.2 scipy==1.17.1 lightgbm==4.5.0
+      - name: Run
+        if: steps.g.outputs.go == '1'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          TASKS: ${{ steps.g.outputs.tasks }}
+          DATE: ${{ github.event.inputs.date }}
+          PYTHONHASHSEED: "0"
+        run: python -u nba/x2_daily_final.py
