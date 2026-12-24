@@ -156,7 +156,7 @@ def history(c):
     def om(m, te, C, Y):
         if m.start_time < NEED: return
         fx = X.sub(FX, te); r = rows[te].reset_index(drop=True); g = lambda P: dict(mp=P["mp"][te], pp=P["pp"][te], MU={s: v[te] for s, v in P["MU"].items()})
-        for l, P in (("C", C), ("D", Y)): tot[0] += write(c, cols(r, l, g(P), {s: v[te] for s, v in P["PH"].items()}, B[m], fx, stt[te], cuts), S)
+        for l, P in (("C", C), ("D", Y)): tot[0] += write(c, keep(cols(r, l, g(P), {s: v[te] for s, v in P["PH"].items()}, B[m], fx, stt[te], cuts)), S)
         X.log("stored", m, tot[0])
     X.walk(rows, y, played, FX, stt, months, B, on_fit=lambda m, b: save_bundle(c, m, b, int((played & (rows.d < m.start_time).values).sum())), on_month=om)
     with c.transaction(), c.cursor() as cur:
