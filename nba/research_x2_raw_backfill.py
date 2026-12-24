@@ -5,7 +5,10 @@
 (cdn.nba.com liveData boxscore + play-by-play, plain HTTPS, no proxy, no credentials) and the repo's own nba/data files.
 
 Writes ONLY new tables nba_research.x2_raw_*; never updates or deletes. Resumable (a game is written once).
-Env: X2_MODE probe (default, no writes) | load | certify ; X2_THREADS (default 3)
+Env: X2_MODE probe (default, no writes) | repo | load | certify ; X2_THREADS (default 3)
+STATUS 2026-12-23: only X2_MODE=repo has loaded data (quarter rows from nba/data). cdn.nba.com returned 403 to the GitHub runner
+on every probe game, so probe/load/certify (the CDN path) have NOT run against real data and are not certified. Do not
+work around the refusal.
 """
 import json
 import os
