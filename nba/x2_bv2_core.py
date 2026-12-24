@@ -557,7 +557,7 @@ def assemble(raw, before=None, box=True):
     rows = universe(h, S, ro, box); y = rows[["pid", "gid"]].merge(outcomes(h), on=["pid", "gid"], how="left"); played = y["min"].notna().values
     FX = features(h, t, S, rows); FX["src1"] = rows.src.values == 1; FX = add_vacancy(h, t, rows, FX, played); return h, t, rows, y, played, FX
 
-def blank(n): return dict(mp=np.full(n, np.nan), pp=np.full(n, np.nan), qm=[np.full(n, np.nan) for _ in range(4)], MU={s: np.full(n, np.nan) for s in PROPS}, PH={s: np.full(n, np.nan) for s in PROPS}, oof=np.zeros(n, bool))
+def blank(n): return dict(mp=np.full(n, np.nan), pp=np.full(n, np.nan), qm=[np.full(n, np.nan) for _ in range(4)], MU={s: np.full(n, np.nan) for s in PROPS}, PH={s: np.full(n, np.nan) for s in PROPS}, RQ={f"{s}_q{i}": np.full(n, np.nan) for s in BASE for i in "1234"}, oof=np.zeros(n, bool))
 def put(P, m, o, PH=None):
     for k in ("mp", "pp"): P[k][m] = o[k]
     for i in range(4): P["qm"][i][m] = o["qm"][i]
