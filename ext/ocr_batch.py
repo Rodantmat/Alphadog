@@ -93,7 +93,7 @@ WHERE f.domain IN ('food','pet','supplement') AND p.nutrition IS NULL AND coales
   AND (hashtext(p.ean) & 2147483647) %% %s = %s
   AND NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = p.ean)
   AND coalesce(p.name,'') !~* '(cepillo|pa[nñ]alera|colch[oó]n|cojin|morral|juguete|tetero|biber[oó]n|chupo|mordedor|cuna|pa[nñ]al|l[aá]mpara|lonchera)'
-ORDER BY (coalesce(p.img2,'') <> '' OR coalesce(p.img3,'') <> '') DESC, (f.domain = 'pet'), p.n_sources DESC, md5(p.ean)
+ORDER BY (coalesce(p.img2,'') <> '' OR coalesce(p.img3,'') <> '') DESC, (f.domain = 'pet'), random()   -- random: overlapping batches rarely read the same product
 LIMIT %s
 """
 
