@@ -198,11 +198,8 @@ def live(c, raw, D, layers, dry=False, trigger_fetch=True):
     if refit:      # first run of a month: fit its bundle with the same walk the history uses
         X.log("no bundle for", mth, "- fitting it"); allB = bundles(c); past = [x for x in sorted(rows.d.dt.to_period("M").unique()) if x >= M0 and x <= mth]
         assert all(x in allB for x in past[:-1]), "earlier bundles are missing: run STAGE=history"
-        X.walk(rows, y, played, FX, stt, past, allB, on_fit=lambda a, b: None if dry else save_bundle(c, a, b, int(played.sum()))); B = allB; stt = stt[m]
-    fx = X.sub(FX, m); r = rows[m].reset_index(drop=True)
-    if not refit: stt = np.full(len(r), "", "<U1")
-    if "D" in layers and not refit: stt, used = X.statuses(r, X.load_reports(c, D, D, extra), cuts, X.load_names(c))
-    if "D" in layers: assert D in used, f"no injury report at or before the cut-off {cuts[D]} - DAY not built"
+        X.walk(rows, y, played, FX, stt, past, allB, on_fit=lambda a, b: None if dry else save_bundle(c, a, b, int(played.sum()))); B = allB
+    fx = X.sub(FX, m); r = rows[m].reset_index(drop=True); stt = stt[m]
     o, ph, od, phd, _ = X.month_predict(B[mth], r, fx, stt, layers); n = 0; res = {}
     for l, a, p in (("C", o, ph), ("D", od, phd)):
         if l not in layers: continue
