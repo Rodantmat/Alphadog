@@ -120,3 +120,11 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Laptop list c_fill_0001.tsv (1,906 pictures) added. New refused host: www.ecofarmacias.cl.
 - Laptop 16:35 local: saved 777803, waiting 896483, failed 49134, 31.65 GB. R2 599241.
 - listings 937295, products 191061, ingredients 29347.
+
+## 2026-12-24 23:01 UTC check
+- pics-apply 51671287592: 0 filled. VTEX picture CDN answered 429 even at 1 request / 5 s: picture checks no longer ask it (barcode_pics.cdn_off).
+- Image search: Serper answered "Not enough credits" (HTTP 400). Stays off until the owner decides; Brave/SerpApi reset Jan 1.
+- Filled pictures kept: 1850 of 1872, none reverted to a refused site since the guard. No new fills, so no new laptop list.
+- Discovery 51658822771 still running.
+- Laptop 18:01 local: saved 800982, waiting 871599, failed 50837, 32.58 GB. R2 630198.
+- listings 937295, products 191061, ingredients 29352.
