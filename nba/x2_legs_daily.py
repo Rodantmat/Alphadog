@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 X2 LEGS DAILY: extends nba_research.x2_legs every day with THE SAME CODE that built the history (research_x2_legs_build.process, imported,
-not copied or modified). See nba/research/X2_LEGS_DAILY.md.
+not copied or modified). See nba/research/X2_LEGS_DAILY.md and X2_LEGS_REPAIR.md.
 
 Writes: INSERT of new (game_date, app) rows into nba_research.x2_legs; UPDATE of stat_actual / won / void / void_reason on rows inserted by
 the pre-tip stage (void IS NULL; the builder always sets void, so only pre-tip rows can match); nba_research.x2_legs_runs (run log) and
@@ -27,53 +27,10 @@ G = B.G
 PT = ZoneInfo("America/Los_Angeles")
 KEY = ["game_date", "app", "name_key", "prop", "line", "side"]
 OUTCOME = ["stat_actual", "won", "void", "void_reason"]
-BOVADA_END = date(2026, 11, 4)
-BOV_RE = r"^player_(points|rebounds|assists)"
-APPLY_BOVADA = [True]
-BOV_EXCLUDED = defaultdict(int)
 
 
 def log(m):
     B.log(m)
-
-
-# ---------------------------------------------------------------- Bovada mislinked-market exclusion (X2_PMKT_AUDIT.md section 6)
-def parlay_mismatch(conn, d):
-    """ParlayAPI Bovada items of this date whose market text does not match the stat of their market_key (0 = defect absent)"""
-    return conn.execute("""
-        SELECT count(*) FROM nba_market.parlay_props_captures c,
-               jsonb_array_elements(CASE WHEN jsonb_typeof(c.payload)='array' THEN c.payload ELSE '[]'::jsonb END) it
-        WHERE c.capture_date = %s AND c.label = 'window' AND it->>'bookmaker' = 'bovada'
-          AND it->>'market_key' ~ '^player_(points|rebounds|assists)(_alternate)?$'
-          AND lower(it->>'market') !~ (CASE split_part(it->>'market_key','_',2)
-                WHEN 'points' THEN '^(total points($| - )|points milestones)'
-                WHEN 'rebounds' THEN '^(total rebounds($| - )|rebounds milestones)'
-                ELSE '^(total assists($| - )|assists milestones)' END)""", (d,)).fetchone()[0]
-
-
-_pull = B.pull_board
-
-
-def pull_board(conn, a, b, books):
-    df = _pull(conn, a, b, books)
-    if not APPLY_BOVADA[0] or "bovada" not in books or not len(df):
-        return df
-    bov = df.book == "bovada"
-    # history (10-20..11-04): the stored table holds NO Bovada rebounds / assists from either source (points kept)
-    hist = bov & (df.game_date >= date(2026, 10, 20)) & (df.game_date <= BOVADA_END) \
-        & df.market_key.str.match(r"^player_(rebounds|assists)(_alternate)?$")
-    # any later date: only if ParlayAPI Bovada rows are back AND that day's payload shows the mislinked text
-    cand = bov & (df.game_date > BOVADA_END) & (df.event_id.astype(str).str.len() == 16) & df.market_key.str.match(BOV_RE)
-    bad_dates = {d for d in set(df.game_date[cand]) if parlay_mismatch(conn, d) > 0}
-    drop = hist | (cand & df.game_date.isin(bad_dates))
-    if not drop.any():
-        return df
-    for d, n in df[drop].groupby("game_date").size().items():
-        BOV_EXCLUDED[d] = int(n)
-    return df[~drop].reset_index(drop=True)
-
-
-B.pull_board = pull_board
 
 
 # ---------------------------------------------------------------- helpers
@@ -254,7 +211,7 @@ def pretip(ctx, d):
     after = int((pd.to_datetime(new.commence_time, utc=True) <= now).sum()) if len(new) else 0
     runlog(conn, d, "pretip", "ok" if ins else "nothing_new", t0, n=sum(ins.values()), apps=ins, backfilled=False,
            detail={"first_tip_utc": first_tip, "stamped_utc": now, "before_first_tip": now < first_tip, "legs_inserted_after_own_tip": after,
-                   "apps_already_stored": sorted(have), "latest_window_capture": newest, "bovada_rows_excluded": BOV_EXCLUDED.get(d, 0),
+                   "apps_already_stored": sorted(have), "latest_window_capture": newest, "bovada_rows_excluded": B.BOV_EXCLUDED.get(d, 0),
                    "prior_day_games_without_boxscore": stale, "capture_stats": stats})
 
 
@@ -281,7 +238,7 @@ def grade(ctx, d):
         if ins:
             runlog(conn, d, "backfill", "ok", t0, n=sum(ins.values()), apps=ins, backfilled=True,
                    detail={"why": "inserted after the games, same builder", "quarter_data": qdata, "games_without_boxscore": missing,
-                           "bovada_rows_excluded": BOV_EXCLUDED.get(d, 0), "capture_stats": stats})
+                           "bovada_rows_excluded": B.BOV_EXCLUDED.get(d, 0), "capture_stats": stats})
     elif not have:
         runlog(conn, d, "backfill", "no_board", t0, detail={"capture_stats": stats})
         return False
@@ -389,62 +346,56 @@ def certify(conn, d):
            detail={"flags": flags, "p_mkt": pm, "mult_src": ms, "live": live, "median14": med, "games": len(games)})
 
 
+def reproducibility(ctx, d, stage="repro"):
+    """DAILY DRIFT CHECK: rebuild the graded date d from today's sources and compare EVERY non-key column with the stored rows.
+    Writes a run-log row (status ok / mismatch, per column by app) and a flag on the cert row. Never touches x2_legs."""
+    conn, t0 = ctx.conn, datetime.now(timezone.utc)
+    if not stored_apps(conn, d):
+        return
+    df, _ = ctx.build(d)
+    B.load_temp(conn, df, "rb")
+    r = B.compare(conn, d, "rb")
+    bad = {c: v["n"] for c, v in r["cols"].items()}
+    ok = not bad and not r["only_stored"] and not r["only_rebuilt"]
+    runlog(conn, d, stage, "ok" if ok else "mismatch", t0, n=r["matched"], detail=r)
+    if not ok:
+        flag = f"NOT REPRODUCIBLE: {bad} only_stored={r['only_stored']} only_rebuilt={r['only_rebuilt']}"
+        conn.execute("UPDATE nba_research.x2_legs_cert_daily SET flags = flags || %s::jsonb WHERE game_date=%s", (json.dumps([flag]), d))
+        print(f"::warning::x2_legs {d} {flag}", flush=True)
+
+
 def determinism(ctx, dates):
     conn = ctx.conn
-    conn.execute("CREATE TEMP TABLE det (LIKE nba_research.x2_legs)")
     for d in dates:
-        for variant in ([True, False] if date(2026, 10, 1) <= d <= BOVADA_END else [True]):
-            t0 = datetime.now(timezone.utc)
-            APPLY_BOVADA[0] = variant
-            df, _ = ctx.build(d)
-            conn.execute("TRUNCATE det")
-            with conn.cursor() as cur:
-                with cur.copy("COPY det (" + ", ".join(B.COLS) + ") FROM STDIN") as cp:
-                    for row in records(df):
-                        cp.write_row(row)
-            sel = "SELECT " + ", ".join(B.COLS) + " FROM "
-            new = B.q(conn, sel + "det")
-            old = B.q(conn, sel + "nba_research.x2_legs WHERE game_date=%s", (d,))
-            for x in (new, old):
-                x["line"] = x.line.astype(float).round(2)
-            m = old.merge(new, on=KEY, how="outer", suffixes=("_o", "_n"), indicator=True)
-            both = m[m._merge == "both"]
-            cols, ex = {}, {}
-            for c in B.COLS:
-                if c in KEY:
-                    continue
-                a, b = both[c + "_o"], both[c + "_n"]
-                diff = ~((a.isna() & b.isna()) | (a.notna() & b.notna() & (a == b)))
-                k = int(diff.sum())
-                if k:
-                    bad = both[diff]
-                    cols[c] = {"differs": k, "match_pct": round(100 * (1 - k / len(both)), 4),
-                               "by_app": {a_: int(v) for a_, v in bad.groupby("app").size().items()}}
-                    ex[c] = [[r["app"], r["name_key"], r["prop"], r["line"], r["side"], str(r[c + "_o"]), str(r[c + "_n"])]
-                             for _, r in bad.head(3).iterrows()]
-            # self-test of the stored-row grader used by the grade stage
-            gbad, gn, gex = 0, 0, []
-            for r in old.itertuples(index=False):
-                if pd.isna(r.player_id) or base_of(r.prop) in G.COMBO:
-                    continue
-                act, won, void, reason = grade_one(ctx, d, r.season, int(r.player_id), base_of(r.prop), r.line, r.side,
-                                                   r.team if isinstance(r.team, str) else None)
-                gn += 1
-                sa = None if pd.isna(r.stat_actual) else float(r.stat_actual)
-                sw = None if pd.isna(r.won) else int(r.won)
-                same = (sa is None) == (act is None) and (sa is None or abs(sa - act) < 1e-4)      # stored as float32
-                if not (same and sw == won and bool(r.void) == void and B.clean(r.void_reason, "void_reason") == reason):
-                    gbad += 1
-                    if len(gex) < 5:
-                        gex.append([r.app, r.name_key, r.prop, float(r.line), r.side, r.team, [sa, sw, bool(r.void),
-                                    B.clean(r.void_reason, "void_reason")], [act, won, void, reason]])
-            res = {"bovada_exclusion": variant, "stored": len(old), "rebuilt": len(new), "matched_keys": len(both),
-                   "only_stored": int((m._merge == "left_only").sum()), "only_rebuilt": int((m._merge == "right_only").sum()),
-                   "columns_compared": len(B.COLS) - len(KEY), "columns_100pct": len(B.COLS) - len(KEY) - len(cols),
-                   "columns_differing": cols, "examples": ex, "stored_row_grader": {"checked": gn, "differs": int(gbad), "examples": gex}}
-            runlog(conn, d, "determinism", "ok", t0, n=len(new), detail=res)
-            print("DET " + json.dumps({"date": str(d), **res}, default=str), flush=True)
-    APPLY_BOVADA[0] = True
+        reproducibility(ctx, d, "determinism")
+        # two builds with differently shuffled raw reads must be identical
+        for name, seed in (("s1", 11), ("s2", 97)):
+            B.SHUFFLE[0] = seed
+            B.load_temp(conn, Ctx(conn).build(d)[0], name)
+        B.SHUFFLE[0] = None
+        t0 = datetime.now(timezone.utc)
+        r = B.compare(conn, d, "s2", "s1")
+        same = not r["cols"] and not r["only_stored"] and not r["only_rebuilt"]
+        runlog(conn, d, "determinism_shuffled", "ok" if same else "mismatch", t0, n=r["matched"], detail=r)
+        old = B.q(conn, "SELECT " + ", ".join(B.COLS) + " FROM nba_research.x2_legs WHERE game_date=%s", (d,))
+        # self-test of the stored-row grader used by the grade stage
+        gbad, gn, gex = 0, 0, []
+        for r in old.itertuples(index=False):
+            if pd.isna(r.player_id) or base_of(r.prop) in G.COMBO:
+                continue
+            act, won, void, reason = grade_one(ctx, d, r.season, int(r.player_id), base_of(r.prop), r.line, r.side,
+                                               r.team if isinstance(r.team, str) else None)
+            gn += 1
+            sa = None if pd.isna(r.stat_actual) else float(r.stat_actual)
+            sw = None if pd.isna(r.won) else int(r.won)
+            same = (sa is None) == (act is None) and (sa is None or abs(sa - act) < 1e-4)      # stored as float32
+            if not (same and sw == won and bool(r.void) == void and B.clean(r.void_reason, "void_reason") == reason):
+                gbad += 1
+                if len(gex) < 5:
+                    gex.append([r.app, r.name_key, r.prop, float(r.line), r.side, r.team, [sa, sw, bool(r.void),
+                                B.clean(r.void_reason, "void_reason")], [act, won, void, reason]])
+        runlog(conn, d, "grader_selftest", "ok" if not gbad else "mismatch", t0, n=gn,
+               detail={"checked": gn, "differs": int(gbad), "examples": gex})
 
 
 def main():
@@ -490,6 +441,7 @@ def main():
     if mode == "determinism":
         determinism(ctx, todo)
         return
+    graded = []
     for d in todo:
         t1 = datetime.now(timezone.utc)
         try:
@@ -498,12 +450,23 @@ def main():
             elif mode in ("grade", "backfill"):
                 if grade(ctx, d):
                     certify(conn, d)
+                    graded.append(d)
             else:
                 certify(conn, d)
         except Exception as e:  # noqa: BLE001 - one date must not stop the others
             traceback.print_exc()
             failed.append(d)
             runlog(conn, d, mode, "error", t1, error=f"{type(e).__name__}: {e}"[:2000])
+    # reproducibility: the newest date graded in this run (yesterday on the normal schedule)
+    if graded:
+        d = max(graded)
+        t1 = datetime.now(timezone.utc)
+        try:
+            reproducibility(ctx, d)
+        except Exception as e:  # noqa: BLE001
+            traceback.print_exc()
+            failed.append(d)
+            runlog(conn, d, "repro", "error", t1, error=f"{type(e).__name__}: {e}"[:2000])
     size = conn.execute("SELECT pg_size_pretty(pg_total_relation_size('nba_research.x2_legs')), "
                         "pg_size_pretty(pg_total_relation_size('nba_research.x2_legs_runs')), "
                         "pg_size_pretty(pg_total_relation_size('nba_research.x2_legs_cert_daily')), "
