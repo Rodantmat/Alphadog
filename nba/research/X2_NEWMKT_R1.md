@@ -83,7 +83,7 @@ Under rate excluding pushes, all lines, 10-20..12-22:
 - Weekly Under rate slope: priced -0.22 points/week (-0.59..0.11), new markets -0.22 (-0.54..0.11). No differential learning. Betr new -0.49 (-0.93..-0.01) is the only new-market slope excluding zero.
 - App line minus baseline median in new markets fell from 0.6-0.8 units (week of 10-19) to 0.0-0.2 (December). Priced props fell too (PrizePicks pts 0.80 dev, 0.24 Dec), so this is likely the baseline settling early season as much as apps adjusting. It cannot be separated.
 - High Under rates with a playable Under: PrizePicks dreb 54.5/53.6, fg2m 54.9/53.6 (dev/Dec). Betr pf 61/59, reb_q1 59/60, fgm are More-only for most or all cards, so not bettable Under. tov 46-48 on PrizePicks (lines LOW).
-- What is real: ranking. The baseline picks better than random legs of the same app-day-prop-side. Unselected unpriced legs lose 6-12% flat on every app and side.
+- What is real: ranking. The baseline picks better than random legs of the same app-day-prop-side. Unselected unpriced legs lose 5-20% flat in December on every app and side.
 
 ## Artefact checks
 - AUC, Under side, December (unpriced vs priced, base): PrizePicks .538/.503, Betr .534/.494, Underdog .652/.534 (price skew), Sleeper .588/.538, Fliff .637/.536. Restricted to new markets (u3) the gap is smaller: PrizePicks .541/.511, Betr .536/.494, Sleeper .552/.557 (none).
