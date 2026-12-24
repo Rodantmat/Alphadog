@@ -1,8 +1,9 @@
 # X2 LEGS DAILY: keeping nba_research.x2_legs current
 
 Written 2026-12-24. Script `nba/x2_legs_daily.py`, workflow `.github/workflows/nba-x2-legs-daily.yml`.
-The script imports the certified builder `nba/research_x2_legs_build.py` (unmodified) and calls its `process()` per date, so history and new days use one set of formulas.
-Two things are not the builder's code: the Bovada exclusion (patched onto `pull_board` in memory, section 5) and the fallback grader `grade_one` (a copy of the builder's outcome block, section 2).
+The script imports the builder `nba/research_x2_legs_build.py` and calls its `process()` per date, so history and new days use one set of formulas
+(sportsbook source rule and Bovada exclusion are inside the builder since 2026-12-24, see X2_LEGS_REPAIR.md).
+One thing is not the builder's code: the fallback grader `grade_one` (a copy of the builder's outcome block, section 2).
 
 ## 1. Schedule
 
@@ -22,6 +23,7 @@ Two things are not the builder's code: the Bovada exclusion (patched onto `pull_
 - **pretip**: needs a 'window' board snapshot at least 5 min old, and sportsbook rows unless less than 60 min remain to the first tip. Builds the date, blanks `stat_actual, won, void, void_reason`, and inserts only apps that have no row for the date. A stored app is never re-captured. Legs whose own game had already tipped at insert time are counted in the run log (`legs_inserted_after_own_tip`); their board capture is still pre-tip.
 - **grade**: waits for box scores (and quarter data) of every game until the date is 3 days old. Adds missing apps (logged as stage `backfill`), then updates the four outcome columns only where `void IS NULL`. Outcomes come from a same-code rebuild; a stored leg that is not in the rebuild is graded by `grade_one`. Differences in `mult`, `p_mkt`, `opp` between pre-tip and rebuild are logged (`feature_drift_pretip_vs_rebuild`) and the stored pre-tip values are kept.
 - **cert**: writes one row per date to `nba_research.x2_legs_cert_daily`.
+- **repro** (2026-12-24): after grading, rebuilds the newest graded date and compares every non-key column with the stored rows. Run-log stage `repro` (ok / mismatch by column and app); a mismatch also flags the cert row `NOT REPRODUCIBLE` and raises a workflow warning. Changes nothing in `x2_legs`.
 - Grade mode with no dates picks up, within the last 14 days: dates with no PrizePicks/Underdog/Sleeper rows, ungraded pre-tip dates, and dates not certified with 0 pending.
 
 ## 3. How to re-run a date
@@ -30,33 +32,17 @@ Actions > NBA X2 Legs Daily > Run workflow, with `mode` and `dates` (`YYYY-MM-DD
 
 - `grade` / `backfill`: add what is missing and grade what is ungraded. Safe to repeat.
 - `cert`: recompute the certification row.
-- `determinism`: rebuild into a temp table and compare column by column. Writes only a run-log row.
+- `determinism`: rebuild vs stored (stage `determinism`), two builds from shuffled inputs (`determinism_shuffled`), stored-row grader self-test (`grader_selftest`). Writes only run-log rows (and the cert flag on a mismatch).
 - `pretip`: capture a date (only before its games).
 - Existing rows are never recomputed or deleted. Changing a stored date is a separate, owner-approved operation.
 
 Run log: `nba_research.x2_legs_runs` (date, stage, status, rows by app, duration, `backfilled`, detail, error, GitHub run id). The backfilled flag lives here and in the cert table; `x2_legs` has no such column.
 
-## 4. Determinism (rebuild from today's sources vs stored rows, 48 non-key columns)
+## 4. Determinism and 5. Bovada (superseded 2026-12-24)
 
-| Date | Stored rows | Result |
-|---|---|---|
-| 2025-01-15 | 4,451 | 48/48 exact, same keys |
-| 2026-01-20 | 9,289 | 48/48 |
-| 2026-12-05 | 7,315 | 48/48 |
-| 2026-12-20 | 36,203 | 48/48 |
-| 2026-12-23 (backfilled today) | 52,135 | 48/48 |
-| 2026-12-21 | | 42/48: team, opp, is_home, spread, b2b, opp_b2b differ on 239 rows (99.27% match) |
-| 2026-10-28 | 34,348 | 44/48: p_dk 95 rows differ, p_bov 668, p_mkt 3,073, n_books 1,245 |
-
-(float32 columns compared with the stored type.) The fallback grader reproduced stored outcomes with 0 differences on 2026-10-28, 12-05, 12-20 and 12-23 (combo props and legs without player_id are not checked by this self-test).
-
-- **12-21**: all 239 rows are one player (Aaron Gordon, player_id 203932). Stored says DEN vs LAC; today's `nba_stats.player_game_log` row says LAC vs DEN (row updated 2026-12-24 by the daily delta). Which is true was not verified. The point for reliability: upstream box-score rows can change after legs are built.
-- **10-28**: two sportsbook sources (ParlayAPI and Odds API) both exist from 10-20 to about 11-21. The builder's dedupe sorts on `market_key` with an unstable sort, so which source wins a tie depends on frame size. This is the inferred cause (many keys carry different prices in the two sources). Those columns cannot be reproduced exactly on those dates. `n_books` differences include stored 0 vs rebuilt NULL.
-
-## 5. Bovada mislinked markets
-
-The stored table holds no Bovada rebounds or assists for 2026-10-20..11-04 (points kept). The daily script applies the same rule on rebuild. After 11-04 it drops Bovada points/rebounds/assists from ParlayAPI only if that day's payload shows the mislinked market text; the count is logged.
-ParlayAPI captures currently end 2026-11-21, so the defect is not being produced on new days. `nba/capture_parlay_props.py` still maps by `market_key` alone, so it can return if that feed returns.
+The source ties (10-20..11-21), the mutable team rows and the Bovada handling were repaired; the rule, the rows changed and the proof are in
+`X2_LEGS_REPAIR.md`. Only the defective ParlayAPI Bovada rows are excluded now; Odds API Bovada rebounds / assists for 10-20..11-04 are
+back in the table. `nba/capture_parlay_props.py` still maps by `market_key` alone, so the defect can return if that feed returns.
 
 ## 6. Backfill done 2026-12-24
 
@@ -99,8 +85,8 @@ Betr and fliff_sb are not in the live table.
 
 ## 8. Open reliability issues and unverified items
 
-1. 10-20..11-21 source ties are not reproducible (section 4).
-2. Upstream box-score rows are mutable (section 4, 12-21).
+1. Source ties: repaired (X2_LEGS_REPAIR.md).
+2. Upstream box-score rows are mutable; the daily `repro` stage detects drift but cannot restore old inputs.
 3. Pre-tip rows resolve names and teams from logs as they stand before the game; a debutant or traded player can differ from a later rebuild.
 4. Rows the rebuild would add to an app already captured pre-tip are not inserted (counted as `rebuild_keys_not_stored`).
 5. Betr has no per-leg multipliers. PrizePicks goblin/demon multipliers are mostly modelled and the model overstates on selected legs (`X2_ALT_R1.md`).

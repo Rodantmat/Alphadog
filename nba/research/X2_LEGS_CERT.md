@@ -3,6 +3,8 @@
 Build: nba/research_x2_legs_build.py. Certification (read-only, independent code): nba/research_x2_legs_cert.py, workflow nba-research-run.yml, final run 51281566566.
 The generated report starts after section D. Everything below is research only.
 
+**Update 2026-12-24:** p_mkt / per-book prices (10-20..11-21), team context (11 player-days) and 10 line_type labels were repaired; the generated numbers below predate that. See X2_LEGS_REPAIR.md.
+
 ## A. How to use the table (read before any backtest)
 - One row per (game_date, app, name_key, prop, line, side). Apps: prizepicks, underdog, sleeper, betr (betr_us_dfs in 2025-26), pick6, fliff (pick'em board), fliff_sb (Fliff sportsbook).
 - `mult` is a per-leg FACTOR for prizepicks / underdog / pick6 (decimal equivalent used here: factor x 1.7857 = 1/0.56) and a decimal multiplier / price for sleeper, fliff, fliff_sb.
