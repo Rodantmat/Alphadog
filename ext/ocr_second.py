@@ -99,7 +99,8 @@ def read(job):
             b = ob.fetch(u) if has_ing or has_nut else None
             a = None if b is None else ocr_block.decode(b)
             if a is None:
-                v["error"] = "download"
+                if "rejected" not in v:
+                    v["error"] = "download"
             else:
                 if need_ing and has_ing:
                     cand, crop, _ = ocr_block.read_ingredients(a, "small")
