@@ -128,7 +128,10 @@ def load():
     T = A.groupby(["d", "team"]).agg(tpts=("pts", "sum"), tmin=("min", "sum"), fga=("fga", "sum"), fta=("fta", "sum"), oreb=("oreb", "sum"), tov=("tov", "sum")).reset_index()
     T["poss"] = T.fga + .44 * T.fta - T.oreb + T.tov
     log("legs", len(K), "games", len(G), "player rows", len(Pl), "logs", len(A))
-    return K, G, Pl, A[["d", "pid", "min"]].drop_duplicates(["d", "pid"]), T
+    A = A[["d", "pid", "min"]].dropna(subset=["pid"]).drop_duplicates(["d", "pid"]).sort_values(["pid", "d"]).reset_index(drop=True)
+    # minutes volatility = std of the last 10 played games (x2_signals_player.min_std is a season-to-date MEAN, not a std)
+    A["min_vol"] = A.groupby("pid")["min"].transform(lambda s: s.astype(float).rolling(10, min_periods=5).std())
+    return K, G, Pl, A, T
 
 def season(d): return np.where(d < "2025-07-01", "2024-25", np.where(d < "2026-07-01", "2025-26", "2026-27"))
 def period(d): return np.where(d <= DEV_END, "dev", np.where(d <= VAL_END, "val", "fin"))
