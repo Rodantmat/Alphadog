@@ -722,7 +722,7 @@ def main():
                 emit("reference_vs_raw_market", {"run": run, "period": per, **c})
         famv = v.family.values
         for gname, feats in G.items():
-            feats = [f for f in feats if not (pname == "unpriced" and f.endswith("_vs_cons"))]
+            feats = [f for f in feats if not (pname != "priced" and f.endswith("_vs_cons"))]
             p, coefs = wf.lr(ref_feats + feats)
             for per, m in P.items():
                 c = compare(v, y, m, p, p_ref, aucR=200 if per in ("pre(2024-12..2026-09)", "2026-27_holdout") else 0)
