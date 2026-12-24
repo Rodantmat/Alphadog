@@ -1,5 +1,5 @@
 import { json, notFound } from "./lib/http.js";
-import { loadProduct, imgChain } from "./product.js";
+import { loadProduct, imgChain, hideSuspect } from "./product.js";
 import { scoreProduct } from "./scoring/index.js";
 import { isBetterAlternative, cmpSortKey } from "./scoring/food.js";
 import { applyProfile, passesHardFilters } from "./fit.js";
@@ -174,12 +174,12 @@ export async function alternativesHandler(ctx, eanRaw, url) {
   }
   // keep only what really is the same type / family (the SQL pattern is a superset)
   const curType = pt;
-  similar = similar.filter((c) => similarity(curType, p, c) > GENERAL);
+  similar = similar.map(hideSuspect).filter((c) => similarity(curType, p, c) > GENERAL);
   const loadNear = async () => (parent ? await ctx.sql`select p.ean, p.name, p.brand, p.quantity, p.category, p.ingredients, p.nutrition, p.img1, p.img2, p.img3, p.img_r2, f.domain, f.flags,
       ps.min_cop, ps.cheapest_store, ps.last_seen, ps.n_stores
     from cpdb.products p left join cpdb.product_flags f on f.ean = p.ean left join cpdb.price_summary ps on ps.ean = p.ean
     where p.category like ${escLike(parent) + "%"} and p.category <> ${cat} and p.ean <> ${p.ean} and (${foodish} = 'n' or p.nutrition -> 'per_100' is not null) and (f.domain is null or f.domain = any(string_to_array(${domains}, ',')))
-    order by p.n_sources desc nulls last limit 60` : []);
+    order by p.n_sources desc nulls last limit 60`.then((rows) => rows.map(hideSuspect)) : []);
 
   const peerScores = (rows) => rows.map((c) => scoreProduct(c, c.domain || "food")).filter((s) => s.score !== null).map((s) => s.score);
   let near = null, scores = peerScores(similar);

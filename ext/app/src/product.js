@@ -42,11 +42,16 @@ export function splitIngredients(text) {
   return String(text).replace(/\s+/g, " ").split(/[,;](?![^(]*\))/).map((s) => s.trim()).filter((s) => s.length > 1).slice(0, 80);
 }
 
+/** Owner rule: a nutrition table marked suspect is hidden (not shown, not scored) until validated; the DB value is kept. */
+export function hideSuspect(p) {
+  return p?.nutrition?.quality === "suspect" ? { ...p, nutrition: null } : p;
+}
+
 export async function loadProduct(sql, eanRaw) {
   const cands = eanCandidates(eanRaw);
   const [p] = await sql`select ean, name, brand, quantity, category, ingredients, nutrition, to_jsonb(seals) as seals, to_jsonb(allergens) as allergens,
       img1, img2, img3, img_r2, n_sources, updated_at from cpdb.products where ean in (select unnest(string_to_array(${cands.join(",")}, ','))) limit 1`;
-  return p || null;
+  return hideSuspect(p) || null;
 }
 
 export async function fetchProductBundle(sql, p) {
