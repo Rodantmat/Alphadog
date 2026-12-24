@@ -113,7 +113,7 @@ Run only outside P2/P3/Final-chain windows. Nothing here needs the new formula.
 | B5 | old x_* with no live reference (excl. salvage/bettime/ud_clean/atlas) | 144 | 11,698 |
 | B6 | trail_day, ud_leg_clv, ud_cand_leg_features | 466 | 12,164 |
 
-**Safe now: ~12.2 GB (9.1 GB indexes + 2.8 GB tables).**
+**Safe now: ~11.9 GB (9.1 GB indexes + 2.8 GB tables), 1 GB = 1,024 MB.**
 
 ### Step A detail
 Same columns, order, opclass, options, predicate (verified via pg_index). Keep the name the code creates (`CREATE INDEX IF NOT EXISTS`, store_redirect.py:18, build_confidence_v3.py:283), so nothing rebuilds the dropped one.
