@@ -98,6 +98,21 @@ LIMIT %s
 """
 
 
+# 2026-12-23: label-photo links added by ext/label_images_job.py (exact barcode; nutrition / ingredients side of the pack).
+# NUTGAP skips products that already have a read and PICK only looks at listings.images, so these have their own pick.
+ADDED = r"""
+SELECT p.ean, (array_agg(li.url ORDER BY (li.kind <> 'nutrition'), li.url))[1:6],
+       CASE f.domain WHEN 'food' THEN 'food' WHEN 'supplement' THEN 'supp' ELSE 'rest' END
+FROM cpdb.label_images li JOIN cpdb.products p ON p.ean = li.ean JOIN cpdb.product_flags f ON f.ean = li.ean
+WHERE (p.nutrition IS NULL OR p.ingredients IS NULL)
+  AND (hashtext(p.ean) & 2147483647) %% %s = %s
+  AND NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = li.ean AND r.image_url = li.url)
+GROUP BY p.ean, f.domain
+ORDER BY random()
+LIMIT %s
+"""
+
+
 HOST_FAILS = {}   # per worker process: host -> consecutive download failures (dead/slow hosts must not stall a shard)
 
 
