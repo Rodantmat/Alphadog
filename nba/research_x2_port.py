@@ -3,7 +3,9 @@
 EVERY configuration's headline is the AVERAGE OVER MANY RANDOM GROUPINGS of the same leg pool under the same exposure limits
 (X2_VERIFY_R2: one grouping of 4-pick Flex swings ROI by 20+ points). block / snake / maxmin single groupings are shown apart.
 App variants: prizepicks = half-point lines only (owner's rule, headline); prizepicks_w = whole lines allowed (tie drops a size);
-underdog_h / betr_h = half-point-only reported cuts of those apps.
+underdog_h / betr_h = half-point-only reported cuts of those apps; prizepicks_c = the prizepicks_w top N with whole lines
+dropped and NOT refilled; *_t = whole lines allowed and ranked tie-aware. Leg results come from nba_research.x2_settle_legs.
+PRE-REGISTRATION: the block FROZEN below was chosen by STEP=dev (data <= 2026-01-31) and committed before STEP=oos was run.
 Writes ONLY nba_research.x2_port_legs / x2_port_out / x2_port_prereg.
 Run: nba-research-run.yml script=research_x2_port.py env STEP=dev | oos
   dev : builds the ranked leg pools (all seasons), evaluates data <= 2026-01-31 ONLY, chooses the configurations, stores them.
@@ -16,6 +18,7 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import research_x2_pricing as PR
+import research_x2_settle as SE          # official win / loss / void / tie statuses and certified settle_slip (X2_SETTLE_R1)
 
 T0 = time.time()
 STEP = os.environ.get("STEP", "dev")
@@ -33,10 +36,13 @@ PERIODS = {"dev": lambda d: d <= DEV_END,
            "2025-26 full": lambda d: (d >= "2025-07-01") & (d < "2026-07-01"),
            "2026-27": lambda d: d >= "2026-10-01"}
 
+TIE_APPS = {"prizepicks": "prizepicks_t", "underdog": "underdog_t", "betr": "betr_t"}
+
 def log(*a): print(f"[{time.time() - T0:6.0f}s]", *a, flush=True)
 def base_app(a): return a.split("_")[0]
 TAG = {"prizepicks": "PP(half)", "prizepicks_w": "PP(whole)", "underdog": "UD", "underdog_h": "UD(half)", "betr": "BE",
-       "betr_h": "BE(half)", "sleeper": "SL", "fliff": "FL"}
+       "betr_h": "BE(half)", "prizepicks_c": "PP(drop)", "prizepicks_t": "PP(tie)", "underdog_t": "UD(tie)",
+       "betr_t": "BE(tie)", "sleeper": "SL", "fliff": "FL"}
 
 # =================================================================== structures
 def structs(app):
@@ -333,12 +339,20 @@ def check_pay(A, app, rng, nslips=400):
             res = ["void" if not np.isfinite(A2["y"][i]) else ("hit" if A2["y"][i] > .5 else "miss") for i in sl]
             want = PR.slip_payout(base, st, legs, res, mode="conservative")
             assert abs(want - got[row]) < 1e-6, (app, st, k, res, [l["mult"] for l in legs], [l["game_id"] for l in legs], want, got[row])
+            sl2 = [dict(l, status={"void": "V", "hit": "W", "miss": "L"}[r], team=l["team"], game_id=l["game_id"]) for l, r in zip(legs, res)]
+            got2 = settle(base, st, A2, I[row:row + 1])[0]
+            want2 = SE.settle_slip(base, st, sl2, mode="conservative")
+            assert abs(want2 - got2) < 1e-6, ("settle_slip", app, st, k, res, [l["team"] for l in legs], want2, got2)
             done += 1
     return done
 
 # =================================================================== data structures
 def arrays(df):
     """pool frame -> column arrays + per app list of (day, legs in rank order)."""
+    w = df[df.app == "prizepicks_w"]
+    if len(w):             # variant C: same ranks as whole-allowed, whole-number lines dropped, nothing refilled
+        c = w[np.abs(w.line.astype(float) - np.round(w.line.astype(float))) > 1e-6].assign(app="prizepicks_c")
+        df = pd.concat([df[df.app != "prizepicks_c"], c], ignore_index=True)
     df = df.sort_values(["app", "d", "rank"], kind="stable").reset_index(drop=True)
     codes = lambda s: pd.factorize(s)[0].astype(np.int64)
     game = df.game.where(df.game.notna(), df.team.fillna("?") + "~" + df.opp.fillna(df.nk))
@@ -552,6 +566,25 @@ def load_pools_from_source():
              "underdog": FW.R("underdog", "U", props, "base", 10 ** 6, "ud_regular", .5345),
              "betr": FW.R("betr", "U", props, "base", 10 ** 6, "main", .5425)}
     cols = FW.LEGCOLS + ", team, opp, game_id"
+
+    class TieAware:
+        """LESS side only. p_eff = P(win) + P(tie) * c, with P(tie) = P(over L-.5) - P(over L+.5) from the same baseline and
+        c = break-even x M(2)/M(3) of the app (what a removed pick keeps of a winning pick, read at 3 picks)."""
+        def __init__(self, c): self.c = c
+        def p_over(self, legs):
+            q = 1 - base.p_over(legs)                                        # P(under | no tie)
+            line = legs.line.astype(float)
+            w = (np.abs(line - np.round(line)) < 1e-6) & (legs["prop"] != "fantasy_points")
+            if w.any():
+                lo_, hi_ = legs[w].copy(), legs[w].copy()
+                lo_["line"] = line[w] - .5; hi_["line"] = line[w] + .5
+                pt = (base.p_over(lo_) - base.p_over(hi_)).clip(0, 1)
+                q.loc[w] = (1 - pt) * q[w] + pt * self.c
+            return 1 - q
+
+    tie_c = {"prizepicks": .542 * PR.PP_POWER[2] / PR.PP_POWER[3], "underdog": .5345 * PR.UD_STD[2] / PR.UD_STD[3],
+             "betr": .5425 * PR.BT_PERFECT_LESS[2] / PR.BT_PERFECT_LESS[3]}
+    log("tie-aware constants", tie_c)
     out = []
     for m in pd.period_range("2024-10", "2026-12", freq="M"):
         a, b = m.start_time.date(), m.end_time.date()
@@ -563,14 +596,15 @@ def load_pools_from_source():
         f["game_date"] = f.game_date.astype(str).str[:10]
         f = f[~((f.game_date >= "2026-09-01") & (f.game_date < "2026-10-20"))]
         for app, src, half in (("prizepicks", "prizepicks", True), ("prizepicks_w", "prizepicks", False), ("underdog", "underdog", False),
-                               ("underdog_h", "underdog", True), ("betr", "betr", False), ("betr_h", "betr", True)):
+                               ("underdog_h", "underdog", True), ("betr", "betr", False), ("betr_h", "betr", True),
+                               ("prizepicks_t", "prizepicks", False), ("underdog_t", "underdog", False), ("betr_t", "betr", False)):
             r = rules[src]
             pool = FW.pool_of(f, r)
             if half and len(pool):
                 pool = pool[(np.round(pool.line.astype(float) * 2).astype(int) % 2) == 1]      # half-point lines only
             if not len(pool):
                 continue
-            s = FW.select(pool.copy(), r, base)
+            s = FW.select(pool.copy(), r, TieAware(tie_c[src]) if app.endswith("_t") else base)
             s = s[(s["rank"] <= 60) | (s.score > s.breakeven)]
             y = np.where(FW.truthy(s.void) | s.won.isna(), np.nan, pd.to_numeric(s.won, errors="coerce"))
             out.append(pd.DataFrame(dict(app=app, d=s.game_date.values, rank=s["rank"].values, nk=s.name_key.values, prop=s["prop"].values,
@@ -604,6 +638,45 @@ def load_pools_from_source():
     c.close()
     log("pools built", df.groupby("app").size().to_dict())
     return df
+
+def apply_settle(conn, df):
+    """replace leg results by the official statuses (W / L; V, T, N = removed), joined 1:1 on the leg key."""
+    with conn.cursor() as cur:
+        cur.execute("CREATE TEMP TABLE port_keys (app text, game_date date, name_key text, prop text, line real, side text)")
+        k = df[["app", "d", "nk", "prop", "line", "side"]].copy()
+        k["app"] = k.app.map(base_app)
+        k = k.drop_duplicates()
+        buf = io.StringIO()
+        k.to_csv(buf, index=False, header=False)
+        with cur.copy("COPY port_keys FROM STDIN (FORMAT csv)") as cp:
+            cp.write(buf.getvalue())
+        cur.execute("ANALYZE port_keys"); cur.execute("SET enable_nestloop = off")
+        got = io.BytesIO()
+        with cur.copy("COPY (SELECT k.app, k.game_date::text d, k.name_key nk, k.prop, k.line, k.side, s.status FROM port_keys k "
+                      "JOIN nba_research.x2_settle_legs s ON s.app = k.app AND s.game_date = k.game_date AND s.name_key = k.name_key "
+                      "AND s.prop = k.prop AND s.line = k.line AND s.side = k.side) TO STDOUT (FORMAT csv, HEADER true)") as cp:
+            for c in cp:
+                got.write(bytes(c))
+        cur.execute("RESET enable_nestloop"); cur.execute("DROP TABLE port_keys")
+    got.seek(0)
+    S = pd.read_csv(got, dtype={"d": str, "nk": str})
+    return merge_status(df, S)
+
+def merge_status(df, S):
+    key = ["app", "d", "nk", "prop", "lk", "side"]
+    S = S.assign(lk=np.round(S.line.astype(float) * 100).astype(np.int64)).drop_duplicates(key)[key + ["status"]]
+    x = df.assign(lk=np.round(df.line.astype(float) * 100).astype(np.int64), app_v=df.app, app=df.app.map(base_app))
+    x = x.merge(S, on=key, how="left")
+    assert len(x) == len(df)
+    old = x.y.values.astype(float)
+    new = np.where(x.status == "W", 1.0, np.where(x.status == "L", 0.0, np.nan))
+    y = np.where(x.status.notna(), new, old)
+    diff = x.status.notna().values & ~((y == old) | (np.isnan(y) & np.isnan(old)))
+    for a in sorted(set(x.app_v)):
+        m = (x.app_v == a).values
+        log("settle status", a, "legs", int(m.sum()), "no status row", int(x.status[m].isna().sum()), "result changed", int(diff[m].sum()))
+    x["y"] = y; x["app"] = x.app_v
+    return x.drop(columns=["lk", "status", "app_v"])
 
 POOL_COLS = ["app", "d", "rank", "nk", "prop", "line", "side", "mult", "be", "p", "y", "team", "opp", "game"]
 
@@ -814,12 +887,71 @@ def plain_struct(app):
     b = base_app(app)
     return ("flex", 4) if b in ("prizepicks", "underdog") else ("power", 3) if b == "betr" else ("power", 2)
 
+# =================================================================== the frozen list and its mechanical twins
+FROZEN = """
+best_prizepicks|PP(half) Flex 5 top30 u2G1T2S3 rand
+best_underdog|UD Standard 2 top5 u1G1T1S8 rand
+best_betr|BE Perfect 5 top20 u2G1T2S3 rand
+best_combined|PP(half) Flex 5 top30 u2G1T2S3 rand + UD Standard 2 top5 u1G1T1S8 rand + BE Perfect 5 top20 u2G1T2S3 rand
+opt5|UD Standard 2 top5 u1G2T1S3 rand + BE Perfect 5 top20 u1G2T1S- rand
+opt10|UD Standard 2 top5 u3G1T2S8 rand + BE Perfect 5 top20 u3G1T1S8 rand
+opt15|UD Flex 4 top20 u3G1T2S8 rand + BE Perfect 5 top20 u3G1T1S- rand
+opt20|UD Standard 2 top20 u2G1T1S8 rand + BE Perfect 5 top20 u3G1T1S8 rand
+opt25|UD Standard 2 top20 u3G1T2S8 rand + BE Perfect 5 top20 u3G1T1S- rand
+opt30|UD Standard 2 top20 u3G2T2S- rand + BE Perfect 5 top20 u3G1T1S8 rand
+opt40|PP(half) Flex 6 top30 u1G1T1S- rand + UD Standard 2 top20 u3G2T2S- rand + BE Perfect 3 top20 u2G2T1S8 rand
+ladderA5|PP(half) Flex 4 top8 u1G1T1S- rand + UD Flex 4 top8 u1G1T1S- rand + BE Perfect 3 top5 u1G1T1S- rand
+ladderB5|PP(half) Power 2 top5 u1G1T1S- rand + UD Standard 2 top5 u1G1T1S- rand + BE Perfect 2 top5 u1G1T1S- rand
+ladderA10|PP(half) Flex 4 top15 u1G1T1S- rand + UD Flex 4 top15 u1G1T1S- rand + BE Perfect 3 top10 u1G1T1S- rand
+ladderB10|PP(half) Power 2 top8 u1G1T1S- rand + UD Standard 2 top8 u1G1T1S- rand + BE Perfect 2 top8 u1G1T1S- rand
+ladderA15|PP(half) Flex 4 top20 u1G1T1S- rand + UD Flex 4 top20 u1G1T1S- rand + BE Perfect 3 top15 u1G1T1S- rand
+ladderB15|PP(half) Power 2 top10 u1G1T1S- rand + UD Standard 2 top10 u1G1T1S- rand + BE Perfect 2 top10 u1G1T1S- rand
+ladderA20|PP(half) Flex 4 top30 u1G1T1S- rand + UD Flex 4 top30 u1G1T1S- rand + BE Perfect 3 top20 u1G1T1S- rand
+ladderB20|PP(half) Power 2 top15 u1G1T1S- rand + UD Standard 2 top15 u1G1T1S- rand + BE Perfect 2 top15 u1G1T1S- rand
+ladderA25|PP(half) Flex 4 top40 u1G1T1S- rand + UD Flex 4 top40 u1G1T1S- rand + BE Perfect 3 top30 u1G1T1S- rand
+ladderB25|PP(half) Power 2 top20 u1G1T1S- rand + UD Standard 2 top20 u1G1T1S- rand + BE Perfect 2 top20 u1G1T1S- rand
+ladderA30|PP(half) Flex 4 top40 u1G1T1S- rand + UD Flex 4 top40 u1G1T1S- rand + BE Perfect 3 top30 u1G1T1S- rand
+ladderB30|PP(half) Power 2 top20 u1G1T1S- rand + UD Standard 2 top20 u1G1T1S- rand + BE Perfect 2 top20 u1G1T1S- rand
+ladderA40|PP(half) Flex 4 top60 u1G1T1S- rand + UD Flex 4 top60 u1G1T1S- rand + BE Perfect 3 top40 u1G1T1S- rand
+ladderB40|PP(half) Power 2 top30 u1G1T1S- rand + UD Standard 2 top30 u1G1T1S- rand + BE Perfect 2 top30 u1G1T1S- rand
+SL_max2_top10|SL Max 2 top10 u1G1T1S- rand
+SL_max3_top10|SL Max 3 top10 u1G1T1S- rand
+FL_max2_top10|FL Max 2 top10 u1G1T1S- rand
+FL_max3_top10|FL Max 3 top10 u1G1T1S- rand
+five_apps|UD Standard 2 top20 u2G1T1S8 rand + BE Perfect 5 top20 u3G1T1S8 rand + SL Max 2 top10 u1G1T1S- rand + FL Max 2 top10 u1G1T1S- rand
+"""
+
+def check_frozen(P):
+    """the stored pre-registration must be the one written in this file."""
+    want = dict(l.split("|", 1) for l in FROZEN.strip().splitlines())
+    got = {n: " + ".join(cname(c) for c in comps) for n, comps in P.items() if "[" not in n}
+    assert got == want, ("pre-registration differs from the committed block", {k for k in set(got) | set(want) if got.get(k) != want.get(k)})
+
+def add_twins(P):
+    """fixed rules, no choice from data: C = same configuration on prizepicks_c; tie-aware = same configuration on the *_t pools."""
+    P = dict(P)
+    tied = ("best_prizepicks", "best_underdog", "best_betr", "best_combined", "opt10", "opt20", "opt25", "opt30", "opt40",
+            "ladderA20", "ladderA30", "ladderB30")
+    for name, comps in list(P.items()):
+        if "[" in name:
+            continue
+        if any(c["app"] == "prizepicks" for c in comps):
+            P[name + " [PP C drop]"] = twin(comps, "prizepicks", "prizepicks_c")
+        if name in tied:
+            x = comps
+            for src, dst in TIE_APPS.items():
+                x = twin(x, src, dst)
+            P[name + " [tie-aware whole]"] = x
+    return P
+
 # =================================================================== out of sample: one read of the frozen list
 def oos(A, out, P, periods):
     rng = np.random.default_rng(7)
     sim = Sim(A, lambda d: np.ones(len(d), bool))      # build once over all days; periods are date masks
     have = {per: {app for app in A["days"] if PERIODS[per](np.array(A["days"][app][0])).sum() >= 10} for per in periods}
-    apps_all = [a for a in ("prizepicks", "prizepicks_w", "underdog", "underdog_h", "betr", "betr_h", "sleeper", "fliff") if a in A["days"]]
+    base_apps = [a for a in ("prizepicks", "prizepicks_w", "prizepicks_c", "underdog", "underdog_h", "betr", "betr_h", "sleeper", "fliff")
+                 if a in A["days"]]
+    apps_all = base_apps + [a for a in TIE_APPS.values() if a in A["days"]]
 
     def rows(section, c, draws, **extra):
         p = sim.daily(c, draws)
@@ -849,10 +981,11 @@ def oos(A, out, P, periods):
                 m2 = combine([bn[i] for i in keep], PERIODS[per], rng, full=False)
                 out.emit("betr_normal", name=name, period=per, roi=m2.get("roi"), lo=m2.get("lo"), hi=m2.get("hi"), profit=m2.get("profit"))
         out.flush()
+        sim.slips.clear()
         log("port", name, draws)
     # 2. every structure of every app, fixed pool top 20 (10 and 20 for Sleeper / Fliff)
     for app in apps_all:
-        draws = budget(30, 20, 10, 1600, 2100)
+        draws = budget(30, 20, 10, 1600, 2100) if not app.endswith("_t") else 10
         for N in ((10, 20) if app in ("sleeper", "fliff") else (20,)):
             for st, k in structs(app):
                 rows("struct", C(app, st, k, N), draws)
@@ -867,7 +1000,7 @@ def oos(A, out, P, periods):
         out.flush(); sim.cache.clear(); sim.slips.clear()
         log("nsweep", app, draws)
     # 4. assignment methods (single groupings) against the average over groupings, same pools
-    for app in apps_all:
+    for app in base_apps:
         st, k = plain_struct(app)
         for N in (20, 40):
             for mth in ("rand", "block", "snake", "maxmin"):
@@ -876,7 +1009,7 @@ def oos(A, out, P, periods):
         log("methods", app)
     # 5. exposure limits on the plain design, one change at a time from u1 G1 T1 S-
     variants = [dict(), dict(u=2), dict(u=3), dict(u=4), dict(G=2), dict(T=2), dict(G=2, T=2), dict(S=3), dict(S=5), dict(u=3, S=5)]
-    for app in [a for a in ("prizepicks", "underdog", "betr", "prizepicks_w", "sleeper", "fliff") if a in A["days"]]:
+    for app in [a for a in ("prizepicks", "underdog", "betr", "prizepicks_c", "prizepicks_w", "sleeper", "fliff") if a in A["days"]]:
         st, k = plain_struct(app)
         for N in (20, 40):
             if time.time() - T0 > 2500:
@@ -903,10 +1036,17 @@ def oos(A, out, P, periods):
 def main():
     rng = np.random.default_rng(3)
     conn = db()
-    if STEP == "dev":
-        df = load_pools_from_source()
-        conn = db()
-        save_pools(conn, df)
+    P = None
+    if STEP != "dev":                                  # read and verify the frozen list before anything else
+        with conn.cursor() as cur:
+            cur.execute(f"SELECT data FROM {PRE_T} ORDER BY created_at DESC LIMIT 1")
+            P = cur.fetchone()[0]
+        check_frozen(P)
+        P = add_twins(P)
+    df = load_pools_from_source()                      # rebuilt in both steps: adds the tie-aware pools
+    conn = db()
+    df = apply_settle(conn, df)
+    save_pools(conn, df)
     df = load_pools(conn)
     A = arrays(df)
     for app in sorted(A["days"]):
@@ -946,9 +1086,8 @@ def main():
         out.flush()
         log("pre-registered", len(P), "portfolios")
     else:
-        with conn.cursor() as cur:
-            cur.execute(f"SELECT data FROM {PRE_T} ORDER BY created_at DESC LIMIT 1")
-            P = cur.fetchone()[0]
+        for name, comps in P.items():
+            out.emit("prereg", name=name, components=" + ".join(cname(c) for c in comps))
         oos(A, out, P, ["2024-25", "2025-26 to 01-31", "val 2025-26 02..06", "2025-26 full", "2026-27"])
     out.flush()
     log("DONE")
