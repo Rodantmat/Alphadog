@@ -194,12 +194,9 @@ def live(c, raw, D, layers, dry=False, trigger_fetch=True):
     h, t, rows, y, played, FX = X.assemble(raw, lst, before=D); m = (rows.d == D).values
     if not m.any(): note(c, game_date=D, stage="live-" + layers, status="no_games", rows=0, duration_s=time.time() - t0); return 0
     lag = {"box_last": str(h.d.max().date()), "quarters_last": str(h.d[h.min_q1.notna()].max().date()), "dunks_last": str(h.d[h.dunks.notna()].max().date())}
-    cuts = X.cutoffs(raw, [D]); extra = None; B = bundles(c, [mth]); refit = mth not in B; used = {}
-    if "D" in layers:
-        got = X.load_reports(c, D, D); got = got[got.ts <= cuts[D]] if len(got) else got; age = (cuts[D] - got.ts.max()).total_seconds() / 60 if len(got) else 9e9
-        if age > 40 and trigger_fetch and pd.Timestamp.now(tz="UTC") - cuts[D] < pd.Timedelta(days=3): extra = fresh_reports(D, cuts[D], got)
+    B = bundles(c, [mth]); refit = mth not in B; stt = day_status(rows, played, lst)
     if refit:      # first run of a month: fit its bundle with the same walk the history uses
-        X.log("no bundle for", mth, "- fitting it"); stt, _, used = day_status(c, raw, rows, played, extra); allB = bundles(c); past = [x for x in sorted(rows.d.dt.to_period("M").unique()) if x >= M0 and x <= mth]
+        X.log("no bundle for", mth, "- fitting it"); allB = bundles(c); past = [x for x in sorted(rows.d.dt.to_period("M").unique()) if x >= M0 and x <= mth]
         assert all(x in allB for x in past[:-1]), "earlier bundles are missing: run STAGE=history"
         X.walk(rows, y, played, FX, stt, past, allB, on_fit=lambda a, b: None if dry else save_bundle(c, a, b, int(played.sum()))); B = allB; stt = stt[m]
     fx = X.sub(FX, m); r = rows[m].reset_index(drop=True)
