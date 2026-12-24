@@ -360,8 +360,10 @@ def main():
     a_ = absence(c, rows, D, y, played, isoof, folds, ym, F, FX, h, mp, MU, age)
     LAY["abs"] = (*a_, *dist(y, a_[1], a_[0], F, FX, played, isoof, folds, ym, D)[:3]); log("absence layer done")
     mm["abs"] = a_[0][mm.index.values]; mm["d"] = D.values[mm.index.values]
-    grade(c, h, rows, y, D, played, isoof, LAY, mm)
-    if STAGE == "all": save(c, rows, D, isoof, LAY, CAL)
+    if STAGE == "all": save(c, rows, D, isoof, LAY, CAL)   # projections are stored before any leg is read
+    try: grade(c, h, rows, y, D, played, isoof, LAY, mm)
+    finally:
+        if STAGE == "all": save_eval(c)
     log("DONE")
 
 
