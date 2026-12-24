@@ -605,13 +605,620 @@ def report():
            f"{'pending' if pd.isna(x.result) else x.result} | {x.evidence} |")
 
 
+# ====================================================================== R26+ (added 2026-12-24; R1-R25 above are unchanged)
+# A NEW rule writes a real forward pick only when it is stored BEFORE the day's first tip and the date is >= NEW_FIRST_DATE.
+# Past dates are never written as picks: MODE=dry DRY_DATE=YYYY-MM-DD writes them to nba_research.x2_fwd_dryrun only.
+import json
+
+NEW_FROZEN_AT = "2026-12-24 19:30:00+00"
+NEW_FIRST_DATE = "2026-12-25"
+BE6 = 6 ** (-1 / 3)
+_PP_BASE = ("PrizePicks Under, ltype regular, posted playable non-promo leg of nba_research.x2_daily_final (pre_tip rows) with player_id, hp, p_adj, "
+            "break_even; rank p_adj (availability-adjusted baseline P(Under), ties counted out) high to low, ties name_key then line; "
+            "one leg per player")
+_GATE_SRC = ("gates applied to the pool before top N, a missing input leaves the leg in; feature code research_x2_layer2.py blob "
+             "d9076e724ae5e58ab58a7fb6892f2435ada23b65, gate code research_x2_gates.py blob ee6dee4101e22753c9f344ee763e929f733c1d65, "
+             "thresholds nba_research.x2_layer2_out section thr as of freeze. L = line harder than other apps' line by >=0.5 OR harder than "
+             "the sportsbook main line by >=0.5; mkt = p_mkt<0.50; pb = p_adj<0.52; gap = adjusted-mean gap z<0; dvp = sign*(dvp_p/dvp_med-1)<=-0.05; "
+             "allow = sign*(opp_allow/alw_med-1)<=-0.03")
+_NEED_GATES = ("not produced daily: nba_research.x2_signals_player (dvp_*, opp_allow_*_std, mkt_*_line; ends 2026-12-22) and the availability-adjusted "
+               "mean behind gap<0 (not stored in x2_daily_final)")
+
+
+def NR(code, kind, app, n, source, why, text, needs=None, side="U", **par):
+    return dict(code=code, kind=kind, app=app, side=side, n=n, source=source, why=why, text=text, needs=needs, par=par)
+
+
+NEW_RULES = {
+    "R26": NR("X2G-R13S", "gates", "prizepicks", 20, "X2_GATES_R1", "Gates study proposed strict vetoes on the R13 list.",
+              "R13 (" + _PP_BASE + ", top 20) after PP strict gates: drop L, mkt, pb, gap, dvp, allow. " + _GATE_SRC, _NEED_GATES),
+    "R27": NR("X2G-PPU10S", "gates", "prizepicks", 10, "X2_GATES_R1", "Same strict vetoes on the top 10 by baseline.",
+              "(" + _PP_BASE + ", top 10) after PP strict gates: drop L, mkt, pb, gap, dvp, allow. " + _GATE_SRC, _NEED_GATES),
+    "R28": NR("X2G-R15S", "gates", "betr", 5, "X2_GATES_R1", "Strict vetoes on the Betr Under top 5 (R15).",
+              "Betr Under regular, rank final HP, one per player, top 5 (R15) after Betr strict gates: drop L, mkt, pb, gap. " + _GATE_SRC, _NEED_GATES),
+    "R29": NR("X2G-HYG", "gates", "multi", None, "X2_GATES_R1", "Core do-not-use filter on unranked legs; expected near break-even.",
+              "every unranked PrizePicks and Betr Under leg after core gates (drop L, mkt, pb) and every Underdog regular/higher/lower Under leg after "
+              "UD core gates (drop L, pb). " + _GATE_SRC, _NEED_GATES, side="U"),
+    "R30": NR("PP20-HALF-DROP", "rank", "prizepicks", 20, "X2_VERIFY_R2", "Within the same selection half-point legs ran below whole lines; measure it forward.",
+              _PP_BASE + ", top 20; THEN drop whole-number lines, NO refill (half-point legs only)", half="drop"),
+    "R31": NR("PP10-HALF-DROP", "rank", "prizepicks", 10, "X2_VERIFY_R2", "Same as R30 at rank depth 10.",
+              _PP_BASE + ", top 10; THEN drop whole-number lines, NO refill (half-point legs only)", half="drop"),
+    "R32": NR("PP10-HALF-REFILL", "rank", "prizepicks", 10, "X2_VERIFY_R2", "Control: half-point-only with refill was about zero in the studies.",
+              _PP_BASE + "; half-point lines only (filter BEFORE ranking, refill), top 10", half="refill"),
+    "R33": NR("PP20-HALF-REFILL", "rank", "prizepicks", 20, "X2_VERIFY_R2", "Control: half-point-only with refill was about zero in the studies.",
+              _PP_BASE + "; half-point lines only (filter BEFORE ranking, refill), top 20", half="refill"),
+    "R34": NR("PP10-MIX", "mix", "prizepicks", 10, "X2_DIST_R1", "Plain minutes-mixture distribution ranked the top 10 differently from the current baseline.",
+              "PrizePicks Under window-board legs, line_type regular, playable, not alt, prop with x2_dist_params run final family mix; "
+              "P(Under | no push) = minutes mixture (not calibrated): node ratios of real/expected minutes from all layer D x2_baseline_v2_rows of "
+              "played games in months before the slate month (36 cells exp_min x min_sd, 13 quantile nodes, research_x2_dist.min_tables, with_mis "
+              "False), layer D mean of the date, alpha / cond_var_a / cond_var_b of the latest x2_dist_params month <= slate month; rank P high to "
+              "low, ties player_id % 997; one per player; top 10; break-even 6^(-1/3)"),
+    "R35": NR("DERIVED-HIGH-U", "derived", "multi", 10, "X2_R5TEST_R1 (6A_child_high_U)", "Derived lines set high against the parent line; failed dev, passed December only.",
+              "research_x2_r5test 6A: Under legs pooled over PrizePicks, Underdog, Betr, Sleeper, Fliff (its eligible() app conditions; baseline row "
+              "x2_base2 else x2_daily_base for player and prop); child/parent pairs PAIRS; parent line = same app and side, else any app; share = "
+              "sum child / sum parent over the player's last 20 appearances before the date (>=8 games); sd = max(std(child - parent*share), 0.5); "
+              "keep line - parent_line*share >= 0.5; rank gap/sd high to low, ties name_key, app, prop, line; one per player; top 10. "
+              "Differs from the study only in that no outcome-based filter on app x prop is applied"),
+    "R36": NR("BETR5-HALF", "rank", "betr", 5, "X2_VERIFY_R2 (halfpoint_only, with refill)", "Betr Under top 5 restricted to half-point lines.",
+              "Betr Under, ltype regular, x2_daily_final pre_tip rows with player_id, hp, break_even; half-point lines only (filter BEFORE ranking); "
+              "rank hp high to low, ties name_key then line; one per player; top 5", key="hp", half="refill"),
+    "R37": NR("UD15-TEAM1", "rank", "underdog", 15, "X2_BADDAYS_R1 (capt1)", "One leg per team reduces same-game correlation of a day's list.",
+              "Underdog Under, ltype regular, x2_daily_final pre_tip rows with player_id, hp, break_even; rank hp/break_even-1 high to low, ties "
+              "name_key then line; one per player; then one leg per team (team of the window-board leg; no team = one group); top 15", key="score", capt=1),
+    "R38": NR("PP20-TEAM1", "rank", "prizepicks", 20, "X2_BADDAYS_R1 (capt1)", "Passed the bad-day study's pre-registered rule on history.",
+              _PP_BASE + "; then one leg per team (team of the window-board leg; no team = one group), with refill; top 20", capt=1),
+    "R39": NR("PP20-TIEAWARE", "tie", "prizepicks", 20, "X2_VERIFY_R2 (whole-line finding)", "Count pushes as non-wins when ranking; whole lines stay allowed.",
+              _PP_BASE + " but ranked by P(win) = p_adj * (1 - P(push)), P(push) = 0 on half-point lines and on whole lines the layer D push "
+              "probability of nba_research.x2_bv2_price (a whole-line leg without one is out); top 20"),
+}
+
+
+def def_hash(rid):
+    r = NEW_RULES[rid]
+    d = {k: r[k] for k in ("code", "kind", "app", "side", "n", "source", "text", "par")}
+    return hashlib.sha256(json.dumps({"id": rid, **d}, sort_keys=True).encode()).hexdigest()
+
+
+def old_hash(rid):
+    v = RULES[rid] if rid in RULES else NOT_SCORED[rid]
+    return hashlib.sha256(json.dumps({"id": rid, "def": v}, sort_keys=True).encode()).hexdigest()
+
+
+NEW_DDL = [
+    "ALTER TABLE nba_research.x2_fwd_picks ADD COLUMN IF NOT EXISTS app text, ADD COLUMN IF NOT EXISTS whole_or_half text, "
+    "ADD COLUMN IF NOT EXISTS priced boolean, ADD COLUMN IF NOT EXISTS prop_group text, ADD COLUMN IF NOT EXISTS official_status text, "
+    "ADD COLUMN IF NOT EXISTS official_flags int, ADD COLUMN IF NOT EXISTS official_src text",
+    """CREATE TABLE IF NOT EXISTS nba_research.x2_fwd_rules (rule_id text PRIMARY KEY, code text, def_hash text, frozen_at timestamptz,
+       definition jsonb, source text, rationale text, computable boolean, registered_at timestamptz NOT NULL default now())""",
+    """CREATE TABLE IF NOT EXISTS nba_research.x2_fwd_dryrun (rule_id text, game_date date, rank int, player_id int, name_key text,
+       app text, prop text, line real, side text, line_type text, mult real, breakeven real, score real, baseline_src text, result text,
+       stat_actual real, whole_or_half text, priced boolean, prop_group text, official_status text, official_flags int, official_src text,
+       status text, n_pool int, created_at timestamptz NOT NULL default now(), graded_at timestamptz)""",
+]
+PERIODS = ("_q1", "_q2", "_q3", "_q4", "_h1", "_h2")
+PGROUP = {"pts": "points", "pra": "combos", "pr": "combos", "pa": "combos", "ra": "combos", "fantasy": "fantasy", "reb": "reb_ast", "ast": "reb_ast",
+          "fg3m": "threes", "fg3a": "threes", "stl": "defense", "blk": "defense", "stocks": "defense", "oreb": "oreb_dreb", "dreb": "oreb_dreb",
+          "tov": "tov_pf", "pf": "tov_pf", "fga": "shot_volume", "fgm": "shot_volume", "fta": "shot_volume", "ftm": "shot_volume",
+          "fg2a": "shot_volume", "fg2m": "shot_volume", "dunks": "dunks", "dd": "double_triple", "td": "double_triple"}
+PROPMAP = dict(points="pts", rebounds="reb", assists="ast", threes_made="fg3m", threes_attempted="fg3a", steals="stl", blocks="blk",
+               turnovers="tov", fga="fga", fgm="fgm", fta="fta", ftm="ftm", two_pointers_attempted="fg2a", two_pointers_attempts="fg2a",
+               two_pointers_made="fg2m", oreb="oreb", dreb="dreb", personal_fouls="pf", pra="pra", pts_reb="pr", pts_ast="pa", reb_ast="ra",
+               stocks="stocks", fantasy_points="fantasy", points_q1="pts_q1", rebounds_q1="reb_q1", assists_q1="ast_q1",
+               threes_made_q1="fg3m_q1", points_h1="pts_h1", rebounds_h1="reb_h1", assists_h1="ast_h1", pra_h1="pra_h1", pra_q1="pra_q1")
+PROPMAP["1h_pts_+_rebs_+_asts"] = "pra_h1"
+# grader keys for props outside GKEY (GKEY, used by R1-R12, is unchanged)
+XKEY = {"threes_made": "player_threes", "pts_reb": "player_points_rebounds", "pts_ast": "player_points_assists",
+        "reb_ast": "player_rebounds_assists", "1h_pts_+_rebs_+_asts": "player_pra_h1"}
+
+
+def prop_group(prop):
+    if str(prop).endswith(PERIODS) or prop == "1h_pts_+_rebs_+_asts":
+        return "period"
+    b = PROPMAP.get(prop, {"double_double": "dd", "to_record_a_double_double": "dd", "triple_double": "td",
+                           "to_record_a_triple_double": "td", "fantasy_score": "fantasy"}.get(prop, prop))
+    return PGROUP.get(b, "other")
+
+
+def _multi(k):
+    return lambda r: float(sum(r[c] >= 10 for c in ("PTS", "REB", "AST", "STL", "BLK")) >= k)
+
+
+# grade() reads G.BASE[GKEY[prop]]: add keys for props only R26+ can pick (setdefault: the R1-R12 entries are not touched)
+G.BASE.setdefault("x2fwd_dd", _multi(2))
+G.BASE.setdefault("x2fwd_td", _multi(3))
+for _p in list(PROPMAP):
+    GKEY.setdefault(_p, XKEY.get(_p, "player_" + _p))
+for _p in ("double_double", "to_record_a_double_double"):
+    GKEY.setdefault(_p, "x2fwd_dd")
+for _p in ("triple_double", "to_record_a_triple_double"):
+    GKEY.setdefault(_p, "x2fwd_td")
+
+
+def stat_value(prop, rec):
+    return float(G.BASE[GKEY.get(prop) or "player_" + prop](rec))
+
+
+def whole_half(line):
+    f = float(line) % 1
+    return "half" if abs(f - .5) < 1e-4 else ("whole" if min(f, 1 - f) < 1e-4 else "other")
+
+
+def annotate(table):
+    """per-pick flags and official-app-rules settlement (nba_research.x2_settle_legs where the leg is there, else box score, flagged)."""
+    if table == "x2_fwd_picks":
+        for rid, r in RULES.items():
+            conn.execute("UPDATE nba_research.x2_fwd_picks SET app=%s WHERE rule_id=%s AND app IS NULL", (r["app"], rid))
+        conn.execute("UPDATE nba_research.x2_fwd_picks SET priced=sharp_price WHERE priced IS NULL AND sharp_price IS NOT NULL")
+    for ln, pr in conn.execute(f"SELECT DISTINCT line, prop FROM nba_research.{table} WHERE (whole_or_half IS NULL OR prop_group IS NULL) AND prop IS NOT NULL").fetchall():
+        conn.execute(f"UPDATE nba_research.{table} SET whole_or_half=%s, prop_group=%s WHERE line=%s AND prop=%s", (whole_half(ln), prop_group(pr), ln, pr))
+    conn.execute(f"""UPDATE nba_research.{table} t SET official_status = s.status::text, official_flags = s.flags, official_src = 'x2_settle_legs'
+                     FROM nba_research.x2_settle_legs s WHERE s.game_date = t.game_date AND s.app = t.app AND s.name_key = t.name_key
+                     AND s.prop = t.prop AND s.line = t.line AND s.side::text = t.side AND t.result IS NOT NULL
+                     AND t.official_src IS DISTINCT FROM 'x2_settle_legs'""")
+    conn.execute(f"""UPDATE nba_research.{table} SET official_src = 'box_only', official_status = CASE
+                     WHEN result = 'hit' THEN 'W' WHEN result = 'miss' THEN 'L' WHEN stat_actual IS NOT NULL THEN 'T' ELSE 'V' END
+                     WHERE result IS NOT NULL AND official_src IS NULL""")
+
+
+def register():
+    for s in DDL + NEW_DDL:
+        conn.execute(s)
+    frozen_old = {**{f"R{i}": "2026-12-24 16:13+00" for i in range(1, 11)}, "R11a": "2026-12-24 16:13+00", "R11b": "2026-12-24 16:13+00",
+                  "R12": "2026-12-24 16:28+00", **{f"R{i}": "2026-12-24 17:33+00" for i in (13, 14, 15)}, **{f"R{i}": "2026-12-24 18:01+00" for i in range(16, 26)}}
+    rows = [(rid, None, old_hash(rid), frozen_old[rid], {"def": RULES.get(rid, NOT_SCORED.get(rid))}, "X2_FORWARD_REGISTRY", None, rid in RULES)
+            for rid in list(RULES) + list(NOT_SCORED)]
+    rows += [(rid, r["code"], def_hash(rid), NEW_FROZEN_AT, {k: r[k] for k in ("code", "kind", "app", "side", "n", "text", "par", "needs")},
+              r["source"], r["why"], r["needs"] is None) for rid, r in NEW_RULES.items()]
+    for x in rows:
+        conn.execute("INSERT INTO nba_research.x2_fwd_rules (rule_id, code, def_hash, frozen_at, definition, source, rationale, computable) "
+                     "VALUES (%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (rule_id) DO NOTHING",
+                     (x[0], x[1], x[2], x[3], json.dumps(x[4]), x[5], x[6], x[7]))
+    stored = {a: (b, c) for a, b, c in conn.execute("SELECT rule_id, def_hash, frozen_at FROM nba_research.x2_fwd_rules").fetchall()}
+    md("")
+    md("## Rule hashes (sha256 of the definition; stored = x2_fwd_rules)")
+    md("| rule | frozen at (UTC) | hash in this code | same as stored |")
+    md("|---|---|---|---|")
+    bad = set()
+    for x in rows:
+        same = stored[x[0]][0] == x[2]
+        if not same:
+            bad.add(x[0])
+        md(f"| {x[0]} | {stored[x[0]][1].astimezone(timezone.utc):%Y-%m-%d %H:%M} | {x[2]} | {'yes' if same else 'NO - DEFINITION CHANGED'} |")
+    return bad
+
+
+class InputMissing(Exception):
+    pass
+
+
+_FULL = {}
+
+
+def full_legs(days, d):
+    """the whole assembled day (every prop); Days.get keeps only the R1-R12 props."""
+    if d not in _FULL:
+        dd = date.fromisoformat(d)
+        f = LB.process(conn, days.L, days.teams, dd, dd, defaultdict(int))
+        if len(f):
+            f["game_date"] = d
+        _FULL[d] = f
+    return _FULL[d]
+
+
+def daily_rows(d, app, live):
+    f = qc(f"SELECT game_date, app, player_id, name_key, prop, line, side, ltype AS line_type, mult, p_mkt, p_adj, hp, break_even, snapshot_ts, base_src, params_month, pre_tip "
+           f"FROM nba_research.x2_daily_final WHERE game_date='{d}' AND app='{app}' AND side='U' AND ltype='regular'" + (" AND pre_tip" if live else ""))
+    f = f[f.player_id.notna() & f.hp.notna() & np.isfinite(pd.to_numeric(f.break_even, errors="coerce"))].copy()
+    if not len(f):
+        raise InputMissing(f"nba_research.x2_daily_final has no {'pre-tip ' if live else ''}{app} Under rows for the date")
+    f["game_date"] = d
+    f["mult_src"], f["late_capture"] = None, False
+    return f
+
+
+def half_mask(x):
+    return (np.abs(np.mod(x.line.astype(float), 1) - .5) < 1e-4)
+
+
+def with_team(x, legs):
+    t = legs.dropna(subset=["team"]).drop_duplicates("name_key").set_index("name_key").team if len(legs) else pd.Series(dtype=object)
+    return x.assign(team=x.name_key.map(t).fillna("?"))
+
+
+def head(x, n, cols, asc):
+    x = x.sort_values(cols, ascending=asc, kind="stable").drop_duplicates(["player_id"]).copy()
+    x["rank"] = np.arange(1, len(x) + 1)
+    return x
+
+
+def sel_rank(rid, d, days, live):
+    r, par = NEW_RULES[rid], NEW_RULES[rid]["par"]
+    f = daily_rows(d, r["app"], live)
+    key = par.get("key", "p_adj")
+    if key == "score":
+        f["score"] = f.hp / f.break_even - 1
+    else:
+        f["score"] = f[key]
+    f = f[f.score.notna()]
+    if not len(f):
+        raise InputMissing(f"no {key} value on any leg of the date")
+    if par.get("half") == "refill":
+        f = f[half_mask(f)]
+    if par.get("capt"):
+        legs = full_legs(days, d)
+        if not len(legs):
+            raise InputMissing("no window-board legs to take the team from")
+        f = with_team(f, legs)
+    x = head(f, r["n"], ["score", "name_key", "line"], [False, True, True])
+    if par.get("capt"):
+        x = x[x.groupby("team").cumcount() < par["capt"]].copy()
+        x["rank"] = np.arange(1, len(x) + 1)
+    x = x[x["rank"] <= r["n"]]
+    n_pool = len(f)
+    if par.get("half") == "drop":
+        x = x[half_mask(x)]                  # rank numbers keep their gaps: no refill
+    src = "daily_final:" + str(f.base_src.iloc[0])
+    return x, n_pool, src
+
+
+def sel_tie(rid, d, days, live):
+    f = daily_rows(d, "prizepicks", live)
+    f = f[f.p_adj.notna()].copy()
+    if not conn.execute("SELECT 1 FROM nba_research.x2_baseline_v2_rows WHERE game_date=%s AND layer='D' LIMIT 1", (d,)).fetchone():
+        raise InputMissing("x2_baseline_v2 layer D has no rows for the date (push probability)")
+    whole = f[~half_mask(f)][["player_id", "prop", "line"]].drop_duplicates()
+    push = {}
+    if len(whole):
+        for pid, pr, ln, pp in conn.execute(
+                "SELECT u.pid, u.prop, u.line, x.p_push FROM unnest(%s::int[], %s::text[], %s::float8[]) u(pid, prop, line), "
+                "LATERAL nba_research.x2_bv2_price(%s::date, 'D', u.pid, u.prop, u.line) x",
+                ([int(v) for v in whole.player_id], list(whole["prop"]), [float(v) for v in whole.line], d)).fetchall():
+            push[(int(pid), pr, round(float(ln), 2))] = pp
+    pp = [0.0 if abs(float(l) % 1 - .5) < 1e-4 else push.get((int(p), pr, round(float(l), 2)), np.nan)
+          for p, pr, l in zip(f.player_id, f["prop"], f.line)]
+    f["score"] = f.p_adj * (1 - pd.to_numeric(pd.Series(pp, index=f.index), errors="coerce"))
+    f = f[f.score.notna()]
+    x = head(f, 20, ["score", "name_key", "line"], [False, True, True])
+    return x[x["rank"] <= 20], len(f), "daily_final:" + str(f.base_src.iloc[0]) + "+bv2_push"
+
+
+_MIX = {}
+WSL = np.array([0, .02, .05, .1, .2, .3, .4, .5, .6, .7, .8, .9, .95, 1.])
+WW = np.diff(WSL)
+
+
+def mix_cells(em, sd):
+    return (np.searchsorted([10, 16, 22, 28, 33], em) * 3 + np.searchsorted([5, 7.5], np.where(np.isnan(sd), 6., sd))) * 2
+
+
+def mix_table(month):
+    """research_x2_dist.min_tables (with_mis False) for one month, from layer D rows of played games dated before it."""
+    if month not in _MIX:
+        h = " UNION ALL ".join(f"SELECT nba_player_id::bigint pid, game_id::bigint gid, min::float8 m FROM nba_stats.player_game_log{s} "
+                               f"WHERE min>0 AND game_date>='2024-10-01' AND game_date<'{month}'" for s in ("", "_postseason"))
+        f = qc(f"SELECT b.exp_min::float8 exp_min, b.min_sd::float8 min_sd, g.m FROM nba_research.x2_baseline_v2_rows b JOIN (SELECT DISTINCT ON (pid, gid) * FROM ({h}) z ORDER BY pid, gid) g "
+               f"ON g.pid=b.player_id AND g.gid=b.game_id::bigint WHERE b.layer='D' AND b.game_date>='2024-10-01' AND b.game_date<'{month}'")
+        if len(f) < 1500:
+            raise InputMissing("fewer than 1500 earlier layer D player-games for the minutes nodes")
+        z = np.clip(f.m.values / np.maximum(f.exp_min.values, 1), .02, 3.)
+        c = mix_cells(f.exp_min.values, f.min_sd.values)
+
+        def nodes(v):
+            v = np.sort(v)
+            e = np.round(WSL * len(v)).astype(int)
+            return np.array([v[e[i]:max(e[i + 1], e[i] + 1)].mean() for i in range(len(WW))])
+        T = np.zeros((36, len(WW)))
+        for j in range(36):
+            sel = c == j
+            if sel.sum() < 200:
+                sel = (c // 2) == (j // 2)
+            if sel.sum() < 200:
+                sel = (c // 6) == (j // 6)
+            T[j] = nodes(z[sel] if sel.sum() >= 200 else z)
+        _MIX[month] = (T, len(f))
+    return _MIX[month][0]
+
+
+def mix_p_under(bp, line, mu, nodes, al, a, b):
+    """P(under | no push) of one leg under the minutes mixture."""
+    g = nodes ** al
+    mn = max(mu, .003) * g / (g * WW).sum()
+    vn = a * np.maximum(mn, .02) ** b
+    if bp.startswith("fantasy"):
+        t = max(line - .5, -1.)
+        i = math.floor(t)
+        F = lambda k: 0. if k < 0 else float((WW * st.norm.cdf((k + .5 - mn) / np.sqrt(np.maximum(vn, 1.)))).sum())
+        return F(i) * (1 - (t - i)) + F(i + 1) * (t - i)
+    mm = np.maximum(mn, .003)
+    ph = np.clip(np.maximum(vn / mm, 1.001), 1.001, 200.)
+    F = lambda k: 0. if k < 0 else float((WW * st.nbinom.cdf(k, mm / (ph - 1), 1 / ph)).sum())
+    fl = math.floor(line + 1e-6)
+    over = 1 - F(fl)
+    under = F(fl - 1 if abs(line - fl) < 1e-6 else fl)
+    return 1 - over / max(over + under, 1e-9)
+
+
+def window_under(legs, app):
+    x = legs[(legs.app == app) & (legs.side == "U") & (legs.line_type == "regular") & legs.player_id.notna()]
+    return x[(x.playable.isna() | truthy(x.playable)) & ~truthy(x.is_alt)].copy()
+
+
+def sel_mix(rid, d, days, live):
+    month = d[:7] + "-01"
+    pm = conn.execute("SELECT max(month) FROM nba_research.x2_dist_params WHERE run='final' AND family='mix' AND month<=%s", (month,)).fetchone()[0]
+    if pm is None:
+        raise InputMissing("no x2_dist_params run final family mix for the month")
+    par = {p: v for p, v in conn.execute("SELECT prop, params FROM nba_research.x2_dist_params WHERE run='final' AND family='mix' AND month=%s", (pm,)).fetchall()}
+    ids = dict(conn.execute("SELECT prop, prop_id FROM nba_research.x2_baseline_v2_props").fetchall())
+    alias = dict(conn.execute("SELECT app_prop, prop FROM nba_research.x2_baseline_v2_alias").fetchall())
+    base = {r[0]: (r[1], r[2], r[3]) for r in conn.execute(
+        "SELECT DISTINCT ON (player_id) player_id, exp_min, min_sd, mean FROM nba_research.x2_baseline_v2_rows WHERE game_date=%s AND layer='D' "
+        "ORDER BY player_id, game_id", (d,)).fetchall()}
+    if not base:
+        raise InputMissing("x2_baseline_v2 layer D has no rows for the date")
+    legs = full_legs(days, d)
+    if not len(legs):
+        raise InputMissing("no window-board legs")
+    T = mix_table(month)
+    f = window_under(legs, "prizepicks")
+    score = []
+    for pid, pr, line in zip(f.player_id, f["prop"], f.line):
+        bp = alias.get(pr, pr)
+        v = base.get(int(pid))
+        mu = None if v is None or bp not in par or bp not in ids else v[2][ids[bp]]
+        if mu is None or mu != mu:
+            score.append(np.nan)
+            continue
+        em, sd = float(v[0]), np.nan if v[1] is None else float(v[1])
+        q = par[bp]
+        score.append(mix_p_under(bp, float(line), float(mu), T[int(mix_cells(em, sd))], q["alpha"], q["cond_var_a"], q["cond_var_b"]))
+    f["score"] = score
+    f = f[f.score.notna()].copy()
+    f["m997"] = f.player_id.astype(int) % 997
+    x = head(f, 10, ["score", "m997", "line"], [False, True, True])
+    x = x[x["rank"] <= 10].assign(break_even=BE6)
+    return x, len(f), f"mix:params{pm}"
+
+
+PAIRS = [("dreb", "reb"), ("oreb", "reb"), ("fg2a", "fga"), ("fg3a", "fga"), ("fg2m", "fgm"), ("fgm", "fga"), ("ftm", "fta"), ("fg3m", "fg3a"),
+         ("pts_q1", "pts"), ("reb_q1", "reb"), ("ast_q1", "ast"), ("pts_h1", "pts"), ("pra_h1", "pra")]
+
+
+def box_history(pids, before):
+    """appearances (mins>0) of these players before the date, with first-quarter / first-half columns, as research_x2_r5test.boxes."""
+    inl = ",".join(str(int(p)) for p in pids)
+    stats = ["pts", "reb", "ast", "fg3m", "fg3a", "fga", "fgm", "fta", "ftm", "oreb", "dreb"]
+    cols = "replace(nba_player_id::text,'nba_','')::bigint pid, game_id::bigint gid, game_date::text d, " + ",".join(f"{c}::float8 {c}" for c in stats)
+    g = qc(" UNION ALL ".join(f"SELECT {cols} FROM nba_stats.player_game_log{s} WHERE min>0 AND game_date>='2024-10-01' AND game_date<'{before}' "
+                              f"AND replace(nba_player_id::text,'nba_','')::bigint IN ({inl})" for s in ("", "_postseason")))
+    g = g.drop_duplicates(["pid", "d"]).sort_values(["pid", "d"]).reset_index(drop=True)
+    w = f"replace(player_id::text,'nba_','')::bigint IN ({inl}) AND period<=2"
+    Q = pd.concat([qc(f"SELECT replace(player_id::text,'nba_','')::bigint pid, game_id::bigint gid, period, pts::float8 pts, (oreb+dreb)::float8 reb, ast::float8 ast "
+                      f"FROM nba_research.x2_raw_player_period WHERE game_date>='2024-10-01' AND {w}"),
+                   qc(f"SELECT replace(player_id::text,'nba_','')::bigint pid, game_id::bigint gid, period, pts::float8 pts, reb::float8 reb, ast::float8 ast "
+                      f"FROM nba_stats.player_period_log WHERE game_date>='2024-10-01' AND {w}")]).drop_duplicates(["pid", "gid", "period"])
+    for nm, sel in (("q1", Q.period == 1), ("h1", Q.period <= 2)):
+        s = Q[sel].groupby(["pid", "gid"])[["pts", "reb", "ast"]].sum().rename(columns={c: f"{c}_{nm}" for c in ("pts", "reb", "ast")}).reset_index()
+        g = g.merge(s, on=["pid", "gid"], how="left")
+    g["pra_h1"] = g.pts_h1 + g.reb_h1 + g.ast_h1
+    g["fg2a"], g["fg2m"] = g.fga - g.fg3a, g.fgm - g.fg3m
+    g["pra"] = g.pts + g.reb + g.ast
+    return {int(k): v for k, v in g.groupby("pid")}
+
+
+def sel_derived(rid, d, days, live):
+    legs = full_legs(days, d)
+    if not len(legs):
+        raise InputMissing("no window-board legs")
+    tab = "x2_base2" if conn.execute("SELECT 1 FROM nba_research.x2_base2 WHERE game_date=%s LIMIT 1", (d,)).fetchone() else "x2_daily_base"
+    ids = dict(conn.execute("SELECT prop, prop_id FROM nba_research.x2_base2_props").fetchall())
+    base = dict(conn.execute(f"SELECT DISTINCT ON (player_id) player_id, mean::text FROM nba_research.{tab} WHERE game_date=%s ORDER BY player_id", (d,)).fetchall())
+    if not base:
+        raise InputMissing("neither x2_base2 nor x2_daily_base has the date (eligibility needs a baseline row)")
+    base = {p: v.strip("{}").split(",") for p, v in base.items()}
+    E = legs[legs.player_id.notna() & (legs.playable.isna() | truthy(legs.playable))].copy()
+    E["bp"] = E["prop"].map(PROPMAP).fillna(E["prop"])
+    m = pd.to_numeric(E.mult, errors="coerce")
+    E["be"] = np.where(E.app.isin(["prizepicks", "betr"]), BE6, np.where(E.app == "underdog", 6.5 ** (-1 / 3) / m,
+                                                                        np.where(E.app.isin(["sleeper", "fliff"]), 1 / m, np.nan)))
+    alt, lt = truthy(E.is_alt), E.line_type
+    has = [int(p) in base and b in ids and base[int(p)][ids[b]] != "NULL" for p, b in zip(E.player_id, E.bp)]
+    keep = np.array(has) & np.isfinite(E.be) & (E.be > 0) & (E.be < 1.0001) & (
+        ((E.app == "prizepicks") & (lt == "regular") & ~alt)
+        | ((E.app == "underdog") & lt.isin(["regular", "higher_payout", "lower_payout"]) & ~alt & (E.mult_src != "default") & E.mult.notna())
+        | ((E.app == "betr") & (lt == "regular"))
+        | (E.app.isin(["sleeper", "fliff"]) & (lt == "regular") & ~alt & E.mult.notna()))
+    E = E[keep].sort_values(["app", "name_key", "bp", "line", "side"], kind="stable")
+    J = []
+    for ch, par in PAIRS:
+        C = E[(E.bp == ch) & (E.side == "U")]
+        P = E[E.bp == par]
+        if not len(C) or not len(P):
+            continue
+        own = P.drop_duplicates(["app", "name_key", "side"])[["app", "name_key", "side", "line"]].rename(columns={"line": "pline"})
+        anyl = P.drop_duplicates(["name_key"])[["name_key", "line"]].rename(columns={"line": "pline_any"})
+        j = C.merge(own, on=["app", "name_key", "side"], how="left").merge(anyl, on="name_key", how="left")
+        j["pline"] = j.pline.fillna(j.pline_any)
+        J.append(j[j.pline > 0].assign(ch=ch, par=par))
+    if not J:
+        return E.iloc[:0].assign(rank=[], score=[], break_even=[]), 0, "box_share:" + tab
+    J = pd.concat(J, ignore_index=True)
+    hist = box_history(sorted({int(p) for p in J.player_id}), d)
+    share, sd = [], []
+    for pid, ch, par in zip(J.player_id, J.ch, J.par):
+        s_, sd_ = np.nan, np.nan
+        g = hist.get(int(pid))
+        if g is not None:
+            a, b = g[ch].values[-20:].astype(float), g[par].values[-20:].astype(float)
+            ok = np.isfinite(a) & np.isfinite(b)
+            if ok.sum() >= 8 and b[ok].sum() > 0:
+                s_ = a[ok].sum() / b[ok].sum()
+                sd_ = max(float((a[ok] - b[ok] * s_).std()), .5)
+        share.append(s_)
+        sd.append(sd_)
+    J["mis"] = J.line.astype(float) - J.pline.astype(float) * np.array(share)
+    J["score"] = J.mis / np.array(sd)
+    S = J[(J.mis >= .5) & J.score.notna()]
+    x = S.sort_values(["score", "name_key", "app", "bp", "line"], ascending=[False, True, True, True, True], kind="stable").drop_duplicates("name_key").head(10).copy()
+    x["rank"] = np.arange(1, len(x) + 1)
+    x["break_even"] = x.be
+    return x, len(J), "box_share:" + tab
+
+
+SELECTORS = {"rank": sel_rank, "tie": sel_tie, "mix": sel_mix, "derived": sel_derived}
+
+
+def pick_values(x, d):
+    snap = getattr(x, "snapshot_ts", None)
+    snap = None if snap is None or pd.isna(snap) else pd.Timestamp(snap).to_pydatetime()
+    mult = None if pd.isna(x.mult) else float(x.mult)
+    src = getattr(x, "mult_src", None)
+    return dict(player_id=int(x.player_id), name_key=x.name_key, prop=x.prop, line=float(x.line), side=x.side, line_type=x.line_type, mult=mult,
+                mult_src=None if src is None or pd.isna(src) else src, breakeven=float(x.break_even), score=float(x.score), snap=snap,
+                late=bool(getattr(x, "late_capture", False)), priced=not pd.isna(x.p_mkt), whole=whole_half(x.line), group=prop_group(x.prop))
+
+
+def select_new(rid, d, days, live):
+    r = NEW_RULES[rid]
+    if r["needs"]:
+        raise InputMissing(r["needs"])
+    return SELECTORS[r["kind"]](rid, d, days, live)
+
+
+def run_new(days, board, bad):
+    """R26+ forward path. A failing rule is recorded and never stops the run."""
+    for d in board:
+        if d < NEW_FIRST_DATE:
+            continue
+        cal = conn.execute("SELECT min(game_datetime_utc) FROM nba_calendar.games WHERE game_date=%s", (d,)).fetchone()[0]
+        done = {a: b for a, b in conn.execute("SELECT rule_id, status FROM nba_research.x2_fwd_days WHERE game_date=%s", (d,)).fetchall()}
+        for rid, r in NEW_RULES.items():
+            if done.get(rid) == "selected" or rid in bad:
+                continue
+            x, n_pool, src = None, 0, None
+            try:
+                if not r["needs"] and (cal is None or datetime.now(timezone.utc) >= cal):
+                    status, note = "missed_pre_tip", "not selected before the first tip: no forward pick"
+                else:
+                    x, n_pool, src = select_new(rid, d, days, live=True)
+                    status, note = ("selected", "") if len(x) else ("no_legs", "no leg qualifies (retried next run)")
+            except InputMissing as e:
+                status, note = "input_missing", f"not scored: input missing - {e}"
+            except Exception as e:
+                status, note = "error", f"{type(e).__name__}: {e}"[:300]
+                log(f"{d} {rid} ERROR {note}")
+            try:
+                now = datetime.now(timezone.utc)
+                if status == "selected" and now >= cal:
+                    status, note = "missed_pre_tip", "selection finished after the first tip: not stored"
+                log(f"{d} {rid}: pool {n_pool} picks {len(x) if x is not None else 0} {status} {note[:120]}")
+                if not WRITE:
+                    if status == "selected":
+                        print(x[["rank", "name_key", "prop", "line", "score"]].to_string(index=False), flush=True)
+                    continue
+                with conn.transaction():
+                    n = 0
+                    if status == "selected":
+                        for y in x.itertuples(index=False):
+                            v = pick_values(y, d)
+                            app = y.app
+                            conn.execute(
+                                "INSERT INTO nba_research.x2_fwd_picks (rule_id, game_date, rank, player_id, name_key, prop, line, side, line_type, mult, "
+                                "mult_src, breakeven, score, baseline_src, snapshot_ts, first_tip, late_capture, evidence, app, priced, whole_or_half, "
+                                "prop_group, market_class, sharp_price) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                                (rid, d, int(y.rank), v["player_id"], v["name_key"], v["prop"], v["line"], v["side"], v["line_type"], v["mult"],
+                                 v["mult_src"], v["breakeven"], v["score"], src, v["snap"], cal, v["late"], "forward", app, v["priced"], v["whole"],
+                                 v["group"], market_class(app, v["prop"]), v["priced"]))
+                            n += 1
+                    conn.execute("INSERT INTO nba_research.x2_fwd_days (rule_id, game_date, status, n_pool, n_picks, baseline_src, note) "
+                                 "VALUES (%s,%s,%s,%s,%s,%s,%s) ON CONFLICT (rule_id, game_date) DO UPDATE SET status=excluded.status, "
+                                 "n_pool=excluded.n_pool, n_picks=excluded.n_picks, baseline_src=excluded.baseline_src, note=excluded.note, updated_at=now()",
+                                 (rid, d, status, int(n_pool), int(n), src, note))
+            except Exception as e:
+                log(f"{d} {rid} ERROR while storing: {type(e).__name__}: {e}"[:300])
+
+
+def dry(days, d):
+    """self-test on a date already played: selections go to x2_fwd_dryrun only, then are graded there."""
+    conn.execute("DELETE FROM nba_research.x2_fwd_dryrun WHERE game_date=%s", (d,))
+    md("")
+    md(f"## DRY RUN {d} (not forward evidence; table x2_fwd_dryrun)")
+    md("| rule | code | status | pool | picks | hit | miss | void | half | whole | priced | official src | note |")
+    md("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for rid, r in NEW_RULES.items():
+        x, n_pool, src, status, note = None, 0, None, "selected", ""
+        try:
+            x, n_pool, src = select_new(rid, d, days, live=False)
+            if not len(x):
+                status = "no_legs"
+        except InputMissing as e:
+            status, note = "input_missing", f"not scored: input missing - {e}"
+        except Exception as e:
+            status, note = "error", f"{type(e).__name__}: {e}"[:300]
+            log(f"DRY {rid} ERROR {note}")
+        if status == "selected":
+            for y in x.itertuples(index=False):
+                v = pick_values(y, d)
+                rec = days.L.rec.get((v["player_id"], date.fromisoformat(d)))
+                act, res = None, "void"
+                if rec is not None and rec["played"]:
+                    try:
+                        act = stat_value(v["prop"], rec)
+                        if abs(act - v["line"]) > 1e-6:
+                            res = "hit" if (act > v["line"]) == (v["side"] == "O") else "miss"
+                    except (KeyError, TypeError):
+                        res = None
+                conn.execute("INSERT INTO nba_research.x2_fwd_dryrun (rule_id, game_date, rank, player_id, name_key, app, prop, line, side, line_type, "
+                             "mult, breakeven, score, baseline_src, result, stat_actual, whole_or_half, priced, prop_group, status, n_pool, graded_at) "
+                             "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now())",
+                             (rid, d, int(y.rank), v["player_id"], v["name_key"], y.app, v["prop"], v["line"], v["side"], v["line_type"], v["mult"],
+                              v["breakeven"], v["score"], src, res, act, v["whole"], v["priced"], v["group"], status, int(n_pool)))
+        else:
+            conn.execute("INSERT INTO nba_research.x2_fwd_dryrun (rule_id, game_date, status, n_pool) VALUES (%s,%s,%s,%s)", (rid, d, status, int(n_pool)))
+        annotate("x2_fwd_dryrun")
+        c = conn.execute("SELECT count(rank), count(*) FILTER (WHERE result='hit'), count(*) FILTER (WHERE result='miss'), "
+                         "count(*) FILTER (WHERE result='void'), count(*) FILTER (WHERE whole_or_half='half'), count(*) FILTER (WHERE whole_or_half='whole'), "
+                         "count(*) FILTER (WHERE priced), coalesce(string_agg(DISTINCT official_src, ','), '-') FROM nba_research.x2_fwd_dryrun "
+                         "WHERE rule_id=%s AND game_date=%s", (rid, d)).fetchone()
+        md(f"| {rid} | {r['code']} | {status} | {n_pool} | " + " | ".join(str(v) for v in c) + f" | {note[:90]} |")
+    md("")
+    md("| rule | # | app | player | prop | line | score | break-even | result | official |")
+    md("|---|---|---|---|---|---|---|---|---|---|")
+    for q in conn.execute("SELECT rule_id, rank, app, name_key, prop, line, score, breakeven, result, official_status, official_src FROM nba_research.x2_fwd_dryrun "
+                          "WHERE game_date=%s AND rank IS NOT NULL ORDER BY rule_id, rank", (d,)).fetchall():
+        md(f"| {q[0]} | {q[1]} | {q[2]} | {q[3]} | {q[4]} | {q[5]:g} | {q[6]:.3f} | {q[7]:.3f} | {q[8]} | {q[9]} ({q[10]}) |")
+
+
+def forward_new(days):
+    """after run(): register, select R26+, grade, flag, rebuild the log. Nothing here changes an R1-R25 selection."""
+    a = max(ENV.get("FROM") or START, NEW_FIRST_DATE)
+    b = ENV.get("TO") or datetime.now(timezone(timedelta(hours=-8))).date().isoformat()
+    board = [r[0].isoformat() for r in conn.execute(
+        "SELECT DISTINCT game_date FROM nba_market.board_snapshots WHERE bookmaker IN ('prizepicks','underdog','betr','fliff') "
+        "AND snapshot_label='window' AND game_date BETWEEN %s AND %s ORDER BY 1", (a, b))]
+    bad = register() if WRITE else set()
+    run_new(days, board, bad)
+    if WRITE:
+        grade(days)
+        annotate("x2_fwd_picks")
+        report()
+
+
 if __name__ == "__main__":
-    bs = baselines()
+    bs = baselines() if MODE != "dry" else []
     days = Days()
+    if MODE == "dry":                     # self-test of R26+ on a played date; writes no forward pick
+        register()
+        annotate("x2_fwd_picks")
+        dry(days, ENV.get("DRY_DATE") or "2026-12-23")
     if MODE in ("all", "check"):
         check(days, bs)
     if MODE in ("all", "run"):
         run(days, bs)
+        try:
+            forward_new(days)
+        except Exception as e:            # R26+ never breaks the R1-R25 run
+            log(f"R26+ step failed: {type(e).__name__}: {e}"[:400])
     for k, v in NOT_SCORED.items():
         log(f"{k} not scored: {v}")
     log("DONE")
