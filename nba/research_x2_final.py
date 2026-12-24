@@ -576,10 +576,11 @@ def main():
     log("chosen", pick)
     matrix(E[np.isfinite(E["h_" + pick])], pick)
     matrix_key = "h_" + pick
-    # per-app score-above-zero legs
-    S = V[np.isfinite(V.be) & (V[matrix_key] / V.be > 1)]
-    a = S.assign(ret=S.y / S.be - 1).groupby(["season", "app", "ltype"]).agg(n=("y", "size"), days=("d", "nunique"), hit=("y", "mean"), pred=(matrix_key, "mean"), be=("be", "mean"), roi=("ret", "mean")).reset_index()
-    emit("positive_score", a.round(4).to_dict("records"))
+    # per-app score-above-zero legs, for each design (shows how much the selected tail is over-stated)
+    for des in ["b_r", "c", "c_nobase", "c_app"]:
+        col = "h_" + des; S = V[np.isfinite(V.be) & (V[col] / V.be > 1)]
+        a = S.assign(ret=S.y / S.be - 1).groupby(["season", "app", "ltype"]).agg(n=("y", "size"), days=("d", "nunique"), hit=("y", "mean"), pred=(col, "mean"), be=("be", "mean"), roi=("ret", "mean")).reset_index()
+        a["design"] = des; emit("positive_score", a.round(4).to_dict("records"))
     # ---- parameters of the chosen design, per month (what live mode loads)
     bd = pick[0]; use_r = pick.endswith("_r"); RP = RPAR[bd] if use_r else {}; blam = LAM if bd == "c" else 100.
     for m in PARS[bd]:
