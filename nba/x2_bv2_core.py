@@ -130,7 +130,7 @@ def universe(h, S, ro, box=True):
     if len(ro):
         rd = np.sort(ro.d.unique()); R = {k: g for k, g in ro.groupby("d")}; S2 = S[S.d >= rd[0]]; x = []
         for d, g in S2.groupby("d"):
-            r = R[rd[np.searchsorted(rd, np.datetime64(d), side="right") - 1]]; z = g.merge(r[["pid", "tid"]], on="tid"); x.append(z)
+            r = R[pd.Timestamp(rd[np.searchsorted(rd, np.datetime64(d), side="right") - 1])]; z = g.merge(r[["pid", "tid"]], on="tid"); x.append(z)
         if x:
             x = pd.concat(x, ignore_index=True); k = pd.MultiIndex.from_frame(u[["pid", "d"]]); x = x[~pd.MultiIndex.from_frame(x[["pid", "d"]]).isin(k)]
             x["src"] = 2; u = pd.concat([u, x[cols]], ignore_index=True)
