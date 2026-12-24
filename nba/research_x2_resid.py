@@ -813,6 +813,7 @@ def main():
                                      "pred": round(float(best[m][k].mean()), 4), "hit": round(float(y[m][k].mean()), 4),
                                      "mkt": round(float(base[m][k].mean()), 4)})
         all_p[np.where(pm)[0]] = best
+        all_p2[np.where(pm)[0]] = finals.get("blend_all", p_ref)
         save(run + ("_sample" if STAGE == "sample" else ""))
     # app-level evaluation on both populations together
     evaluate_app_rows(d, u, all_p)
