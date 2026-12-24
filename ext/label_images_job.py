@@ -27,6 +27,9 @@ def exact_code(e):
         return False
     if sum(int(c) * (3 if i % 2 == 0 else 1) for i, c in enumerate(reversed(e[:-1]))) % 10 != (10 - int(e[-1])) % 10:
         return False
+    short = e.lstrip("0")
+    if len(short) == 8 and (short[0] == "2" or short == "77032812"):   # in-store codes, often zero-padded to 13 digits:
+        return False                                                  # stores and Open Food Facts reuse them for other products
     if len(e) == 8:
         return e[0] not in "02"
     return not e.zfill(13).startswith(("2", "02", "04"))
