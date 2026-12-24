@@ -246,7 +246,7 @@ def auto(c):
     while busy and time.time() - t1 < 900 and not late() and not E("NOW"): X.log("waiting for", busy); time.sleep(45); busy = c.execute(q_).fetchone()[0]     # early slates: P2B may still be running when the DAY cut-off passes
     now = now if E("NOW") else pd.Timestamp.now(tz="UTC")
     if busy: note(c, game_date=D, stage="auto", status="deferred_pipeline_running", rows=0, duration_s=time.time() - X.T0, info=info); return
-    if p3 is not None and not p3done and pd.Timedelta(0) <= p3 - now < pd.Timedelta(minutes=8): note(c, game_date=D, stage="auto", status="deferred_p3_about_to_start", rows=0, duration_s=time.time() - X.T0, info=info); return
+    if p3 is not None and not p3done and pd.Timedelta(0) <= p3 - now < pd.Timedelta(minutes=4): note(c, game_date=D, stage="auto", status="deferred_p3_about_to_start", rows=0, duration_s=time.time() - X.T0, info=info); return
     miss = sl[(sl.d < D) & ~sl.gid.isin(boxed)]
     if len(miss): note(c, game_date=D, stage="auto", status="deferred_box_scores_missing", rows=0, duration_s=time.time() - X.T0, info={**info, "missing_games": miss.gid.tolist()[:20]}); raise SystemExit(f"box scores missing for {len(miss)} finished games - CORE would not be as good as history; nothing written")
     raw = X.load(c); X.log("loaded")
