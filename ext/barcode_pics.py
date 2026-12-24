@@ -12,7 +12,12 @@ from urllib.parse import urljoin, urlsplit
 import psycopg, requests
 
 UA = "AlphaDogSaludBot/1.0 (+https://github.com/Rodantmat/colombia-product-db; product-data research)"
-MISSING = "coalesce(p.img1,'')='' and p.ean ~ '^\\d{8,14}$'"
+REFUSED = {l.strip() for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "refused_hosts.txt"))
+           if l.strip() and not l.startswith("#")}
+_REFUSED_RX = "^https?://(" + "|".join(re.escape(h) for h in sorted(REFUSED)) + ")(/|$)"
+# no picture we can use: every slot is empty or points to a host that refuses us
+NO_PIC = " and ".join(f"(coalesce(p.{c},'')='' or p.{c} ~* '{_REFUSED_RX}')" for c in ("img1", "img2", "img3"))
+MISSING = NO_PIC + " and p.ean ~ '^\\d{8,14}$'"
 CO_STORES = ["secure.carulla.com", "www.olimpica.com", "www.jumbocolombia.com", "www.locatelcolombia.com", "www.larebajavirtual.com",
              "www.megatiendas.co", "www.mercadocolsubsidio.com", "www.drogueriascolsubsidio.com", "www.drogueriascafam.com.co",
              "www.d1.com.co", "www.eurosupermercados.com.co", "www.mercacentro.com", "www.mercaldas.com"]
@@ -252,7 +257,7 @@ def page_images(text, url, ean):
 
 
 # krika answered 429 (and had no usable picture in the pages it did serve): leave it alone
-SKIP_HOSTS = {"www.krika.co"}
+SKIP_HOSTS = {"www.krika.co"} | REFUSED
 
 
 def stage_pages(con, only=None):
@@ -295,7 +300,8 @@ def stage_pages(con, only=None):
 def stage_apply(con):
     from PIL import Image
     rows = con.execute("""select c.ean, c.url from cpdb.pic_candidates c join cpdb.products p using(ean)
-        where coalesce(p.img1,'')='' and c.status='new' and not cpdb.img_is_junk(c.url, c.ean)""").fetchall()
+        where """ + NO_PIC + """ and c.status='new' and not cpdb.img_is_junk(c.url, c.ean)""").fetchall()
+    rows = [r for r in rows if urlsplit(r[1]).hostname not in REFUSED]
     streak, blocked, slots, lock = collections.Counter(), set(), collections.defaultdict(lambda: threading.Semaphore(3)), threading.Lock()
 
     def check(row):
@@ -338,9 +344,9 @@ def stage_apply(con):
     good = collections.defaultdict(list)
     # store catalogue photos first (studio shots), then the store page, then the crowd-sourced photo
     for ean, url, key, md5 in con.execute("""select c.ean, c.url, cpdb.img_key(c.url), c.md5 from cpdb.pic_candidates c join cpdb.products p using(ean)
-            where c.status='ok' and coalesce(p.img1,'')=''
+            where c.status='ok' and """ + NO_PIC + """
             order by c.ean, case when c.source like 'vtex:%' then 0 when c.source like 'page:%' then 1 else 2 end, c.rank, c.url""").fetchall():
-        if (key not in used or ean.lstrip("0") in url) and md5 not in [m for _, m in good[ean]] and len(good[ean]) < 3:
+        if urlsplit(url).hostname not in REFUSED and (key not in used or ean.lstrip("0") in url) and md5 not in [m for _, m in good[ean]] and len(good[ean]) < 3:
             good[ean].append((url, md5))
     good = {e: [u for u, _ in v] for e, v in good.items() if v}
     con.execute("""create table if not exists cpdb.img_bak_barcode_pics (ean text, img1 text, img2 text, img3 text, new_img1 text,
@@ -350,9 +356,9 @@ def stage_apply(con):
         u = u + [None] * (3 - len(u))
         with con.transaction():
             con.execute("""insert into cpdb.img_bak_barcode_pics (ean,img1,img2,img3,new_img1)
-                           select ean,img1,img2,img3,%s from cpdb.products where ean=%s and coalesce(img1,'')=''""", (u[0], ean))
-            r = con.execute("""update cpdb.products set img1=%s, img2=%s, img3=%s, updated_at=now()
-                           where ean=%s and coalesce(img1,'')='' returning img1""", (*u, ean)).fetchone()
+                           select p.ean,p.img1,p.img2,p.img3,%s from cpdb.products p where p.ean=%s and """ + NO_PIC, (u[0], ean))
+            r = con.execute("""update cpdb.products p set img1=%s, img2=%s, img3=%s, updated_at=now()
+                           where p.ean=%s and """ + NO_PIC + """ returning img1""", (*u, ean)).fetchone()
         n += bool(r and r[0])
     st = dict(con.execute("select status, count(*) from cpdb.pic_candidates group by 1").fetchall())
     left = con.execute("select count(*) from cpdb.products where coalesce(img1,'')=''").fetchone()[0]

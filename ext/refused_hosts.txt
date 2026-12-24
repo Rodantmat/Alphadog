@@ -1,0 +1,21 @@
+# picture hosts that refuse our requests. We never work around a refusal: we find the picture elsewhere.
+de2kqc9pq55cj.cloudfront.net
+d38xrv9kw7sg9s.cloudfront.net
+zenu.com.co
+www.wella.com
+www.fontainesante.com
+www.krika.co
+farmaciasenante.com
+riovet.es
+www.marimontcuidaonline.com
+festival.com.co
+www.soriana.com
+www.movil.farmaciasguadalajara.com
+laika.com.co
+www.farmaciadelmercat.es
+www.flamingo.com.co
+cdn.ultrafarma.com.br
+www.farmaciaonlinemarimon.es
+farmaciaolmos.es
+www.agrocampo.com.co
+cavastowns.com
