@@ -52,7 +52,7 @@ Hold-out n = 8,677 per stat.
 - On the hold-out the full profile beats control by day-clustered z >= 2 only in log score for pra, tov and reb (reb also in MAE, z 2.4).
 - `teammate` MAE on the hold-out: z >= 2 for ast, blk, stl, pra, tov, pts (z 2.0 to 4.3). Validation agrees in size only for blk, tov, pra; ast and stl were slightly negative there.
 - `context` hurt hold-out MAE (-0.3 to -0.6%) for ast, blk, fg3m, pts, stl, tov, although `ctx_season_game_no` ranks high in feature importance. Treat season-position features as non-transferring.
-- Profile-based dispersion was worse than the control dispersion on the hold-out for pts, ast, fg3m, reb, stl (all-block), and no better elsewhere. No profile dispersion.
+- Profile-based dispersion (all blocks) was significantly worse than the control dispersion on the hold-out for pts, ast, fg3m and not significantly different for the other five. Shuffled features hurt it too, so this is mostly overfitting. No profile dispersion.
 - Calibration was measured by log score only; no reliability tables were produced.
 
 ## (b) Legs
