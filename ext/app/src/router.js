@@ -1,3 +1,4 @@
+import { photo } from "./photo.js";
 import { json, HttpError, corsHeaders, withHeaders, checkCsrf, readJson, notFound, clientIp, forbidden } from "./lib/http.js";
 import { memoryLimit, rateLimit } from "./lib/ratelimit.js";
 import { sha256Hex } from "./lib/crypto.js";
@@ -29,6 +30,10 @@ export function createHandler(deps) {
       if (m === "GET" && path === "/api/app-config") return withHeaders(appConfigHandler(), cors);
       if (path === "/api/health") return withHeaders(json({ ok: true, t: Date.now() }), cors);
       if (path.startsWith("/thumb/")) return withHeaders(await thumb(env, path), {});
+      if (m === "GET" && path.startsWith("/photo/")) {
+        const who = (await sha256Hex(clientIp(req))).slice(0, 16);
+        return withHeaders(await photo(env, url, { openSql: deps.openSql, fetch: deps.fetch, execCtx, limit: () => memoryLimit(`p:${who}`, 120, 60_000) }), {});
+      }
       if (!path.startsWith("/api/")) return withHeaders(json({ error: "not_found" }, 404), cors);
 
       const ip = await sha256Hex(clientIp(req));
