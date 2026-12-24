@@ -5,7 +5,8 @@ export const urlHash = (u) => createHash("sha1").update(String(u), "utf8").diges
 export const photoKey = (h) => `p/${h.slice(0, 2)}/${h}`;
 
 // Sites that refused our downloads are not fetched from here either.
-const REFUSED = new Set(["d38xrv9kw7sg9s.cloudfront.net", "www.flamingo.com.co", "zenu.com.co", "www.krika.co", "www.marimontcuidaonline.com", "festival.com.co", "www.fontainesante.com", "www.farmaciaonlinemarimon.es"]);
+const REFUSED = new Set(["d38xrv9kw7sg9s.cloudfront.net", "www.flamingo.com.co", "zenu.com.co", "www.krika.co", "www.marimontcuidaonline.com", "festival.com.co", "www.fontainesante.com", "www.farmaciaonlinemarimon.es",
+  "cavastowns.com", "riovet.es"]);
 const MAX = 3 * 1024 * 1024;
 
 function imageType(b) {

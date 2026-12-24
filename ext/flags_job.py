@@ -25,6 +25,7 @@ WITH lr AS (
   -- only reads that carry claims/allergen lists (free-tier label reads); our own OCR reads have neither and are large
   WHERE r.result ? 'claims_certifications' OR r.result ? 'allergens'
   GROUP BY ean),
+rv AS (SELECT DISTINCT ean FROM cpdb.ingredients_fill_log WHERE source_key LIKE 'revert%%'),
 off AS (
   SELECT DISTINCT ON (ean) ean, specs FROM cpdb.listings WHERE source IN ('off','obf','opf','opff') ORDER BY ean, source),
 inv AS (
@@ -32,9 +33,9 @@ inv AS (
   FROM cpdb.product_invima pi LEFT JOIN cpdb.invima i ON i.expediente = pi.expediente GROUP BY pi.ean)
 SELECT p.ean, p.name, p.category, p.ingredients,
        lr.claims, lr.allergens, off.specs, inv.grupo,
-       to_jsonb(n) AS nutr, to_jsonb(s) AS seals
+       to_jsonb(n) AS nutr, to_jsonb(s) AS seals, rv.ean IS NOT NULL AS reverted
 FROM cpdb.products p
-LEFT JOIN lr USING (ean) LEFT JOIN off USING (ean) LEFT JOIN inv USING (ean)
+LEFT JOIN lr USING (ean) LEFT JOIN rv USING (ean) LEFT JOIN off USING (ean) LEFT JOIN inv USING (ean)
 LEFT JOIN cpdb.nutrition_100 n USING (ean) LEFT JOIN cpdb.seals_final s USING (ean)
 """
 
@@ -61,9 +62,10 @@ def main():
         rd.itersize = 5000
         rd.execute(Q)
         with cur.copy("COPY pf_stage (ean, domain, has_ingredients, claims, flags, version) FROM STDIN") as cp:
-            for ean, name, cat, ingr, claims, lal, specs, grupo, nutr, seals in rd:
+            for ean, name, cat, ingr, claims, lal, specs, grupo, nutr, seals, reverted in rd:
                 specs = specs or {}
-                ing = ingr or specs.get("ingredients_text")
+                # a list rejected on review must not come back through the raw Open*Facts text
+                ing = ingr or (None if reverted else specs.get("ingredients_text"))
                 nu = None
                 if nutr:
                     nu = {k: (float(v) if isinstance(v, (int, float)) or (isinstance(v, str) and v.replace('.', '', 1).isdigit()) else v)
