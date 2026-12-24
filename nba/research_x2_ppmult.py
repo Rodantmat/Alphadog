@@ -298,7 +298,7 @@ def main():
     R["pid"] = pidnorm(R.pid); R["side"] = np.where(R.side.astype(str).str.lower().isin(["under", "less"]), "Under", "Over")
     C = q(c, "SELECT asof::text asof, lt, side, a::float8 a, b::float8 b, c::float8 c FROM nba_score.roi_coef WHERE app='prizepicks' AND asof >= '2026-11-01'")
     def coef(d, lt, side):
-        x = C[(C.lt == lt) & (C.side.astype(str).str.lower() == side.lower()) & (C.asof <= d)].sort_values("asof")
+        x = C[(C["lt"] == lt) & (C["side"].astype(str).str.lower() == side.lower()) & (C["asof"] <= d)].sort_values("asof")
         return (np.nan,) * 3 if not len(x) else (x.a.iloc[-1], x.b.iloc[-1], x.c.iloc[-1])
     cc = {k: coef(*k) for k in set(zip(R.d, R.kind, R.side))}
     coefs = lambda X_: np.array([cc[k] for k in zip(X_.d, X_.kind, X_.side)], float)
