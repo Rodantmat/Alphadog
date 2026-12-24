@@ -120,7 +120,8 @@ class Logs:
         for (_p, d, qq) in quarter:
             qdates[qq].add(d)
         self.rec, self.by_player, self.season_names, self.team_day = {}, defaultdict(list), defaultdict(dict), {}
-        for r in df.sort_values("game_date").itertuples(index=False):
+        votes = defaultdict(lambda: defaultdict(int))
+        for r in df.sort_values("game_date", kind="mergesort").itertuples(index=False):
             pid, d = int(r.pid), r.game_date
             rec = {c.upper(): (getattr(r, c) if getattr(r, c) is not None and getattr(r, c) == getattr(r, c) else 0.0) for c in LOGCOLS}
             rec["NBA_FANTASY_PTS"] = r.fp if r.fp is not None and r.fp == r.fp else None
