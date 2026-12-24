@@ -181,7 +181,7 @@ def features(h, t, S, rows):
     def rates(ix, pr):
         J = np.maximum(ix, 0); a = Sm[J][:, hli, si]; b = Wm[J][:, hli, si]; a[ix < 0] = 0; b[ix < 0] = 0; pr0 = np.nan_to_num(pr); return np.where(b + K > 0, (a + K * pr0) / (b + K), np.nan)
     # opponent factor: decayed actual / expected (own as-of rate x actual minutes), overall and by position
-    prh, _ = prior(pv, hd); ixh = lookup(pv, hd, pv, hd); E = rates(ixh, prh) * MIN[:, None]; bad = np.isnan(E) | ~okA | np.isnan(prh); E = np.where(bad, 0., E); Ao = np.where(bad, 0., A)
+    prh = prior(pc_h, hd); ixh = lookup(pv, hd, pv, hd); E = rates(ixh, prh) * MIN[:, None]; bad = np.isnan(E) | ~okA | np.isnan(prh); E = np.where(bad, 0., E); Ao = np.where(bad, 0., A)
     def tstate(mask):
         g = pd.DataFrame(np.hstack([Ao[mask], E[mask]])); g["o"] = h.opp.values[mask]; g["d"] = hd[mask]; g = g.groupby(["o", "d"]).sum().sort_index(); k = g.index.get_level_values(0).values
         X = g.values; out, _ = _ew(X, np.zeros_like(X), k.astype(np.int64), np.zeros(len(X), np.int64), np.array([.5 ** (1 / 25)]), 1.); return k, g.index.get_level_values(1).values, out[:, 0]
