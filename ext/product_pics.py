@@ -6,7 +6,9 @@ Usage: python product_pics.py [max=400]"""
 import os, sys, time, psycopg
 from urllib.parse import urlsplit
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_argv, sys.argv = sys.argv, [sys.argv[0], os.devnull]   # api_image_search reads argv when imported
 import api_image_search as A
+sys.argv = _argv
 import barcode_pics as B
 
 CAP = 2300   # lifetime Serper calls shared with api_image_search (2,500 free, keep a margin)
