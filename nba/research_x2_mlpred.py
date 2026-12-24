@@ -473,6 +473,11 @@ def main():
         ctx["proto"] = old["prototype"]["mp"]; curves(ctx)
         if c: save_eval(c, "curves")
         log("DONE"); return
+    if STAGE == "bench":        # line benchmark and leak audit from the stored tables, no training of the engine
+        LC, LD = stored(c, ctx); log("stored rows", int(LD.oof.sum())); rp = []
+        for s in ("pts", "reb", "pra"):         # must reproduce model_comparison of STAGE=full
+            for se in ("2024-25", "2025-26", "2026-27"): i = np.flatnonzero(LD.oof & ctx["played"] & np.isfinite(old["prototype"]["mp"]) & np.isfinite(old["v2_day"]["mp"]) & (ctx["rows"].season == se).values); F = ladder(LD, s, i); yv = ctx["y"][s].values[i]; rp.append((s, se, len(i), crps(F, yi(s, yv)).mean(), nlog(F, yi(s, yv)).mean()))
+        show("stored_reproduces", pd.DataFrame(rp, columns=["stat", "season", "n", "crps", "log_score"])); benchmark(c, ctx, LD, LC, old); log("benchmark done"); leak(raw, ex, stat, ctx); save_eval(c, "bench"); log("DONE"); return
     LD = Layer("day", np.hstack([ctx["C"], ctx["A"]]), ctx["cn"] + ctx["an"], True); LC = Layer("core", ctx["C"], ctx["cn"], False); wr = STAGE == "full" and c is not None
     for fi, f in enumerate(FOLDS):
         for L in (LC, LD): run_fold(L, fi, f, ctx)
