@@ -75,7 +75,7 @@ WHERE layer = 'C' AND formula_version = (SELECT formula_version FROM nba_researc
 -- price one board line. p_prop = our prop name or any app name in x2_baseline_v2_alias
 CREATE OR REPLACE FUNCTION nba_research.x2_bv2_price(p_date date, p_layer "char", p_player int, p_prop text, p_line float8) RETURNS TABLE (p_over float8, p_under float8, p_push float8, mean real, exp_min real, exp_out boolean) LANGUAGE sql STABLE AS $f$
   SELECT x[1], x[2], x[3], mean, exp_min, exp_out FROM (SELECT nba_research.x2_bv2_px(v.dist, v.mean::float8, v.phi, p_line, v.g) x, v.mean, v.exp_min, v.exp_out FROM nba_research.x2_baseline_v2_v v
-    WHERE v.game_date = p_date AND v.layer = p_layer AND v.player_id = p_player AND v.prop = coalesce((SELECT a.prop FROM nba_research.x2_baseline_v2_alias a WHERE a.app_prop = p_prop), p_prop)) z $f$;
+    WHERE v.game_date = p_date AND v.layer = p_layer AND v.player_id = p_player AND v.prop = coalesce((SELECT a.prop FROM nba_research.x2_baseline_v2_alias a WHERE a.app_prop = p_prop), p_prop) ORDER BY (coalesce(v.status, '') = 'X') LIMIT 1) z $f$;   -- one row: a player listed by a new team today is priced for the new team
 """
 AL = {"points": "pts", "rebounds": "reb", "assists": "ast", "threes_made": "fg3m", "threes_attempted": "fg3a", "steals": "stl", "blocks": "blk", "turnovers": "tov", "two_pointers_attempted": "fg2a", "two_pointers_attempts": "fg2a", "two_pointers_made": "fg2m",
       "personal_fouls": "pf", "pts_reb": "pr", "pts_ast": "pa", "reb_ast": "ra", "fantasy_points": "fantasy", "fantasy_score": "fantasy", "double_double": "dd", "to_record_a_double_double": "dd", "triple_double": "td", "to_record_a_triple_double": "td",
