@@ -575,7 +575,7 @@ def evaluate_app_rows(d, u, p_over):
                 be = base / (mult.loc[a.index] if POP == "alt" else mm.loc[a.index])
             for season, ix in a.groupby("season").groups.items():
                 days = a.loc[ix].game_date.nunique()
-                for who, col in [("model", "p"), ("market", "pm")]:
+                for who, col in [("model", "p"), ("market", "pm"), ("model_priced", "p")]:
                     for margin in [0.0, 0.02, 0.04]:
                         sel = a.loc[ix]
                         s = sel[(sel[col] > be.loc[ix] + margin) & sel.won.notna()]
