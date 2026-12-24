@@ -103,6 +103,9 @@ def cols(rows, layer, o, PH, b, fx, status, cuts):
     lo, hi, sd = X.minq(b["Cd" if layer == "C" else "Dd"], fx, o["mp"]); f = lambda v: np.asarray(v, np.float32)
     return dict(d=rows.d.values, layer=layer, pid=rows.pid.values, gid=rows.gid.values, tid=rows.tid.values, opp=rows.opp.values, home=rows.home.values, src=rows.src.values, status=np.where(status == "", "-", status) if layer == "D" else None,
                 missed=np.minimum(np.nan_to_num(fx["F"].missed.values, nan=-1), 99).astype(int), nums=np.column_stack([f(o["pp"]), f(o["mp"]), f(lo), f(hi), f(sd)]), mean=np.column_stack([f(o["MU"][s]) for s in X.PROPS]), phi=np.column_stack([np.round(X.q3(PH[s]) * 1000) for s in X.PROPS]).astype(int), cuts=cuts)
+def keep(z):
+    """CORE stores src 1, 2, 4; DAY also 5 (first listed today). Helper rows (9) are never stored."""
+    m = np.isin(z["src"], [1, 2, 4] if z["layer"] == "C" else [1, 2, 4, 5]); return {k: v[m] if isinstance(v, np.ndarray) else v for k, v in z.items()}
 def check(z):
     bad = int((~np.isfinite(z["mean"])).sum() + (~np.isfinite(z["nums"])).sum()); assert bad == 0, f"{bad} non-finite values"; assert (z["mean"] >= 0).all()
 def write(c, z, table):
