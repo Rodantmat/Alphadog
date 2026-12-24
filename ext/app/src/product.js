@@ -1,3 +1,4 @@
+import { urlHash } from "./photo.js";
 import { notFound, bad, json } from "./lib/http.js";
 import { normalizeOffNutrition } from "./scoring/index.js";
 import { scoreProduct, verdictFor } from "./scoring/index.js";
@@ -26,7 +27,8 @@ export function eanCandidates(raw) {
 }
 
 export function imgChain(p) {
-  const urls = [p.img1, p.img2, p.img3].filter(Boolean);
+  // Each picture is tried from our own storage first (R2), then from the store's link.
+  const urls = [p.img1, p.img2, p.img3].flatMap((u, i) => (u ? [`/photo/${p.ean}/${i + 1}?v=${urlHash(u)}`, u] : []));
   return { fallbacks: urls, thumb: p.img_r2 ? `/thumb/${p.img_r2}` : null };
 }
 

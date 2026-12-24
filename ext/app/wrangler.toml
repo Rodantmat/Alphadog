@@ -6,7 +6,7 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/thumb/*"]
+run_worker_first = ["/api/*", "/thumb/*", "/photo/*"]
 
 [[hyperdrive]]
 binding = "HYPERDRIVE"
@@ -15,6 +15,10 @@ id = "f6c6e778ebfe4dfa8e17d7effbeaff8b"
 [[r2_buckets]]
 binding = "THUMBS"
 bucket_name = "cpdb-thumbs"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "cpdb-photos"
 
 [vars]
 APP_ORIGIN = "https://alphadog-salud.rodolfoaamattos.workers.dev"   # exact public origin; no trailing slash

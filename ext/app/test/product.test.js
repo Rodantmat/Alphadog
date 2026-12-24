@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, it, expect } from "vitest";
 import { gtinValid, eanCandidates, buildProductResponse, productHandler, fitHandler, splitIngredients, loadProduct, fetchProductBundle } from "../src/product.js";
 import { PRICE_RULES } from "../src/price.js";
@@ -33,7 +34,8 @@ describe("buildProductResponse", () => {
   it("assembles product, score, seals, price (PUM, freshness), stores, nutrition, alerts, learn-more", () => {
     const r = buildProductResponse(prod, bundle, { now: NOW });
     expect(r.found).toBe(true);
-    expect(r.product.image).toEqual({ fallbacks: ["https://i/1.jpg", "https://i/3.jpg"], thumb: "/thumb/7702011074294.webp" });
+    const h = (u) => createHash("sha1").update(u).digest("hex");
+    expect(r.product.image).toEqual({ fallbacks: [`/photo/7702011074294/1?v=${h("https://i/1.jpg")}`, "https://i/1.jpg", `/photo/7702011074294/3?v=${h("https://i/3.jpg")}`, "https://i/3.jpg"], thumb: "/thumb/7702011074294.webp" });
     expect(r.score.value).not.toBeNull(); expect(r.score.model).toBe("food"); expect(r.score.who_gate).toBe(true);
     expect(r.verdict.word).toBe(r.score.band);
     expect(r.seals.computed).toEqual(["azucares"]); expect(r.seals.mismatch).toBe(false);
