@@ -9,7 +9,7 @@ Run: nba-research-run.yml, script=research_x2_forward.py
 Legs of a day are assembled by research_x2_legs_build.process (window board snapshot, in memory; nothing written to x2_legs).
 Selections are stored BEFORE grading and a (rule, date) that has a selection is never selected again.
 """
-import hashlib, io, os, time, warnings
+import hashlib, io, math, os, time, warnings
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 
