@@ -220,7 +220,7 @@ def compare(c, D, l, z):
 def refit_check(c, M):
     """fit the bundle of month M again from inputs that hold nothing dated in M or later, and compare it with the stored bundle: determinism and no look-ahead in the fitted part"""
     M = pd.Period(M, "M"); raw = X.load(c); D1 = min(d for d in list(raw["t"].d) + list(raw["s"].d) if d >= M.start_time); g = set(raw["h"].gid[raw["h"].d >= D1]); raw = {**raw, "h": raw["h"][raw["h"].d < D1], "p": raw["p"][~raw["p"].gid.isin(g)]}
-    h, t, rows, y, played, FX = X.assemble(raw, before=D1); stt, _, _ = day_status(c, raw, rows, played); B = bundles(c); old = B.pop(M); past = [m for m in sorted(rows.d.dt.to_period("M").unique()) if M0 <= m <= M]; X.walk(rows, y, played, FX, stt, past, B); new = B[M]; diff = []
+    lst, _ = get_listings(c, raw, D1); h, t, rows, y, played, FX = X.assemble(raw, lst, before=D1); stt = day_status(rows, played, lst); B = bundles(c); old = B.pop(M); past = [m for m in sorted(rows.d.dt.to_period("M").unique()) if M0 <= m <= M]; X.walk(rows, y, played, FX, stt, past, B); new = B[M]; diff = []
     def cmp(a, b, p):
         if isinstance(a, dict): [cmp(a[k], b.get(k), p + "/" + k) for k in a]
         elif a != b: diff.append(p)
