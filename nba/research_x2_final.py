@@ -234,6 +234,10 @@ def design_X(L, name):
     X = np.column_stack([one, xm, np.where(hb, L.xa.values, 0.) - np.where(none, 0., np.where(hb, xm, 0.)), np.where(hb, L.xc.values - L.xa.values, 0.),
                          L.xap.values * L.pair.values, L.pair.values, np.where(L.unp.values != 0, L.xap.values, 0.), L.unp.values,
                          np.where(hb, L.z.values, 0.), L.cgap.values])
+    if name == "c_nobase": X[:, [2, 3, 8]] = 0.            # ablation: no baseline probability, no availability, no line-vs-projection
+    if name == "c_app":                                    # plus an intercept and an own-price weight per app
+        a = L.app_i.values
+        X = np.column_stack([X] + [(a == k) * v for k in range(6) for v in (one, L.xap.values)])
     pri = np.zeros(X.shape[1]); pri[1] = 1.   # prior = the market alone (line-centred where there is no anchor)
     return X, pri
 
