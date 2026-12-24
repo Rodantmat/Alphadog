@@ -20,5 +20,10 @@ Not carried forward: HP thresholds (>= 57% hit 52.8%), per-prop standardised HP,
 Choose the candidate with the highest validation flat ROI among those averaging at least 3 legs a day, but only if it beats the original's
 validation ROI by at least 1.0 point. Otherwise the chosen rule is the original.
 
+## Validation result and THE CHOICE (committed before the final test was run)
+2026-02-01 to end of 2025-26, 111 days. Flat ROI: O +3.6% (505 legs, hit 57.0%), C1 +2.3, C2 +1.2, C3 +2.0, C4 +1.5, C5 +2.0.
+No candidate beats the original by 1 point. **Chosen rule = O, the unchanged original.** The final test is therefore one rule, run once.
+(Controls in validation: market-only top 5 +4.8, baseline-only top 5 +6.0, all Betr Unders -5.1.)
+
 ## Note on the final test
 2026-27 had already been looked at when the original rule was found (+11.1% reported earlier), so it is not untouched for rule O.
