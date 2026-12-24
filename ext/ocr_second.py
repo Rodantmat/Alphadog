@@ -4,7 +4,7 @@ Each photo is tried once: the outcome is kept in cpdb.label_reads.result->'v6' (
 and undone). Benchmark 2026-12-23 (ext/ocr_bench.py): see commit message.
 Usage: python ocr_second.py <shard> <nshards> <max_products> [minutes] [--dry]     Env: DATABASE_URL"""
 import concurrent.futures as cf
-import json, os, sys, time
+import json, os, re, sys, time
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")
 os.environ.setdefault("ORT_THREADS", "1")   # one core per worker process: 4 workers x 4 ORT threads crawl
 ARGS = [a for a in sys.argv[1:] if a != "--dry"]
