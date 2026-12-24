@@ -11,9 +11,12 @@ name: NBA X2 Baseline V2 (CORE after P2A, DAY before P3)
 # The crons are fallbacks at off minutes. The script decides what is due, never starts while P1/P2/P3 is running or P3 is about to start, and exits in seconds otherwise.
 on:
   workflow_run:
-    workflows: ["NBA P2A Results (last night)", "NBA P3 Afternoon Light", "NBA PP Payout Map"]
-    types: [requested, completed]     # the job condition below keeps: P2A / P3 completed, payout map requested
+    # P2B completed: on early slates it ends after the DAY cut-off, so DAY is built right then (on evening slates nothing is due and the run ends in about a minute)
+    workflows: ["NBA P2A Results (last night)", "NBA P2B Slate (today's baseline)", "NBA P3 Afternoon Light", "NBA PP Payout Map"]
+    types: [requested, completed]     # the job condition below keeps: P2A / P2B / P3 completed, payout map requested
   schedule:
+    - cron: '41 15 25 12 *'           # Christmas: first tip 17:00 UTC, DAY cut-off 15:35 UTC
+    - cron: '3 16 25 12 *'
     - cron: '23 12 * * *'
     - cron: '27 17 * * *'
     - cron: '43 20 * * *'
