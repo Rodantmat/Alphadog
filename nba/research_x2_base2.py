@@ -454,7 +454,7 @@ def oldhp(c, a, b):
     for m in pd.period_range(a, b, freq="M"):
         L.append(q(c, f"SELECT game_date d, player_id::bigint pid, prop, line::real line, baseline_hp::real old FROM nba_score.final_hp WHERE game_date>='{m.start_time.date()}' AND game_date<='{m.end_time.date()}' AND side='Over' AND player_id ~ '^[0-9]+$' AND baseline_hp IS NOT NULL"))
         log("final_hp", m, len(L[-1]))
-    x = pd.concat(L, ignore_index=True); x["prop"] = x["prop"].map(lambda s: LEG2.get(s, OLD2.get(s))); x = x[x["prop"].notna()]; x["d"] = pd.to_datetime(x.d); return x.drop_duplicates(["d", "pid", "prop", "line"])
+    x = pd.concat([z for z in L if len(z)], ignore_index=True); x["line"] = pd.to_numeric(x.line); x["old"] = pd.to_numeric(x.old); x["prop"] = x["prop"].map(lambda s: LEG2.get(s, OLD2.get(s))); x = x[x["prop"].notna()]; x["d"] = pd.to_datetime(x.d); return x.drop_duplicates(["d", "pid", "prop", "line"])
 
 
 def grade(c, h, rows, y, D, played, isoof, LAY, mm):
