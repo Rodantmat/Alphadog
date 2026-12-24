@@ -342,7 +342,7 @@ def after_fact(K, name, label, mask):
     for dim, (v, b) in dict(total=(S.total, [0, 218, 226, 232, 238, 999]), absspread=(S.absspread, [-1, 3, 6, 9.5, 13, 99])).items():
         buckets("pre_leg", dim, pd.cut(v, b).astype(str), 50)
     for dim, key in (("b2b", S.b2b), ("questionable", S.inj_status_w.fillna("none")), ("starter", pd.cut(S.starter_share_l10, [-1, .2, .8, 2])),
-                     ("min_std", pd.cut(S.min_std, [-1, 4, 6, 8, 99]))):
+                     ("min_vol", pd.cut(S.min_vol, [-1, 4, 6, 8, 99]))):
         buckets("pre_leg", dim, key.astype(str), 80)
     D = S.assign(res=S.y - S.y.mean()).groupby("d").agg(res=("res", "mean"), tot_surp=("tot_surp", "mean"), ot=("ot", "mean"), blow=("blow", "mean"),
                                                          min_surp=("min_surp", "mean"), pace=("pace", "mean"), total=("total", "mean"), absspread=("absspread", "mean"))
