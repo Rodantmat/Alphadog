@@ -461,16 +461,14 @@ Recovery route: trash schema, then export to a GitHub release, then a restore te
 
 ### (g) ROI board: goblins and demons without a real quote (X2_PPMULT_R1, SS)
 
-Live check: 36 of 36 demons shown positive were negative at the real quote (modelled 2.29x vs real 3.33x as recorded; ROI +3.2 > -11.8). Board shows 168 demons and 226 goblins as positive.
+Live check (12-17 to 12-23): 36 of 36 demons shown positive, with a captured quote, were negative at the real quote (mean factor shown 3.33x, real 2.29x; leg ROI +3.2% > -11.8%). The ROI board shows 168 demons and 226 goblins as positive.
 
 | Option | Effect | Cost |
 |---|---|---|
-| Hide unquoted alternates from "positive" | no false positives | fewer rows |
+| Hide unquoted alternates from "positive" | no false positives from estimates | fewer rows |
 | Show as estimate with the corrected estimator | error .252 > .181 MAE | still an estimate |
 | Capture more quotes | real numbers | about 2.7 h serial, 20 min with 8 shards; top 300 about 10 min |
-| Leave as is | - | shows bets that are negative |
-
-Note: the direction of the 2.29 / 3.33 pair should be re-read in X2_PPMULT_R1 before acting.
+| Leave as is | - | shows bets that are negative at the real quote |
 
 ### (h) Parked defects in the old pipeline (all OPEN)
 
