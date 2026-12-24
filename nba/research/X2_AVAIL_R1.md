@@ -90,9 +90,12 @@ Level-fixed, at-line, hit rate on the leaned side (expected from side base rates
 
 ## 6. Where the projection beats the line in BOTH 2025-26 and 2026-27
 - MAE: nowhere.
-- Side picks above about .545 in both: only "model minutes up >=4 vs last-10 and disagreement >=0.5 sd" (table above). Treat as a **lead, not a
-  result**: picked after looking at several subsets and thresholds; 2024-25 is near .51-.52; legs from one player-day (combos) are correlated
-  and no clustered interval was computed; 2026-27 is two months; the blend test does not confirm it. Pre-register and forward-test.
+- Side picks above about .545 in both, at disagreement >=0.5 sd (level-fixed):
+  - model minutes up >=4 vs last-10: at-line .554 / .672 (n 918 / 250), t90 .573 / .670 (n 899 / 267); 2024-25 .511-.524.
+  - role-up (l5-l10>=4): t90 .556 / .641 (n 478 / 198), 2024-25 .468; the **old baseline** does about the same (.549 / .641), and at-line is
+    only .529 in 2025-26.
+- Treat these as **leads, not results**: picked after looking at several subsets and thresholds; legs from one player-day (combos) are correlated
+  and no clustered interval was computed; 2026-27 is two months; the blend test does not confirm them. Pre-register and forward-test.
 
 ## 7. Not verified / limits
 - Break-even and ROI with real multipliers were not computed.
