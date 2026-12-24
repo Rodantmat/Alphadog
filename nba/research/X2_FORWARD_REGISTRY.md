@@ -129,3 +129,52 @@ R1-R25 are unchanged: the script change replaces only the `__main__` block and a
 Why R26-R29 are not computable: `x2_signals_player` (opponent defence, allowance, sportsbook main line) ends 2026-12-22 and the availability-adjusted mean behind the gap gate is not stored in `x2_daily_final`. Gate code and features are at `research_x2_gates.py` ee6dee41 and `research_x2_layer2.py` d9076e72.
 
 **Added for every rule's picks** (`x2_fwd_picks`, selections untouched): `app`, `whole_or_half` (`other` = a line that is neither, such as a fantasy line of 38.55), `priced`, `prop_group`, `official_status` (W/L/V/T/N), `official_flags`, `official_src`: `x2_settle_legs` when the leg is there, else `box_only` from the box score. A `box_only` row is replaced once the settlement table has the leg. `result` stays the box-score grade.
+
+## R40-R51 (added 2026-12-24; freeze = first registration, 2026-12-24 23:48:50-51 UTC; code commit b295bfce, script blob 6ccab513)
+Appended as one block before `__main__`; it wraps `register` / `run_new` / `dry` / `forward_new`. R1-R39 code, definition hashes, freeze times and stored picks are unchanged (hashes and a row fingerprint of `x2_fwd_picks` compared before and after). Frozen time = database clock when the rule row was first written. No forward pick existed at freeze.
+
+**Common (live).** Stored before the day's first tip from 2026-12-25, rows of `x2_daily_final` with `pre_tip`; otherwise `missed_pre_tip`. A missing input gives `input_missing`, note `not scored: input missing - ...`, retried. One leg per player a day. Void legs are not replaced.
+
+| id | code | app | top | study | computable daily | def hash (first 16) |
+|---|---|---|---|---|---|---|
+| R40 | FS-F2-STRICT | Fliff pick'em | 10 | X2_FS_R1 s.9 | yes | ca046a7b2981d2b1 |
+| R41 | FS-F2-LATEST | Fliff pick'em | 10 | X2_FS_R1 s.9 | yes | a6d7efcbbf5d6be3 |
+| R42 | FS-F5-STRICT | Fliff pick'em | 5 | X2_FS_R1 s.9 | yes | 1203e4c0923852ae |
+| R43 | FS-F5-LATEST | Fliff pick'em | 5 | X2_FS_R1 s.9 | yes | d221cf442baa737e |
+| R44 | FS-S5-STRICT | Sleeper | 5 | X2_FS_R1 s.9 | yes (hypothesis only) | 125827cb2fddd2ad |
+| R45 | FS-S5-LATEST | Sleeper | 5 | X2_FS_R1 s.9 | yes (hypothesis only) | 4ced6bb55d4c002f |
+| R46 | H1-PUP4-HI7 | PrizePicks | 7 | X2_MINRISK_R1 s.8 | **no** | adab86a69dc12a0d |
+| R47 | H1-PUP4-REST | PrizePicks | 13 | X2_MINRISK_R1 s.8 | **no** | 6ddf76cfdb489bc2 |
+| R48 | DEPTH-PP10-LESS | PrizePicks | 10 | X2_DEPTH_R1 | yes | 909e72e5dcbf2ea6 |
+| R49 | DEPTH-UD10-LESS | Underdog | 10 | X2_DEPTH_R1 | yes | 258ca4d8136733da |
+| R50 | DEPTH-BETR10-LESS | Betr | 10 | X2_DEPTH_R1 | yes | b30b3cf869c7fb3d |
+| R51 | DEPTH-BETR5-MORE | Betr (Over) | 5 | X2_DEPTH_R1 | yes | 339545c3652f33fb |
+
+The exact definition text of each is in `x2_fwd_rules.definition` and in the script.
+
+**R40-R45 (FS).** Window board; playable non-promo legs with player id and multiplier > 0; final HP (monthly parameters) then `research_x2_apps3.recal` r1, lambda 30, one ridge logistic per app, refitted weekly on graded legs from 2026-10-20 up to the Monday of the scored week (at least 2000); EV = p x multiplier - 1; rank EV, ties name key, prop, line. Fliff: both sides, every prop. Sleeper: `fantasy_points` Under, 1.74 < multiplier <= 2.13. STRICT = sportsbook rows stamped at or before the leg's board capture (`hp`, `p_mkt_strict`); LATEST = latest price at scoring time (`hp_hist`, `p_mkt`); `price_variant` marks each stored pick.
+- One-off setup `MODE=fsprep` (done 2026-12-24) built `x2_fwd_fs_train` and the week 2026-12-21 fits (`x2_fwd_fs_fits`; Fliff 77,768 training legs, Sleeper 200,430).
+- Slips (`x2_fwd_slips`, `x2_fwd_slip_days`): 2-pick Max at $10 (Fliff) or $5 (Sleeper), legs from different games and teams. Primary = rank-snake (best unused with the worst-ranked unused of another game and team). Diagnostics: mean of 200 random groupings seeded by md5(rule|date), and all cross-game pairs.
+- Matched random control (`x2_fwd_control`): up to 50 same-day legs per pick from the rule's pool, other players, multiplier within 0.05, seeded.
+- Pass bar: at least 60 game days AND 500 graded legs, lower 95% day-bootstrap bound of flat ROI above 0, AND better than matched random at p < .01.
+
+**R46-R47 (H1, post hoc).** From R13's selection (PrizePicks regular Under, availability-adjusted baseline, one per player, top 20): the 7 legs with the highest `p_up4` versus the rest; at least 14 of the 20 need one. Not computable: nothing writes `x2_minrisk_scores` daily (latest date 2026-12-23) and only a December model exists; the source also reports a phantom-roster-player defect to fix first. No pass bar.
+
+**R48-R51 (depth).** `x2_daily_final` regular legs of the side, rank `p_adj` high to low, ties name key, prop, line; one per player; no price used. Break-even: 6^(-1/3) (PrizePicks, Betr), 6.5^(-1/3)/multiplier (Underdog). No pass bar. Not exact duplicates: R13 (top 20, not scored) holds the PrizePicks ten as its ranks 1-10; R31 is top 10 then whole lines dropped; R8 is Betr `pra_h1` only; R36/R37 rank by `hp`.
+
+## R52-R56 (added 2026-12-24; frozen 2026-12-24 23:52:10 UTC). Definition registered, **selection code not yet in the tracker**
+Registered by SQL in `x2_fwd_rules` (`computable` false) because the pass had no code push left. No picks are made until the code is added; past days will not be selected. When coded, take the definition from `x2_fwd_rules.definition` unchanged.
+
+| id | code | exact definition | study | def hash (first 16) |
+|---|---|---|---|---|
+| R52 | X2UNPR-P1 | PrizePicks Under; only prop types with no row at any of the 11 sportsbooks for any player that day at or before the board; top 10; window board capture; regular lines, playable, not alt, player id resolved; score = availability-adjusted baseline probability of the side (p_adj); ties name_key, prop, line; one leg per player a day; no outcome used to select; did-not-play or push = void, not replaced; sportsbook rows count only if stamped at or before the leg's board snapshot. Judge by the difference from the same-day control (R48 PrizePicks, R49 Underdog), not by ROI alone; the study gives no numeric pass bar. Log field X2UNPR-G (not a rule): app line minus sportsbook main consensus line at board time, flag if 1 or more for LESS Rationale: Best 2026-27 unpriced result, not Holm-significant, new markets only. | X2_UNPR_R1 | 7f1e24aafd330fb3 |
+| R53 | X2UNPR-B5 | Betr Under; only legs with no de-vigged two-way sportsbook price at the exact line at or before the board; top 5; window board capture; regular lines, playable, not alt, player id resolved; score = availability-adjusted baseline probability of the side (p_adj); ties name_key, prop, line; one leg per player a day; no outcome used to select; did-not-play or push = void, not replaced; sportsbook rows count only if stamped at or before the leg's board snapshot. Judge by the difference from the same-day control (R48 PrizePicks, R49 Underdog), not by ROI alone; the study gives no numeric pass bar. Log field X2UNPR-G (not a rule): app line minus sportsbook main consensus line at board time, flag if 1 or more for LESS Rationale: All-season 5.6 [0.3,10.7], but the all-pool Betr top 5 is also 5.6. | X2_UNPR_R1 | cb6b714128c90ff5 |
+| R54 | UDV-UD10-STD2 | Legs = R49's pick list (Underdog LESS, main lines showing 1.0x at entry; no alternates, ladders, boosted or discounted lines, no Prediction picks; record the multiplier; rank availability-adjusted baseline; one leg per player; top 10; one entry time a day after the injury report; a leg no longer at 1.0x at entry is dropped and the next rank taken). Slip layer: 2-pick Standard, $2, two teams, one leg per game, each leg once, random pairing with a logged seed (md5(rule/date)). Shadow, no stake: the same legs each used twice; 4-pick Flex at the tier shown that day. Judge on per-leg ROI with day-clustered intervals (the study: about 600 slate days to detect +3%); no other pass bar Rationale: Independent check: about +3 to +6% on 2-pick Standard, not proven. | X2_UDV_R1 | 8cf8ac24693f982a |
+| R55 | UDV-UD10-PLAIN | Shadow, no stake. As R49's eligibility and the 1.0x entry rules, ranked by the plain baseline probability of the side (p_core, no availability step); one leg per player; top 10. Judge on per-leg ROI with day-clustered intervals (the study: about 600 slate days to detect +3%); no other pass bar Rationale: Shadow ranking to compare with R49: plain baseline. | X2_UDV_R1 | 5ac4c429bfb9d0ae |
+| R56 | UDV-UD10-V22 | Shadow, no stake. As R49's eligibility and the 1.0x entry rules, ranked by the nba_research.x2_baseline_v2 day layer (v2.2) probability of the side; one leg per player; top 10. Judge on per-leg ROI with day-clustered intervals (the study: about 600 slate days to detect +3%); no other pass bar Rationale: Shadow ranking to compare with R49: baseline v2.2 day layer. | X2_UDV_R1 | be965c2859482a48 |
+
+In R54 the logged pairing seed is md5(rule/date), written `md5(rule|date)` in the stored text.
+
+**Already covered, no new id:** X2UNPR-C10 PrizePicks = R48; X2UNPR-C10 Underdog = R49. X2_UDV_R1's main pick list (Underdog LESS, 1.0x main lines, availability-adjusted, top 10) = R49: in `x2_daily_final` every `regular` Underdog Under is 1.0x and no other line type is (checked 2026-12-23). Difference not covered: there is no stored "Prediction" flag to exclude. X2UNPR-G is a log field, not a rule, and is not logged yet.
+
+**Audit, R26-R39 freeze time.** The stored `frozen_at` 19:30:00 UTC was a hand-set constant, later than the code commit 6b1d052f (already checked out at 19:22:32 UTC, run 51651910602) and than row registration (19:22:52 UTC). The first date they can select forward is 2026-12-25 (first tip 17:00 UTC), so no pick is affected. `frozen_at` and hashes are unchanged; `x2_fwd_rules.committed_at` (19:22:32, an upper bound of the commit time) and `audit_note` record it.
