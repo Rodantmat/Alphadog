@@ -560,6 +560,9 @@ def evaluate_app_rows(d, u, p_over, tag=None):
     r["priced"] = r.pm.notna()
     mult = r["mult"].where(r["mult"].notna(), r["mult_model"]).astype(float)
     mm = mult.where(mult > 0).fillna(1.0)
+    if tag:                      # second model (every as-of feature): selection matrix on priced legs only
+        matrix(r, "priced", tag)
+        return
     specs = {"underdog": [("UD_2std_53.45", 0.5345)], "prizepicks": [("PP_3P4F_55.03", 0.5503), ("PP_56F_54.2", 0.542)],
              "betr": [("BETR_5F_54.25", 0.5425)], "sleeper": [("SL_1/mult", None)], "fliff": [("FL_1/mult", None)]}
     for app, sp in specs.items():
