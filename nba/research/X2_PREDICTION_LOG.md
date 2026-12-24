@@ -27,3 +27,20 @@ Own check: PP points Nov 2026, 2,771 legs: line MAE 4.89 vs last-10 5.16; last-1
 - Not yet tested (the two running agents): rebuilt minutes model and availability layer; also untested: line movement / news after board capture.
 - DB 83 GB. New tables: x2_base2 89 MB, x2_avail_minutes 26 MB, others < 6 MB. Pipelines undisturbed.
 - Running: prototype baseline (Opus), availability layer, step-4b audit.
+
+## 01:30-01:56 (12-24) Results
+- X2_BASE2_R1.md: prototype board-agnostic baseline, 89,344 player-days x 53 props (Q1-Q4, halves), minutes MAE 4.59-4.86 vs old 5.3; projection better than old on every prop; line still ahead on points and combos; PP regular AUC .508-.512 vs market .517-.521; slope 0.07-0.19 (over-confident at the centre); goblin/demon slope .92-.95.
+- X2_AVAIL_R1.md: minutes MAE 4.37-4.38 with as-of injury reports; closes 53% of old-baseline-to-line gap; usage adjustment ~no value; blend with market adds 0. injury_report_snapshots.snapshot_ts is 1h late in daylight time (publish time rebuilt from PDF filenames).
+- X2_NEWS_R1.md: no tradable news-timing edge at existing snapshots (0 of 368 cells above break-even in both seasons). Lead: sharp moved 3pt+ with app unmoved (PP 55.7/53.4, Betr 57.9), 1-2 legs a day, untestable in 2026-27 (no sharp close capture).
+- 01:56 owner: find the best formula, wire it online, rebuild back data with one formula for all days (mandatory), then the final scoring pipeline.
+
+## 02:20 FAILURE
+Both running agents (baseline v2 build; step-4b audit) ended as stopped; x2 did not restart them and scheduled no check. Idle until 10:49. Owner reprimand 10:51. Rule recorded in directives.
+
+## 10:50-10:53 Restart, five streams
+1. Baseline v2 build + wiring (Opus): one code path, CORE and DAY outputs, history rebuild with one formula_version, certification, daily workflow nba-x2-baseline-v2.yml, live = history identity proof, scorecard. Tables x2_baseline_v2*.
+2. Step-4b live defect audit (X2_STEP4B_AUDIT.md).
+3. Period props + thin markets scorecard on the new baseline (X2_PERIOD_R1.md).
+4. Final scoring stage design (final HP / score / leg ROI on top of the new baseline; X2_FINAL_R1.md).
+5. Alt-line / goblin / demon / modifier pricing value scan (X2_ALT_R1.md).
+Loop check every 30-45 min. Watch: GitHub Actions minutes (small plan shared with production), DB 82 GB.
