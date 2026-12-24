@@ -295,7 +295,7 @@ ALLPROPS = sorted({p for r in RULES.values() for p in r["props"]})
 
 def stored_legs(a, b):
     inl = ",".join("'" + p + "'" for p in ALLPROPS)
-    f = qc(f"SELECT {LEGCOLS} FROM nba_research.x2_legs WHERE app IN ('prizepicks','underdog','betr','fliff_sb') "
+    f = qc(f"SELECT {LEGCOLS} FROM nba_research.x2_legs WHERE app IN ('prizepicks','underdog','betr','fliff_sb','fliff') "
            f"AND game_date BETWEEN '{a}' AND '{b}' AND prop IN ({inl}) AND player_id IS NOT NULL AND line_type <> 'promo'")
     f["game_date"] = f.game_date.astype(str).str[:10]
     return f
