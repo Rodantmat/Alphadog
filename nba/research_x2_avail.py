@@ -769,6 +769,55 @@ P1["mins_lead"] = P1.gid.map(sg.tip.to_dict())
 P1["mins_lead"] = (pd.to_datetime(P1.mins_lead, utc=True) - P1.snap).dt.total_seconds() / 60
 SUB = {"all": P1.line.notna(), "fresh25 absence": P1.fresh25 == 1, "role-up l5-l10>=4": (P1.l5 - P1.l10) >= 4, "model min up>=4 vs l10": (P1.emin - P1.l10) >= 4,
        "back-to-back": P1.b2b == 1, "fresh25 & model up": (P1.fresh25 == 1) & ((P1.emin - P1.l10) >= 3), "line taken <=90m pre-tip": P1.mins_lead <= 90}
+# walk-forward median offset fitted on EARLIER MONTHS' board legs, same treatment for every projection (first month: none)
+P1["mo_"] = P1.gd.dt.strftime("%Y-%m")
+for src, dst in [("B", "B_cal"), ("l10s", "L10_cal"), ("U_noavail", "N_cal"), ("U_morning", "Cm"), ("U_t90", "Ct"), ("U_atline", "Ca")]:
+    P1[dst] = P1[src]
+    for prop, g in P1.groupby("prop"):
+        for mo in MOS:
+            te = g.index[g.mo_ == mo]; tr_ = g[g.mo_ < mo]
+            if len(tr_) < 500 or not len(te):
+                continue
+            ed = np.unique(np.quantile(tr_[src], np.linspace(0, 1, 9)))
+            bb = np.clip(np.searchsorted(ed, tr_[src].values, side="right") - 1, 0, max(len(ed) - 2, 0))
+            off = pd.Series(tr_.actual.values - tr_[src].values).groupby(bb).median()
+            mid = pd.Series(tr_[src].values).groupby(bb).mean()
+            P1.loc[te, dst] = np.clip(P1.loc[te, src] + np.interp(P1.loc[te, src], mid.values, off.reindex(mid.index).values), 0, None)
+SUB_ = {"all": P1.line.notna(), "fresh25 absence": P1.fresh25 == 1, "role-up l5-l10>=4": (P1.l5 - P1.l10) >= 4, "model min up>=4 vs l10": (P1.emin - P1.l10) >= 4,
+        "back-to-back": P1.b2b == 1, "fresh25 & model up": (P1.fresh25 == 1) & ((P1.emin - P1.l10) >= 3)}
+CALS = [("line", "line"), ("oldbase_raw", "B"), ("oldbase", "B_cal"), ("last10", "L10_cal"), ("noavail", "N_cal"), ("morning", "Cm"), ("t90", "Ct"), ("atline", "Ca")]
+sec("LEVEL-FIXED MAE: every projection given the same walk-forward median offset from earlier months' legs; gap_closed = share of (oldbase - line) removed")
+rr = []
+for s_ in ["all", "2025-26", "2026-27"]:
+    for nm, f in SUB_.items():
+        g = P1[f.fillna(False) & ((P1.season == s_) | (s_ == "all")) & (P1.gd >= "2024-11-01")]
+        if len(g) < 100:
+            continue
+        r = dict(season=s_, set=nm, n=len(g))
+        for n_, c_ in CALS:
+            r[n_] = (g.actual - g[c_]).abs().mean()
+        r["gap_closed"] = (r["oldbase"] - r["atline"]) / (r["oldbase"] - r["line"]) if r["oldbase"] != r["line"] else np.nan
+        r["avail_part"] = (r["noavail"] - r["atline"]) / (r["oldbase"] - r["line"]) if r["oldbase"] != r["line"] else np.nan
+        r["atl-noav_lo"], r["atl-noav_hi"] = boot((g.actual - g.Ca).abs() - (g.actual - g.N_cal).abs(), g.gd)
+        r["atl-line_lo"], r["atl-line_hi"] = boot((g.actual - g.Ca).abs() - (g.actual - g.line).abs(), g.gd)
+        rr.append(r)
+table(pd.DataFrame(rr), "%.4f")
+sec("LEVEL-FIXED side pick (hit = leaned side) with side-specific base: expected = share of leans Over x over rate + share Under x under rate of the same subset")
+rr = []
+for nm, f in SUB_.items():
+    for n_, c_ in [("oldbase", "B_cal"), ("noavail", "N_cal"), ("atline", "Ca"), ("t90", "Ct")]:
+        for s_ in ["2024-25", "2025-26", "2026-27"]:
+            g = P1[f.fillna(False) & (P1.season == s_) & P1.ov.notna()]
+            z = (g[c_] - g.line) / g.sd
+            for lo in (0.1, 0.25, 0.5):
+                m_ = z.abs() >= lo
+                if m_.sum() < 100:
+                    continue
+                over = z[m_] > 0; y = g.ov[m_]
+                hit = np.where(over, y, 1 - y).mean()
+                exp = over.mean() * g.ov.mean() + (1 - over.mean()) * (1 - g.ov.mean())
+                rr.append(dict(set=nm, model=n_, min_sd=lo, season=s_, n=int(m_.sum()), over_share=over.mean(), hit=hit, expected=exp, lift=hit - exp))
+table(pd.DataFrame(rr).pivot_table(index=["set", "model", "min_sd"], columns="season", values=["n", "hit", "lift"]).reset_index().pipe(lambda w: w.set_axis(["_".join(str(y) for y in x).strip("_") for x in w.columns], axis=1)), "%.3f")
 PRED = [("line", "line"), ("oldbase", "B"), ("last10", "l10s"), ("u_morning", "U_morning"), ("u_atline", "U_atline"), ("u_t90", "U_t90"), ("u_oracle", "U_oracle")]
 def mae_rows(df, label, extra):
     if len(df) < 100:
