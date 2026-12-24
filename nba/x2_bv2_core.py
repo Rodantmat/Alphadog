@@ -422,7 +422,7 @@ def predict_core(B, FX, qs=None):
         mu0 = mu_formula(FX, s, mp); m = mu0
         if B["r"][s]: g = mu0 * np.exp(pred(B["r"][s], xrate(FX, s, mu0, mp), True)); w = WG.get(s, 1.); m = w * g + (1 - w) * mu0
         MU[s] = np.maximum(m, .003)
-    return dict(mp=mp, pp=pred(B["play"], X), qm=qm, MU=finish_means(MU, FX, mp, qm))
+    return dict(mp=mp, pp=pred(B["play"], X), qm=qm, MU=finish_means(MU, FX, mp, qm, qs, RQ), RQ=RQ)
 
 def predict_day(B, FX, core, AX):
     mp = core["mp"]
