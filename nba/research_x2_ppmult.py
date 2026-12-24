@@ -309,7 +309,17 @@ def main():
         return np.where(np.isfinite(be), p / be - 1, np.nan), p
     A = R.kind.isin(["goblin", "demon"]).values
     rr, _ = roi_at(.56 / R.be.values, R, coefs(R))
-    emit("reproduce_stored_roi", dict(n=int(A.sum()), mean_abs_diff=float(np.nanmean(np.abs(rr - R.roi.values)[A])), share_within_001=float((np.abs(rr - R.roi.values)[A] < .001).mean())))
+    ad = np.abs(rr - R.roi.values)
+    emit("reproduce_stored_roi", [dict(d=d_, n=int(m_.sum()), mean_abs_diff=float(np.nanmean(ad[m_])), share_within_001=float((ad[m_] < .001).mean()))
+                                  for d_ in sorted(R.d.unique()) for m_ in [A & (R.d == d_).values]])
+    # days before 12-23 were written by an older leg estimate, so the damage comparison keeps each stored estimate and moves it ONLY by the
+    # price term: logit(p_new) = logit(stored est) + c * (logit(be_new) - logit(be_stored)); at the shown factor it returns the stored ROI exactly
+    def roi_at(f, X_, abc_):
+        be = np.minimum(.99, .56 / f)
+        est = X_.est.values.astype(float)
+        p = np.where(np.isfinite(abc_[:, 2]), sig(lgt(est) + abc_[:, 2] * (lgt(be) - lgt(X_.be.values.astype(float)))), est)
+        p = np.clip(p, .005, .995)
+        return np.where(np.isfinite(be), p / be - 1, np.nan), p
     PK = ["d", "pid", "prop", "line", "side"]
     J = R[A].merge(W[PK + ["f_real", "ridge_key", "ridge_key_cons", "src"]].drop_duplicates(PK), on=PK, how="left").reset_index(drop=True)
     abcj = coefs(J); J["f_shown"] = .56 / J.be
