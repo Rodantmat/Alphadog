@@ -424,6 +424,8 @@ def fit_dist(FX, y, D, played, m0, P):
         if s in FPROPS: B["phi"][s] = ("g", fit(xphi(FX, s, MU[s], mp)[g], np.minimum(r2[g], cap) + 1e-3, {"objective": "gamma", "num_leaves": 7}, 80))
         else:
             e = np.quantile(MU[s][g], [.2, .4, .6, .8, .93]); b = binof(MU[s], e); gm = np.minimum(r2[g], cap).mean(); v = [(np.minimum(r2[g & (b == k)], cap).sum() + 200 * gm) / ((g & (b == k)).sum() + 200) for k in range(6)]; B["phi"][s] = ("b", [float(x) for x in e], [float(x) for x in v])
+    if past.sum() >= 1500:      # minutes if he plays: 10% / 90% points and spread around the expectation, by size of role and volatility
+        z = y["min"].values[past] - mp[past]; b = mbin(FX, mp)[past]; B["mq"] = [[float(np.quantile(v, .1)), float(np.quantile(v, .9)), float(np.sqrt(np.mean(v ** 2)))] for v in ((z[b == j] if (b == j).sum() >= 100 else z) for j in range(18))]
     PH = phis(B, FX, MU, mp)
     # double-double / triple-double: logistic on the raw 10+ probabilities; quarters with N+ points: expected count from the four quarter distributions
     if past.sum() >= 5000:
