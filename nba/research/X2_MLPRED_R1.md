@@ -16,7 +16,7 @@ One further run (51651647076) failed at start because the shared core file had c
 ## Verdict
 1. **Clear gain over the prototype (x2_base2).** 2026-27 hold-out: minutes MAE 4.58 -> 4.41, points 4.55 -> 4.47, PRA 5.92 -> 5.80 (blend). Roughly half of the minutes gain and three quarters of the points and PRA gain come from the injury report (DAY against CORE), not from the model.
 2. **No gain over baseline v2.1 by itself.** On 2026-27 the engine alone is level with v2.1 DAY on every stat except turnovers (slightly better).
-3. **A 50/50 blend of engine and v2.1 DAY is a little better than v2.1**: CRPS lower with the interval below zero on 7 of 10 stats in 2026-27, but the size is 0.1-0.3%. Useful, not important.
+3. **A 50/50 blend of engine and v2.1 DAY is a little better than v2.1**: CRPS lower with the interval below zero on 6 of 10 stats in 2026-27 (points, assists, turnovers, PRA, PA, fantasy), but the size is 0.1-0.3%. Useful, not important.
 4. **The line is still ahead** on points and every combo, in every season. Remaining gap in 2026-27, half-point lines: points +0.06, PR +0.06, PA +0.07, PRA +0.12, fantasy +0.14.
 5. **No LESS list is shown to make money.** Top 5/10/20 a day beat random Unders by 4-5 hit points, but none of 81 app x season x N x line-kind cells has a return interval above zero, for any model.
 
