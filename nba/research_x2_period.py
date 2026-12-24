@@ -228,7 +228,7 @@ def main():
 
     # ---- 2. top-N matrix with exact within-day shuffled placebo
     R = L[L.won.notna() & (~L.is_alt | L["prop"].isin(list(QW)))].copy()
-    R = R[~((R.app == "prizepicks") & R.lt.isin(["goblin", "demon"]) & ~R["prop"].isin(list(QW)))]
+    R = R[~((R.app == "prizepicks") & R["lt"].isin(["goblin", "demon"]) & ~R["prop"].isin(list(QW)))]
     R["pp"] = np.where(R.side == "O", R.pov, 1 - R.pov)
     R["pl"] = np.where(R.side == "O", R.price, 1 - R.price); R["nv"] = np.where(R.side == "O", R.naive, 1 - R.naive)
     dec = np.where(R.app.isin(PRICED_APPS), R.mult, np.where(R.app == "underdog", R.mult.fillna(1.) / BE["underdog"], 1 / R.app.map(BE).astype(float)))
