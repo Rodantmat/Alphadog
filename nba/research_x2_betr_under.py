@@ -329,8 +329,10 @@ def grid():
 
 # ------------------------------------------------------------------ PRE-WRITTEN CANDIDATES (filled after STAGE=dev, committed before STAGE=val)
 ORIG = R("orig_top5")
-CANDS = []
-CHOSEN = None
+_agree = lambda s: (s.p_base >= BE_STD) & (s.p_mktonly >= .5)
+CANDS = [R("C1_agree_top5", f=_agree), R("C2_agree_top15", n=15, f=_agree), R("C3_top3", n=3),
+         R("C4_ge_cons_top5", f=lambda s: s.gap_c >= -.01), R("C5_min26_top10", n=10, f=lambda s: s.exp_min >= 26)]
+CHOSEN = {c["name"]: c for c in CANDS + [ORIG]}.get(os.environ.get("CHOSEN", ""))
 
 def evaluate(X, rules, period):
     days = X.d.nunique()
