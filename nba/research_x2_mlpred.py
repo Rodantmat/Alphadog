@@ -465,7 +465,7 @@ def main():
         log("block", f, "(train rows, s, forest s, boosting s, model bytes) core", LC.art[f[0]], "day", LD.art[f[0]])
     show("stack_weights", pd.DataFrame(LC.w + LD.w, columns=["layer", "block", "stat", "formula", "rate", "direct", "rf"]), 400 if STAGE == "sample" else 30); show("artefact", pd.DataFrame([(L.name, k, *v) for L in (LC, LD) for k, v in L.art.items()], columns=["layer", "block", "train_rows", "seconds", "forest_s", "boosting_s", "model_bytes"]))
     show("top_features (gain share, last block, DAY)", pd.DataFrame([(s, " ".join(f"{LD.names[k]}:{v[k]/v.sum():.3f}" for k in np.argsort(-v)[:14])) for s, v in LD.imp.items()], columns=["target", "features"]))
-    if wr: save(c, ctx, LC, LD, 8.); log("projections stored")
+    if wr: ctx["old"] = old; save(c, ctx, LC, LD, 8.); log("projections stored")
     try: evaluate(ctx, LD, LC, old, E("POOL", .3)); copula(ctx, LD, old); log("copula done"); benchmark(c, ctx, LD, LC, old); log("benchmark done"); LD.RF.clear(); leak(raw, ex, stat, ctx)
     finally:
         if wr: save_eval(c, "full")
