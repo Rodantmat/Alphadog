@@ -372,6 +372,18 @@ def check(days, bases):
             pc = lambda v: "-" if v is None else f"{100 * v:.1f}"
             md(f"| {rid} | {sea} | {len(aa)} | {pc(aa.won.mean() if len(aa) else None)} | {s[0]} | {pc(s[2])} | {pc(s[3])} | {pc(s[4])} | {len(bb) / max(nd, 1):.1f} | {nd} |")
 
+    if alt:
+        md("")
+        md("## R12 against X2_ALT_R1 (study: +4.6% on 637 legs, 25 days, 10-20..11-20; +4.9% on 719 legs, 28 days, 11-21..12-22)")
+        md("| baseline rows | half | legs | days | hit % | flat ROI at multiplier % |")
+        md("|---|---|---|---|---|---|")
+        for name, x in (("all rows (as the study)", pd.concat(alt)), ("asof_universe (frozen)", pd.concat(got["R12"]["study"]))):
+            x = x[x.season == "2026-27"]
+            for half, h in (("10-20..11-20", x[x.game_date <= "2026-11-20"]), ("11-21..", x[x.game_date > "2026-11-20"])):
+                if len(h):
+                    roi = (h.won.astype(float) * pd.to_numeric(h.mult)).mean() - 1
+                    md(f"| {name} | {half} | {len(h)} | {h.game_date.nunique()} | {100 * h.won.mean():.1f} | {100 * roi:.1f} |")
+
     dates = (ENV.get("CHECK_DATES") or "2026-10-28,2026-11-14,2026-12-05,2026-12-18,2026-12-21").split(",")
     md("")
     md(f"## Forward path v stored path on {', '.join(dates)}")
