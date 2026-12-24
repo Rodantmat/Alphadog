@@ -81,11 +81,12 @@ Level-fixed, at-line, hit rate on the leaned side (expected from side base rates
 | model minutes up, 0.5 sd (at-line) | .511 (.495), n 699 | .554 (.510), n 918 | .672 (.542), n 250 |
 | model minutes up, 0.5 sd (t90) | .524 (.496), n 708 | .573 (.509), n 899 | .670 (.540), n 267 |
 
-- Walk-forward blend `p_mkt + disagreement`: log-loss change vs market alone 0.00000 (-0.00005..+0.00006) overall. **No added weight** in any
-  subset or prop: every interval includes 0. Lowest points: fresh absence & minutes up -0.0012 (-0.0042..+0.0019), rebounds and reb+ast -0.0002.
+- Walk-forward blend `p_mkt + disagreement`: log-loss change vs market alone 0.00000 (-0.00006..+0.00005, t90) overall. **No proven added
+  weight** in any subset or prop: no interval lies wholly below 0. Lowest points (t90): fresh absence & minutes up -0.0009 (-0.0040..+0.0019),
+  reb+ast -0.0003, rebounds -0.0002.
 - Top 1/2/3/5/10 a day by prop and side (raw medians) vs shuffled-outcome placebo: cells beating it (p<.05) in both 2025-26 and 2026-27:
-  at-line 7 of 120, t90 10, morning 2, old baseline 4. Cells are nested and the under-lean of raw medians is in them. Rebounds Over top-3
-  (at-line .515/.532/.593 vs placebo .47-.48) is the most repeatable; it clears a pick'em break-even of about .545 only in 2026-27.
+  at-line 7 of 120, t90 9, morning 3, old baseline 4. Cells are nested and the under-lean of raw medians is in them. Rebounds Over top-3
+  (at-line .525/.526/.599 vs placebo .47-.48) is the most repeatable; it clears a pick'em break-even of about .545 only in 2026-27.
 
 ## 6. Where the projection beats the line in BOTH 2025-26 and 2026-27
 - MAE: nowhere.
