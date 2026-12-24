@@ -546,6 +546,10 @@ def grade(days):
 
 
 def report():
+    for rid, r in RULES.items():          # annotate picks stored before the column existed (selection is not touched)
+        if r["app"] in OLD_MARKETS:
+            conn.execute("UPDATE nba_research.x2_fwd_picks SET market_class = CASE WHEN prop = ANY(%s) THEN 'old' ELSE 'new' END "
+                         "WHERE rule_id=%s AND market_class IS NULL", (OLD_MARKETS[r["app"]], rid))
     p = qc("SELECT * FROM nba_research.x2_fwd_picks ORDER BY rule_id, game_date, rank")
     p["game_date"] = p.game_date.astype(str).str[:10]
     pc = lambda v: "-" if v is None else f"{100 * v:.1f}"
