@@ -322,3 +322,77 @@ Use the agents for the apps on Jessica's laptop. Don't worry about open tabs, le
 
 ## 2026-12-23 10:37
 Nothing positive so far?
+
+# PART 4 - PREDICTION PHASE (from 2026-12-23 21:57 Bogota). Newest direction; slips work is paused until projection is fixed.
+
+## 2026-12-23 21:22
+What we have? Can we have better options?
+
+## 2026-12-23 21:57
+Keep whatever is running running in the background but work with me on something else, I will give you instructions and we will work on that.
+
+We will start with PP regular legs only, more and less.
+You will create a matrix for this season only, all prop lines, both directions, final hp only, with the hit rate and strongest band, as in where the hit rate start getting less strong.
+
+All prop lines, 100% of them, main prop lines, partial time prop lines (1st quarter, 1st half and all others , combos (pra, pa, pr, fantasy score and all others) and any other I am not saying.
+
+Final table should be something like:
+Prop line | Hit Rate | top (strongest band)
+Points More | 85% | 15
+Points Less | 78% | 7
+Same for all legs.
+
+We are finding the real hit rate and strongest band for all prop lines and directions for final HP only
+
+## 2026-12-23 22:01
+Now the same with baseline hp
+
+## 2026-12-23 22:02
+Now the same with final score
+
+## 2026-12-23 22:10
+So that shows that our system has no hability to predict outcomes. Why ? That is the whole point of the system.
+
+We have 3 seasons of data, what is where our issue is, with 3 seasons of data, our system should be predicting outcomes to some degree and that is why the final numbers are so flat.
+
+Find why and how to fix!
+Analyze data, logic, code, research online, multiple sources, reliable and strong system like what we are trying to build, test, simulate, debug, always with real data, real legs, real boards.
+
+Once we can make our system prediction improve, ROI will improve.
+
+Looks like that the previous chat intentionally flattened everything and that is the opposite of the behavior we need.
+
+All starts with baseline, then the rest.
+
+Remembering that baseline is board and daily data agnostic.
+Baseline should calculate all possible outcomes everyday.
+The final hp and final score are the enhanced baseline, board scoped and daily factors enriched.
+
+First see if we have the full gamma of baseline and board agnostic for everyday day on the back data.
+Then we will find why it is not predicting, projecting properly and find how.
+Once we have a decent projection then we move to the final numbers and only then slips again
+
+## 2026-12-23 22:10 (second message)
+bTW you can stop all other agents and scheduled tasks related to it until we figure this out
+
+## 2026-12-23 22:23
+Confirm your plan will make this system be a prediction machine! That is what we need!
+Each of the numbers, baseline, final hp, final score, final ROI , hit rate, final score have one main purpose! Which is prediction, real and assertive projection, which will turn into positive ROI!
+
+You are in fable 5.2 which is a fortune and the best thing Claude has, use the max of your capability, you have free will to turn this into a real prediction machine and a real positive ROI finder! Which turn into a successful slip maker.
+
+Work continuous and autonomous, same my directives, since I told you to stop the previous work, include any additional directives from now on, keep track, document and realign often! Absolutely no drifting!
+
+Simulation, backtest and online research is the soul of this work!
+
+I trust you capability!  So without dropping anything along the way, ground decisions on online and internal research, data analysis and real data backtest and simulation.
+
+Never stop, never idle! Always schedule tasks, checks and continuation.
+
+Maximize production using as most parallel agents as you can possibly do.
+
+Use the best coherent model for each task.
+
+Now get it done!
+
+(x2 notes: order of work is now baseline -> final HP / final score -> slips. Baseline must be board-agnostic and daily-data-agnostic and cover all possible outcomes every day. The limits in Parts 1-3 stay in force: x2_ names only, no change to builder, screen or live pipelines without his go-ahead, NBA only, no bets, no credentials. The Underdog shadow tracker and slip studies are paused by his 22:10 message.)
