@@ -50,3 +50,8 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           OCR_LANES: ${{ github.event.inputs.lanes }}
         run: python ext/ocr_batch.py ${{ matrix.shard }} ${{ strategy.job-total }} ${{ github.event.inputs.max_products }}
+      - name: Second reader on new photos (ext/ocr_second.py, fills only empty fields)
+        if: ${{ !cancelled() }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python ext/ocr_second.py ${{ matrix.shard }} ${{ strategy.job-total }} 800 25
