@@ -426,7 +426,7 @@ def determinism(ctx, dates):
                 gn += 1
                 sa = None if pd.isna(r.stat_actual) else float(r.stat_actual)
                 sw = None if pd.isna(r.won) else int(r.won)
-                gbad += not (sa == act and sw == won and bool(r.void) == void and (r.void_reason or None) == reason)
+                gbad += not (sa == act and sw == won and bool(r.void) == void and B.clean(r.void_reason, "void_reason") == reason)
             res = {"bovada_exclusion": variant, "stored": len(old), "rebuilt": len(new), "matched_keys": len(both),
                    "only_stored": int((m._merge == "left_only").sum()), "only_rebuilt": int((m._merge == "right_only").sum()),
                    "columns_compared": len(B.COLS) - len(KEY), "columns_100pct": len(B.COLS) - len(KEY) - len(cols),
