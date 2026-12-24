@@ -92,6 +92,9 @@ def load_legs(conn):
         d[c] = d[c].map({"t": 1.0, "f": 0.0, True: 1.0, False: 0.0}).astype(np.float32)
     d["prop"] = d.prop.astype(str)
     d["line"] = d.line.astype(float).round(2)
+    # sportsbook rows are not pick'em lines; yes/no long shots have no 50% line meaning
+    period = d["prop"].str.contains("q1|q4|h1|h2|1h", regex=True) & ~d["prop"].str.startswith("to_")
+    d = d[(d.app != "fliff_sb") & (d["prop"].isin(FAMILY) | period)].reset_index(drop=True)
     return d
 
 
