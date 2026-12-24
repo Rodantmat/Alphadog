@@ -80,8 +80,8 @@ trailing 7 days, drawdown state.
 - None survives (smallest p .015, all q at least .27). The largest (same-team share r +.09, same-game share +.10, fewer
   games per leg) fell to about 0 in validation.
 - Fitted day score (ridge): leave-one-month-out r = -.04; squared error worse than predicting nothing at every penalty.
-- Bottom fifth of predicted days does not lose: PP20 development +3.0% vs +0.0% middle vs +4.1% top; UD15 +5.4 / +1.0 /
-  +1.3. In 2026-27 the score's r was +.11 to +.20 for PP/Betr/UD (opposite sign to development, about 60 days, the bottom
+- Bottom fifth of predicted days does not lose: PP20 development flat ROI +0.6% vs +1.0% middle vs +3.4% top; UD15 +4.4 /
+  +1.0 / +2.4. In 2026-27 the score's r was +.11 to +.20 for PP/Betr/UD (opposite sign to development, about 60 days, the bottom
   bucket only 4-12 days). Not evidence of skill.
 - Not tested: how much the injury report changed during the day (only window-time injury load), and board profiles (other study).
 
