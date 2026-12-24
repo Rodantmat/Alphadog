@@ -401,6 +401,17 @@ def save_eval(c, stage):
 
 
 # ------------------------------------------------------------------ stages
+def stored(c, ctx):
+    """CORE and DAY layers rebuilt from the stored tables (no training)"""
+    N = len(ctx["rows"]); z = ctx["rows"][["pid", "gid"]].merge(X.q(c, "SELECT player_id pid, game_id gid, exp_min, abs_exp_min, " + ", ".join(f"array_to_string({k},',') {k}" for k in ("mean", "phi", "abs_mean", "abs_phi")) + f" FROM {SCH}_proj"), on=["pid", "gid"], how="left"); ok = z.exp_min.notna().values; ms = ctx["ym"].values.astype(str); out = []
+    cal = X.q(c, f"SELECT layer, block_from, block_to, prop_id, mu_bin, mu_from, array_to_string(g,',') g FROM {SCH}_cal ORDER BY 1,2,4,5")
+    for nm, a in (("core", ""), ("day", "abs_")):
+        L = Layer(nm, np.zeros((N, 1), np.float32), [], False); L.oof = ok; L.mp = z[a + "exp_min"].values; M, H = (np.array([x.split(",") for x in z.loc[ok, a + k]], float) for k in ("mean", "phi"))
+        for j, s in enumerate(TG): L.mu[s][ok] = M[:, j]; L.ph[s][ok] = H[:, j]
+        for (b0, b1, j), g in cal[cal.layer == nm].groupby(["block_from", "block_to", "prop_id"]): s = TG[j]; m = ok & (ms >= b0) & (ms <= b1); L.gb[s][m] = len(L.cal) + np.searchsorted(g.mu_from.values[1:], L.mu[s][m]); L.cal += [(nm, b0, s, r.mu_bin, r.mu_from, 0, np.array(r.g.split(","), float)) for r in g.itertuples()]
+        out.append(L)
+    return out
+
 def tune(ctx):
     """2025-01/02 and 2025-12/2026-01, trained on everything before. Nothing dated 2026-10 or later is used"""
     M = np.hstack([ctx["C"], ctx["A"]]); D, ym, y, pl = ctx["D"], ctx["ym"], ctx["y"], ctx["played"]; o = []; T = ["min", "pts", "reb", "ast", "pra"]; R = [int(z) for z in E("TR", "100,150,200,300,450").split(",")]
