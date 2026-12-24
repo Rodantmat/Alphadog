@@ -2,6 +2,7 @@
 ingredient heading (optionally cropped from the original, enlarged and read again). CTC OCR only: it can misread,
 it cannot invent text. The accept gates stay in ocr_batch.good_ingredients."""
 import logging
+import os
 import re
 import unicodedata
 
@@ -27,7 +28,8 @@ def engine(size="medium"):
         mt = ModelType.MEDIUM if size == "medium" else ModelType.SMALL
         _ENG[size] = RapidOCR(params={"Det.ocr_version": OCRVersion.PPOCRV6, "Rec.ocr_version": OCRVersion.PPOCRV6,
                                       "Det.model_type": mt, "Rec.model_type": mt, "Global.max_side_len": 3200,
-                                      "Global.log_level": "warning"})
+                                      "Global.log_level": "warning",
+                                      "EngineConfig.onnxruntime.intra_op_num_threads": int(os.environ.get("ORT_THREADS", "-1"))})
     return _ENG[size]
 
 

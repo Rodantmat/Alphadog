@@ -6,20 +6,25 @@ Usage: python ocr_second.py <shard> <nshards> <max_products> [minutes] [--dry]  
 import concurrent.futures as cf
 import json, os, sys, time
 os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+os.environ.setdefault("ORT_THREADS", "1")   # one core per worker process: 4 workers x 4 ORT threads crawl
 ARGS = [a for a in sys.argv[1:] if a != "--dry"]
 DRY = "--dry" in sys.argv
 sys.argv = [sys.argv[0], "0", "1", "0"]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import psycopg  # noqa: E402
+import cv2, psycopg  # noqa: E401,E402
 import ocr_batch as ob  # noqa: E402
 import ocr_block  # noqa: E402
+cv2.setNumThreads(1)
 
 SHARD, NSH, MAXP = int(ARGS[0]), int(ARGS[1]), int(ARGS[2])
 DEADLINE = time.time() + 60 * float(ARGS[3] if len(ARGS) > 3 else 300)
 
 PICK = """
 SELECT p.ean, p.name, f.domain, p.ingredients IS NULL, p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect',
-       (array_agg(r.image_url ORDER BY (r.result->>'ocr_text' ~* 'ngredient') DESC NULLS LAST, r.image_url))[1:6]
+       (array_agg(json_build_array(r.image_url,
+          coalesce(r.result->>'ingredients_low_quality' = 'true' OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M', false),
+          coalesce(r.result->>'nutrition_rejected' = 'true' OR r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|tabla nutricional', false))
+          ORDER BY (r.result->>'ocr_text' ~* 'ngredient') DESC NULLS LAST, r.image_url))[1:6]
 FROM cpdb.label_reads r JOIN cpdb.products p USING (ean) LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
 WHERE r.model = 'ocr-v1' AND r.result->>'gate' IS NULL AND NOT (r.result ? 'error') AND NOT (r.result ? 'v6')
   AND (hashtext(p.ean) & 2147483647) %% %s = %s
@@ -36,9 +41,11 @@ LIMIT %s
 def read(job):
     ean, name, dom, need_ing, need_nut, urls = job
     lane, out = ob.lane_for(dom, name), []
-    for u in urls:
+    for u, has_ing, has_nut in urls:
         if time.time() > DEADLINE or not (need_ing or need_nut):
             break
+        if not ((need_ing and has_ing) or (need_nut and has_nut)):
+            continue
         t0, v, ing, nut = time.time(), {}, None, None
         try:
             b = ob.fetch(u)
@@ -46,7 +53,7 @@ def read(job):
             if a is None:
                 v["error"] = "download"
             else:
-                if need_ing:
+                if need_ing and has_ing:
                     cand, crop, _ = ocr_block.read_ingredients(a, "small")
                     if cand:
                         full, conf = cand[0][0], cand[0][1]
@@ -54,7 +61,7 @@ def read(job):
                         if ocr_block.strict(text, crop[0][0] if crop else None, conf, ob.VOCAB, lane) and ob.good_ingredients(text, lane):
                             ing, need_ing = text, False
                             v["ingredients"], v["conf"] = text, round(conf, 3)
-                if need_nut:
+                if need_nut and has_nut:
                     r = ocr_block.read_nutrition(a)
                     if r.get("nutrition_per_100") and ob.plausible_rec(r, name):
                         nut = {"per_100": ob.clean_per100(r["nutrition_per_100"], name, r), "per_serving": r.get("nutrition_per_serving"),
@@ -65,6 +72,7 @@ def read(job):
         except Exception as e:  # never stop the batch
             v["error"] = str(e)[:200]
         v["secs"] = round(time.time() - t0, 1)
+        v["tried"] = [k for k, on in (("ing", has_ing), ("nut", has_nut)) if on]
         out.append((u, v, ing, nut))
     return ean, out
 
@@ -97,7 +105,7 @@ def main():
                 if v.get("error") != "download":
                     cur.execute("UPDATE cpdb.label_reads SET result = result || jsonb_build_object('v6', %s::jsonb) WHERE ean=%s AND image_url=%s",
                                 (json.dumps(v, ensure_ascii=False).replace("\\u0000", ""), ean, url))
-            if stats["products"] and stats["products"] % 100 == 0:
+            if stats["products"] and stats["products"] % 25 == 0:
                 print(stats, f"{time.time()-t0:.0f}s", flush=True)
     print("DONE", json.dumps(stats), f"{time.time()-t0:.0f}s", flush=True)
 
