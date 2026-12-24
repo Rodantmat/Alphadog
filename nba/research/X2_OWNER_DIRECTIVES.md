@@ -413,3 +413,8 @@ We have the back data for odds already in, game odds, player prop odds, we shoul
 you have free will and decision must be grounded on online research, data analysis, debug, test and calibration. nothing gets dropped and everything that brings improved is welcome
 
 (x2 note: sent after x2 asked whether to fix the live scoring step that drops the day-of injury adjustment. Read as: x2 decides, but only on evidence. So the defect is first confirmed and the fix tested on real legs; nothing is dropped from the system; a live change is applied only if the test confirms it, is small and revertible, and is reported to him with before/after numbers.)
+
+## 2026-12-24 01:56
+Find the best you can possible get, wire the data online and scoped fix the back data with the new formula so all the days have the same formula results! That is mandatory, then we move to the final scoring pipeline
+
+(x2 note: this is his go-ahead to (1) finalise the best baseline formula, (2) wire it online so it is built every day, (3) rebuild the back data so every day carries the same formula. Done additively: new tables and a new daily workflow next to the current ones; the existing final HP / scoring pipeline is not switched until the next step, the final scoring pipeline, which he named as following this.)
