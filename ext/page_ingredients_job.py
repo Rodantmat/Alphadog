@@ -23,13 +23,21 @@ PDP = re.compile(r'(?is)class="pdp-desc__label"[^>]*>\s*(?:Material o )?Ingredie
 
 # generic marketing "lists" (class names, examples) are not a label list
 GENERIC = re.compile(r"(?i)p\.\s?ej|por ejemplo|\bemolientes\b|\bhumectantes\b|\bten[sc]i?oactivos?\b|\bpigmentos\b|fijadores|"
-                     r"\bespesantes?\b|como veh|puede variar|\bvegano\b|parabenos \(|\bagentes?\b(?! aglutinante)|(^|, )activos\b|\bGUAR$|\b(facebook|twitter|pinterest|whatsapp|share|compartir|e-?mail|a[nñ]adir al)\b|^contiene |\bsin sal\b|100% naturales|\bcon filtro\b|\bpartum\b|ceras y|pol[ií]meros|\brellenos\b|base acuosa|ajustador|(^|[,;] ?)(ceras|conservantes?|solventes?|fragancia suave)($|[,;])")
+                     r"como veh|puede variar|\bvegano\b|parabenos \(|(^|, )activos\b|\bGUAR$|\b(facebook|twitter|pinterest|whatsapp|share|compartir|e-?mail|a[nñ]adir al)\b|^contiene |\bsin sal\b|proteínas de calidad|nuggets rellenos|value\d\s*:|^(incluyen|enriquecido)\b|100% naturales|\bcon filtro\b|\bpartum\b|ceras y|pol[ií]meros|\brellenos\b|base acuosa|ajustador|(^|[,;] ?)(ceras|conservantes?|solventes?|fragancia suave)($|[,;])")
 
 
-def page_lists(text):
+# food labels name "espesante"/"agente"; in cosmetics shops those words mark a class summary
+COSMETIC_SUMMARY = re.compile(r"(?i)\bespesantes?\b|\bagentes?\b(?! aglutinante)")
+COSMETIC_SHOPS = ("dl_magnacosmetics_co", "dl_loi_com_uy")
+
+
+def page_lists(text, src=""):
     got, kind, why = _page_lists(text)
-    if got and GENERIC.search(got):
+    if got and (GENERIC.search(got) or (src in COSMETIC_SHOPS and COSMETIC_SUMMARY.search(got))):
         return None, kind, "generic"
+    # magnacosmetics is seller-typed: its short comma lists were mostly partial or marketing
+    if got and src == "dl_magnacosmetics_co" and 2 <= len(got.split(",")) <= 8:
+        return None, kind, "short_seller_list"
     return got, kind, why
 
 
@@ -89,7 +97,7 @@ def crawl(src, links):
             c["http_%d" % r.status_code] += 1
             continue
         c["pages"] += 1
-        got, kind, why = page_lists(r.text)
+        got, kind, why = page_lists(r.text, src)
         c[kind + ":" + why] += 1
         if got:
             c["CLEAN"] += 1
@@ -128,6 +136,8 @@ def flush():
                     continue
                 ing, src, kind = c[0]
                 old = con.execute("SELECT ingredients FROM cpdb.products WHERE ean=%s AND coalesce(ingredients,'')='' FOR UPDATE", (ean,)).fetchone()
+                if old and con.execute("SELECT 1 FROM cpdb.ingredients_fill_log WHERE ean=%s AND source_key LIKE 'revert:%%' AND old_ingredients=%s LIMIT 1", (ean, ing)).fetchone():
+                    continue                    # reverted once: never write the same value again
                 if old:
                     con.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key) VALUES (%s,%s,%s,%s,%s)",
                                 (ean, old[0], ing, src, "page:" + kind))
