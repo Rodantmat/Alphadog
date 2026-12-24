@@ -6,7 +6,7 @@ Reuses nba/research_x2_base2.py (imported, not changed) for data, minutes and ba
 No line, price, board, injury report or same-day outcome enters any feature, fit or selection.
 Selection of components / distributions uses seasons 2024-25 and 2025-26 ONLY; 2026-27 is printed as hold-out and never used to choose.
 x2_legs is read at the very end for a descriptive appendix only.
-Writes ONLY nba_research.x2_thin_proj, x2_thin_props, x2_thin_cal, x2_thin_params, x2_thin_eval.
+Writes ONLY nba_research.x2_thin_proj, x2_thin_fantasy, x2_thin_props, x2_thin_cal, x2_thin_params, x2_thin_eval.
 
 Env: STAGE=sample|all  (sample writes nothing)
 """
@@ -500,31 +500,40 @@ def main():
         ys = y[s].values.astype(float)[idx]; k = np.clip(np.nan_to_num(ys), 0, CC[s].shape[1] - 1).astype(int); r = np.arange(len(idx))
         hi = CC[s][r, k]; lw = np.where(k > 0, CC[s][r, np.maximum(k - 1, 0)], 0.); u = lw + rng.random(len(idx)) * (hi - lw); Z[:, a] = ndtri(np.clip(u, 1e-4, 1 - 1e-4))
     muf = sum(w * np.nan_to_num(MU[s] if s in MU else BMU[:, B.PCODE[s]]) for s, w in FANW.items())
-    ND = 600; G0 = rng.standard_normal((ND, len(comps))); G0 = (G0 - G0.mean(0)) @ np.linalg.inv(np.linalg.cholesky(np.cov(G0.T))).T
+    ND = 2000; G0 = rng.standard_normal((ND, len(comps))); G0 = (G0 - G0.mean(0)) @ np.linalg.inv(np.linalg.cholesky(np.cov(G0.T))).T
     KF = KMAX["fantasy"]; CORR = []
+    def smooth(C):
+        p_ = np.diff(C, axis=1, prepend=0.); q_ = .5 * p_; q_[:, 1:] += .25 * p_[:, :-1]; q_[:, :-1] += .25 * p_[:, 1:]; q_[:, 0] += .25 * p_[:, 0]
+        return np.minimum(np.cumsum(q_, 1) / q_.sum(1, keepdims=True), 1.).astype(np.float32)
     def simulate(use_corr):
-        C = np.zeros((len(idx), KF), np.float32)
+        C = np.zeros((len(idx), KF), np.float32); M = np.zeros(len(idx)); V_ = np.zeros(len(idx))
         for f0, te in folds:
             te_ = np.flatnonzero(te[idx]); tr = (D.values[idx] < np.datetime64(f0)) & played[idx]
             R = np.eye(len(comps))
             if use_corr and tr.sum() > 2000: R = np.corrcoef(Z[tr].T)
             if use_corr: CORR.append((str(f0.date()), R.round(3).tolist()))
             U = ndtr(G0 @ np.linalg.cholesky(R).T)
-            for lo in range(0, len(te_), 3000):
-                ii = te_[lo:lo + 3000]; n = len(ii); tot = np.zeros((n, ND), np.float32); off = np.arange(n)[:, None] * 2.
+            for lo in range(0, len(te_), 1500):
+                ii = te_[lo:lo + 1500]; n = len(ii); tot = np.zeros((n, ND), np.float32); off = np.arange(n)[:, None] * 2.
                 for a, s in enumerate(comps):
                     K = CC[s].shape[1]; flat = (CC[s][ii].astype(np.float64) + off).ravel(); o = np.argsort(U[:, a])
                     pos_ = np.searchsorted(flat, U[o, a][None, :] + off) - np.arange(n)[:, None] * K
                     v = np.empty((n, ND), np.float32); v[:, o] = np.minimum(pos_, K - 1); tot += FANW[s] * v
+                M[ii] = tot.mean(1); V_[ii] = tot.var(1)
                 b = np.clip(np.floor(tot + .5), 0, KF - 1).astype(np.int64) + np.arange(n)[:, None] * KF
                 hist = np.bincount(b.ravel(), minlength=n * KF).reshape(n, KF) + 1e-3
                 C[ii] = np.cumsum(hist, 1) / hist.sum(1, keepdims=True)
-        return C
-    cand = {"sim_independent": simulate(False), "sim_copula": simulate(True)}
-    store = {}
-    for k in list(cand):
-        st_ = []; cand[k + "+pit"] = recal(cand[k], idx, ysf, muf, "fantasy", st_); store[k + "+pit"] = st_
+        return smooth(C), M, V_
+    Ci = simulate(False); Cc = simulate(True)
     BC = base_cdf("fantasy", idx, KF)
+    # moment-matched gamma: joint-simulation variance (copula) around the summed component means
+    phm = np.full(N, np.nan); phm[idx] = np.clip(Cc[2] / np.maximum(Cc[1], .5), .3, 25)
+    mug = np.maximum(muf, .5)
+    cand = {"base2_gamma": BC, "sim_independent": Ci[0], "sim_copula": Cc[0], "sim_moments_gamma": gamma_cdf_grid(mug[idx], phm[idx], KF)}
+    cand["avg_sim_base2"] = (.5 * cand["sim_copula"] + .5 * BC).astype(np.float32)
+    store = {}
+    for k in [k for k in cand if k != "base2_gamma"]:
+        st_ = []; cand[k + "+pit"] = recal(cand[k], idx, ysf, muf, "fantasy", st_); store[k + "+pit"] = st_
     m_dev = DEVROWS & ~np.isnan(ysf[idx]); sc = {k: evaluate(v, "fantasy", ysf, idx, m_dev) for k, v in cand.items()}; pick = min(sc, key=sc.get)
     for k, v in cand.items():
         r = dict(stat="fantasy", variant=k, picked=int(k == pick))
@@ -532,7 +541,10 @@ def main():
             m = sm & played[idx] & ~np.isnan(ysf[idx])
             if m.any(): r["ls_" + nm] = evaluate(v, "fantasy", ysf, idx, m); r["base_ls_" + nm] = evaluate(BC, "fantasy", ysf, idx, m)
         CHOICE.append(r)
-    FINAL["fantasy"] = dict(C=cand[pick], BC=BC, mu=muf, phi=None, pi=None, method=pick)
+    fmu, fphi = muf, None
+    if pick.startswith("sim_moments"): fphi = phm
+    if pick == "base2_gamma": fmu, fphi = BMU[:, B.PCODE["fantasy"]].astype(float), BPHI[:, B.PCODE["fantasy"]].astype(float)
+    FINAL["fantasy"] = dict(C=cand[pick], BC=BC, mu=fmu, phi=fphi, pi=None, method=pick)
     if pick.endswith("+pit"): CALOUT += store[pick]
     PARAMS += [("fantasy_corr", -1, d, 0, R) for d, R in CORR]
     log("fantasy", pick)
@@ -625,7 +637,7 @@ def save(c, rows, D, mp, mcell, FINAL, idx, CALOUT, PARAMS, PCODE):
         cur.execute("CREATE TABLE nba_research.x2_thin_params (kind text, prop_id smallint, key text, cell smallint, data jsonb)")
         cur.execute("CREATE TABLE nba_research.x2_thin_eval (section text, row_no int, data jsonb)")
         for i, s in enumerate(props):
-            meth = FINAL[s]["method"]; dist = "sim_copula" if s == "fantasy" else "zinb" if meth.startswith("zinb") else "nb_minmix" if meth.startswith("minutes_mix") else "negbin"
+            meth = FINAL[s]["method"]; dist = ("gamma" if meth.startswith(("sim_moments", "base2")) else "sim_grid") if s == "fantasy" else "zinb" if meth.startswith("zinb") else "nb_minmix" if meth.startswith("minutes_mix") else "negbin"
             cur.execute("INSERT INTO nba_research.x2_thin_props VALUES (%s,%s,%s,%s,%s,%s)", (i, s, dist, meth, PCODE[s], KMAX[s]))
         o = np.lexsort((r.pid.values, ds)); mpv = mp[idx]; mc = mcell[idx]
         with cur.copy("COPY nba_research.x2_thin_proj FROM STDIN") as cp:
@@ -637,6 +649,15 @@ def save(c, rows, D, mp, mcell, FINAL, idx, CALOUT, PARAMS, PCODE):
             for x in CALOUT: cp.write_row((code[x[0]], x[1], x[2], x[3], x[4], "{" + ",".join(map(str, x[5])) + "}"))
         with cur.copy("COPY nba_research.x2_thin_params FROM STDIN") as cp:
             for x in PARAMS: cp.write_row((x[0], x[1], x[2], x[3], json.dumps(x[4])))
+        if FINAL["fantasy"]["method"].startswith(("sim_", "avg_")):      # no closed form: keep the calibrated CDF, k = P(score < k+.5), trimmed at .9995
+            C = FINAL["fantasy"]["C"]
+            cur.execute("DROP TABLE IF EXISTS nba_research.x2_thin_fantasy")
+            cur.execute("CREATE TABLE nba_research.x2_thin_fantasy (game_date date, player_id int, game_id int, cdf real[])")
+            with cur.copy("COPY nba_research.x2_thin_fantasy FROM STDIN") as cp:
+                for i in o:
+                    n_ = min(int(np.searchsorted(C[i], .9995)) + 1, C.shape[1])
+                    cp.write(f"{ds[i]}\t{r.pid.values[i]}\t{r.gid.values[i]}\t" + "{" + ",".join(f"{x:.3g}" for x in C[i, :n_]) + "}\n")
+            cur.execute("CREATE INDEX x2_thin_fantasy_i ON nba_research.x2_thin_fantasy (game_date, player_id)")
         cur.execute("SELECT count(*), pg_total_relation_size('nba_research.x2_thin_proj')/1048576, min(game_date), max(game_date) FROM nba_research.x2_thin_proj"); print("SAVED", cur.fetchone(), flush=True)
 
 def save_eval(c, keys):
