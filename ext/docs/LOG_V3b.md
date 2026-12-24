@@ -57,3 +57,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - ios-why-you-lists merged; native tests passed (run 51526725814); release ios-latest is 1.1.4.
 - Counts: listings 913744, products 190564, ingredients 27686, nutrition 12278 (suspect 921), no_photo 4293.
 - Laptop: saved 164786, R2 uploaded 53501 at 01:34 local, rclone.log empty. New refused hosts www.agrocampo.com.co, laika.com.co (not yet in app list, needs deploy yes).
+
+## 2026-12-24 08:01 UTC - check
+- listings 915093 (+1349), products 190564, ingredients 27870 (+184), nutrition 12359 (suspect 921, shown 11438), no_photo 4289, waiting locks 0.
+- Laptop: saved 231069, failed 13927, waiting 82110 (this list load), 9.65 GB; R2 uploaded 109260 at 02:59 local, rclone.log empty.
+- Refused hosts not yet in app list: www.agrocampo.com.co, laika.com.co, de2kqc9pq55cj.cloudfront.net, www.movil.farmaciasguadalajara.com (deploy needs owner yes).
+- cpdb-autopilot dispatched.
