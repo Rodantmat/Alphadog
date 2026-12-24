@@ -13,7 +13,7 @@ import lightgbm as lgb
 from numba import njit
 from scipy import stats as st
 
-VERSION = "v2.1"
+VERSION = "v2.2"
 T0 = time.time()
 def log(*a): print(f"[{time.time()-T0:6.0f}s]", *a, flush=True)
 
