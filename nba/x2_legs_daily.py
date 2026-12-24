@@ -58,12 +58,15 @@ def pull_board(conn, a, b, books):
     df = _pull(conn, a, b, books)
     if not APPLY_BOVADA[0] or "bovada" not in books or not len(df):
         return df
-    cand = (df.bookmaker if "bookmaker" in df else df.book) == "bovada"
-    cand = cand & (df.event_id.astype(str).str.len() == 16) & df.market_key.str.match(BOV_RE)
-    if not cand.any():
+    bov = df.book == "bovada"
+    # history (10-20..11-04): the stored table holds NO Bovada rebounds / assists from either source (points kept)
+    hist = bov & (df.game_date <= BOVADA_END) & df.market_key.str.match(r"^player_(rebounds|assists)(_alternate)?$")
+    # any later date: only if ParlayAPI Bovada rows are back AND that day's payload shows the mislinked text
+    cand = bov & (df.game_date > BOVADA_END) & (df.event_id.astype(str).str.len() == 16) & df.market_key.str.match(BOV_RE)
+    bad_dates = {d for d in set(df.game_date[cand]) if parlay_mismatch(conn, d) > 0}
+    drop = hist | (cand & df.game_date.isin(bad_dates))
+    if not drop.any():
         return df
-    bad_dates = {d for d in set(df.game_date[cand]) if d <= BOVADA_END or parlay_mismatch(conn, d) > 0}
-    drop = cand & df.game_date.isin(bad_dates)
     for d, n in df[drop].groupby("game_date").size().items():
         BOV_EXCLUDED[d] = int(n)
     return df[~drop].reset_index(drop=True)
