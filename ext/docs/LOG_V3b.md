@@ -69,3 +69,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Laptop: downloader picked up the remaining lists (saved 327346, waiting 1374670, failed 21401, 12.78 GB). R2 uploaded 186143 at 04:48 local, rclone.log empty.
 - Refused hosts not in app list (deploy needs owner yes): www.agrocampo.com.co laika.com.co de2kqc9pq55cj.cloudfront.net www.movil.farmaciasguadalajara.com www.wella.com farmaciasenante.com www.farmaciadelmercat.es cdn.ultrafarma.com.br farmaciaolmos.es.
 - cpdb-autopilot dispatched.
+
+## 2026-12-24 11:31 UTC - check
+- listings 928856 (+10707), products 190986, ingredients 29113 (+1120), nutrition 12550 (suspect 921, shown 11629), no_photo 4287, waiting locks 0.
+- Laptop: saved 402591, waiting 1298295, failed 22531, 16.20 GB. R2 uploaded 250231 at 06:28 local, rclone.log empty.
+- New refused host www.soriana.com (10 now pending the app list; deploy needs owner yes).
+- cpdb-autopilot dispatched.
