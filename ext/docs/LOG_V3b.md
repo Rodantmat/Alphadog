@@ -90,3 +90,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - listings 929996, products 191061 (+75), ingredients 29192 (+26), nutrition 12611 (suspect 921, shown 11690), no_photo 4142, waiting locks 0.
 - Laptop: saved 547777, waiting 1147742, failed 27899, 22.80 GB. R2 uploaded 392161 at 10:50 local, rclone.log empty.
 - Long crawls (discovery, eanimg, ocr) still running; fixed discovery run is queued behind the 13:31 one. Re-check whether listings rise after it loads.
+
+## 2026-12-24 16:40 UTC - check
+- listings 930848, products 191061, ingredients 29252 (+60 since 15:52), locks 0.
+- Laptop: saved 561620, waiting 1132739, failed 29059, 23.37 GB. R2 uploaded 411510 at 11:34 local, rclone.log empty.
+- Discovery run with the row-cleaning fix (51595409100) is running since the earlier one finished; load not yet confirmed.
+- cpdb-ocr "cancelled" runs = 330 min job limit reached during the second reader; reads are saved as they go, no change made.
