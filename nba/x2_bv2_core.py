@@ -412,7 +412,7 @@ def finish_means(MU, FX, mp, qm, qs=None, RQ=None):
 
 def sub(FX, m):
     o = {k: FX[k][m] for k in ("R", "rs", "of", "ofp", "bk", "lv", "ix", "t_ix", "src1")}; o["F"] = FX["F"][m].reset_index(drop=True)
-    for k in ("vr", "mg", "comp", "SH"): o[k] = {a: b[m] for a, b in FX[k].items()}
+    for k in ("vr", "mg", "comp", "SH", "LS"): o[k] = {a: b[m] for a, b in FX[k].items()}
     return o
 
 def predict_core(B, FX):
