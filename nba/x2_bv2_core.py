@@ -242,7 +242,7 @@ def features(h, t, S, rows):
     li = np.searchsorted(ld, rd, side="left") - 1; L_ = lg[np.maximum(li, 0)]; SH = {}; LS = {}
     for a, s in enumerate(["min"] + BASE):
         tot = Sq[J, nq + a] * ~no; lt = np.maximum(L_[:, nq + a], 1e-9); k0 = 60. if s == "min" else 25.
-        for b in range(4): z = L_[:, 4 * a + b] / lt; SH[f"{s}_q{b+1}"] = np.where(li >= 0, (Sq[J, 4 * a + b] * ~no + k0 * z) / (tot + k0), .25)
+        for b in range(4): z = L_[:, 4 * a + b] / lt; LS[f"{s}_q{b+1}"] = np.where(li >= 0, z, .25); SH[f"{s}_q{b+1}"] = np.where(li >= 0, (Sq[J, 4 * a + b] * ~no + k0 * z) / (tot + k0), .25)
     return dict(F=pd.DataFrame(F), R=R, rs=np.where(np.isnan(rs), np.nan_to_num(pr), rs), of=oppf(r.opp.values, rd), ofp=oppf(r.opp.values, rd, pc), vr=vr, mg=mg, comp=comp, SH=SH, ix=ix, hti=hti, t_ix=ti)
 
 MINF0 = ["min_ew3", "min_ew5", "min_ew10", "min_ew20", "min_l1", "min_sd", "st_l1", "st_ew5", "st_ew20", "rest", "career", "since_gap", "last_gap", "sgames", "newteam", "team_net", "opp_net", "mis", "edge", "b2b", "home", "posc", "missed", "month", "post", "pace_t", "pace_o"]
