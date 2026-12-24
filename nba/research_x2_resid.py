@@ -817,6 +817,7 @@ def main():
         save(run + ("_sample" if STAGE == "sample" else ""))
     # app-level evaluation on both populations together
     evaluate_app_rows(d, u, all_p)
+    evaluate_app_rows(d, u, all_p2, tag="_allfeat")
     save(f"{POP}_app" + ("_sample" if STAGE == "sample" else ""))
     log("done")
 
