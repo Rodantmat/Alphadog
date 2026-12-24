@@ -44,3 +44,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 ## 2026-12-24 05:00 UTC - photos moved to R2
 - Owner chose R2: bucket cpdb-photos (private). App deployed (r2-photos 1cfd4eb, main 6e3cfb2; tests pass): /photo/<ean>/<n>?v=sha1(link), R2 key p/<ab>/<sha1>; a picture not yet stored is fetched and saved on first view; store link stays as backup. Live check: 200 image/jpeg.
 - Laptop: D:\Rodo\Projects\AlphaDog_Salud\photos_all\start_move_to_r2.cmd (rclone + owner-typed key) moves photos to R2 and deletes each only after upload; codes recorded in moved.txt so the downloader skips them. Waiting for owner to run it.
+
+## 2026-12-24 05:28 UTC - check
+- listings 913744, products 190564, ingredients 27661 (+122), nutrition 12126 (+92), suspect 922 (-150), shown 11204 (+242), no_photo 4293, waiting locks 0.
+- Laptop: downloader saved 106049, failed 3913, waiting 217145, 4.66 GB. R2 mover uploaded 9308 at 00:26 local, rclone.log empty.
+- Refused hosts now include cavastowns.com, riovet.es: add to app photo.js REFUSED (needs deploy yes).
+- cpdb-autopilot dispatched. Helper a58798520b65adc47 finished.
