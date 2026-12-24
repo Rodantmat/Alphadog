@@ -202,7 +202,7 @@ Retention rules that still apply: owner 2026-09-25 (ingredients never lost, prod
 | C3 | baseline_history(_h), final_hp(_derived), board_true_hp, cal_truth, period_calib_stage - last | 15,711 | 46,692 |
 | D | closed studies: section 5 first two rows (~1.9 GB) and x2 (~0.9 GB) | ~2,800 | ~49,500 |
 
-Post-switch potential is ~34.5 GB gross; the new final-scoring tables will take back part of it (not sized yet). DROP returns space at once; moving to x2_trash does not. History the screen or research still shows for past dates (replay_audit_slips, old board_scored dates) must be served from the new tables before C2.
+Post-switch potential is ~33.7 GB (34,528 MB, net of step A); the new final-scoring tables will take back part of it (not sized yet). DROP returns space at once; moving to x2_trash does not. History the screen or research still shows for past dates (replay_audit_slips, old board_scored dates) must be served from the new tables before C2.
 
 ## Notes for the orchestrator
 - `pg_temp_57._fe_board_keys` (905 MB) is a temp table created by build_final_hp.py; it disappears when that session ends. Check which session holds it if it persists; do not treat it as a table to retire.
