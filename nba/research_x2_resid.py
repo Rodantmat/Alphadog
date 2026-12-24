@@ -602,7 +602,7 @@ def evaluate_app_rows(d, u, p_over, tag=None):
         matrix(r, pool)
 
 
-def matrix(r, pool):
+def matrix(r, pool, tag=""):
     NS = [1, 2, 3, 5, 7, 10, 15, 20]
     D = 1000
     m = r[r.app.isin(["prizepicks", "underdog"])].copy()
