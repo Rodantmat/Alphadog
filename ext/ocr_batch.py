@@ -410,7 +410,11 @@ def recheck(cur):
                      AND (r.result ? 'nutrition_per_100' OR r.result ? 'ingredients'
                           OR (r.result->>'gate' IS NULL AND r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|composici.n *:|ingredient'))""")
     filled = 0
-    for ean, url, res, name, need_ing, need_nut, dom in cur.fetchall():
+    stored = cur.fetchall()
+    bad = bad_images(cur, [(r[0], r[1]) for r in stored])
+    for ean, url, res, name, need_ing, need_nut, dom in stored:
+        if (ean, url) in bad or barcode_mismatch(ean, res.get("ocr_text")):
+            continue
         if need_nut and not res.get("nutrition_per_100") and res.get("ocr_text"):
             # stored text re-parsed with today's parsers (single-column / old-format labels), no new OCR
             ps, sg, basis = ocr_reader.parse_serving_text(res["ocr_text"])
