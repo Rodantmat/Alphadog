@@ -178,6 +178,7 @@ for pre in ("b", "f"):
     M[pre + "med"] = M[pre + "med"].fillna(inv).clip(lower=0)
 M["B"], M["F"], M["L"] = M.bmed, M.fmed, M.line
 M["RAW"] = M.proj_min * M.rate36 / 36.0
+M.loc[M["prop"] == "threes_made", "RAW"] = np.nan  # rate36 for threes is not a made-per-36 rate
 p_over_mkt = np.where(M.side == "O", M.p_mkt, 1 - M.p_mkt)
 M["p_mkt_o"] = p_over_mkt
 M["MK"] = (M.L + M.sd * ndtri(np.clip(p_over_mkt, .02, .98))).clip(lower=0)
