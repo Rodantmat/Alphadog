@@ -25,7 +25,10 @@ jobs:
           # due <crawl id> <hours>: true if that job last started >= hours ago; at most 2 starts per tick
           due() {
             [ "$(cat "$RUNNER_TEMP/started" 2>/dev/null | wc -l)" -lt 2 ] || return 1
-            last=$(gh run list -R "$R" -w cpdb-crawl.yml -L 300 --json displayTitle,createdAt -q "[.[] | select(.displayTitle==\"cpdb-crawl run $1\")][0].createdAt // empty") || return 1
+            # one listing per tick, deep enough for the weekly jobs (about 90 crawl runs a day; 300 reached only 3-5 days back)
+            runs="$RUNNER_TEMP/crawl_runs.json"
+            [ -s "$runs" ] || gh run list -R "$R" -w cpdb-crawl.yml -L 1500 --json displayTitle,createdAt > "$runs" || { rm -f "$runs"; return 1; }
+            last=$(jq -r --arg t "cpdb-crawl run $1" '[.[] | select(.displayTitle==$t)][0].createdAt // empty' "$runs") || return 1
             if [ -n "$last" ] && [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -lt $(( $2 * 3600 )) ]; then return 1; fi
             echo "$1" >> "$RUNNER_TEMP/started"
           }

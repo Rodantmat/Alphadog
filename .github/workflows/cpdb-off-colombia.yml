@@ -24,6 +24,8 @@ jobs:
           repository: Rodantmat/colombia-product-db
           path: cpdb
       - run: pip install "psycopg[binary]"
+      - name: Read the current Open Food Facts image layout (patched at run time; that repo takes no pushes)
+        run: python ext/patch_off_images.py cpdb/crawler/off.py
       - name: Stream the four dumps (Colombia only, no store-barcode filter)
         run: |
           mkdir -p out
