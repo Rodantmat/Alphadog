@@ -37,8 +37,7 @@ Sources:
 | Overtime | No statement found for full-game, 2H or 4Q picks | - | unknown |
 | Fantasy score | PTS 1, REB 1.2, AST 1.5, BLK 3, STL 3, TO -1 | H | high |
 
-Conflict: B says a LESS pick on a rebooted player "still wins" (could read as automatic win); A says it can still win; B also says a line cleared before the exit is graded normally (LESS loses). Treat as normal grading (the conservative reading). A settled LESS on an early-exit player who finished over the line cannot exist (over = cleared), so in practice both readings give the same result except where the reading would matter not at all for our box-score grade.
-Reboot text also differs: B's NBA block says it reverts like a DNP in one place and like a tie or DNP in another (same effect).
+Wording: B's FAQ says a LESS pick on a rebooted player "still wins"; A says it can still win; B also says a line cleared before the exit is graded normally (LESS loses). No real difference for box-score grading: a player who left with a final stat under the line wins the LESS, and one who had already passed it loses.
 
 ## Underdog Fantasy (Pick'em)
 
