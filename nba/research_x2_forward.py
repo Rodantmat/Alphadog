@@ -200,6 +200,11 @@ def pool_of(legs, r):
         x = x[~alt & ~x.line_type.isin(["goblin", "demon"])]
     elif r["flt"] == "main":
         x = x[~alt]
+    elif r["flt"] == "fliff_pickem":
+        x = x[x.line_type.isin(["regular", "alternate"]) & (pd.to_numeric(x.mult, errors="coerce") > 0) & (x.mult_src != "default")
+              & truthy(x.playable)]
+    if r["app"] == "prizepicks":          # any PrizePicks goblin/demon leg needs a CAPTURED quote, never a modelled one (X2_ALT_R1)
+        x = x[~x.line_type.isin(["goblin", "demon", "alternate"]) | (x.mult_src == "captured")]
     if r["app"] in ("underdog", "fliff_sb"):
         x = x[x.mult.notna()]
     return x.copy()
