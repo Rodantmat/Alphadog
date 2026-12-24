@@ -445,7 +445,9 @@ def legs(c, a, b):
         L.append(q(c, f"""SELECT game_date d, app, season, player_id pid, prop, line, side, line_type lt, is_alt, won, stat_actual sa, p_mkt FROM nba_research.x2_legs
             WHERE app IN ('prizepicks','underdog','sleeper','betr','pick6','fliff') AND game_date>='{m.start_time.date()}' AND game_date<='{m.end_time.date()}'
               AND won IS NOT NULL AND player_id IS NOT NULL AND playable AND line_type<>'promo' AND (app IN ('prizepicks','underdog') OR NOT is_alt)"""))
-    L = pd.concat(L, ignore_index=True); L["prop0"] = L["prop"]; L["prop"] = L["prop"].map(LEG2); L = L[L["prop"].notna()]; L["d"] = pd.to_datetime(L.d); return L
+    L = pd.concat([x for x in L if len(x)], ignore_index=True)   # an empty summer month would turn numeric columns into object
+    for k in ("line", "won", "sa", "p_mkt", "pid"): L[k] = pd.to_numeric(L[k])
+    L["prop0"] = L["prop"]; L["prop"] = L["prop"].map(LEG2); L = L[L["prop"].notna()]; L["d"] = pd.to_datetime(L.d); return L
 
 def oldhp(c, a, b):
     L = []
