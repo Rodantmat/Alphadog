@@ -30,11 +30,12 @@ FROM cpdb.label_reads r JOIN cpdb.products p USING (ean) LEFT JOIN cpdb.product_
 WHERE r.model = 'ocr-v1' AND r.result->>'gate' IS NULL AND NOT (r.result ? 'error') AND NOT (r.result ? 'v6')
   AND (hashtext(p.ean) & 2147483647) %% %s = %s
   AND ((p.ingredients IS NULL AND (r.result->>'ingredients_low_quality' = 'true'
-                                   OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\\minci\\M'))
-    OR ((p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect') AND (r.result->>'nutrition_rejected' = 'true'
+                                   OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M'))
+    OR ((p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect') AND (f.domain IN ('food','pet','supplement')
+                                   OR r.result->>'nutrition_rejected' = 'true'
                                    OR r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|tabla nutricional')))
 GROUP BY p.ean, p.name, f.domain
-ORDER BY bool_or(coalesce(r.result->>'ingredients_low_quality', r.result->>'nutrition_rejected') = 'true') DESC, md5(p.ean)
+ORDER BY bool_or(p.nutrition IS NULL AND f.domain IN ('food','pet','supplement')) DESC NULLS LAST, bool_or(coalesce(r.result->>'ingredients_low_quality', r.result->>'nutrition_rejected') = 'true') DESC, md5(p.ean)
 LIMIT %s
 """
 
