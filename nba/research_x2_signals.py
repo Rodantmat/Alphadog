@@ -953,6 +953,9 @@ def write(table, rows, keys):
 
 write("x2_signals_game", game_rows, "game_date, game_id")
 PF = write("x2_signals_player", player_rows, "game_date, player_id")
+# 2026-12-24 SIGFIX: the DROP above removes the derived columns (true minutes sd, time-zone fixed injury fields, report-team fix): add them again
+import research_x2_sigfix as SIGFIX
+SIGFIX.backfill()
 print("rows per season", PF.groupby("season").size().to_dict())
 print("unmatched injury names", len(unmatched_inj), sorted(unmatched_inj.items(), key=lambda x: -x[1])[:25])
 print("unmatched market names", len(unmatched_mkt), sorted(unmatched_mkt.items(), key=lambda x: -x[1])[:25])
