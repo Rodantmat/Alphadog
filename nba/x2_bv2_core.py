@@ -479,7 +479,7 @@ def publish_utc(files):
     m = pd.Series(files).str.extract(r"(\d{4}-\d\d-\d\d)_(\d\d)(?:_(\d\d))?([AP]M)"); hh = m[1].astype(float) % 12 + np.where(m[3] == "PM", 12, 0)
     z = pd.to_datetime(m[0]) + pd.to_timedelta(hh, unit="h") + pd.to_timedelta(np.where(m[2].isna(), 30, m[2].astype(float)), unit="m"); return z.dt.tz_localize("America/New_York", ambiguous=True, nonexistent="shift_forward").dt.tz_convert("UTC")
 def cutoffs(raw, dates):
-    """one DAY cut-off per slate date: 15:30 ET, or 75 minutes before the slate's first tip when that is earlier. (P3 starts at 16:15 ET or first tip - 30 min.)"""
+    """one DAY cut-off per slate date: 15:20 ET, or 85 minutes before the slate's first tip when that is earlier. (P3 starts at 16:15 ET or first tip - 30 min.)"""
     s = raw["s"][["gid", "d", "tip"]]; t = raw["t"][["gid", "d"]].drop_duplicates("gid"); z = pd.concat([s, t[~t.gid.isin(set(s.gid))].merge(raw["sg"], on="gid", how="left")]); z["tip"] = pd.to_datetime(z.tip, utc=True, format="ISO8601"); f = z.groupby("d").tip.min(); o = {}
     for d in dates:
         c = (pd.Timestamp(d) + pd.Timedelta(hours=15, minutes=30)).tz_localize("America/New_York").tz_convert("UTC"); x = f.get(pd.Timestamp(d)); o[pd.Timestamp(d)] = c if x is None or pd.isna(x) else min(c, x - pd.Timedelta(minutes=75))
