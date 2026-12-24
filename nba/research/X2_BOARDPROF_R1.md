@@ -48,3 +48,43 @@ R1 blowout-heavy day: UD Unders top 15 -> top 10. R2 many-out day: UD top 15 -> 
 R3 blowout-heavy: PP Unders top 20 -> top 10. R4 big slate: UD top 15 -> UD Overs top 5.
 R5 DA3 healthy day: defence Unders top 10 -> top 5. R6 DA3: UD top 15 -> UD combo Unders top 10.
 R7 many-out: SKIP defence Unders. R8 many-out: UD top 15 -> top 5.
+
+## RESULTS
+**Verdict: no board profile separates the frozen selections beyond chance, and none marks days to skip or to switch strategy.**
+
+**Correction to step 1 (found afterwards):** DA3 is mostly the playoffs (34 of 44 days in 2024-25, 33 of 42 in 2025-26). Outside the playoffs it
+has about 10 days per season and fails the 15-day rule. `unclassified` in the day scope is mainly playoff days without the window injury
+fields (15 / 14), not the first days of the history.
+
+Frozen selections, ROI per leg at break-even (voids excluded); p = between-profile permutation, day shuffle / run-preserving shift.
+| selection (day scope) | dev DA1 / DA3, p | val DA1 / DA3, p | 2026-27 DA1 / DA3, p |
+|---|---|---|---|
+| PP Unders top 10 | +0.4 / +8.8, .10/.27 | +4.3 / -0.2, .77/.53 | +9.4 / +5.8, .76/.76 |
+| PP Unders top 20 | +0.2 / +4.4, .17/.13 | +1.8 / +5.8, .61/.37 | +6.4 / -2.6, .17/.22 |
+| Betr Unders top 5 | +1.7 / (4 days), .66/.52 | +5.4 / +3.0, .66/.39 | +9.7 / (3 days), .32/.32 |
+| Underdog Unders top 15 | +1.6 / +4.7, .72/.73 | -0.5 / +3.4, .32/.49 | +4.1 / -2.1, .50/.45 |
+| Defence Unders top 10 | 0.0 / +6.3, .44/.44 | +5.7 / +3.4, .88/.81 | +17.9 / +8.4, .36/.20 |
+PrizePicks-scope (PR1/PR3) and Underdog-scope (UN2/UN3) profiles: all between-profile p > .35 in every window.
+
+Population hit rates do differ on development and validation (about 1-3.5 points, e.g. Unders higher in the playoffs on PP and Underdog), too small
+to bet on. Non-playoff DA1 vs DA3 shows no consistent gap, and in 2026-27 PP Under hit is .517 (DA1) vs .510 (DA3).
+No profile had a negative frozen-selection ROI of any size in both development and validation.
+
+### Pre-registered rules on 2026-27 (run once; change in ROI points vs the base selection over all days)
+| rule | days affected / 60 | change [95%] |
+|---|---|---|
+| R1 blowout: UD top 10 | 9 | +1.2 [-0.1, +2.7] |
+| R2 many-out: UD rebounds | 2 | -0.1 [-0.9, +0.5] |
+| R3 blowout: PP top 10 | 9 | -0.5 [-2.2, +0.9] |
+| R4 big slate: UD Overs top 5 | 18 | +1.1 [-4.3, +6.9] |
+| R5 DA3: defence top 5 | 10 | +1.7 [-0.3, +4.1] |
+| R6 DA3: UD combo | 10 | -0.8 [-2.9, +1.3] |
+| R7 many-out: skip defence | 2 | -0.1 [-1.8, +1.5] |
+| R8 many-out: UD top 5 | 2 | -0.5 [-1.9, +0.3] |
+None is established. Playoff leads (Underdog assist Unders top 5: dev +16.5%, val +10.5%) have no 2026-27 data yet and were picked from many cells.
+
+## Limits
+- Betr ranking here is baseline probability, not the final HP of rule O. Picks start 2024-12 (first stored month of parameters).
+- 2026-27 is 60 game days; many-out had only 2 of them. Earlier studies had seen 2026-27 totals of these selections, not by profile.
+- Underdog 2024-26 multipliers are price-derived. base2 / availability tables were not rebuilt or re-audited here.
+- Not done: snapshot-to-snapshot board change, star-player flag, Sleeper / Fliff profiles, slip-level (correlated) profile effects.
