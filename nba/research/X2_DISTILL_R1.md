@@ -77,3 +77,33 @@ PrizePicks top 10 with hist is -3.1 points against base [-5.4, -0.6].
 
 ## 2026-27 (single read)
 Not yet run at the time of this commit.
+
+
+
+## 2026-27 (single read, STAGE=test, 61 slate days, baseline v2.2, frozen a=0.75, 150 rounds)
+Note: the pre-registration was made on baseline v2.1. The core changed to v2.2 before this read. A first test attempt stopped with an interface error at the
+injury-feature step, before anything was scored; the only code change was that call (commit 3d760c5).
+
+Main props, change against baseline (day-clustered 95% interval):
+| model | log loss | CRPS | MAE | slope (base .27) | gap R2 | verdict (rule 1) |
+|---|---|---|---|---|---|---|
+| ownY | -0.0005 [-0.0013, +0.0001] | -0.0024 [-0.0050, +0.0005] | -0.0027 [-0.0069, +0.0017] | .27 | -4% | NOT supported |
+| own | -0.0020 [-0.0032, -0.0010] | -0.0082 [-0.0140, -0.0036] | -0.0092 [-0.0170, -0.0023] | .30 | 20% | supported |
+| hist | -0.0047 [-0.0063, -0.0032] | -0.0200 [-0.0265, -0.0132] | -0.0241 [-0.0338, -0.0147] | .35 | 36% | supported |
+| full | -0.0051 [-0.0067, -0.0034] | -0.0212 [-0.0280, -0.0144] | -0.0260 [-0.0359, -0.0160] | .37 | 37% | supported |
+hist and full make thin props worse (log loss +0.0030 [+0.0011, +0.0047] for hist). No top-10 / top-20 hit-rate change has an interval above zero (rule 2).
+
+## Conclusions
+1. Recoverable from own data: about 20-28% of the line-baseline gap variance (recent form and minutes, teammates out, role). Trained on box scores only, a
+   bolt-on correction did not pass on 2026-27, so it is not recommended as a post-process. Test those inputs inside the baseline's own model instead.
+2. Line history adds about 14-16 points of R2; spread and total about nothing; injury news after the cut-off about 1 point.
+3. Final-score layer: hist correction on main props only (not thin), for probability and projection. Do not re-rank the frozen selections with it.
+4. About 57-63% of the gap variance stays unexplained. Posted-line calibration slope reaches only .35 (main props); at posted main lines the corrected
+   log loss (.6963) is still worse than .5 for everything (.6931).
+
+Not verified: baseline v2.x certification; late-injury features against the v2.2 live path; payouts (PrizePicks .542 and Betr .5425 break-even assumed,
+Underdog 2024-26 multipliers are placeholders); spread/total are the values stored with the board; player age is today's static value.
+
+
+
+(2026-27 section appended by the coordinating session from nba_research.x2_distill_out run=doc; the agent had used its pushes. Any earlier line saying "2026-27: not yet run" is superseded by this section.)
