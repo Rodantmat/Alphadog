@@ -351,7 +351,7 @@ def after_fact(K, name, label, mask):
         x = D[f].astype(float); k = x.notna()
         emit("after_day", sel=name, win=label, factor=f, corr=np.corrcoef(x[k], D.res[k])[0, 1], worst10=x[bad].mean(), rest_top_half=x[good].mean(), all=x.mean())
     # can the realised event be foreseen? leg level correlation of the pre-tip expectation with what happened
-    for pre, real in (("total", "tot_surp"), ("blowp", "blow"), ("absspread", "margin"), ("absspread", "ot"), ("total", "ot"), ("min_std", "min_surp")):
+    for pre, real in (("total", "tot_surp"), ("blowp", "blow"), ("absspread", "margin"), ("absspread", "ot"), ("total", "ot"), ("min_vol", "min_surp")):
         x = S[[pre, real]].astype(float).dropna()
         if len(x) > 100: emit("foresee", sel=name, win=label, pre=pre, real=real, r=np.corrcoef(x[pre], x[real])[0, 1], n=len(x))
 
