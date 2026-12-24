@@ -239,7 +239,7 @@ def features(h, t, S, rows):
     for s in ["min"] + BASE: hq["f_" + s] = np.where(okq, h[s], np.nan)
     Sq, _ = ew(hq, qc + ["f_" + s for s in ["min"] + BASE], [20], True); Sq = Sq[:, 0]; nq = len(qc)
     dl = pd.DataFrame(np.where(okq[:, None], hq[qc + ["f_" + s for s in ["min"] + BASE]].values, 0.).astype(float)); dl["d"] = hd; dl = dl.groupby("d").sum().sort_index(); lg = np.cumsum(dl.values, axis=0); ld = dl.index.values
-    li = np.searchsorted(ld, rd, side="left") - 1; L_ = lg[np.maximum(li, 0)]; SH = {}
+    li = np.searchsorted(ld, rd, side="left") - 1; L_ = lg[np.maximum(li, 0)]; SH = {}; LS = {}
     for a, s in enumerate(["min"] + BASE):
         tot = Sq[J, nq + a] * ~no; lt = np.maximum(L_[:, nq + a], 1e-9); k0 = 60. if s == "min" else 25.
         for b in range(4): z = L_[:, 4 * a + b] / lt; SH[f"{s}_q{b+1}"] = np.where(li >= 0, (Sq[J, 4 * a + b] * ~no + k0 * z) / (tot + k0), .25)
