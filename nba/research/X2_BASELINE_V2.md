@@ -8,6 +8,14 @@
 | 3 formula improvements | lab 1 done; v2.1 in preparation |
 | 4 scorecard | first run on v2.0 started 2026-12-24 |
 
+**Progress 2026-12-24 19:30 UTC.** v2.1 history rebuild is running (started 18:52 UTC; a run writes its log row only when it ends). v2.2 is written and in test. Replay so far, v2.0: 11 of 13 dates identical, 2 different, cause below.
+
+**Column audit (X2_COLAUDIT_R1), findings confirmed, fixed in v2.2.** Points 1 to 3 are one defect: the team came only from the last game played.
+1. src = 3 rows (340 in 2024-25, 361 in 2025-26) exist only because the player appeared in the box score. The live path cannot create them, history did. Until v2.2 is in, filter `asof_universe`.
+2. Status mismatches: on 9 sampled dates every mismatch is a player listed under another team than his row (for example Davis and Russell on DAL while WAS lists them, March 2026). Same-team statuses all match.
+3. Traded players not yet debuted: v2.2 gives a player the team of the latest dated evidence strictly before the game (appearance, injury-report line, weekly roster).
+4. NBA Cup final (game id 006...): not in the player or team logs, so it gets no rows and is not counted. Two teams' rest before their next game is overstated once a season.
+
 **Open defect in v2.0 (fixed in the code for v2.1).** Replay with every later result removed: 10 of 12 dates identical, 2 different (2026-10-20, 2026-11-13). Cause: a player who had not played yet took his position from a list built from box scores, which included his later first game. It can only touch roster-only players before their first game: at most 390 CORE rows, 68 players, all in 2026-27. They are not used for training or for team totals. v2.1 reads the position from the static player list for everybody.
 
 Nothing in P1 / P2 / P3, final HP, scoring, builder or the slip screen reads this yet. No existing file, table or workflow was changed.
