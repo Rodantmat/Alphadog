@@ -509,7 +509,15 @@ def t13_14(L, E, SP, SG):
     X["slate"] = np.where(X.slate_games <= 4, "1-4", np.where(X.slate_games <= 8, "5-8", np.where(X.slate_games.notna(), "9+", "na")))
     dow = pd.to_datetime(X.d).dt.dayofweek; X["dow"] = dow.map(dict(enumerate(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"])))
     X["month"] = X.d.str[5:7]; X["season"] = U.season(X.d.values)
-    X["rest0"] = np.where(X.days_rest == 1, "b2b", np.where(X.days_rest == 2, "1day", np.where(X.days_rest.notna(), "2+", "na")))
+    # PRE-READ RECORD, 2026-12-24, committed before any 2026-27 result of this script was computed (only R6=dev had run).
+    # Registered variants are the VARIANTS dict above, unchanged since commit 85f327df.
+    # BUG FIXED HERE: days_rest already equals (days since last game - 1), so back-to-back is 0, not 1. The first dev run
+    # therefore measured one day of rest under T14A_b2b_U and mislabelled the T13 rest cells. Text of T14A is unchanged.
+    # Also known: T2 overtime flag is wrong (team min is game length 48/53, threshold 242 never fires); not patched.
+    # Dev / val flat ROI seen so far (%): T4A -6.8/-3.1, T4B -9.8/+3.8, T7A +1.9/+5.5, T7B -3.8/-0.5, T12A -2.3/-0.6,
+    # T12B -3.4/+1.9, T13A -0.0/+5.6, T13B +3.1/+5.2, T14B +1.1/+7.0, T14C +11.2/+3.8, T3B -0.9/+0.6, T3C -3.1/-3.4,
+    # T10A +0.3 (in-sample)/-3.4. T14A corrected values are unseen.
+    X["rest0"] = np.where(X.days_rest == 0, "b2b", np.where(X.days_rest == 1, "1day", np.where(X.days_rest.notna(), "2+", "na")))
     last3 = ((X.d >= "2025-03-23") & (X.d <= "2025-04-13")) | ((X.d >= "2026-03-22") & (X.d <= "2026-04-12"))
     po = truthy(X.is_playoffs) | truthy(X.is_playin)
     X["phase"] = np.where(po, "playoffs", np.where(last3, "last3weeks", np.where(truthy(X.post_allstar), "post_asb_other", "pre_asb")))
