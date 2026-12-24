@@ -271,7 +271,9 @@ for (d, gid, team), box in tg_iter:
             status = {p: "Out" for p in cand if p not in bm}; snap_ts = None
         else:
             status, snap_ts = stat[c]
-        W_ = {p: {"Out": 1.0, "Doubtful": 1.0, "Questionable": 0.5}.get(s, 0.0) for p, s in status.items()}
+        if c != "oracle" and snap_ts is None and hist:   # team has not submitted by the cut-off: presume last game's absentees
+            status = {p: "Presumed" for p in cand if p not in hist[-1]["mins"]}
+        W_ = {p: {"Out": 1.0, "Doubtful": 1.0, "Questionable": 0.5, "Presumed": 0.7}.get(s, 0.0) for p, s in status.items()}
         if d.year == 2023 or season == "2023-24":  # warm-up training season: no reports exist
             status = {p: "Out" for p in cand if p not in bm}; W_ = {p: 1.0 for p in status}
         v, u, a_, r, ab = absent_info(W_)
