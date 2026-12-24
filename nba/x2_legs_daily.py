@@ -428,7 +428,11 @@ def determinism(ctx, dates):
                 sa = None if pd.isna(r.stat_actual) else float(r.stat_actual)
                 sw = None if pd.isna(r.won) else int(r.won)
                 same = (sa is None) == (act is None) and (sa is None or abs(sa - act) < 1e-4)      # stored as float32
-                gbad += not (same and sw == won and bool(r.void) == void and B.clean(r.void_reason, "void_reason") == reason)
+                if not (same and sw == won and bool(r.void) == void and B.clean(r.void_reason, "void_reason") == reason):
+                    gbad += 1
+                    if len(gex) < 5:
+                        gex.append([r.app, r.name_key, r.prop, float(r.line), r.side, r.team, [sa, sw, bool(r.void),
+                                    B.clean(r.void_reason, "void_reason")], [act, won, void, reason]])
             res = {"bovada_exclusion": variant, "stored": len(old), "rebuilt": len(new), "matched_keys": len(both),
                    "only_stored": int((m._merge == "left_only").sum()), "only_rebuilt": int((m._merge == "right_only").sum()),
                    "columns_compared": len(B.COLS) - len(KEY), "columns_100pct": len(B.COLS) - len(KEY) - len(cols),
