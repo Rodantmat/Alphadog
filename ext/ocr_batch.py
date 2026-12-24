@@ -508,6 +508,9 @@ def main():
                 cur.execute("""INSERT INTO cpdb.label_reads (ean, image_url, model, result) VALUES (%s,%s,%s,%s)
                     ON CONFLICT (ean, image_url) DO UPDATE SET result=EXCLUDED.result, model=EXCLUDED.model, read_at=now()""",
                             (ean, url, MODEL, json.dumps(r, ensure_ascii=False).replace("\\u0000", "")))
+                if barcode_mismatch(ean, r.get("ocr_text")):   # the label of another product: keep the read, fill nothing
+                    cur.execute("UPDATE cpdb.label_reads SET result = result || '{\"barcode_mismatch\": true}' WHERE ean=%s AND image_url=%s", (ean, url))
+                    continue
                 ing = r.get("ingredients") if good_ingredients(r.get("ingredients"), lane_of.get(ean)) else None
                 if r.get("ingredients") and not ing:
                     r["ingredients_low_quality"] = True
