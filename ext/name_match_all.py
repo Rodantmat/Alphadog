@@ -92,6 +92,7 @@ def main():
             cands = [pg for pg in pgs if (pg[6] - {"entero", "entera", "tradicional", "clasico", "clasica"}) <= P
                      and len(pg[6] & P) >= 0.5 * len(P)          # the page must describe most of the product, not one word of it
                      and (P & VARIANT) <= (pg[6] & VARIANT)
+                     and not process_conflict(pname, pg[2], pg[5])
                      and {w for w in P if w[:1] == "n" and w[1:].isdigit()} <= pg[6]]
             if not cands:
                 continue
