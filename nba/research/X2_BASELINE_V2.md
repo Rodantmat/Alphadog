@@ -3,10 +3,12 @@
 ## Status
 | stage | state |
 |---|---|
-| 1 builder, storage, history rebuild, certification | code committed and tested on synthetic data only; history rebuild NOT yet run on real data |
-| 2 daily workflow, live = history proof, 2026-12-25 slate | workflow file committed; not yet proven on real data |
-| 3 formula improvements | lab scripts committed; no result accepted yet |
-| 4 scorecard | script committed; not yet run on real data |
+| 1 builder, storage, history rebuild | v2.0 built 2026-12-24: 485 dates, 245,510 rows, 284 MB, 23 minutes. **NOT certified**: see the open defect |
+| 2 daily workflow, 2026-12-25 slate | CORE for 12-25 written 2026-12-24 17:54 UTC (257 players, 10 teams). DAY for 12-25 is due after its cut-off, 15:35 UTC on 12-25 |
+| 3 formula improvements | lab 1 done; v2.1 in preparation |
+| 4 scorecard | first run on v2.0 started 2026-12-24 |
+
+**Open defect in v2.0 (fixed in the code for v2.1).** Replay with every later result removed: 10 of 12 dates identical, 2 different (2026-10-20, 2026-11-13). Cause: a player who had not played yet took his position from a list built from box scores, which included his later first game. It can only touch roster-only players before their first game: at most 390 CORE rows, 68 players, all in 2026-27. They are not used for training or for team totals. v2.1 reads the position from the static player list for everybody.
 
 Nothing in P1 / P2 / P3, final HP, scoring, builder or the slip screen reads this yet. No existing file, table or workflow was changed.
 
