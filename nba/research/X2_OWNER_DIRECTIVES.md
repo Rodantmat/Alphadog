@@ -418,3 +418,13 @@ you have free will and decision must be grounded on online research, data analys
 Find the best you can possible get, wire the data online and scoped fix the back data with the new formula so all the days have the same formula results! That is mandatory, then we move to the final scoring pipeline
 
 (x2 note: this is his go-ahead to (1) finalise the best baseline formula, (2) wire it online so it is built every day, (3) rebuild the back data so every day carries the same formula. Done additively: new tables and a new daily workflow next to the current ones; the existing final HP / scoring pipeline is not switched until the next step, the final scoring pipeline, which he named as following this.)
+
+## 2026-12-24 10:49
+You have my directives, objetives and free will. Keep moving and wired and writing everything you need to, be sure you are on the right path, data is reliable and the same logic, formulas and codes are used the same everyday of the back data to build a reliable back data
+
+## 2026-12-24 10:51
+Keep working non stop! No idle! Always continuous and autonomous! With something always running, no exception, unless you are completely finished. Always scheduling tasks, checks and loops. Also always use the most parallel runs possible to save time.
+
+These directives were already given and not followed! So in fable 5.2, in one night you already drifted! That is unbelievably bad!
+
+(x2 note - what went wrong on 12-24 02:20: both running agents ended as "stopped by the user"; x2 did not restart them and did not schedule a next check, and the work sat idle for about 8.5 hours. RULE FROM NOW ON: a stopped or stalled agent is restarted at once without asking; every turn ends with a loop check scheduled 30-45 minutes ahead; at least 4-5 parallel streams run until the mission is complete; only a message from Rodo himself saying stop pauses the work.)
