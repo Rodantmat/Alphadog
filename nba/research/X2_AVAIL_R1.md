@@ -29,16 +29,16 @@ Full output: `nba_research.x2_avail_out` (`run='all'`, ordered by `ord`). Stored
 ## 2. Minutes MAE (players who played, rows that have an old-system projection)
 | set | n | old system | last-5 | last-10 | no availability | morning | at-line | t90 | oracle |
 |---|---|---|---|---|---|---|---|---|---|
-| all | 45,305 | 4.908 | 4.757 | 4.808 | 4.465 | 4.476 | 4.382 | 4.370 | 4.301 |
-| fresh 25+ min teammate absent | 8,338 | 5.495 | 5.386 | 5.447 | 5.131 | 5.101 | 4.802 | 4.753 | 4.673 |
-| role-up (l5-l10>=4) | 2,234 | 7.022 | 5.801 | 7.005 | 5.431 | 5.511 | 5.316 | 5.282 | 5.151 |
-| back-to-back | 7,342 | 5.074 | 4.973 | 5.002 | 4.657 | 4.896 | 4.542 | 4.510 | 4.444 |
-| 2026-27 hold-out, all | 5,783 | 4.660 | 4.570 | 4.605 | 4.247 | 4.271 | 4.189 | 4.180 | 4.121 |
-| 2026-27, fresh absence | 1,012 | 5.376 | 5.345 | 5.355 | 5.080 | 5.155 | 4.841 | 4.809 | 4.703 |
+| all | 45,305 | 4.908 | 4.757 | 4.808 | 4.465 | 4.475 | 4.381 | 4.369 | 4.301 |
+| fresh 25+ min teammate absent | 8,338 | 5.495 | 5.386 | 5.447 | 5.131 | 5.097 | 4.799 | 4.750 | 4.670 |
+| role-up (l5-l10>=4) | 2,234 | 7.022 | 5.801 | 7.005 | 5.431 | 5.505 | 5.307 | 5.276 | 5.148 |
+| back-to-back | 7,342 | 5.074 | 4.973 | 5.002 | 4.657 | 4.896 | 4.544 | 4.512 | 4.448 |
+| 2026-27 hold-out, all | 5,783 | 4.660 | 4.570 | 4.605 | 4.247 | 4.270 | 4.190 | 4.182 | 4.124 |
+| 2026-27, fresh absence | 1,012 | 5.376 | 5.345 | 5.355 | 5.080 | 5.154 | 4.846 | 4.817 | 4.710 |
 
-- t90 minus last-5, 95% CI by day: -0.416..-0.359 (all), -0.727..-0.548 (fresh absence).
+- t90 minus last-5, 95% CI by day: -0.417..-0.360 (all), -0.729..-0.553 (fresh absence).
 - Best single half-life is about 2 games (hl2 4.979, hl3 5.005, hl10 5.255 on tune).
-- Forcing team minutes to 240 did **not** help (best version 4.6155 vs 4.6150 without, tune), so it is not applied.
+- Forcing team minutes to 240 did **not** help (best version 4.6148 vs 4.6134 without, tune), so it is not applied.
 - Morning is weak on back-to-backs (team often not submitted yet).
 
 ## 3. Usage / rate adjustment (stat MAE with ACTUAL minutes, tune seasons)
