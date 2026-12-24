@@ -150,7 +150,7 @@ def day_status(rows, played, lst):
 
 # ------------------------------------------------------------------ history
 def history(c):
-    raw = X.load(c); X.log("loaded"); h, t, rows, y, played, FX = X.assemble(raw); X.log("assembled", len(rows)); stt, cuts, used = day_status(c, raw, rows, played); X.log("reports as of the cut-off for", len(used), "dates")
+    raw = X.load(c); X.log("loaded"); end = raw["t"].d.max() + pd.Timedelta(days=1); lst, cuts = get_listings(c, raw, end, rebuild=True); used = set(lst.d[lst.s == "T"]); X.log("report lines", len(lst), "dates", len(used)); h, t, rows, y, played, FX = X.assemble(raw, lst); stt = day_status(rows, played, lst); X.log("assembled", len(rows), rows.groupby("src").size().to_dict())
     ym = rows.d.dt.to_period("M"); months = [m for m in sorted(ym.unique()) if m >= M0]; B = bundles(c); X.log("bundles already stored", len(B)); S = T + "_stage"
     c.execute(f"DROP TABLE IF EXISTS {S}"); c.execute(f"CREATE TABLE {S} (LIKE {R} INCLUDING DEFAULTS)"); tot = [0]
     def om(m, te, C, Y):
