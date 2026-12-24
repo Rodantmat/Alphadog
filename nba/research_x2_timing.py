@@ -285,7 +285,9 @@ def long_form(t):
     d = d[(d.app != "underdog") | ((d.mult - 1).abs() < 0.005)]
     d = pd.concat([d, pri], ignore_index=True)
     be0 = d.app.map(BE).astype(float)
-    d["be"] = np.where(d.app == "sleeper", 1.0 / d.mult, np.where(d.app == "underdog_priced", be0 / d.mult, be0))
+    # Sleeper and Fliff quote a decimal multiplier per side (Fliff 1.45-2.40), so their break-even is 1/mult (flat 55.56% = 1.80 only)
+    d["be"] = np.where(d.app.isin(["sleeper", "fliff"]), 1.0 / d.mult,
+                       np.where(d.app == "underdog_priced", be0 / d.mult, be0))
     d["per"] = [period(x) for x in d.d]
     d["grp"] = d["prop"].map(GROUP).fillna("counting")
     return d
