@@ -128,6 +128,7 @@ FAMILY = {"points": "points", "rebounds": "rebounds", "assists": "assists", "thr
           "pra": "combo", "pts_reb": "combo", "pts_ast": "combo", "reb_ast": "combo",
           "steals": "defense", "blocks": "defense", "stocks": "defense", "turnovers": "turnovers",
           "fantasy_points": "fantasy"}
+FAMS = ["points", "rebounds", "assists", "threes", "combo", "defense", "turnovers", "fantasy", "period"]
 
 PSIG = ("min_l1 min_l3 min_l5 min_l10 min_std min_trend role_jump_min role_up role_down started_last starter_share_l10 "
         "games_since_return usg_l10 usg_trend days_rest g_last7 team_rest_days opp_rest_days travel_km tz_change "
