@@ -193,7 +193,7 @@ def fairness(L):
     emit("calib", pd.DataFrame(o))
 
 # ---------------------------------------------------------------- cells and controls
-MODELS = ("base", "mkt", "both")
+MODELS = ("base", "mkt", "both", "raw")   # raw = x2_base2 without the alt recalibration (robustness, added after run 1)
 THR = (0.0, .02, .05, .10)
 def cell_defs(S):
     """list of (family, label array or None per leg). S = one app set, reset index."""
