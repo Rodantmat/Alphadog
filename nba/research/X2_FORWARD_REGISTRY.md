@@ -55,7 +55,7 @@ Added at the orchestrator's request. No forward selection exists for them and pa
 
 Why not scored: all three need `x2_base2` and `x2_avail_minutes` rows for the day, and both end at 2026-12-22. No as-of daily scorer for them is wired into the tracker.
 
-## R16-R25 (added later; freeze timestamp 2026-12-24 18:05 UTC). Registered, **NOT SCORED YET**
+## R16-R25 (added later; freeze timestamp 2026-12-24 18:01 UTC). Registered, **NOT SCORED YET**
 No forward selection exists for them; past days are not selected. The definition of each is the code at these blob shas: `research_x2_apps3.py` 720e42cd (R16-R22), `research_x2_newmkt.py` 30207418 (R23-R25), `research_x2_final.py` 61744b37.
 
 **Common to R16-R22.** Playable legs, not promo, multiplier > 0. One leg per player a day inside the rule's cell, voids stay in the ranking, ties by name key, prop, line. Payout `pm` = multiplier (Sleeper, Fliff, Fliff sportsbook) or modifier / 0.5358 (Underdog); the leg's break-even is 1 / `pm`.
