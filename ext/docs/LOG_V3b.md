@@ -81,3 +81,7 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Laptop: saved 470022, waiting 1229646, failed 23748, 19.50 GB. R2 uploaded 308959 at 08:27 local, rclone.log empty.
 - Refused hosts unchanged; 10 still pending the app list (needs owner yes).
 - cpdb-autopilot dispatched.
+
+## 2026-12-24 13:45 UTC - flat window found and fixed
+- discovery-auto 09:50 failed at load: a JSON-LD object in a text field stopped the COPY, so every file after it was not loaded. Added ext/clean_rows.py step to cpdb-crawl (64 tests pass), re-dispatched discovery-auto.
+- GitHub cron for cpdb-autopilot barely fires, so collection only advances on check-ins: check-ins now hourly.
