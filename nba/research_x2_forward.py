@@ -334,6 +334,7 @@ def check(days, bases):
     md("|---|---|---|---|---|---|---|---|---|---|")
     months = pd.period_range("2024-10", "2026-12", freq="M")
     got = defaultdict(lambda: {"study": [], "frozen": []})
+    alt_base, alt = Baseline("x2_base2", all_rows=True), []
     for m in months:
         f = stored_legs(m.start_time.date(), m.end_time.date())
         if not len(f):
