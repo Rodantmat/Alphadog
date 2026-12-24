@@ -385,6 +385,15 @@ for prop in actual:
             tr = (W.mo < mo).values & pm
             o_[(W.mo == mo).values] = np.median(actual[prop][tr] - OWN[(v, prop)][tr])
         OWN[(v, prop)] = OWN[(v, prop)] + o_
+if STAGE == "own":      # second engine: the availability layer's own projection at every cut, mean level-fixed on earlier months (rules unchanged)
+    for prop, parts in PROPS.items():
+        y_ = sum(W["a_" + s].values for s in parts)
+        for v in VAR:
+            raw = OWN[(v, prop)]; o_ = np.zeros(len(W))
+            for mo in MOS[1:]:
+                tr = (W.mo < mo).values & pm
+                o_[(W.mo == mo).values] = np.mean(y_[tr] - raw[tr])
+            MU[(v, prop)] = np.maximum(raw + o_, .05)
 for s in SEAS + ["all"]:
     for lbl, f in SPL:
         g = pm & f & ((W.season == s).values if s != "all" else True)
