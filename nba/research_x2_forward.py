@@ -84,7 +84,7 @@ def qc(sql):
 
 
 def truthy(s):
-    return s.map(lambda v: str(v).lower() in ("t", "true", "1", "1.0"))
+    return s.map(lambda v: str(v).lower() in ("t", "true", "1", "1.0")).astype(bool)   # astype: an empty mask must stay a mask
 
 
 # ====================================================================== baseline (parameter)
