@@ -106,3 +106,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Laptop: saved 587152, waiting 1104448, failed 31816, 24.50 GB (~17k/h, slower than the morning). R2 uploaded 444166 at 13:05 local, rclone.log empty.
 - barcode-pics run 51633757871 still in the store-catalog stage (candidates so far: 105 store, 26 open databases). Image search waits for it.
 - Fixed discovery run 51595409100 and eanimg run 51595263182 still running; load not confirmed yet.
+
+## 2026-12-24 20:10 UTC - picture search results
+- barcode-pics 51633757871: 19 filled. Store catalog matches for several hundred more were not verified: the check burst requests and each *.vteximg.com.br host was dropped after 403/429 (code not logged).
+- apply now asks one picture per host per second, waits when told (429), stops on a refusal, logs the code. Run pics-apply dispatched: apply, image search (strict), apply.
+- Laptop saved 696006, waiting 986776; R2 531764. New refused hosts added: farmacosta, vitau.mx, ecofarma.co.
+- Next: after pics-apply, add a list file in photos_all\lists for the newly filled barcodes.
