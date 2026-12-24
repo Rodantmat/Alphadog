@@ -50,3 +50,10 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Laptop: downloader saved 106049, failed 3913, waiting 217145, 4.66 GB. R2 mover uploaded 9308 at 00:26 local, rclone.log empty.
 - Refused hosts now include cavastowns.com, riovet.es: add to app photo.js REFUSED (needs deploy yes).
 - cpdb-autopilot dispatched. Helper a58798520b65adc47 finished.
+
+## 2026-12-24 06:52 UTC - owner approved the four pending items
+- App deployed from main 6a11ea7 (two more refused photo hosts, foreign price source drop). Live checks 200.
+- flags_job no longer falls back to a reverted Open*Facts ingredient list; flags rebuilt 06:27.
+- ios-why-you-lists merged; native tests passed (run 51526725814); release ios-latest is 1.1.4.
+- Counts: listings 913744, products 190564, ingredients 27686, nutrition 12278 (suspect 921), no_photo 4293.
+- Laptop: saved 164786, R2 uploaded 53501 at 01:34 local, rclone.log empty. New refused hosts www.agrocampo.com.co, laika.com.co (not yet in app list, needs deploy yes).
