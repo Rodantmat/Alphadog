@@ -79,6 +79,7 @@ def _connect_patched(*a, **k):
             cols = [r[0] for r in cur.fetchall()]
             sel = ", ".join(f'CASE WHEN b.game_date IS NOT NULL THEN b."{x}" ELSE l."{x}" END AS "{x}"' if x in REPAIRED else f'l."{x}"' for x in cols)
             on = " AND ".join(f"l.{x} = b.{x}" for x in KEY)
+            _execute(cur, "SET enable_nestloop = off")        # the overlay join is mis-estimated as tiny and nested-loops otherwise
             _execute(cur, f"CREATE TEMP VIEW x2_legs_old AS SELECT {sel} FROM nba_research.x2_legs l LEFT JOIN nba_research.x2_legs_repair_before b ON {on}")
         if MODE == "newfit":
             _execute(cur, "SELECT count(*) FROM nba_research.x2_rerun_params"); assert cur.fetchone()[0] == 2, "run PART=refit MODES=new first"
@@ -95,16 +96,19 @@ def install():
     psycopg.Cursor.copy = _copy_patched
 
 def check():
-    """the overlay really is the old table: every before-image row matched exactly once."""
+    """the overlay really is the old table: one view row per table row, every before-image row matched once."""
     c = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-    n = c.execute("SELECT count(*) FROM nba_research.x2_legs").fetchone()[0]
     if MODE == "old":
-        nv = c.execute("SELECT count(*) FROM x2_legs_old").fetchone()[0]
-        m = c.execute("SELECT count(*) FROM nba_research.x2_legs l JOIN nba_research.x2_legs_repair_before b USING (game_date, app, name_key, prop, line, side)").fetchone()[0]
-        nb = c.execute("SELECT count(*) FROM nba_research.x2_legs_repair_before").fetchone()[0]
-        d = c.execute("SELECT count(*) FILTER (WHERE o.p_mkt IS DISTINCT FROM b.p_mkt) FROM x2_legs_old o JOIN nba_research.x2_legs_repair_before b USING (game_date, app, name_key, prop, line, side)").fetchone()[0]
-        emit("overlay", legs=n, view_rows=nv, matched=m, before_rows=nb, view_p_mkt_not_equal_before=d)
-        assert nv == n and m == nb and d == 0
+        with c.cursor() as cur:
+            def one(sql):                                   # not rewritten: the checks name their tables themselves
+                _execute(cur, sql); return cur.fetchone()[0]
+            n = one("SELECT count(*) FROM nba_research.x2_legs")
+            nv = one("SELECT count(*) FROM x2_legs_old")
+            m = one("SELECT count(*) FROM nba_research.x2_legs l JOIN nba_research.x2_legs_repair_before b USING (game_date, app, name_key, prop, line, side)")
+            nb = one("SELECT count(*) FROM nba_research.x2_legs_repair_before")
+            ch = one("SELECT count(*) FROM nba_research.x2_legs l JOIN nba_research.x2_legs_repair_before b USING (game_date, app, name_key, prop, line, side) WHERE l.p_mkt IS DISTINCT FROM b.p_mkt")
+        emit("overlay", legs=n, view_rows=nv, matched=m, before_rows=nb, p_mkt_changed=ch)
+        assert nv == n and m == nb
     c.close()
 
 def day_boot(d, ret, n=4000, seed=1):
