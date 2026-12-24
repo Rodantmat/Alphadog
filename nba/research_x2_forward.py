@@ -256,6 +256,12 @@ def select(pool, r, base, dedupe=True):
     if not len(pool):
         return pool.assign(rank=[], breakeven=[])
     pool["tie"] = [tie(d, p, pr, l, s) for d, p, pr, l, s in zip(pool.game_date, pool.player_id, pool["prop"], pool.line, pool.side)]
+    if r["n"] is None:
+        pool["breakeven"] = be_of(pool, r)
+        pool["edge"] = pool.score - pool.breakeven
+        pool = pool[pool.edge > 0].sort_values(["game_date", "edge", "tie"], ascending=[True, False, True]).copy()
+        pool["rank"] = pool.groupby("game_date").cumcount() + 1
+        return pool
     pool = pool.sort_values(["game_date", "score", "tie"], ascending=[True, False, True])
     if dedupe:
         pool = pool.drop_duplicates(["game_date", "player_id"])
