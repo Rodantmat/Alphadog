@@ -820,15 +820,20 @@ def scan_chunk(conn, L, teams, a, b):
                          {"d": d})
 
 
-def determinism_proof(conn, L, teams, d):
-    """build d twice with differently shuffled raw reads (game logs and names included); every column must be identical"""
-    for name, seed in (("s1", 11), ("s2", 97)):
+def determinism_proof(conn, teams, dates):
+    """build each date twice, from differently shuffled raw reads (game logs and names included): every column must be identical"""
+    logs = {}
+    for seed in (11, 97):
         SHUFFLE[0] = seed
-        lg = Logs(conn)
-        load_temp(conn, process(conn, lg, teams, d, d, defaultdict(int)), name)
+        logs[seed] = Logs(conn)
+    for d in dates:
+        for name, seed in (("s1", 11), ("s2", 97)):
+            SHUFFLE[0] = seed
+            load_temp(conn, process(conn, logs[seed], teams, d, d, defaultdict(int)), name)
+        SHUFFLE[0] = None
+        scan_row(conn, "det_shuffled_twice", d, compare(conn, d, "s2", "s1"))
+        scan_row(conn, "det_shuffled_vs_stored", d, compare(conn, d, "s2"))
     SHUFFLE[0] = None
-    scan_row(conn, "det_shuffled_twice", d, compare(conn, d, "s2", "s1"))
-    scan_row(conn, "det_shuffled_vs_stored", d, compare(conn, d, "s2"))
 
 
 def repair_run(conn, teams):
@@ -845,8 +850,8 @@ def repair_run(conn, teams):
             a = e + timedelta(days=1)
     for d in days("X2_DATES"):
         scan_chunk(conn, L, teams, d, d)
-    for d in days("X2_DET"):
-        determinism_proof(conn, L, teams, d)
+    if days("X2_DET"):
+        determinism_proof(conn, teams, days("X2_DET"))
     log("repair scan DONE")
 
 
