@@ -412,6 +412,70 @@ def stored(c, ctx):
         out.append(L)
     return out
 
+def less(c):
+    """from the stored tables only: (1) box-score scores against the CURRENT baseline v2, (2) whole vs half-point lines, (3) LESS top N per app. One pass, no choices are made on it"""
+    r = X.q(c, f"SELECT game_date d, player_id pid, game_id gid, asof_universe a FROM {SCH}_proj ORDER BY 1,2,3"); r["d"] = pd.to_datetime(r.d); r["season"] = np.where(r.d >= "2026-10-01", "2026-27", np.where(r.d >= "2025-10-01", "2025-26", "2024-25")); ctx = dict(rows=r, ym=r.d.dt.to_period("M")); ym = ctx["ym"]
+    old = old_models(c, ctx); LC, LD = stored(c, ctx); cut = X.q(c, "SELECT game_date d, max(cut_at) c FROM nba_research.x2_baseline_v2_rows WHERE layer='D' GROUP BY 1"); cut = dict(zip(pd.to_datetime(cut.d), pd.to_datetime(cut.c, utc=True, format="ISO8601")))
+    y = pd.concat([X.q(c, f"SELECT nba_player_id pid, game_id::bigint gid, min, pts, reb, ast, fg3m, tov, stl, blk FROM nba_stats.player_game_log{t} WHERE min>0 AND game_date>='2024-10-01'") for t in ("", "_postseason")]).apply(pd.to_numeric).drop_duplicates(["pid", "gid"])
+    for k, w in CB.items(): y[k] = sum(y[a] * v for a, v in w.items())
+    y = r[["pid", "gid"]].merge(y, on=["pid", "gid"], how="left"); ok = (r.a.astype(str).str[0].isin(["t", "T"])).values & np.isfinite(old["v2_day"]["mp"]) & np.isfinite(old["prototype"]["mp"]); SE = r.season.values; log("rows", len(r), "as-of with every model", int(ok.sum()))
+    G = {"prototype": lambda s, i: old_ladder(old["prototype"], s, i, ym), "v2_core": lambda s, i: old_ladder(old["v2_core"], s, i, ym), "v2_day": lambda s, i: old_ladder(old["v2_day"], s, i, ym), "core": lambda s, i: ladder(LC, s, i), "day": lambda s, i: ladder(LD, s, i)}; o = []
+    PR = (("core", "v2_core"), ("day", "v2_day"), ("blend", "v2_day"), ("blend", "prototype"))
+    for se in ("2024-25", "2025-26", "2026-27"):
+        i = np.flatnonzero(ok & y["min"].notna().values & (SE == se)); d = r.d.values[i]
+        if not len(i): continue
+        ym_ = y["min"].values[i]; M = {**{k: old[k]["mp"][i] for k in ("prototype", "v2_core", "v2_day")}, "core": LC.mp[i], "day": LD.mp[i]}; M["blend"] = .5 * (M["day"] + M["v2_day"])
+        for a, b in PR: e = np.abs(M[a] - ym_) - np.abs(M[b] - ym_); o.append(("min", se, a, b, len(i), np.abs(M[a] - ym_).mean(), np.abs(M[b] - ym_).mean(), e.mean(), *boot(d, e), *[np.nan] * 6))
+        for s in EV:
+            yv = y[s].values[i]; yk = yi(s, yv); F = {k: f(s, i) for k, f in G.items()}; F["blend"] = .5 * (F["day"] + F["v2_day"]); A = {k: np.abs(median(f) - yv) for k, f in F.items()}; C = {k: crps(f, yk) for k, f in F.items()}; Q = {k: nlog(f, yk) for k, f in F.items()}
+            for a, b in PR: o.append((s, se, a, b, len(i), A[a].mean(), A[b].mean(), (A[a] - A[b]).mean(), *boot(d, A[a] - A[b]), (C[a] - C[b]).mean(), *boot(d, C[a] - C[b]), (Q[a] - Q[b]).mean(), *boot(d, Q[a] - Q[b])))
+    show("box_score_vs_current_v2", pd.DataFrame(o, columns=["stat", "season", "first", "second", "n", "mae_first", "mae_second", "d_mae", "lo", "hi", "d_crps", "clo", "chi", "d_logs", "llo", "lhi"]), 150)
+    # posted lines, Under side, every pick'em app
+    a = []
+    for m in sorted(set(ym.astype(str))): a.append(X.q(c, f"SELECT game_date d, app, player_id pid, prop, line, line_type lt, mult, won, stat_actual sa, p_mkt pu, snapshot_ts ts FROM nba_research.x2_legs WHERE app IN ('prizepicks','underdog','betr','sleeper','fliff','pick6') AND game_date BETWEEN '{m}-01' AND '{P(m).end_time.date()}' AND side='U' AND NOT is_alt AND playable AND line_type<>'promo' AND player_id IS NOT NULL AND prop IN ({','.join(repr(k) for k in LEG)})"))
+    L = pd.concat([z for z in a if len(z)], ignore_index=True); L["d"] = pd.to_datetime(L.d); L["prop"] = L["prop"].map(LEG)
+    for k in ("line", "mult", "won", "sa", "pu"): L[k] = pd.to_numeric(L[k])
+    i0 = np.flatnonzero(ok); key = pd.Series(i0, index=pd.MultiIndex.from_arrays([r.d.values[i0], r.pid.values[i0]])); key = key[~key.index.duplicated()]; L["ri"] = key.reindex(pd.MultiIndex.from_arrays([L.d.values, L.pid.values])).values; log("Under legs", len(L), "without a row in every model", round(float(L.ri.isna().mean()), 4))
+    L = L[L.ri.notna()].copy(); L["ri"] = L.ri.astype(int); L["season"] = SE[L.ri]; L = L.sort_values(["d", "pid", "prop", "app", "line"]).drop_duplicates(["d", "pid", "prop", "app"]).reset_index(drop=True); L["whole"] = np.abs(L.line - np.round(L.line)) < 1e-6
+    L["after"] = (pd.to_datetime(L.ts, utc=True, format="ISO8601") >= L.d.map(cut)).values; MD = [*G, "blend"]; N0 = {k: np.full(len(L), np.nan) for m in MD for k in (m, "med_" + m, "hl_" + m)}
+    for s, g in L.groupby("prop"):
+        j, i, ln = g.index.values, g.ri.values, g.line.values; wh = g.whole.values; k = np.floor(ln + 1e-6).astype(int); F = {m: f(s, i) for m, f in G.items()}; F["blend"] = .5 * (F["day"] + F["v2_day"])
+        for m in MD:
+            f = F[m]; hi = at(f, k); lo = np.where(wh, at(f, k - 1), hi)
+            if s == "fantasy": hi = lo = at(f, k) * (1 - (ln - k)) + at(f, k + 1) * (ln - k)
+            N0[m][j] = np.clip(lo / np.maximum(1 - hi + lo, 1e-6), .005, .995); N0["med_" + m][j] = median(f); N0["hl_" + m][j] = halfline(f)
+        log("priced", s)
+    L = pd.concat([L, pd.DataFrame(N0)], axis=1); show("legs_by_app", L.groupby(["app", "season", "lt"]).agg(n=("d", "size"), graded=("won", "count"), whole=("whole", "mean"), hit=("won", "mean"), mult=("mult", "mean"), after_cut=("after", "mean")).reset_index()); one = L[L.app.isin(["prizepicks", "underdog"]) & L.sa.notna()].drop_duplicates(["d", "pid", "prop"]); o = []
+    for (wh, s, se), x in one.groupby(["whole", "prop", "season"]):
+        if len(x) < 100: continue
+        e = np.abs(x.sa - x.line).values; pre = "med_" if wh else "hl_"; z = {m: np.abs(x.sa - x[pre + m]).values for m in ("prototype", "v2_day", "day", "blend")}; b = z["blend"]; o.append(("whole" if wh else "half", s, se, len(x), e.mean(), *[v.mean() for v in z.values()], (b - e).mean(), *boot(x.d.values, b - e), (b - z["v2_day"]).mean(), *boot(x.d.values, b - z["v2_day"]), float((b < e - 1e-9).mean()), float((b > e + 1e-9).mean())))
+    show("line_mae_whole_vs_half", pd.DataFrame(o, columns=["line_kind", "stat", "season", "n", "line", "prototype", "v2_day", "engine", "blend", "blend_minus_line", "lo", "hi", "blend_minus_v2", "vlo", "vhi", "blend_closer", "line_closer"]), 80); o = []
+    REG = L[(L["lt"] == "regular")]
+    for (wh, ap, se), x in REG[REG.won.notna()].groupby(["whole", "app", "season"]):
+        if len(x) < 1000: continue
+        w = x.won.values; q = x.pu.notna().values
+        for m in ("prototype", "v2_day", "day", "blend"):
+            p = x[m].values; t = ["whole" if wh else "half", ap, se, m, len(x), w.mean(), p.mean(), X.logit_fit(X.lgt(p), w, 1e-6)[1], auc(p, w), ll(p, w).mean(), int(q.sum())]
+            if q.sum() > 500: pm = np.clip(x.pu.values[q], .005, .995); t += [auc(p[q], w[q]), auc(pm, w[q]), ll(p[q], w[q]).mean(), ll(pm, w[q]).mean(), *boot(x.d.values[q], ll(p[q], w[q]) - ll(pm, w[q]))]
+            else: t += [np.nan] * 6
+            o.append(t)
+    show("prob_under_whole_vs_half", pd.DataFrame(o, columns=["line_kind", "app", "season", "model", "n", "hit", "pred", "slope", "auc", "logloss", "n_mkt", "auc_same", "auc_mkt", "ll_same", "ll_mkt", "d_lo", "d_hi"]), 120); o = []; rng = np.random.default_rng(4)
+    # LESS top N a day: one leg per player, ranked by P(Under); voids stay in the ranking and refund. Flat return: factor x 1.7857 (Sleeper, Fliff: the multiplier itself; Betr: no stored multiplier, 1.7857 assumed)
+    L["ret"] = np.where(L.won.isna(), 0., L.won.fillna(0) * np.where(L.app.isin(["sleeper", "fliff"]), L.mult, L.mult.fillna(1.) * 1.7857) - 1); L["mkt"] = L.pu
+    def top(x, sc, n): z = x.assign(sc=sc)[["d", "pid", "won", "ret", "sc"]].dropna(subset=["sc"]).sort_values(["d", "sc"], ascending=[True, False], kind="stable").drop_duplicates(["d", "pid"]); return z[z.groupby("d").cumcount() < n]
+    PL = [("all_lines", L["lt"] == "regular"), ("half_only", (L["lt"] == "regular") & ~L.whole), ("whole_only", (L["lt"] == "regular") & L.whole), ("after_cutoff", (L["lt"] == "regular") & L.after), ("underdog_any_price", L.app == "underdog")]
+    for nm, mk in PL:
+        for (ap, se), x in L[mk].groupby(["app", "season"]):
+            if len(x) < 1000 or x.d.nunique() < 20 or (nm == "underdog_any_price" and se != "2026-27"): continue
+            for n in (5, 10, 20):
+                T = {m: top(x, x[m].values, n) for m in ("prototype", "v2_core", "v2_day", "core", "day", "blend", "mkt")}; rn = [top(x, rng.random(len(x)), n) for _ in range(20)]; dy = {m: t.groupby("d").ret.agg(["sum", "size"]) for m, t in T.items()}
+                for m, t in T.items():
+                    if not len(t): continue
+                    g = t.won.notna(); z = dy[m].join(dy["v2_day"], rsuffix="_v", how="outer").fillna(0); ii = rng.integers(0, len(z), (1000, len(z))); v = z.values; S = v[ii].sum(1); df = S[:, 0] / np.maximum(S[:, 1], 1) - S[:, 2] / np.maximum(S[:, 3], 1)
+                    o.append((nm, ap, se, n, m, len(t), t.d.nunique(), t.won.mean(), float(np.mean([a_.won.mean() for a_ in rn])), t.sc[g].mean(), t.ret.mean(), *boot(t.d.values, t.ret.values), float(np.mean([a_.ret.mean() for a_ in rn])), t.ret.mean() - T["v2_day"].ret.mean(), float(np.quantile(df, .025)), float(np.quantile(df, .975)), len(t.merge(T["v2_day"], on=["d", "pid"])) / max(len(t), 1)))
+        log("top N", nm)
+    show("less_top_n", pd.DataFrame(o, columns=["pool", "app", "season", "top", "model", "legs", "days", "hit", "hit_random", "pred", "ret", "lo", "hi", "ret_random", "minus_v2_day", "dlo", "dhi", "same_player_share"]), 700)
+
 def tune(ctx):
     """2025-01/02 and 2025-12/2026-01, trained on everything before. Nothing dated 2026-10 or later is used"""
     M = np.hstack([ctx["C"], ctx["A"]]); D, ym, y, pl = ctx["D"], ctx["ym"], ctx["y"], ctx["played"]; o = []; T = ["min", "pts", "reb", "ast", "pra"]; R = [int(z) for z in E("TR", "100,150,200,300,450").split(",")]
