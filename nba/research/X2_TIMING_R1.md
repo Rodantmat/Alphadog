@@ -8,8 +8,8 @@ Research only. No live code touched.
 - Entering earlier or later does NOT help. On legs offered at every time, flat ROI is the same at morning, window and close
   (PrizePicks -9.1 to -9.4%, Underdog -6.4 to -6.5%, Sleeper -11.2 to -11.3%, Betr -8.4%).
 - No early (morning) app x side x prop cell is positive in EITHER half of 2026-27 (68 cells with n>=100 in both halves).
-- Beating the close is associated with winning (moved for you: hit 54-59%; against: 41-46%), but that is hindsight. It is about
-  break-even to +6% at best, and none of the tradable rules below finds those legs reliably enough.
+- Beating the close is associated with winning (line moved for you: hit 54-59%; against: 40-46%), but that is hindsight. Flat ROI
+  of the moved-for legs runs from -10% (multiplier apps) to +6%, and no tradable rule below finds those legs reliably enough.
 - Cross-app divergence carries real information (far above the shuffled placebo) but not enough to pay the vig.
 - Of 136 rule cells testable in both 2025-26 and 2026-27, 2 are positive in both, both Underdog DIV1.0 at close, with
   2025-26 at +0.1%. Treat as noise.
