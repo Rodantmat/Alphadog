@@ -574,7 +574,7 @@ def walk(rows, y, played, FX, status, months, bundles, on_fit=None, on_month=Non
         if not te.any(): continue
         fx = sub(FX, te); rs_ = rows[te].reset_index(drop=True)
         if mth not in bundles:
-            b = {"version": VERSION, "month": str(mth), "opt": OPT, "C": fit_means(FX, y, D, played, m0, "C")}
+            b = {"version": VERSION, "month": str(mth), "opt": OPT, "C": fit_means(FX, y, D, played, m0, "C"), "qs": fit_quarters(FX, y, D, played, m0, C)}
             if C["oof"].any():
                 b["Cd"] = fit_dist(FX, y, D, played, m0, C); b["D"] = fit_means(FX, y, D, played, m0, "D", dict(mp=C["mp"], pp=C["pp"], MU=C["MU"], AX=AXc, oof=C["oof"], status=status))
                 b["Dd"] = fit_dist(FX, y, D, played, m0, Y)
