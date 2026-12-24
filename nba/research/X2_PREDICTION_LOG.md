@@ -69,3 +69,27 @@ Loop check every 30-45 min. Watch: GitHub Actions minutes (small plan shared wit
 - Forward registry: R13 (PP orig), R14 (agree50+n10), R15 (Betr top 5) frozen 17:33 UTC; not scoring until the daily chain exists.
 - Running (8): baseline v2 build+wiring (Opus; its workflow file now exists, a run failed 17:23 UTC - being debugged); daily availability + final scorer wiring; signal/layer search all apps (strict protocol); Underdog/Sleeper/Fliff price-aware study; x2_legs determinism repair; unpriced new-markets study; online research round 5 (Under bias, new markets, portfolio volume, operator limits); independent verification R2 of the Under, slip and Betr numbers.
 - Emerging hypothesis: the baseline's ranking has power where no sharp price exists (new/thin/period markets). To be tested once on December by the new-markets study.
+
+
+## 2026-12-24 12:50-13:45 Bogota (17:50-18:45 UTC)
+
+Owner directives received 12:52 / 12:54 / 13:05 (verbatim in X2_OWNER_DIRECTIVES.md): mine and backfill any helpful factor, player-profile granulation, board profiles, bad-day avoidance; train the system as a prediction machine on past seasons and current-season days; remove old data once the new is proven and replicated, with a recovery route (five-condition retirement rule recorded; nothing deleted).
+
+Results landed (agent numbers unless marked CHECKED):
+- X2_NEWMKT_R1: pooled unpriced defensive-stat Unders top 10, December only: 64.5% vs 54.0% BE, +19.8% [4.2, 35.3]. LATER CORRECTION (X2_BADDAYS_R1, X2_R5TEST_R1): about -1.5% to +1.9% on 2024-26 / all seasons -> UNPROVEN, December is where it was found.
+- X2_LAYER2_R1: 250,544 cells; none of 15 pre-registered helping rules has interval above zero; hurting layers real (6,792 vs 89 by chance).
+- X2_APPS3_R1: price-aware EV top 10 UD +2.0, Sleeper +2.4, Fliff +7.7 (intervals include zero); Sleeper fantasy-points Under top 5 +26.7% from ~14,800 cells (unproven).
+- X2_GATES_R1: gates do not improve frozen selections (+0.4..+1.5, intervals include zero); lift unranked pools toward break-even; volume ceiling ~28 two-pick / 18 three-pick slips a day at about break-even (~56 distinct players/day).
+- X2_ONLINE_R5_EDGES: ideas list; X2_R5TEST_R1: none survives (return from absence, big underdogs, steals 1.5, threes 2.5+, minimum gap, derived lines). First-half-exit Unders hit 87-97% (1-2% of legs); if voided PP top-20 +2.2 -> +0.8.
+- X2_APP_RULES_OFFICIAL: on published rules of all five apps a LESS on an early-exit player is graded normally; MORE protected on PP (reboot), Sleeper, Betr (void), UD entry-level Rescue. Fantasy score PP/UD/Sleeper/Betr: pts 1, reb 1.2, ast 1.5, blk 3, stl 3, tov -1; Fliff blk 1, stl 1, tov -2. Open: PP discretionary DNP for very limited activity; OT on 2H/4Q; Betr all-Less price.
+- X2_BOARDPROF_R1: six stable profiles, all reduce to players-out count; none separates frozen selections (direction flips by season; 8 pre-registered switch rules include zero). Same strategy on every board.
+- X2_BADDAYS_R1: bad days not predictable (46 features, none survives FDR; day score LOMO r -.04); streaks/drawdowns at chance; no gate/scaling/stop-loss; spreading across apps and players is the only lever (losing days 26% vs 33%). Flag: x2_signals_player.min_std is a mean, not an sd -> column audit launched.
+- X2_VERIFY_R2: arithmetic reproduces (PP Under top 20 .574 +4.2; top 10 .595 +8.1; Betr top 5 +9.5 [-1.9, 20.7]); no inflating errors. KEY: on HALF-POINT lines only (owner rule for PP live slips) PP Under is -1.3/+0.2/-0.1 (top 20) and +0.3/+1.2/+0.7 (top 10); the edge sits on whole-number lines. Flex-4 result was grouping luck (60 random groupings avg +2.6 / +0.8). agree50 filter adds nothing.
+- X2_LEGS_REPAIR: root cause = two odds sources + unstable sort 10-20..11-21; 68,812 rows on 40 dates updated, before-images in x2_legs_repair_before (CHECKED: 68,812 / 40); deterministic rule in builder; daily repro check (CHECKED 12-23: 52,135 rebuilt, 0 diff). Incidents: builder broken 17:21-17:33 UTC by a bad patch (fixed 8f77873), workspace disk filled by clones (cleaned), agent used git/gh outside the bridge.
+- X2_RETIREMENT_PLAN (read-only): DB 84 GB; duplicate indexes 7-9 GB (CHECKED 6.9 GB by own query); 2.8 GB tables with no live reader; ~33.7 GB after pipeline switch. Nothing deleted; non-x2 objects wait for owner go-ahead.
+- Baseline v2 (CHECKED 13:43): layer C 123,012 rows / 486 days to 2026-12-25, layer D 122,755 rows / 485 days to 12-23, one formula_version v2.0, 0 duplicates. Replay-vs-history DIFF on 2026-10-20 and 2026-11-13 (CHECKED run 15) -> NOT certified; agent told to find cause, fix, replay >= 30 dates.
+- Forward registry: R1-R25 frozen (R16-R25 at 18:01 UTC).
+
+Streams running at 13:45 (10): baseline v2 build+wiring (Opus), daily availability + final scorer wiring, thin-stat projection, player profiles, ML training engine (Opus), official-rules settlement layer (X2_SETTLE_R1, incl. whole vs half-point anatomy), probability conversion (X2_DIST_R1), price-repair re-run (X2_RERUN_R1), portfolio stage (X2_PORT_R1; PP run both half-point-only and whole-lines-allowed), derived-column audit (X2_COLAUDIT_R1).
+
+Standing position: ranking works mostly on whole-number and thin/new markets; nothing certified for money; nothing meets the ROI bar. DB 83 GB, x2 tables 3.0 GB. Production pipelines not touched.
