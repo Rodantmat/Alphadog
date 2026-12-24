@@ -319,7 +319,7 @@ def build_features(u, main_ref):
     for c in ["crew_fta_vs_lg", "crew_pf_vs_lg", "crew_pts_vs_lg", "crew_pace_vs_lg", "crew_homew_vs_lg"]:
         add("i_referee", c, col(c))
     # j: context
-    for f in ["points", "rebounds", "assists", "threes", "combo", "defense", "turnovers", "fantasy"]:
+    for f in FAMS:
         add("j_context", "fam_" + f, (fam == f).astype(float))
     add("j_context", "log_line", np.log(np.maximum(L, 0.5)))
     for a in ["prizepicks", "underdog", "sleeper", "betr", "fliff"]:
