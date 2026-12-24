@@ -336,8 +336,8 @@ def benchmark(c, ctx, LD, LC, old):
             a, b = x[x.season < se], x[x.season == se]
             if len(a) < 300 or len(b) < 100: continue
             f = lambda z: (z.sa - z.line).values; g1 = lambda z: (z.mean_day - z.line).values; D2 = lambda z: np.column_stack([np.ones(len(z)), g1(z)]); co = np.linalg.lstsq(D2(a), f(a), rcond=None)[0]; ct = np.linalg.lstsq(D2(b), f(b), rcond=None)[0]; e0 = (f(b) - f(a).mean()) ** 2; e1 = (f(b) - co[0] - co[1] * g1(b)) ** 2
-            w1 = np.clip(co[1], 0, 1); am = np.median(f(a) - w1 * g1(a)); eb = np.abs(f(b) - am - w1 * g1(b)); el = AE(b, "line"); o.append((s, se, len(b), co[1], ct[1], np.sqrt(e0.mean()), np.sqrt(e1.mean()), (e1 - e0).mean(), *boot(b.d.values, e1 - e0), el.mean(), eb.mean(), *boot(b.d.values, eb - el)))
-    show("information_beyond_line", pd.DataFrame(o, columns=["stat", "test", "n", "weight_fitted", "weight_in_test", "rmse_line_debiased", "rmse_blend", "d_mse", "lo", "hi", "mae_line", "mae_blend", "mlo", "mhi"])); o = []
+            w1 = np.clip(co[1], 0, 1); am = np.median(f(a) - w1 * g1(a)); eb = np.abs(f(b) - am - w1 * g1(b)); el = AE(b, "line"); o.append((s, se, len(b), co[1], ct[1], np.sqrt(e0.mean()), np.sqrt(e1.mean()), (e1 - e0).mean(), *boot(b.d.values, e1 - e0), el.mean(), (e2 := np.abs(f(b) - np.median(f(a)))).mean(), eb.mean(), *boot(b.d.values, eb - el), *boot(b.d.values, eb - e2)))
+    show("information_beyond_line", pd.DataFrame(o, columns=["stat", "test", "n", "weight_fitted", "weight_in_test", "rmse_line_debiased", "rmse_blend", "d_mse", "lo", "hi", "mae_line", "mae_line_level_fixed", "mae_blend", "mlo", "mhi", "vs_fixed_lo", "vs_fixed_hi"])); o = []
     for (ap, se), x0 in L[L.won.notna()].groupby(["app", "season"]):
         for s, x in [("ALL", x0)] + list(x0.groupby("prop")):
             for m in MD:
