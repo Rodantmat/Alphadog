@@ -405,3 +405,11 @@ You already know your missing for this system!
 Granulate the formula whenever you need, change, weight, again, free will!
 
 (x2 notes: back data may be expanded and the formula re-cut, re-weighted and made more granular freely. This is done in x2's own parallel baseline and tables; swapping it into the live pipeline is still shown to him first. Cleaning covers x2's own tables; other chats' tables are listed for him, not deleted.)
+
+## 2026-12-23 22:41
+We have the back data for odds already in, game odds, player prop odds, we should have all individual data already in, only our generated numbers should be the issue
+
+## 2026-12-24 00:11
+you have free will and decision must be grounded on online research, data analysis, debug, test and calibration. nothing gets dropped and everything that brings improved is welcome
+
+(x2 note: sent after x2 asked whether to fix the live scoring step that drops the day-of injury adjustment. Read as: x2 decides, but only on evidence. So the defect is first confirmed and the fix tested on real legs; nothing is dropped from the system; a live change is applied only if the test confirms it, is small and revertible, and is reported to him with before/after numbers.)
