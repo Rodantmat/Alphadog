@@ -140,12 +140,12 @@ def price():
                 S = st.get(r.app)
                 if S is None: S = st[r.app] = dict(legs=0, priced=0, late=0, lost=0, unmatched=0, changed=0, rebuild_diff=0, rebuild_max=0.0, forced_diff=0, forced_checked=0)
                 S["legs"] += 1
-                if r.p_mkt != r.p_mkt: continue
+                if pd.isna(r.p_mkt): continue
                 S["priced"] += 1
                 pid = r.player_id
                 k = (str(int(pid)) if pid is not None and pid == pid else r.name_key, r.prop, round(float(r.line), 2))
                 x = full.get(k); ov = r.side == "O"
-                nbs = None if r.n_books != r.n_books else int(r.n_books)
+                nbs = None if pd.isna(r.n_books) else int(r.n_books)
                 if not x:
                     S["unmatched"] += 1
                     out_p.append((d, r.app, r.name_key, r.prop, float(r.line), r.side, None if pd.isna(r.snapshot_ts) else r.snapshot_ts.to_pydatetime(),
