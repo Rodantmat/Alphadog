@@ -481,6 +481,14 @@ def main():
         cur.execute(pick_sql, (NSH, SHARD, MAXP))
         seen = {j[0] for j in jobs}
         jobs += [j for j in cur.fetchall() if j[0] not in seen][:MAXP - len(jobs)]
+    # store artwork / another product's picture: recorded so it is not picked again, the picture itself is kept
+    bad = bad_images(cur, [(j[0], u) for j in jobs for u in j[1]])
+    for ean, url in bad:
+        cur.execute("""INSERT INTO cpdb.label_reads (ean, image_url, model, result) VALUES (%s,%s,%s,%s)
+                       ON CONFLICT (ean, image_url) DO NOTHING""", (ean, url, MODEL, '{"gate": "shared_image"}'))
+    jobs = [(e, [u for u in urls if (e, u) not in bad], lane) for e, urls, lane in jobs]
+    jobs = [j for j in jobs if j[1]]
+    print(f"skipped {len(bad)} shared or other-product pictures", flush=True)
     cur.execute("SELECT ean, name FROM cpdb.products WHERE ean = ANY(%s)", ([j[0] for j in jobs],))
     names = dict(cur.fetchall())
     print(f"shard {SHARD}/{NSH}: {len(jobs)} products to read", flush=True)
