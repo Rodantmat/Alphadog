@@ -210,6 +210,28 @@ def pool_of(legs, r):
     return x.copy()
 
 
+_FBE = {}
+
+
+def fliff_be(m):
+    """frozen copy of research_x2_alt.be_grid for Fliff pick'em: one leg with n-1 neutral 1.80 legs, best of Max 2..6 (about 1/mult)."""
+    m = max(round(float(m), 2), .05)
+    if m not in _FBE:
+        best = 1.0
+        for n in range(2, 7):
+            p = PR.breakeven("fliff", "max", n, 1.80)
+            legs = [{"line_type": "standard", "mult": m, "side": "more", "game_id": "t", "player": "t"}] + \
+                   [{"line_type": "standard", "mult": 1.80, "side": "more" if i % 2 else "less", "game_id": "f%d" % i, "player": "f%d" % i}
+                    for i in range(n - 1)]
+            ev = {tr: sum(math.comb(n - 1, h) * p ** h * (1 - p) ** (n - 1 - h) *
+                          PR.slip_payout("fliff", "max", legs, [tr] + ["hit"] * h + ["miss"] * (n - 1 - h)) for h in range(n))
+                  for tr in ("hit", "miss")}
+            be = 1.0 if ev["hit"] <= 1 or ev["hit"] <= ev["miss"] else min(1.0, max(0.0, (1 - ev["miss"]) / (ev["hit"] - ev["miss"])))
+            best = min(best, be)
+        _FBE[m] = best
+    return _FBE[m]
+
+
 def be_of(x, r):
     m = pd.to_numeric(x.mult, errors="coerce")
     if r["app"] == "fliff_sb":
