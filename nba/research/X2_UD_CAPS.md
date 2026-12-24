@@ -39,7 +39,7 @@ spread = greedy pairing that draws from the most loaded games and avoids repeati
   longer (P1 G3: 11 days in 2025-26 vs 6 for v1).
 - Team cap 1 costs: about 5-8 ROI points in both seasons (90% ranges still include zero).
 - Spread pairing: better in 2025-26, worse in 2024-25 and 2026-27: no consistent effect.
-- ~60-270 playing days and 480 correlated variants: differences of a few ROI points are noise. Any variant picked from the grid as
+- Only 59 playing days in 2026-27 (189 in 2025-26) and 480 correlated variants: differences of a few ROI points are noise. Any variant picked from the grid as
   "best" is selected after the fact. 307 of 480 are positive in both 2025-26 and 2026-27.
 - Era table: 2025-26 is about break-even and 2024-25 negative for v1 and the capped forms.
 - Inherited, not re-verified: historical multipliers, model ranks, team assignment, leg availability at placing time. No leg pulls simulated.
