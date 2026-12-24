@@ -16,6 +16,8 @@ import json, os, re, sys, unicodedata
 from collections import defaultdict
 import psycopg
 
+from match_guards import process_conflict
+
 SRC_LIKE = sys.argv[1] if len(sys.argv) > 1 else "%"
 DRY = os.environ.get("DRY") == "1"
 MAXPAGES = int(sys.argv[2]) if len(sys.argv) > 2 else 200000
