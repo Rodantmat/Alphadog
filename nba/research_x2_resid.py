@@ -608,6 +608,7 @@ def matrix(r, pool, tag=""):
     m = r[r.app.isin(["prizepicks", "underdog"])].copy()
     if pool == "priced":
         m = m[m.priced].copy()
+    pool = pool + tag
     m["pmk"] = np.where(m.priced, (m.pm.fillna(0.5) / 0.025).round(), -1)
     m["jit"] = RNG.random(len(m))
     ck = ["app", "season", "prop", "side"]
