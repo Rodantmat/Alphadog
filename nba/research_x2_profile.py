@@ -818,7 +818,12 @@ def cond_fn(ref):
     R.update(EXTRA_RULES(t))
     return R
 def EXTRA_RULES(t):
-    return {}   # filled after development/validation, before the hold-out run
+    # pre-registered 2026-12-24 from the dev + validation screen only, committed before the hold-out run
+    return {
+     "R8_O_young_players": ("O", lambda s: s.bio_experience <= t("bio_experience")[0]),
+     "R9_O_low_rest_minute_swing": ("O", lambda s: s.rest2_min <= t("rest2_min")[0]),
+     "R10_U_minutes_trending_up": ("U", lambda s: s.min_trend_5_40 >= t("min_trend_5_40")[1]),
+    }
 
 def rules(X, ref, evs, tag, apps=("prizepicks", "underdog", "betr")):
     for nm_, (side, f) in cond_fn(ref).items():
