@@ -445,3 +445,8 @@ Do not drift, keep documentation updated and online research for improvements an
 Never lose focus and always validate deep the numbers you find and report to be sure they are real and reliable
 
 (x2 notes: target volume 25-30+ slips a day across apps, if the data supports it; finding one candidate does not end the search - every app, side and prop family gets the same depth, and the final set is the best of all of it; every reported number gets an independent re-derivation before it is relied on; online research continues in rounds.)
+
+## 2026-12-24 12:47
+The amount of slips is not mandatory but ideal to cover dependence, also leave room to work correlation, leg exposure, game exposure, player exposure and similar factors. But keep going with research, let's see the final product and we take decisions when we finish the complete study.
+
+(x2 notes: slip count is a goal, not a requirement; the portfolio stage must handle correlation and leg / game / player exposure; no decisions are asked of him until the complete study is presented as a final product.)
