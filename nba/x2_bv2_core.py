@@ -364,7 +364,8 @@ def fit_means(FX, y, D, played, m0, layer, core=None):
             if g.sum() < 3000: B["r"][s] = None; continue
             mu0 = mu_formula(FX, s, mp); B["r"][s] = fit(xrate(FX, s, mu0, mp)[g], ys[g], {"objective": "poisson"}, OPT["rate_rounds"], w[g], np.log(mu0[g]))
     else:
-        mp, MU, AX, oof = core["mp"], core["MU"], core["AX"], core["oof"]; tr = played & oof & (D < m0).values & ~np.isin(core["status"], ["O"]); ym = y["min"].values
+        # only dates that have real injury reports (2024-10 on). Until 1,500 such player-games exist DAY = CORE: actual absences of 2023-24 as a stand-in biased DAY minutes by -0.8
+        mp, MU, AX, oof = core["mp"], core["MU"], core["AX"], core["oof"] & (D >= "2024-10-01").values; tr = played & oof & (D < m0).values & ~np.isin(core["status"], ["O"]); ym = y["min"].values
         if tr.sum() < 1500: return None
         X = np.column_stack([mp, xmin(FX), AX.values]); B["min"] = fit(X[tr], ym[tr] - mp[tr], {"objective": "regression"}, 250, w[tr])
         a = FX["src1"] & oof & (D < m0).values; B["play"] = fit(np.column_stack([core["pp"], X])[a], played[a].astype(float), {"objective": "binary"}, 150, w[a]); mb = np.clip(mp + pred(B["min"], X), 1, 43); B["r"] = {}
