@@ -70,6 +70,9 @@ NOT_SCORED = {"R10": "X2_AVAIL availability projection has no as-of daily output
 # frozen market classes: regular-line props each app had in x2_legs before 2026-07-01; any other prop is new in 2026-27
 OLD_MARKETS = {"prizepicks": "assists blocks points pra pts_ast pts_reb reb_ast rebounds steals stocks threes_made turnovers".split(),
                "betr": "assists blocks double_double points pra pts_ast pts_reb reb_ast rebounds steals stocks threes_made turnovers".split()}
+OLD_MARKETS["underdog"] = OLD_MARKETS["betr"]
+for _a in ("sleeper", "fliff", "fliff_sb"):      # no history before 2026-07-01: old = some app offered it (X2_NEWMKT u3)
+    OLD_MARKETS[_a] = OLD_MARKETS["betr"]
 
 
 def market_class(app, prop):
