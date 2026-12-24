@@ -47,7 +47,7 @@ st = pd.concat([q("select player_id::text rawpid, game_id::text gid, is_starter:
 gl = gl.merge(st.drop_duplicates(["rawpid", "gid"]), on=["rawpid", "gid"], how="left")
 gl["starter"] = gl.s.astype(str).str.lower().isin(["t", "true", "1", "1.0"]).astype(float)
 gl["team"] = gl.matchup.str[:3]
-gl[STATS] = gl[STATS].fillna(0.0)
+gl[STATS] = gl[STATS].astype(float).fillna(0.0); gl["mn"] = gl.mn.astype(float)
 gl = gl.sort_values(["gd", "gid", "team", "pid"]).reset_index(drop=True)
 
 sg = q("select game_id::text gid, game_date::date gd, tip_utc::text tip, spread_home::float sp, line_ts_utc::text lts from nba_research.x2_signals_game")
