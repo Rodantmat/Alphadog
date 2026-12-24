@@ -113,7 +113,7 @@ def write(c, z, table):
     with c.cursor() as cur, cur.copy(f"COPY {table} (game_date,layer,player_id,game_id,team_id,opp_id,home,src,status,exp_out,missed,p_play,exp_min,min_q10,min_q90,min_sd,mean,phi,formula_version,cut_at) FROM STDIN") as cp:
         for i in range(n):
             s = z["status"][i] if z["status"] is not None else None; cut = z["cuts"].get(pd.Timestamp(z["d"][i])) if z["layer"] == "D" else None
-            cp.write("\t".join([D[i], z["layer"], str(z["pid"][i]), str(z["gid"][i]), str(z["tid"][i]), str(z["opp"][i]), "t" if z["home"][i] else "f", str(z["src"][i]), s or "\\N", "\\N" if s is None else "t" if s in "OD" else "f", str(z["missed"][i]),
+            cp.write("\t".join([D[i], z["layer"], str(z["pid"][i]), str(z["gid"][i]), str(z["tid"][i]), str(z["opp"][i]), "t" if z["home"][i] else "f", str(z["src"][i]), s or "\\N", "\\N" if s is None else "t" if s in "ODX" else "f", str(z["missed"][i]),
                 *[f"{v:.9g}" for v in z["nums"][i]], "{" + ",".join(f"{v:.9g}" for v in z["mean"][i]) + "}", "{" + ",".join(map(str, z["phi"][i])) + "}", X.VERSION, cut.isoformat() if cut is not None else "\\N"]) + "\n")
     return n
 def save_bundle(c, m, b, n):
