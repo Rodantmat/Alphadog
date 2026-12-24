@@ -120,7 +120,8 @@ umap = {n: inj_pid(n) for n in inj.nm.dropna().unique()}
 inj["pid"] = inj.nm.map(umap)
 real = inj[inj.nm.notna() & inj.status.isin(["Out", "Doubtful", "Questionable", "Probable", "Available"])]
 emit(f"injury name match: names {len(umap)}, matched {sum(v is not None for v in umap.values())}; row match share {real.pid.notna().mean():.3f}; "
-     f"row match share excluding G League rows n/a")
+     f"matched players share of rows")
+emit("most frequent unmatched report names: " + "; ".join(f"{a} {b}" for a, b in real[real.pid.isna()].drop_duplicates(["gd", "nm"]).nm.value_counts().head(25).items()))
 GLOBAL_TS = {d: np.array(sorted(g.ts.unique())) for d, g in inj.groupby("gd")}
 TSNAP = {}
 for (d, t), g in inj.dropna(subset=["tm"]).groupby(["gd", "tm"]):
