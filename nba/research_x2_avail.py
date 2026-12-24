@@ -888,7 +888,7 @@ j = gt.merge(tg, left_on=["gd", "tm"], right_on=["gd", "team"])
 j["tip"] = j.gid.map(sg.tip.to_dict())
 j = j.dropna(subset=["tip"])
 et = pd.to_datetime(j.tip, utc=True).dt.tz_convert("America/New_York")
-rep = j.gt.astype(str).str.extract(r"(\d\d):(\d\d)").astype(float)
+rep = j["gt"].astype(str).str.extract(r"(\d\d):(\d\d)").astype(float)
 diff = ((et.dt.hour % 12) * 60 + et.dt.minute).values - ((rep[0] % 12) * 60 + rep[1]).values
 emit(f"tip_utc (ET) vs report game_time: within 15 min on {np.mean(np.abs(diff) <= 15):.3f} of {len(diff):,} team-games")
 for c in ("morning", "t90", "atline"):
