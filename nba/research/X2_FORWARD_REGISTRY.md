@@ -55,7 +55,37 @@ Added at the orchestrator's request. No forward selection exists for them and pa
 
 Why not scored: all three need `x2_base2` and `x2_avail_minutes` rows for the day, and both end at 2026-12-22. No as-of daily scorer for them is wired into the tracker.
 
-## Market class and sharp price (logged for every PrizePicks and Betr pick)
+## R16-R25 (added later; freeze timestamp 2026-12-24 18:05 UTC). Registered, **NOT SCORED YET**
+No forward selection exists for them; past days are not selected. The definition of each is the code at these blob shas: `research_x2_apps3.py` 720e42cd (R16-R22), `research_x2_newmkt.py` 30207418 (R23-R25), `research_x2_final.py` 61744b37.
+
+**Common to R16-R22.** Playable legs, not promo, multiplier > 0. One leg per player a day inside the rule's cell, voids stay in the ranking, ties by name key, prop, line. Payout `pm` = multiplier (Sleeper, Fliff, Fliff sportsbook) or modifier / 0.5358 (Underdog); the leg's break-even is 1 / `pm`.
+**Price-aware probability `p_r1`** (part of R16-R20 and R22): per-app ridge logistic (lambda 30, `recal(K, "r1")`) on final HP, baseline, market, the leg's own price with hinges, and side. **Fit window: that app's graded legs from 2026-10-20 up to, not including, the Monday of the scored day's week** (at least 2,000 legs); refit weekly, only on data before the scored day. EV = `p_r1` x `pm` - 1. Final HP uses the latest stored monthly parameters not later than the day's month.
+**Price terciles** are frozen from development data (multiplier cut points low/mid/high): Underdog 0.895 / 1.06, Sleeper 1.74 / 2.14 (low is <= the first, mid <= the second).
+
+| id | study id | app | rank | side | family, price | top | final-period ROI % [95%] (legs) |
+|---|---|---|---|---|---|---|---|
+| R16 | U1 | underdog | EV | Under | all | 10 | +2.0 [-8.7, 12.1] (202) |
+| R17 | S1 | sleeper | EV | Over and Under | all | 10 | +2.4 [-9.7, 15.6] (201) |
+| R18 | F1 | fliff pick'em | EV | Over and Under | all | 10 | +7.7 [-9.0, 25.4] (206) |
+| R19 | B1 | fliff sportsbook (parlay pricing assumed = pick'em) | EV | Over and Under | all | 10 | +7.8 [-6.1, 20.3] (200) |
+| R20 | S5 | sleeper | EV | Under | fantasy, mid | 5 | +26.7 [12.0, 40.7] (102) - **grading assumes Sleeper scores fantasy points with the NBA formula: UNVERIFIED** |
+| R21 | U4 | underdog | raw baseline x `pm` - 1 (no recalibration) | Over and Under | defense (stl, blk, stocks), mid | 5 | +12.6 [-8.3, 33.2] (99) |
+| R22 | F3 | fliff pick'em | EV, only EV > 0 | Under | defense | 10 | +11.6 [-5.8, 31.0] (111) |
+
+**Common to R23-R25** (X2_NEWMKT_R1). Pooled = PrizePicks, Underdog, Betr, Sleeper, Fliff pick'em (not the Fliff sportsbook); eligible legs and break-even as `prepare()` in the script. Rank by EV = availability-adjusted baseline probability / leg break-even - 1 (R25: by the probability itself); one leg per player a day; ties by name key, app, prop, line. No recalibration. Unpriced = no sharp price at the exact line; new market = the app had no such prop before 2026-07-01.
+
+| id | rule | side | top | December ROI % [95%] |
+|---|---|---|---|---|
+| R23 | `pooled_defense_unpriced_under`: unpriced stl, blk, stocks, dreb, oreb | Under | 10 | +19.8 [4.2, 35.3] |
+| R24 | `pooled_unpriced_under`: all unpriced | Under | 10 | +11.9 [-0.3, 23.7] |
+| R25 | `pp_newmkt_over`: PrizePicks regular, new markets | Over | 5 | +14.6 [-3.2, 33.4] |
+
+Why not scored: all ten need `x2_base2` and `x2_avail_minutes` rows for the day (both end 2026-12-22), and the tracker has no as-of final-HP scorer or weekly refit.
+
+## Market class and sharp price (logged for every pick of every scored rule, with its multiplier and break-even)
+Underdog uses the Betr list (the same props); Sleeper, Fliff and the Fliff sportsbook had no history, so `old` there means the prop was on that list.
+
+## Market class and sharp price, as first registered for PrizePicks and Betr
 `market_class`: `old` = the app had that regular-line prop in `x2_legs` before 2026-07-01, else `new` (lists frozen in the script, `OLD_MARKETS`). `sharp_price` = a sportsbook two-way price existed at the exact line. Added as logging only; no rule changed. Picks stored before this get the class on the next run; their `sharp_price` stays empty.
 
 ## PrizePicks goblin and demon legs
