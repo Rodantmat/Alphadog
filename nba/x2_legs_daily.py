@@ -436,7 +436,7 @@ def determinism(ctx, dates):
             res = {"bovada_exclusion": variant, "stored": len(old), "rebuilt": len(new), "matched_keys": len(both),
                    "only_stored": int((m._merge == "left_only").sum()), "only_rebuilt": int((m._merge == "right_only").sum()),
                    "columns_compared": len(B.COLS) - len(KEY), "columns_100pct": len(B.COLS) - len(KEY) - len(cols),
-                   "columns_differing": cols, "examples": ex, "stored_row_grader": {"checked": gn, "differs": int(gbad)}}
+                   "columns_differing": cols, "examples": ex, "stored_row_grader": {"checked": gn, "differs": int(gbad), "examples": gex}}
             runlog(conn, d, "determinism", "ok", t0, n=len(new), detail=res)
             print("DET " + json.dumps({"date": str(d), **res}, default=str), flush=True)
     APPLY_BOVADA[0] = True
