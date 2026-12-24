@@ -98,7 +98,8 @@ def true_ts(urls, stored):
             key = m.group(0)
             if key not in cache:
                 h = int(m.group(2)) % 12 + (12 if m.group(4).upper() == "PM" else 0)
-                wall = pd.Timestamp(f"{m.group(1)} {h:02d}:{int(m.group(3) or 0):02d}:00")
+                mi = int(m.group(3)) if m.group(3) else max(30, (s - pd.Timedelta(hours=5)).minute)  # hourly names carry no minute: :30, or the later stored wall minute
+                wall = pd.Timestamp(f"{m.group(1)} {h:02d}:{mi:02d}:00")
                 cache[key] = wall.tz_localize("America/New_York", ambiguous=True, nonexistent="shift_forward").tz_convert("UTC")
             out.append(cache[key])
         else:
