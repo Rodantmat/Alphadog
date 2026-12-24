@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS {T}_models (formula_version text, month date, bundle 
 CREATE TABLE IF NOT EXISTS {T}_maps (formula_version text, month date, layer "char", prop_id smallint, cuts real[], g real[], PRIMARY KEY (formula_version, month, layer, prop_id));
 CREATE TABLE IF NOT EXISTS {T}_props (prop_id smallint PRIMARY KEY, prop text UNIQUE, stat text, period text, dist text);
 CREATE TABLE IF NOT EXISTS {T}_alias (app_prop text PRIMARY KEY, prop text NOT NULL);
+CREATE TABLE IF NOT EXISTS {T}_listing (game_date date, team_id int, player_id int, status "char", report_ts timestamptz, PRIMARY KEY (game_date, team_id, player_id));
 CREATE TABLE IF NOT EXISTS {T}_runs (run_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY, started_at timestamptz DEFAULT now(), game_date date, stage text, trigger text, status text, rows int, duration_s real, formula_version text, cut_at timestamptz,
   report_ts timestamptz, info jsonb, error text, github_run_id text);
 """
