@@ -673,6 +673,14 @@ for c in CUTS:
         v0 = sum(w * keep["n_" + STATS[i]] for i, w in wts.items())
         fr.append(keep[["gd", "pid", "mo", "emin", "fresh25"]].assign(prop=prop, mean=v.values, mean_noadj=v0.values))
     PROJ[c] = pd.concat(fr, ignore_index=True)
+    if c == "t90":   # same rates, minutes model without any availability feature, no usage adjustment
+        nv_ = d_[["gd", "pid", "mo", "fresh25"]].copy(); nv_["emin"] = d_.gbm_noavail.values
+        st0 = rm * d_.gbm_noavail.values[:, None]
+        fr0 = []
+        for prop, wts in PROPS.items():
+            v = sum(w * st0[:, i] for i, w in wts.items())
+            fr0.append(nv_.assign(prop=prop, mean=v, mean_noadj=v))
+        PROJ["noavail"] = pd.concat(fr0, ignore_index=True).drop_duplicates(["gd", "pid", "prop"])
 
 # actual by prop for median calibration
 BOX = gl[["gd", "pid"] + STATS].drop_duplicates(["gd", "pid"])
