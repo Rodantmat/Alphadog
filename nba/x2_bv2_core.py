@@ -268,7 +268,7 @@ def absent_vec(rows, FX, absent):
 def add_vacancy(h, t, rows, FX, played):
     """vacated workload of every completed game, what is already baked into each player's recent games, and what was missing in the team's latest game"""
     done = dict(zip(zip(t.tid.values, t.gid.values), range(len(t)))); ti = np.array([done.get(k, -1) for k in zip(rows.tid.values, rows.gid.values)])
-    ab = (ti >= 0) & ~played & (rows.src.values == 1); ms = np.nan_to_num(FX["F"].missed.values); X = absent_vec(rows, FX, ab * fade(ms)); V = np.zeros((len(t), X.shape[1])); g = ti >= 0
+    ab = (ti >= 0) & ~played & np.isin(rows.src.values, [1, 9]); ms = np.nan_to_num(FX["F"].missed.values); X = absent_vec(rows, FX, ab * fade(ms)); V = np.zeros((len(t), X.shape[1])); g = ti >= 0
     for j in range(X.shape[1]): V[:, j] = np.bincount(ti[g], X[g, j], len(t))
     B = _baked(V, FX["hti"].astype(np.int64), h.pid.values.astype(np.int64), h.tid.values.astype(np.int64), .5 ** (1 / 4)); ix = FX["ix"]; J = np.maximum(ix, 0)
     bk = np.where(((ix >= 0) & (h.tid.values[J] == rows.tid.values))[:, None], B[J], np.nan); lv = np.where((FX["t_ix"] >= 0)[:, None], V[np.maximum(FX["t_ix"], 0)], np.nan)
