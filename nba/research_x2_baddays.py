@@ -377,7 +377,7 @@ def day_features(K, name, SF):
     S["roleup"] = S.role_up.astype(str).isin(["t", "True", "true"]).astype(float); S["b2bp"] = S.b2b_played.astype(str).isin(["t", "True", "true"]).astype(float)
     g = S.groupby("d")
     D = g.agg(n=("nk", "size"), p_mean=("p", "mean"), p_min=("p", "min"), edge=("edge", "mean"), line=("line", "mean"), pk_total=("total", "mean"),
-        pk_spread=("absspread", "mean"), pk_blowp=("blowp", "mean"), pk_hightot=("hightot", "mean"), pk_b2b=("b2bp", "mean"), pk_minstd=("min_std", "mean"),
+        pk_spread=("absspread", "mean"), pk_blowp=("blowp", "mean"), pk_hightot=("hightot", "mean"), pk_b2b=("b2bp", "mean"), pk_minstd=("min_vol", "mean"),
         pk_starter=("starter_share_l10", "mean"), pk_roleup=("roleup", "mean"), pk_q=("lowplay", "mean"), pk_vac=("tm_vac_min_new_w", "mean"),
         pk_priced=("priced", "mean"), pk_mkt=("mkt", "mean"), pk_half=("half", "mean"), pk_mtt=("mtt", "median"))
     D["game_share"] = S.groupby(["d", "gid"]).size().groupby("d").max() / D.n
