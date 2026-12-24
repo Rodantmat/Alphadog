@@ -32,6 +32,21 @@ Back-data figures are hit % (legs), as printed in the source document. BE = per-
 | R11b | same, top 10 | 54.2 | 53.3 | 55.1 | 56.3 (588) | X2_BASE2_R1 |
 | R10 | Side leaned by the at-line availability projection (level-fixed median), where projected minutes - last-10 minutes >= 4 and abs(projection - line)/sd20 >= 0.5; PrizePicks-else-Underdog regular main line, one row per player-prop-day, best disagreement per player | PP 54.2, UD 53.45 | 51.1 (699) | 55.4 (918) | 67.2 (250) | X2_AVAIL_R1 - **registered, NOT SCORED** |
 
+## R12 (added later; freeze timestamp 2026-12-24 16:28 UTC, before any R12 forward selection existed)
+Added at the orchestrator's request, from `nba/research/X2_ALT_R1.md` ("Forward-track only") and `nba/research_x2_alt.py`. R1-R11 are unchanged.
+
+| id | frozen definition | BE | back data (flat ROI at multiplier) | source |
+|---|---|---|---|---|
+| R12 | Fliff **pick'em** Under, props `steals`, `blocks`, `stocks` (line type regular or alternate, `playable`, multiplier > 0 and not `default`): **every** leg whose raw x2_base2 P(Under) (with x2_base2's own monthly calibration map, without the alt-line recalibration) is above its own break-even. No top-N and no one-leg-per-player cap. | best of Fliff Max 2-6 with neutral 1.80 fillers (the study's `be_grid`, copied into the script); about 1 / multiplier | 10-20..11-20: +4.6% (637 legs, 25 days, hit 56.7 at 1.94); 11-21..12-22: +4.9% (719, 28 days, 55.8 at 1.97); about 26 legs a day; random control -3.3 / -6.4 | X2_ALT_R1 |
+
+- Weakness, as the source states it: fails Holm and Benjamini-Hochberg, found with a model added after the first run, one season, day-clustered standard error about 4-5 points per half.
+- One difference from the study: the tracker's common convention uses baseline rows with `asof_universe` only; the study did not filter on it. The check prints both.
+- Legs of the same player (steals, blocks, stocks) are correlated, so read the day-clustered p-value, not only the plain one.
+- 2026-12-22 is inside the study's stated second half, so it is not unseen evidence for R12.
+
+## PrizePicks goblin and demon legs
+No rule here selects them. If any future rule does, it is graded on **captured** quotes only, never modelled ones (X2_ALT_R1: modelled multipliers overstate real quotes on the legs they select). The script enforces this.
+
 ## Choices I had to make (the documents do not fix them)
 - R11 "top 7-10": registered as two rules, top 7 and top 10.
 - The one-leg-per-player cap is new for R4 (pooled props) and R9 (rungs); the source studies did not apply it.
