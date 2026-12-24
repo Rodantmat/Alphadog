@@ -98,6 +98,8 @@ def prep(raw, before=None):
     if before is not None: fut = fut[fut.d >= before]
     a = pd.concat([fut.assign(tid=fut.home, opp=fut.away, hm=1), fut.assign(tid=fut.away, opp=fut.home, hm=0)])[["tid", "gid", "d", "opp", "hm", "season"]].rename(columns={"hm": "home"})
     a = a[(a.tid > 0) & (a.opp > 0)] if len(a) else a
+    z = ident[~ident.gid.isin(set(t.gid)) & ~ident.gid.isin(set(a.gid))]     # replayed dates of seasons that are not in the calendar table (2024-25)
+    if len(z): z = z.assign(home=z.matchup.str.contains("vs").astype(int)).merge(z[["gid", "tid"]].rename(columns={"tid": "opp"}), on="gid"); a = pd.concat([a, z.loc[z.tid != z.opp, ["tid", "gid", "d", "opp", "home", "season"]]], ignore_index=True)
     S = pd.concat([t[["tid", "gid", "d", "opp", "home", "season"]], a], ignore_index=True).sort_values(["tid", "d", "gid"]).reset_index(drop=True)
     return h, t, S
 
