@@ -114,7 +114,7 @@ class Baseline:
         k = (a, b)
         if k not in self.cache:
             f = qc(f"SELECT game_date, player_id, mean, phi FROM nba_research.{self.src} "
-                   f"WHERE game_date BETWEEN '{a}' AND '{b}' AND asof_universe")
+                   f"WHERE game_date BETWEEN '{a}' AND '{b}'" + ("" if self.all_rows else " AND asof_universe"))
             f = f.drop_duplicates(["game_date", "player_id"])
             ix = {(str(d)[:10], int(p)): i for i, (d, p) in enumerate(zip(f.game_date, f.player_id))}
             self.cache[k] = (ix, self.parse(f["mean"].values) if len(f) else None, self.parse(f.phi.values) if len(f) else None)
