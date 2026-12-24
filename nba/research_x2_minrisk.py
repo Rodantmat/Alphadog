@@ -417,7 +417,16 @@ def pools(E):
 def part_b():
     if SYN: import syn as SY; E, CAL, V, DP, A = SY.legs(TMP); c = None
     else:
-        os.environ["R6"] = "final" if STAGE == "final" else "dev"; import research_x2_r6test as R6; V = R6.V; c = V.C; L, CAL = R6.load_all(); assert L.d.max() <= END; E = R6.eligible(L)
+        os.environ["R6"] = "final" if STAGE == "final" else "dev"; import research_x2_r6test as R6; V = R6.V; c = V.C; L, CAL = R6.load_all(); assert L.d.max() <= END
+        # Underdog 2024-26 history holds only placeholder multipliers (regular lines, modifier 1.0): kept as "assumed" so that the app has a dev/validation pool. 2026-27 uses captured multipliers only.
+        L.loc[(L.app == "underdog") & (L["lt"] == "regular") & (L.mult_src == "default") & (L.d < "2026-07-01"), "mult_src"] = "assumed"; E = R6.eligible(L)
+        # ---- THE 10 FROZEN RULES, committed after the dev/validation run (51661497626) and before the only 2026-27 read. Test 1: flat ROI > 0. Test 2 (primary): better than the plain top N of the
+        # same app, side and days. Holm over the 10 for each test. A rule survives only if test 2 passes Holm AND its dev and validation differences are positive. None had an interval above zero in both
+        # windows; Underdog, Sleeper and Fliff had no dev/validation evidence and copy the PrizePicks form.
+        RULES.update({"M1": ("prizepicks", "U", "base", 20, ("drop", "full_up6", .35)), "M2": ("prizepicks", "U", "base", 20, ("gate", "full_up6", .65)), "M3": ("prizepicks", "U", "mixv2", 10, None),
+                      "M4": ("betr", "U", "base", 20, ("drop", "full_up6", .35)), "M5": ("betr", "U", "mixshift", 5, None), "M6": ("underdog", "U", "base", 20, ("drop", "full_up6", .35)),
+                      "M7": ("sleeper", "U", "base", 20, ("drop", "full_up6", .35)), "M8": ("fliff", "U", "base", 20, ("drop", "full_up6", .35)), "M9": ("prizepicks", "O", "base", 20, ("drop", "full_dn4", .5)),
+                      "M10": ("underdog", "U", "mixv2", 10, None)})
         z = R6.U.rule(R6.U.pool(L), "orig")[["d", "nk", "bp", "line"]].drop_duplicates(); del L; A = pickle.load(open(TMP, "rb"))
         DP = V.q("SELECT to_char(month,'YYYY-MM') m, prop, (params->>'alpha')::float8 alpha, (params->>'cond_var_a')::float8 a, (params->>'cond_var_b')::float8 b FROM nba_research.x2_dist_params WHERE run='final' AND family='mix'" + ("" if STAGE == "final" else " AND month<='2026-06-01'")).set_index(["m", "prop"])
     log("legs", len(E), E.d.min(), E.d.max())
