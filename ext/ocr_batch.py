@@ -462,9 +462,16 @@ def main():
     if mode == "food":   # 2026-12-21: extra food-only runs (nutrition lives on food labels); default stays equal-share
         pick_sql = PICK.replace("SELECT ean, urls, lane FROM lanes\n", "SELECT ean, urls, lane FROM lanes WHERE lane = 'food'\n")
         print("food-only lane", flush=True)
+    jobs = []
+    if cur.execute("SELECT to_regclass('cpdb.label_images')").fetchone()[0]:
+        cur.execute(ADDED, (NSH, SHARD, MAXP))
+        jobs = cur.fetchall()
+    print(f"added label photos first: {len(jobs)}", flush=True)
     cur.execute(NUTGAP, (NSH, SHARD, MAXP))
-    jobs = cur.fetchall()
-    print(f"nutrition-gap products first: {len(jobs)}", flush=True)
+    seen = {j[0] for j in jobs}
+    gap = [j for j in cur.fetchall() if j[0] not in seen][:MAXP - len(jobs)]
+    jobs += gap
+    print(f"nutrition-gap products next: {len(gap)}", flush=True)
     if mode != "nutgap" and len(jobs) < MAXP:
         cur.execute(pick_sql, (NSH, SHARD, MAXP))
         seen = {j[0] for j in jobs}
