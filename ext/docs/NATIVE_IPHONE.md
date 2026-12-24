@@ -29,6 +29,8 @@ Escáner EAN-13/EAN-8/UPC-E con linterna (siempre se apaga al leer / salir / seg
 ## Paridad con la web (resultado)
 Panel "¿Por qué este puntaje?" (`why` del servidor, con fuentes), insignia de confianza, sello de edulcorantes octagonal, sin secciones de comida (sellos, bueno/malo, tabla, aditivos) en productos que no son comida, y "No se califica". Las pruebas de UI usan respuestas guardadas (`fixtures/why_food|care_shampoo|not_rated|unrated_food.json`, generadas con `buildProductResponse`) vía `UITEST_PRODUCT`, solo en compilación Debug.
 
+"¿Por qué sí/no es para ti?" (una línea por filtro del perfil) y "Lista" (listas con nombre, pestaña Listas en Historial). En comida de mascotas no se aplica el perfil. `fixtures/real_*.json` son productos reales de cpdb pasados por `buildProductResponse`; los prueban `ext/app/test/real_products.test.js` y `RealProductTests.swift`.
+
 ## Huecos conocidos
-- En el resultado faltan frente a la web: botón "¿Por qué sí/no es para ti?" y "Lista".
-Listas con nombre (solo favoritos), exportar datos, notificaciones push, escaneo desde foto. Las alternativas dependen del servidor (`/api/alternatives`).
+- Servidor/datos (vistos con productos reales): el dominio `other` se evalúa como alimento (un juguete pide tabla nutricional); `quantity` casi siempre vacía; hay lociones marcadas como alimento e "ingredientes" que son texto publicitario.
+- Exportar datos, notificaciones push, escaneo desde foto. Las alternativas dependen del servidor (`/api/alternatives`).

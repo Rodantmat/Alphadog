@@ -90,6 +90,8 @@ struct ResultView: View {
     @State private var showConfidence = false
     @State private var addAfterConfidence = false
     @State private var showWhy = false
+    @State private var showCompat = false
+    @State private var showLists = false
     @State private var recorded = false
 
     var body: some View {
@@ -121,6 +123,8 @@ struct ResultView: View {
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .sheet(isPresented: $showMethod) { if case .loaded(let p, _, _) = phase { MethodView(p: p) } }
+        .sheet(isPresented: $showCompat) { if case .loaded(let p, let per, _) = phase { CompatView(p: p, per: per).environmentObject(store) } }
+        .sheet(isPresented: $showLists) { if case .loaded(let p, _, _) = phase { ListPickerView(p: p).environmentObject(store) } }
         .sheet(isPresented: $showReport) { ReportView(ean: ean) }
         .sheet(isPresented: $showStores) { if case .loaded(let p, _, _) = phase { StoresView(p: p) } }
         .sheet(isPresented: $showConfidence, onDismiss: { if addAfterConfidence { addAfterConfidence = false; showAdd = true } }) {
@@ -138,15 +142,13 @@ struct ResultView: View {
         let r = await API.fetchProduct(ean)
         switch r {
         case .ok(let p):
-            var per = PersonalResult()
-            let sel = store.profile.filterCount(consent: store.consent)
-            if sel > 0 {
-                if let f = await API.fetchFit(p.ean, profile: store.profile, consent: store.consent) { per = f }
-                else { per = Matcher.match(p, profile: store.profile, consent: store.consent) }
+            var server: PersonalResult? = nil
+            if p.kind != "pet" && store.profile.filterCount(consent: store.consent) > 0 {
+                server = await API.fetchFit(p.ean, profile: store.profile, consent: store.consent)
             }
-            finish(p, per, false)
+            finish(p, Matcher.personal(server: server, p, profile: store.profile, consent: store.consent), false)
         case .cached(let p):
-            finish(p, Matcher.match(p, profile: store.profile, consent: store.consent), true)
+            finish(p, Matcher.personal(server: nil, p, profile: store.profile, consent: store.consent), true)
         case .unknown(let e): phase = .unknown(e, false)
         case .offline: phase = .unknown(ean, true)
         case .failed: phase = .failed
@@ -168,7 +170,7 @@ struct ResultView: View {
         if cached { note("wifi.slash", tr("result.offline"), Theme.infoBg) }
         ForEach(p.alerts.filter { !$0.learnMoreOnly && $0.severity == "recall" }, id: \.title) { a in invima(a) }
         verdict(p, per, band, gBand)
-        alertsCard(p, per)
+        if p.kind != "pet" { alertsCard(p, per) }
         if p.isFood { sealsCard(p) }          // Res. 810/2492 only applies to food
         whyCard(p)
         if p.isFood { goodBadCard(p) }
@@ -179,7 +181,7 @@ struct ResultView: View {
             AlternativesCard(ean: p.ean)
         }
         ForEach(p.alerts.filter { !$0.learnMoreOnly && $0.severity != "recall" }, id: \.title) { a in invima(a) }
-        moreCard(p)
+        moreCard(p, per)
         Text((L10n.shared.current.hasPrefix("es") ? p.disclaimer : nil) ?? tr("disc.short")).font(.footnote).foregroundColor(Theme.muted)
         Text(tr("disc.neutral")).font(.footnote).foregroundColor(Theme.muted)
         if p.attributionOFF { Text(tr("disc.off")).font(.footnote).foregroundColor(Theme.muted) }
@@ -212,6 +214,8 @@ struct ResultView: View {
                 Button { store.toggleFav(p) } label: {
                     Label(store.isFav(p.ean) ? tr("act.saved") : tr("act.save"), systemImage: store.isFav(p.ean) ? "heart.fill" : "heart")
                 }.buttonStyle(QuietButtonStyle()).accessibilityIdentifier("act.save")
+                Button { showLists = true } label: { Label(tr("act.list"), systemImage: "list.bullet") }
+                    .buttonStyle(QuietButtonStyle()).accessibilityIdentifier("act.list")
                 ShareLink(item: p.score.map { tr("share.text", ["name": p.name, "n": String($0.value), "band": bandWord($0.band)]) } ?? p.name) {
                     Label(tr("act.share"), systemImage: "square.and.arrow.up")
                 }.buttonStyle(QuietButtonStyle())
@@ -298,6 +302,11 @@ struct ResultView: View {
                 if per.rows.isEmpty && per.unknown.isEmpty {
                     flagBox("checkmark.circle.fill", tr("alerts.fits"), tr("alerts.check_pack"), Theme.okBg, Theme.ok)
                 }
+                let missed = Matcher.notFound(p, profile: store.profile)
+                if !missed.isEmpty {
+                    Text(tr("alerts.notfound", ["x": missed.map { Options.shared.flagLabel($0).lowercased() }.joined(separator: ", ")]))
+                        .font(.footnote).foregroundColor(Theme.muted).fixedSize(horizontal: false, vertical: true)
+                }
                 if per.rows.contains(where: { $0.layer == "condition" }) { Text(tr("alerts.doctor")).font(.footnote).foregroundColor(Theme.muted) }
             }
         }
@@ -311,7 +320,7 @@ struct ResultView: View {
             switch r.layer {
             case "custom": head = tr("alerts.custom", ["x": r.reasons.first ?? ""])
             case "allergy": head = r.status == "contains" ? tr("alerts.al.contains", ["x": lab]) : tr("alerts.al.traces", ["x": lab])
-            case "intolerance": head = tr("alerts.in." + (r.status == "contains" ? "contains" : "traces"), ["x": lab])
+            case "intolerance": head = tr("alerts.in." + (["contains", "reduced"].contains(r.status) ? r.status : "traces"), ["x": lab])
             case "diet": head = r.status == "no" ? tr("alerts.d.no", ["x": lab]) : tr("alerts.d.caution", ["x": lab])
             default: head = r.status == "avoid" ? tr("alerts.c.avoid", ["x": lab]) : tr("alerts.c.caution", ["x": lab])
             }
@@ -443,7 +452,7 @@ struct ResultView: View {
         .padding(12).frame(maxWidth: .infinity, alignment: .leading).background(Theme.dangerBg).clipShape(RoundedRectangle(cornerRadius: 12))
     }
 
-    private func moreCard(_ p: Product) -> some View {
+    private func moreCard(_ p: Product, _ per: PersonalResult) -> some View {
         Card {
             CardTitle("list.bullet", tr("more.title"))
             if p.isFood && p.hasNutrition {
@@ -452,6 +461,10 @@ struct ResultView: View {
             if p.hasIngredients {
                 DisclosureGroup(tr("more.ingredients", ["n": String(p.ingredientList.count)], n: p.ingredientList.count)) { IngredientsList(p: p) }
                     .accessibilityIdentifier("more.ingredients")
+            }
+            if p.kind != "pet" && p.scoreState != "not_applicable" {
+                Button { showCompat = true } label: { Label(tr(Matcher.compatTitleKey(per)), systemImage: "person.fill.questionmark") }
+                    .font(.subheadline.weight(.semibold)).foregroundColor(Theme.accentText).accessibilityIdentifier("more.why_you")
             }
             Button { showMethod = true } label: { Label(tr("more.method"), systemImage: "questionmark.circle") }
                 .font(.subheadline.weight(.semibold)).foregroundColor(Theme.accentText)
@@ -534,6 +547,85 @@ struct IngredientsList: View {
             }
         }
         .padding(.top, 6)
+    }
+}
+
+/// "Why it does / doesn't fit you": one line per filter of the profile.
+struct CompatView: View {
+    let p: Product
+    let per: PersonalResult
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        let rows = Matcher.compat(p, profile: store.profile, consent: store.consent)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    if rows.isEmpty {
+                        Text(tr("compat.none"))
+                    } else {
+                        ForEach(rows) { r in row(r) }
+                        Text(tr("compat.traces")).font(.footnote).foregroundColor(Theme.muted)
+                    }
+                    Text(tr("alerts.doctor")).font(.footnote.weight(.semibold))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+            }
+            .background(Theme.bg.ignoresSafeArea())
+            .navigationTitle(tr(Matcher.compatTitleKey(per))).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("compat.close") } }
+        }
+    }
+    private func row(_ r: CompatRow) -> some View {
+        let label = r.key.hasPrefix("custom:") ? String(r.key.dropFirst(7)) : Options.shared.flagLabel(r.key)
+        let why = r.reasons.isEmpty ? "" : ": " + r.reasons.prefix(3).joined(separator: ", ")
+        let icon = r.kind == "ok" ? "checkmark.circle.fill" : (r.kind == "unk" ? "questionmark.circle.fill" : (r.kind == "bad" ? "octagon.fill" : "exclamationmark.triangle.fill"))
+        let color = r.kind == "ok" ? Theme.ok : (r.kind == "unk" ? Theme.muted : (r.kind == "bad" ? Theme.danger : Theme.warn))
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: icon).foregroundColor(color)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label).font(.subheadline.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+                Text(tr("compat." + r.kind) + why).font(.footnote).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Add or remove the product from the named lists; create a new list.
+struct ListPickerView: View {
+    let p: Product
+    @EnvironmentObject var store: AppStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    var body: some View {
+        let entry = ListEntry(ean: p.ean, name: p.name, brand: p.brand, img: p.images.first)
+        NavigationStack {
+            List {
+                ForEach(store.lists) { l in
+                    let has = l.items.contains { $0.ean == p.ean }
+                    Button { store.lists = ProductList.toggling(store.lists, id: l.id, entry) } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: has ? "checkmark.circle.fill" : "plus.circle").foregroundColor(Theme.accentText)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(l.name).font(.subheadline.weight(.bold)).foregroundColor(Theme.ink)
+                                Text(tr("list.count", n: l.items.count)).font(.caption).foregroundColor(Theme.muted)
+                            }
+                        }
+                    }
+                    .accessibilityAddTraits(has ? .isSelected : [])
+                    .accessibilityIdentifier("list.row")
+                }
+                HStack {
+                    TextField(tr("list.new"), text: $name).accessibilityIdentifier("list.name")
+                    Button(tr("list.create")) { store.lists = ProductList.adding(store.lists, name: name); name = "" }
+                        .buttonStyle(QuietButtonStyle()).accessibilityIdentifier("list.create")
+                }
+            }
+            .navigationTitle(tr("list.add_to")).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(tr("common.close")) { dismiss() }.accessibilityIdentifier("list.close") } }
+        }
     }
 }
 

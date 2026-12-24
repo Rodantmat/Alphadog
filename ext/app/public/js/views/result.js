@@ -149,6 +149,8 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   if (vm.personal) pm = fromServerPersonal(vm.personal);
   else if (sel && !vm.cachedOffline) { const f = await api.fetchFit(vm.ean, profile, consent); if (current !== sh) return; pm = f && f.personal ? fromServerPersonal(f.personal) : matchProfile(vm.flags, profile, consent, vm.ingredients); }
   else pm = matchProfile(vm.flags, profile, consent, vm.ingredients);
+  // el perfil de una persona no dice nada sobre comida de mascotas
+  if (vm.kind === 'pet') pm = { rows: [], unknown: [], selected: 0, hardFail: false };
   const hasData = !!(vm.score || vm.hasNutrition || vm.hasIngredients);
   const gBand = vm.score ? vm.score.band : 'nodata';
   const band = pm.hardFail ? 'noapto' : gBand;
@@ -191,7 +193,7 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   if (state === 'unrated') verdict.append(h('div', { class: 'note', style: 'flex-basis:100%' }, icon('i-cam'), h('div', null, h('p', null, t('nodata.ask')), h('button', { class: 'btn primary', type: 'button', onclick: () => contributeSheet(vm) }, icon('i-plus'), t('contrib.cta')))));
 
   /* --- alertas personales --- */
-  const alertCard = renderAlerts(vm, pm, profile, consent, ctx, sh);
+  const alertCard = vm.kind === 'pet' ? null : renderAlerts(vm, pm, profile, consent, ctx, sh);
 
   /* --- sellos --- */
   const sealCard = food ? renderSeals(vm, ingr) : null;   // Res. 810/2492 solo aplica a alimentos
@@ -213,7 +215,7 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   const nutSec = food ? renderNutrition(vm, profile, consent) : null;
   const ingSec = renderIngredients(vm, ingr);
   const more = h('section', { class: 'card tight', 'aria-label': t('more.title') },
-    state === 'not_applicable' ? null : h('button', { class: 'link', type: 'button', onclick: () => compatDrawer(vm, pm, profile, consent) }, icon('i-chev'), pm.hardFail || pm.rows.length ? t('more.why_not') : t('more.why_yes')),
+    state === 'not_applicable' || vm.kind === 'pet' ? null : h('button', { class: 'link', type: 'button', onclick: () => compatDrawer(vm, pm, profile, consent) }, icon('i-chev'), t(compatTitle(pm))),
     h('button', { class: 'link', type: 'button', onclick: () => methodDrawer(vm, pm, ingr) }, icon('i-chev'), t('more.method')));
 
   const recall = (vm.alerts || []).filter((a) => a.type === 'retiro');
@@ -452,8 +454,9 @@ function renderInvima(vm, top) {
 }
 
 /* ---------- cajones ---------- */
+const compatTitle = (pm) => (pm.hardFail || pm.rows.length ? 'more.why_not' : !pm.selected || pm.unknown.length ? 'more.why_unk' : 'more.why_yes');
 function compatDrawer(vm, pm, profile, consent) {
-  openSheet({ title: pm.hardFail || pm.rows.length ? t('more.why_not') : t('more.why_yes'), drawer: true, body: (b) => {
+  openSheet({ title: t(compatTitle(pm)), drawer: true, body: (b) => {
     const rows = [];
     const get = (k) => (vm.flags && vm.flags[k]) || ['unknown', []];
     const add1 = (k, label) => { const [s, r] = get(k); const kind = ['contains', 'avoid', 'no'].includes(s) ? 'bad' : ['traces', 'caution'].includes(s) ? 'warn' : s === 'unknown' ? 'unk' : 'ok'; rows.push({ label, kind, s, r }); };

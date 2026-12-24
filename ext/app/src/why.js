@@ -125,7 +125,7 @@ export function buildWhy(score, { per100 = {}, missing = [] } = {}) {
   const status = whyStatus(score), kind = score.model || "food", d = score.detail || {};
   let items = [], summary = null;
   if (status === "not_applicable") summary = NOT_APPLICABLE;
-  else if (status === "unrated") summary = missing.length ? `Sin calificar: nos ${missing.length > 1 ? "faltan" : "falta"} ${missing.join(" y ")}.` : "Sin calificar: nos faltan datos para hacerlo bien.";
+  else if (status === "unrated") summary = missing.length ? `Sin calificar: nos ${missing.length > 1 || missing[0].startsWith("datos") ? "faltan" : "falta"} ${missing.join(" y ")}.` : "Sin calificar: nos faltan datos para hacerlo bien.";
   else if (status === "info") summary = "Es un medicamento: te damos información, no un puntaje.";
   if (status === "scored" || status === "info") {
     if (kind === "food") items = food(score, per100);

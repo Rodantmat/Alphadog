@@ -1,5 +1,6 @@
 {
 "act.group": "Acciones del producto",
+"alerts.in.reduced": "Contenido reducido de {x}",
 "badge.alta": "Confianza alta",
 "badge.baja": "Confianza baja: es un estimado",
 "badge.media": "Confianza media",
@@ -32,6 +33,7 @@
 "missing.ingredients_clear": "una lista de ingredientes clara",
 "missing.nutrition": "la tabla nutricional",
 "missing.nutrition_values": "algunos valores de la tabla",
+"more.why_unk": "¿Es para ti?",
 "verdict.info": "Solo información",
 "verdict.na": "No se califica",
 "why.all": "Ver las {n} razones",
