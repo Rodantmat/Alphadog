@@ -413,9 +413,105 @@ log("picks saved", len(X))
 def grp(app, var, per, label, z):
     if len(z) < 8: return
     m = summ(app, *sim(app, z, 2, draws=80))
-    fl = z.flags.fillna(0).astype(int)
+    fl = z["flags"].fillna(0).astype(int)
     emit("stale", var, app, per=per, group=label, roi2=m["roi"] if m else None, **flat(z), gap_mean=float(z.gap.mean()),
          early_exit=float(((fl & 2) > 0).mean()), dnp=float(((fl & 1) > 0).mean()))
+
+# ---- Fliff official 2-pick void rule: the survivor pays if it won (the pricing module refunds)
+_payout_mod = payout
+def payout(app, legs):
+    if app == "fliff" and len(legs) == 2:
+        v = [l[2] in ("V", "T") for l in legs]
+        if sum(v) == 1 and legs[0][1] != legs[1][1]:
+            o = legs[0] if v[1] else legs[1]
+            return float(np.floor(float(o[0]) * 100 + 1e-6) / 100) if o[2] == "W" else 0.0
+    return _payout_mod(app, legs)
+
+def run_main(section, app, var, pers=("all", "octnov", "dec", "dec23"), ks=(2, 3), N=10):
+    for per in pers:
+        d0, d1 = PER[per]; z = ranked(app, var, d0, d1); z = z[z.rk <= N]
+        for k in ks:
+            m = summ(app, *sim(app, z, k, draws=200))
+            if m: emit(section, var, app, per=per, k=k, **m, **(flat(z) if k == ks[0] else {}))
+for var in SC: run_main("main_fix", "fliff", var, ks=(2,))
+save(); log("main_fix")
+
+# ---- ablations of the published probability (which input carries the edge)
+Kf = A3.load(c, LO, HI, PHID, PARAMS, APPS)
+Kf["line"] = Kf.line.astype(float).round(2)
+def abl(name, col=None, lam=30., ver="r1"):
+    Z = Kf.copy()
+    if col == "hp": Z["hp"] = np.nan
+    elif col is not None: Z[col] = np.nan
+    Z["p_x"] = A3.recal(Z, ver, lam=lam)
+    return Z[KEY + ["p_x"]].drop_duplicates(KEY).rename(columns={"p_x": "p_" + name})
+ABL = {"A_lam5": dict(lam=5.), "A_lam300": dict(lam=300.), "A_noHP": dict(col="hp"), "A_noBase": dict(col="base"),
+       "A_noMkt": dict(col="mk"), "A_mkt_price_only": dict(ver="r3")}
+for name, kw in ABL.items():
+    L = L.merge(abl(name, **kw), on=KEY, how="left")
+    L["s_" + name] = L["p_" + name] * L["mult"] - 1
+del Kf
+def fit(X, pri, lam=30.):
+    y = L.y.values; out = np.full(len(L), np.nan)
+    dd = pd.to_datetime(L.d); wk = (dd - pd.to_timedelta(dd.dt.dayofweek, unit="D")).dt.strftime("%Y-%m-%d").values
+    d = L.d.values.astype(str)
+    for a in APPS:
+        ia = np.flatnonzero((L.app == a).values); w_ = None
+        for w in sorted(set(wk[ia])):
+            tr = ia[(d[ia] < w) & np.isfinite(y[ia])]; te = ia[wk[ia] == w]
+            if len(tr) < 2000: continue
+            b = pri.copy() if w_ is None else w_
+            for it in range(30):
+                p = expit(X[tr] @ b); g = X[tr].T @ (p - y[tr]) + lam * (b - pri)
+                H = (X[tr] * (p * (1 - p))[:, None]).T @ X[tr] + lam * np.eye(X.shape[1])
+                step = np.linalg.solve(H, g); b = b - step
+                if np.abs(step).max() < 1e-6: break
+            w_ = b; out[te] = expit(X[te] @ b)
+    return out
+def own_plus(cols_extra):
+    o = (L.side == "O").values.astype(float); xq = lg(1 / L["mult"].values)
+    m = L.p_mkt.values.astype(float); has = np.isfinite(m).astype(float)
+    X = [np.ones(len(L)), xq, np.maximum(0, -xq - 1), np.maximum(0, xq - .4), o, o * xq, np.where(has > 0, lg(m) - xq, 0.), has]
+    for col in cols_extra:
+        v = L[col].values.astype(float); X.append(np.where(np.isfinite(v), lg(v) - xq, 0.))
+    X = np.column_stack(X); pri = np.zeros(X.shape[1]); pri[1] = 1
+    return fit(X, pri)
+for name, ex in (("H_own_base", ["base"]), ("H_own_hp", ["hp"]), ("H_own_base_hp", ["base", "hp"])):
+    L["p_" + name] = own_plus(ex); L["s_" + name] = L["p_" + name] * L["mult"] - 1
+for app in APPS:
+    ref = ranked(app, "A_pub", *PER["all"]); ref = ref[ref.rk <= 10][["d", "nk", "prop", "line", "side"]]
+    for name in list(ABL) + ["H_own_base", "H_own_hp", "H_own_base_hp"]:
+        run_main("ablation", app, name)
+        x = ranked(app, name, *PER["all"]); x = x[x.rk <= 10]
+        emit("overlap_abl", name, app, share_of_pub_top10=len(ref.merge(x[["d", "nk", "prop", "line", "side"]], on=["d", "nk", "prop", "line", "side"])) / len(ref))
+    save(); log("ablation", app)
+
+# ---- S5: Sleeper fantasy-points Under, middle price third, top 5 a day, flat
+sd = L[(L.app == "sleeper") & (L.d >= "2026-10-27") & (L.d <= "2026-11-30")]["mult"]
+t0_, t1_ = np.round(np.quantile(sd, [1 / 3, 2 / 3]), 3)
+base_cell = (L.app == "sleeper") & (L.side == "U") & (L["prop"] == "fantasy_points")
+cell = base_cell & (L["mult"] > t0_) & (L["mult"] <= t1_)
+for per, (d0, d1) in PER.items():
+    inper = (L.d >= d0) & (L.d <= d1)
+    emit("s5", "all_cell", "sleeper", per=per, t0=float(t0_), t1=float(t1_), **flat(L[cell & inper]))
+    emit("s5", "all_fantasy_under", "sleeper", per=per, **flat(L[base_cell & inper]))
+    emit("s5", "all_fantasy_over", "sleeper", per=per, **flat(L[(L.app == "sleeper") & (L["prop"] == "fantasy_points") & (L.side == "O") & inper]))
+    for var in ("A_pub", "A_pub_strict", "A_noHP", "A_noBase", "B_own", "D_priceonly", "E_baseline", "F_hp", "D_maxmult", "D_minmult"):
+        z = ranked("sleeper", var, d0, d1, pool=L[cell & inper]); z = z[z.rk <= 5]
+        m = summ("sleeper", *sim("sleeper", z, 2, draws=200))
+        zc = z[z.has_close == 1]
+        emit("s5", var, "sleeper", per=per, roi2=None if not m else m["roi"], lo2=None if not m else m["lo"], hi2=None if not m else m["hi"], **flat(z),
+             close_same_line=float(zc.m_close.notna().mean()), close_cut=float((zc.m_close < zc.m_window - .005).mean()),
+             book_priced=float(z.p_mkt.notna().mean()), dnp=float(((z["flags"].fillna(0).astype(int) & 1) > 0).mean()),
+             void_share=float(z.st.isin(["V", "T"]).mean()))
+    z = ranked("sleeper", "A_pub", d0, d1, pool=L[cell & inper]); z = z[z.rk <= 5]
+    need = z.groupby("d").size(); pool = {d: g for d, g in L[cell & inper & L.st.isin(["W", "L"])].groupby("d")}
+    rng = np.random.default_rng(23); g_ = z[z.st.isin(["W", "L"])]
+    obs = float((np.where(g_.st == "W", g_["mult"], 0) - 1).mean())
+    arr = {d: np.where(g.st == "W", g["mult"], 0) - 1 for d, g in pool.items()}
+    sims = np.array([np.concatenate([rng.choice(arr[d], size=min(n, len(arr[d])), replace=False) for d, n in need.items() if d in arr]).mean() for it in range(4000)])
+    emit("s5", "random_in_cell", "sleeper", per=per, obs=obs, rand_mean=float(sims.mean()), p=float((1 + (sims >= obs).sum()) / 4001))
+save(); log("s5 done")
 for app in APPS:
     for var in ("A_pub", "A_pub_strict"):
         for per in ("all", "dec"):
@@ -429,7 +525,7 @@ for app in APPS:
             grp(app, var, per, "inj_listed_at_board", z[~z.inj_at_board.isin(["none", "Available"])])
             grp(app, var, per, "late_capture", z[z.late_capture.astype(str).str.lower().str.startswith("t")])
             grp(app, var, per, "within60m_of_tip", z[(z.tip - z.ts) < 3600])
-            fl = z.flags.fillna(0).astype(int)
+            fl = z["flags"].fillna(0).astype(int)
             grp(app, var, per, "no_dnp_no_earlyexit(hindsight)", z[(fl & 3) == 0])
             P0 = L[(L.app == app) & (L.d >= d0) & (L.d <= d1) & (~L.inj_changed_after) & (~L.team_news_60m_before)]
             X_ = ranked(app, var, d0, d1, pool=P0); grp(app, var, per, "rerank_without_news_legs", X_[X_.rk <= 10])
