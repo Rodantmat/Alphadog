@@ -19,7 +19,7 @@ cv2.setNumThreads(1)
 SHARD, NSH, MAXP = int(ARGS[0]), int(ARGS[1]), int(ARGS[2])
 DEADLINE = time.time() + 60 * float(ARGS[3] if len(ARGS) > 3 else 300)
 
-PICK = """
+PICK = r"""
 SELECT p.ean, p.name, f.domain, p.ingredients IS NULL, p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect',
        (array_agg(json_build_array(r.image_url,
           coalesce(r.result->>'ingredients_low_quality' = 'true' OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M', false),
