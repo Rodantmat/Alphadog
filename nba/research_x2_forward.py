@@ -584,7 +584,7 @@ def report():
         s = stats_row((x.result == "hit").astype(float).values, x.breakeven.values, x.game_date.values)
         md(f"| {rid} | {ev} | {src} | {g.game_date.nunique()} | {s[0]} | {s[1]} | {pc(s[2])} | {pc(s[3])} | {pc(s[4])} | {int((g.result == 'void').sum())} | {fm(s[6])} |")
     md("")
-    md("## PrizePicks and Betr picks by market class (old = existed before 2026-27) and sharp price")
+    md("## Picks by market class (old = existed before 2026-27) and sharp price")
     md("| rule | evidence | market class | sharp price | legs | hits |")
     md("|---|---|---|---|---|---|")
     for (rid, ev, mc, sp), g in p[p.market_class.notna()].fillna({"sharp_price": "unknown"}).groupby(["rule_id", "evidence", "market_class", "sharp_price"]):
