@@ -1,0 +1,20 @@
+# X2 PREDICTION LOG (phase started 2026-12-23 21:57 Bogota)
+
+Directives: nba/research/X2_OWNER_DIRECTIVES.md Part 4. Order: baseline -> final HP / final score -> slips. Baseline must be board-agnostic and daily-data-agnostic, all outcomes every day. Slips work and the Underdog shadow tracker are paused (owner, 22:10). Earlier phase: X2_MISSION_LOG.md .. _P8.md.
+
+## 21:57-22:10 Matrices (PrizePicks, 2026-27, regular lines, top-N a day per prop x side)
+- Ranked by final HP, baseline HP and final score (score = final_hp*100, same order as final HP). No band above ~61-63%, those on 100-160 legs; most props 47-57%. Source: nba_score.board_scored joined to nba_research.x2_legs (side o/u vs Over/Under, fantasy_points->fantasy_score, threes_attempted->fg3a, player_id cast to text). No quarter/half props on the stored PP board; multi-player combos have no HP; dunks ungraded.
+- Calibration (PP 2026-27): across all lines final HP is calibrated (78% -> 78%); on regular lines baseline 19% -> hit 47%, 85% -> 54%; 61.6k of 75k regular legs have final HP in 45-55%.
+
+## 22:23 Round 1 (four agents) - results
+1. X2_BASELINE_AUDIT.md - nba_score.baseline_history covers 95-98% of players who played (final_hp only 65-70%, posted legs only). ~28 props, 46 prop-period pairs, no Q2/Q3. Ladder centred on own projection. Uses market spread/total and 09:00 ET injury report (so not daily-agnostic). Flattening steps: cell replacement n/(n+300) chained x3 (v12:634-650), tier shrink k=25..125, anchor floor, cmap3 calibration map at final (points sd .134 -> .012). Lacks starters, short-window minutes, usage shift when teammates out. Plain L5/L15 also have no skill at the line.
+2. X2_PROJ_ERROR.md - 254,986 main-line legs, 3 seasons. MAE points: line 5.00, baseline 5.29, season mean 5.29. Baseline AUC 0.50-0.51, slope 0.02-0.10; market AUC ~0.52. Causes: minutes (baseline proj MAE 4.74 vs last-5 4.59; with actual minutes the gap to the line nearly vanishes), teammate absences, low bias (+0.9 pts, +1.1 PRA), overconfidence, role-ups. Blend weight: market 0.96, baseline 0.03. LIVE DEFECT (not fixed, owner asked): score_board_legs.py step 4b overrides the day-of injury adjustment with stored final_hp for exact legs.
+3. X2_ONLINE_R4_PROJECTION.md - ~30 sources; none shows box-score projection beating a sharp close. Ranked build list: market-anchored residual, availability at build time, minutes model, minutes x rates, vacated usage (shrunk), minutes distribution, joint simulation, shrunk opponent/pace, calibrate on main lines, line-movement/CLV.
+4. X2_RAW_BACKFILL.md - raw data essentially complete: game logs 2023-24+, all four quarters (nba_stats.player_period_log; x2_raw_player_period fills 12-12..12-22 + playoffs), starters, timestamped injury snapshots, odds. Missing: 2022-23 logs, some dunks, play-by-play. cdn.nba.com blocks the runner (403).
+Own check: PP points Nov 2026, 2,771 legs: line MAE 4.89 vs last-10 5.16; last-10 closer 43.3% - consistent with agent 2.
+
+## 23:41 Check 1
+- DB 82 GB; x2 tables ~2 GB. Pipelines undisturbed (Final Re-check 04:38 UTC success).
+- Still running: prototype board-agnostic baseline (Opus; nba/research_x2_base2.py, table x2_base2; told to build all four quarters and both halves, minutes and bias first).
+- Round 2 launched: (a) daily availability layer - as-of injury snapshots, minutes model, vacated usage; scorecard vs line (x2_avail_*; X2_AVAIL_R1.md). (b) market-anchored residual model - which feature groups add information beyond the market; hold-out 2026-27 (x2_resid_*; X2_RESID_R1.md).
+- Open with owner: fix the live step-4b override or leave to the other chat.
