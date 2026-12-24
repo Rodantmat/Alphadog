@@ -55,7 +55,7 @@ def main():
         for pg in pages:
             L = pg[5]
             Lc = L - {"entero", "entera", "tradicional"}   # the default variant is often omitted in store names
-            if Lc <= P and (P & VARIANT) <= (L & VARIANT):
+            if Lc <= P and (P & VARIANT) <= (L & VARIANT) and not process_conflict(pname, pg[1], pg[4]):
                 cands.append(pg)
         if not cands:
             continue
