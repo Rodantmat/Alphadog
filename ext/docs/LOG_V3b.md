@@ -96,3 +96,7 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Laptop: saved 561620, waiting 1132739, failed 29059, 23.37 GB. R2 uploaded 411510 at 11:34 local, rclone.log empty.
 - Discovery run with the row-cleaning fix (51595409100) is running since the earlier one finished; load not yet confirmed.
 - cpdb-ocr "cancelled" runs = 330 min job limit reached during the second reader; reads are saved as they go, no change made.
+
+## 2026-12-24 17:23 UTC - pictures from refused hosts (owner: "do not skip, find another way")
+- 20 refused hosts: 5325 products touched, 2639 left with no usable picture (only 4 had another one in our listings).
+- ext/refused_hosts.txt + barcode_pics.py now treat these as missing and search Open*Facts, store catalogs and store pages by exact barcode; old links backed up in cpdb.img_bak_barcode_pics. Run 51633757871 dispatched.
