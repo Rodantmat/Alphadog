@@ -8,7 +8,7 @@
 | 3 formula improvements | lab 1 done; v2.1 in preparation |
 | 4 scorecard | first run on v2.0 started 2026-12-24 |
 
-**Progress 2026-12-24 19:30 UTC.** v2.1 history rebuild is running (started 18:52 UTC; a run writes its log row only when it ends). v2.2 is written and in test. Replay so far, v2.0: 11 of 13 dates identical, 2 different, cause below.
+**Progress 2026-12-24 19:52 UTC.** v2.1 history finished 19:34 UTC (485 dates, 245,510 rows, 43 minutes). Replay of 42 dates with every later result removed (2024-25: 11, 2025-26: 11, 2026-27: 20, of which 13 between 10-20 and 11-21): **42 pass, 0 fail on values**, 26,506 rows, 8,932,522 numbers, largest difference 0; 2026-10-20 and 2026-11-13 pass. Not equal: 16 CORE rows (src = 3) are in history and cannot be made live. v2.2 removes that rule; its rebuild started 19:51 UTC and must pass the same replay with identical rows too.
 
 **Column audit (X2_COLAUDIT_R1), findings confirmed, fixed in v2.2.** Points 1 to 3 are one defect: the team came only from the last game played.
 1. src = 3 rows (340 in 2024-25, 361 in 2025-26) exist only because the player appeared in the box score. The live path cannot create them, history did. Until v2.2 is in, filter `asof_universe`.
