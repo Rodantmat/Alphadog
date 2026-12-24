@@ -561,7 +561,7 @@ def main():
     Vb = V[np.isfinite(V.h_raw_adj) & np.isfinite(V.h_raw_core)]
     metrics(Vb, ["raw_core", "raw_adj", "a_core", "a_adj", "b_r", "c_r"], ["season", "ltype"], "m_withbase")
     log("metrics done")
-    for des in ["a_core", "a_adj", "b_r", "c", "c_r"] + (["d_r"] if "d_r" in designs else []):
+    for des in ["a_core", "a_adj", "b_r", "c", "c_r", "c_app", "c_nobase"] + (["d_r"] if "d_r" in designs else []):
         calib(V, des, ["season"], "cal_season")
         calib(V, des, ["season", "ltype"], "cal_ltype")
     for des in ["b_r", "c_r"]:
