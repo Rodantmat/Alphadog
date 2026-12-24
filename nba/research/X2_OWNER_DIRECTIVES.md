@@ -299,3 +299,26 @@ Keep a file only with my directives and realign with them often to avoid driftin
 
 ## 2026-12-23 01:23
 Confirm the payouts for fliff and consider them as well. Access it through my chrome browser on the already open window. Also validate all the payouts and multiplier logic to be sure they are working properly
+
+## 2026-12-23 01:26
+For fliff it is already logged, open and use it, change the screen to mobile and the app will be accesible, access through chrome and if you need to change the screen style access the computer itself. Get it done and find solutions if needed, do it autonomous
+
+## 2026-12-23 01:27
+I made a mistake. That is not accesible through my computer, it is through Jessica's computer
+
+## 2026-12-23 01:27 (second message)
+As long as you are in Jessica's computer, yes
+
+## 2026-12-23 01:28
+(image: RustDesk entry "428 510 480 / rodol@desktop-elpmomg")
+
+## 2026-12-23 01:29
+This is Jessica's computer, you can also access trough RustDesk from my computer if you can't get direct access
+
+## 2026-12-23 01:45
+Use the agents for the apps on Jessica's laptop. Don't worry about open tabs, leave them open and logged. The slip you placed is the proper way. You can simulate as much as you need to get the proper multipliers. Use cloudflare and GitHub first, if you can't, then use Jessica's computer (through the rustdeks if needed)
+
+(x2 note: no slip was placed. A cart was filled and cleared in Fliff to read the payout; nothing was submitted.)
+
+## 2026-12-23 10:37
+Nothing positive so far?
