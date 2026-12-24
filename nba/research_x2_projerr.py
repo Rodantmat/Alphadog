@@ -130,7 +130,7 @@ for a, b in MONTHS:
     nrung = ov.groupby(["gd", "pid", "prop"]).size().rename("nrung").reset_index()
     j = lg.merge(fh[["gd", "pid", "prop", "line", "side", "bhp", "fhp"]].drop_duplicates(["gd", "pid", "prop", "line", "side"]),
                  on=["gd", "pid", "prop", "line", "side"], how="left")
-    SCOV.append(j.assign(hit=j.bhp.notna()).groupby(["season", "app", "line_type", "prop"]).hit.agg(["size", "sum"]).reset_index())
+    SCOV.append(j.assign(hit=j.bhp.notna(), whole=(j.line % 1 == 0)).groupby(["season", "app", "line_type", "prop", "whole"]).hit.agg(["size", "sum"]).reset_index())
     reg = j[j.line_type == "regular"].copy()
     # main line per gd/pid/prop/app
     reg["dist"] = (reg.p_mkt - .5).abs().fillna(1.0)
