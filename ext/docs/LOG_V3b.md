@@ -40,3 +40,7 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - listings 913744, products 190564, ingredients 27539, nutrition 12034, no photo 4293, suspect nutrition 1072 (hidden in app), 0 waiting locks. cpdb-autopilot dispatched.
 - Photo download (laptop, 23:25 local): saved 62520, failed 2901, waiting 261685, 2.70 GB. Still the first script version; restart needed later to load remaining lists and retry failures.
 - Suspect nutrition hidden in the live app (commit on main, deployed from branch hide-suspect). Audits: 4% / 3% errors, bad rows re-hidden.
+
+## 2026-12-24 05:00 UTC - photos moved to R2
+- Owner chose R2: bucket cpdb-photos (private). App deployed (r2-photos 1cfd4eb, main 6e3cfb2; tests pass): /photo/<ean>/<n>?v=sha1(link), R2 key p/<ab>/<sha1>; a picture not yet stored is fetched and saved on first view; store link stays as backup. Live check: 200 image/jpeg.
+- Laptop: D:\Rodo\Projects\AlphaDog_Salud\photos_all\start_move_to_r2.cmd (rclone + owner-typed key) moves photos to R2 and deletes each only after upload; codes recorded in moved.txt so the downloader skips them. Waiting for owner to run it.
