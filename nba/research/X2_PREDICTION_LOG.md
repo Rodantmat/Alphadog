@@ -44,3 +44,19 @@ Both running agents (baseline v2 build; step-4b audit) ended as stopped; x2 did 
 4. Final scoring stage design (final HP / score / leg ROI on top of the new baseline; X2_FINAL_R1.md).
 5. Alt-line / goblin / demon / modifier pricing value scan (X2_ALT_R1.md).
 Loop check every 30-45 min. Watch: GitHub Actions minutes (small plan shared with production), DB 82 GB.
+
+## 10:53-12:21 (12-24) Results of the restarted round
+- X2_PERIOD_R1.md: period props (2026-27 only, unpriced): baseline AUC .55-.57, level with app price, over-confident (slope .36-.54); nothing survives correction. Watch list -> forward registry.
+- X2_ALT_R1.md: no bettable mispricing on goblins/demons/modifier lines on any app; PP modelled multipliers overstate on selected legs (2.03 modelled vs 1.58 real).
+- X2_PPMULT_R1.md: PP alt multiplier model (db_functions.sql:514, constants from ~115 legs on 09-21, never refit; quotes never override). Live ROI board 12-17..23: all 36 shown-positive demons with a quote are negative at the quote (3.33 shown vs 2.29). Stored D/G ROI 12-17..22 does not reproduce from the current formula. Corrected estimator built (MAE .252 -> .181). Screen change NOT made - awaiting owner.
+- X2_STEP4B_AUDIT.md: defect TRUE (score_board_legs.py:304-331 applied, :374-399 overwritten; build_final_hp.py:525-536 never reads delta). Fix gain small (log loss -.0008 all, -.0027 adjusted legs). DECISION: not patched in the old pipeline; carried through by design in the new final scoring.
+- X2_FORWARD_REGISTRY.md / X2_FORWARD_LOG.md: 12 frozen rules, picks stored before grading; needs daily baseline before first tip.
+- X2_SHARPMOVE_R1.md: books moved 3+ pts, app unmoved: hit 54.1-54.8% (+3.3 to +4.7 over quiet legs) = break-even, not a rule; 2026-27 has no sportsbook close capture; P3 re-run overwrites the window price.
+- X2_FINAL_R1.md: final HP design (c) hierarchical ridge blend anchored on market; calibrated; ranking power only on unpriced legs (demons .642->.734, consensus-only regular .522->.563, steals/blocks .579->.636). History = live identical on 3 dates.
+- X2_VERIFY_R1.md (independent): no leak. B1 PP all-prop Under top 20: -1.0 / +1.8 / +6.8 (baseline-only +0.9 / +2.2 / +4.6; random -5 to -6) - survives family-wise correction. B2 marginal; B3 demons artefact of modelled multipliers; B4 Betr +4.9 / +11.1 borderline; B5 Underdog fails.
+- X2_BETR_CERT.md + X2_BETR_APP_READ_2026-12-24.md: October quotes = reduced all-LESS table; screen today = STANDARD table at 2-6 picks, all props read, no same-game cut; >= 2 teams required. Agent created a second tab group on DESKTOP-ELPMOMG (rule breach, reported).
+- X2_LEGS_DAILY.md: x2_legs daily job wired (nba-x2-legs-daily.yml after P3; grading next morning); 12-22, 12-23 backfilled; determinism 48/48 on 5 dates; non-deterministic p_mkt on 10-20..11-21 (two odds sources, unstable sort) and one player-day team flip -> repair stream.
+## 12:21 Check 4
+- Baseline v2 build (Opus, 90 min): nothing visible yet -> nudged to land stage 1 (v2.0 = prototype formula in one code path, history rebuild, certification), then workflow; 12-25 slate before 17:00 UTC.
+- Running: baseline v2; slip simulation prep; PP Less deep study (strict protocol); legs determinism repair; Betr Less deep study (strict protocol).
+- DB 83 GB. Pending owner answer: ROI board change for unquoted goblins/demons.
