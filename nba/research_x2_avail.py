@@ -755,7 +755,7 @@ for p, wts in PROPS.items():
     v = sum(w * gs[STATS[i]] for i, w in wts.items())
     nv.append(gs[["gd", "pid"]].assign(prop=p, l10s=v.groupby(gs.pid).transform(lambda s: s.shift(1).rolling(10, min_periods=3).mean())))
 P1 = P1.merge(pd.concat(nv), on=["gd", "pid", "prop"], how="left")
-for c in CUTS:
+for c in CUTS + ["noavail"]:
     z = PROJ[c][["gd", "pid", "prop", "med", "mean", "mean_noadj"]].drop_duplicates(["gd", "pid", "prop"]).rename(columns={"med": "U_" + c, "mean": "Um_" + c, "mean_noadj": "Un_" + c})
     P1 = P1.merge(z, on=["gd", "pid", "prop"], how="left")
 ctx = MULT["t90"][["gd", "pid", "emin", "fresh25"]]
