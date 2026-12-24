@@ -562,6 +562,7 @@ def put(P, m, o, PH=None):
     for k in ("mp", "pp"): P[k][m] = o[k]
     for i in range(4): P["qm"][i][m] = o["qm"][i]
     for s, v in o["MU"].items(): P["MU"][s][m] = v
+    for s, v in o.get("RQ", {}).items(): P["RQ"][s][m] = v
     if PH is not None:
         for s, v in PH.items(): P["PH"][s][m] = v
 
