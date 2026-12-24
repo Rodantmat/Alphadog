@@ -32,7 +32,7 @@ Time = UTC / Bogota (UTC-5). L = Less, M = More. Flex list = all correct, then o
 | E | 17:12 / 12:12 | 3PT made | + Ball 4.0, Murray 2.5 | all L | 5 | 20x | 10x / 2x / 0.4x |
 | E | 17:13 / 12:13 | 1Q points | Brunson 7.5, Maxey 7.5, Jokic 7.5 | all L | 3 | 6x | 3x / 1x |
 | E | 17:13 / 12:13 | 1Q points | + Brown 4.5 (same team as Maxey) | all L | 4 | 10x | 6x / 1.5x |
-| F | about 17:14 / 12:14 | Points | Brunson 25.5, Towns 18.5 (same team only) | all L | 2 | shown, entry blocked | 2x / 0.5x, entry blocked |
+| F | about 17:14 / 12:14 | Points | Brunson 25.5, Towns 18.5 (same team only) | all L | 2 | 3x on the pick bar only (Perfect tab not opened); entry blocked | 2x / 0.5x, entry blocked |
 | F | 17:14 / 12:14 | Points | Brunson, Towns, Tatum (same-team pair) | all L | 3 | 6x | 3x / 1x |
 | F | 17:15 / 12:15 | Points | Brunson, Tatum, Wembanyama (same game, opposite teams) | all L | 3 | 6x | 3x / 1x |
 
