@@ -246,6 +246,10 @@ def forest_rows(LD, ctx, s, i):
         if (s, fi) in LD.RF: te = np.flatnonzero(((ym >= P(f[0])) & (ym <= P(f[1]))).values); k = pos[te]; F[k[k >= 0]] = LD.RF[(s, fi)][k >= 0]
     return F
 
+def ens(ctx, LD, old, s, i):
+    """ENSEMBLE ladder and mean: equal-weight pool of this engine, baseline v2 DAY and the quantile forest (weights fixed on the 2024-25 / 2025-26 sample run, before any 2026-27 result)"""
+    F = ladder(LD, s, i); V = old_ladder(old["v2_day"], s, i, ctx["ym"]); m = LD.mu[s][i]; mv = old["v2_day"]["mu"][s][i]; bad = ~np.isfinite(mv); V[bad] = F[bad]; return (F + V + forest_rows(LD, ctx, s, i)) / 3, (m + np.where(bad, m, mv) + LD.c[s]["rf"][i]) / 3
+
 def evaluate(ctx, LD, LC, old, pool):
     rows, y, played, D, ym = (ctx[k] for k in ("rows", "y", "played", "D", "ym")); SE = rows.season.values; pm = old["prototype"]["mp"]; have = np.isfinite(pm) & np.isfinite(old["v2_day"]["mp"]); base = np.flatnonzero(played & LD.oof & have & (D >= "2024-10-01").values); seas = [s for s in ("2024-25", "2025-26", "2026-27") if (SE[base] == s).any()]; ymin = y["min"].values
     K = {"plain_recency": ctx["mp0"], **{k: v["mp"] for k, v in old.items()}, "core_l2": LC.mc["l2"], "core": LC.mp, "day_l2": LD.mc["l2"], "day_l1": LD.mc["l1"], "day": LD.mp}; o = []; pm = np.nan_to_num(pm)
