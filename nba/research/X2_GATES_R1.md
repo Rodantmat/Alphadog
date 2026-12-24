@@ -87,7 +87,7 @@ The `p_mkt` repair had landed by the final run (39,098 rows matched the repair t
 | Fliff U (Dec) | -6.5 (737) | -6.6 | -5.2 (325), ns | -6.5 |
 | Fliff O (Dec) | -11.6 | -11.6 | -9.5 (281), ns | -8.9 |
 
-The UD all-eligible U row's 1033 is the both-sides legs/day base (-15.6 none, -14.4 loose, -13.0 core, -14.9 strict for both sides).
+UD all eligible, both sides together: -15.6 none, -14.4 loose, -13.0 core, -14.9 strict.
 
 ### Frozen selections (ROI %; diff = gated minus ungated [95% CI]; p = share of 200 random gates at least as good)
 | selection (days basis) | none [95% CI], without best 3 days | loose diff | core: ROI, diff, p | strict: ROI, diff, p |
