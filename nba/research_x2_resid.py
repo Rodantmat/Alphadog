@@ -33,7 +33,13 @@ def copy_df(conn, sql):
             for chunk in cp:
                 buf.write(chunk)
     buf.seek(0)
-    return pd.read_csv(buf, low_memory=False)
+    d = pd.read_csv(buf, low_memory=False)
+    for c in d.columns:          # postgres booleans arrive as t / f
+        if not pd.api.types.is_numeric_dtype(d[c]):
+            vals = set(d[c].dropna().unique())
+            if vals and vals <= {"t", "f"}:
+                d[c] = d[c].map({"t": 1.0, "f": 0.0}).astype(np.float32)
+    return d
 
 
 def months(a, b):
