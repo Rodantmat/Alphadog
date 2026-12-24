@@ -541,7 +541,7 @@ def emit(section, row):
     print(section, json.dumps(row, default=str), flush=True)
 
 
-def evaluate_app_rows(d, u, p_over):
+def evaluate_app_rows(d, u, p_over, tag=None):
     """map unique-leg P(over) back to each app's own rows"""
     key = ["game_date", "player_id", "prop", "line"]
     t = u[key].copy()
