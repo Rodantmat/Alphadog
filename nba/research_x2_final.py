@@ -485,7 +485,7 @@ def main():
     starts = {m: int(np.searchsorted(day, m + "-01")) for m in months}
     ends = {m: int(np.searchsorted(day, m + "-32")) for m in months}
     log("graded legs with HP", len(E), "months", len(months))
-    designs = ["a_core", "a_adj", "b", "c"]
+    designs = ["a_core", "a_adj", "b", "c", "c_nobase", "c_app"]
     MATS = {d: (design_X(E, d), cell_keys(E, d)) for d in designs}
     def walk(des, lam, upto=None):
         (X, pri), (g1, g2) = MATS[des]
