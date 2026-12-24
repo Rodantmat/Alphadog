@@ -678,7 +678,11 @@ def main():
     conn.close()
     u, X, G = build_features(u, ref)
     log("features", X.shape[1])
-    pops = [("priced", u.p_mkt.notna().values), ("unpriced", u.p_mkt.isna().values)]
+    priced, ppud = u.p_mkt.notna().values, ((u.has_prizepicks + u.has_underdog) > 0).values
+    if POP == "reg":
+        pops = [("priced", priced), ("unpriced_ppud", ~priced & ppud), ("unpriced_other", ~priced & ~ppud)]
+    else:
+        pops = [("priced", priced), ("unpriced", ~priced)]
     all_p = np.full(len(u), np.nan)
     for pname, pm in pops:
         run = f"{POP}_{pname}"
