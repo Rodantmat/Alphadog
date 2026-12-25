@@ -135,3 +135,12 @@ R1-R3 are likely to be far slower than shown: Underdog 1.0x Under lines have nea
 - `MODE=run WRITE=0` (run 51689456696) finished without error; the daily workflow still calls `python -u nba/research_x2_forward.py` with `MODE=run`.
 - Freeze audit R26-R39: stored 19:30:00 UTC is later than the real freeze (commit checked out 19:22:32, rows 19:22:52); noted in `x2_fwd_rules.committed_at` / `audit_note`, nothing else changed.
 - Open: no `x2_daily_final` rows for 2026-12-25 yet (first tip 17:00 UTC; without pre-tip rows the day logs `missed_pre_tip`). FS weekly refit from 2026-12-28 needs the prior days graded in `x2_legs`, else `input_missing` and retried. R46-R47 need a daily minrisk scorer. R52-R56 need code. Slips and control legs are stored just after the picks, in a separate transaction: check the run log for `slips / control not stored`.
+
+## 2026-12-25 about 00:10-00:20 UTC: R52-R56 selection and grading code
+- Commit 7bbee669 (script blob d7f78971), additive block before `__main__`. Definitions unchanged (all 57 hashes match). `computable` set true with an audit note for R52-R56.
+- Unchanged, compared before and after: all 57 definition hashes / freeze times / definitions, R1-R51 rule rows, and the 200 stored picks (full-row md5 over the original columns, 3ae8562cb957af4827d12d8cecd6cf2e).
+- Dry run 2026-12-23 (run 51691805298, `x2_fwd_dryrun` only, replay rows, not evidence). Picks (hit-miss-void): R52 input_missing (all sportsbook rows stamped after the PrizePicks board); R53 5 (5-0-0, pool 674); R54 10 (5-5-0, pool 237; 9 shared with R49, one flagged prediction leg replaced); R55 10 (5-5-0); R56 10 (6-4-0). X2UNPR-G: no strict book line on any R53-R56 pick.
+- R54 dry slips: 5 std2, 10 std2_twice, 2 flex4; tier from the stored 12-23 quote (3.5x; 7.2/1.4).
+- `MODE=run WRITE=0` (run 51692685266) success.
+- Not exercised: the live write path of R52-R56 (pick insert, `pred_flag`, R54 slip storage and grading), since no forward date existed yet. On 12-25 check the run log for `slips / flags not stored` and `grading / report failed`.
+- R46-R47 still have no daily minutes-risk scorer.
