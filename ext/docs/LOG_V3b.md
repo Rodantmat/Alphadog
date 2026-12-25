@@ -134,3 +134,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - New discovery and listing-ingredient runs started. Filled pictures kept 1850/1872, none reverted to a refused site.
 - Laptop 21:09 local: saved 839042, waiting 831377, failed 52998, 34.13 GB; R2 691780. About 12-13k/h (slower); it is in b_more_0025, a mix of small pharmacy/beauty sites. Cause not confirmed.
 - listings 939395, products 191061, ingredients 29375.
+
+## 2026-12-25 06:13 UTC check
+- Discovery 51707128306 (started before the Colombian-first change) loaded 2,226 rows; dermamedical.com.co alone 724. Next discovery run is the first with the new order.
+- Store pictures had replaced some verified ones on a rebuild: guard now keeps verified pictures; restored.
+- Laptop 01:13 local: saved 1055340, waiting 604292, failed 63784, 43.38 GB; R2 867696. Speed back to about 53k/h. New hosts that refuse it are in ext/refused_hosts.txt.
+- listings 941621, products 191140, ingredients 29414.

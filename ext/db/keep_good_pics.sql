@@ -5,7 +5,9 @@ CREATE OR REPLACE FUNCTION cpdb.pic_refused(u text) RETURNS boolean LANGUAGE sql
 $$ SELECT EXISTS (SELECT 1 FROM cpdb.refused_hosts r WHERE r.host = lower(substring(u from '^[a-zA-Z]+://([^/:?#]+)'))) $$;
 CREATE OR REPLACE FUNCTION cpdb.keep_good_pics() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-  IF OLD.img1 IS NOT NULL AND NEW.img1 IS DISTINCT FROM OLD.img1 AND cpdb.pic_refused(NEW.img1) AND NOT cpdb.pic_refused(OLD.img1) THEN
+  -- keep the old picture if the new one is on a refused site, or if the old one was verified by exact barcode
+  IF OLD.img1 IS NOT NULL AND NEW.img1 IS NOT NULL AND NEW.img1 IS DISTINCT FROM OLD.img1 AND NOT cpdb.pic_refused(OLD.img1)
+     AND (cpdb.pic_refused(NEW.img1) OR EXISTS (SELECT 1 FROM cpdb.img_bak_barcode_pics b WHERE b.ean = OLD.ean AND b.new_img1 = OLD.img1)) THEN
     NEW.img1 := OLD.img1; NEW.img2 := OLD.img2; NEW.img3 := OLD.img3;
   END IF;
   RETURN NEW;
