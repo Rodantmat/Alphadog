@@ -196,3 +196,16 @@ Streams at 20:50 (2): final scoring v2 on baseline v2.2 (Opus), payout reality (
 - 15:36 UTC: first LIVE baseline v2.2 DAY-layer build (status ok, 254 players) started by its own trigger.
 - 16:40-16:52 UTC: early-slate chain run by hand: legs 17,940 rows; daily final 15,870 legs (v1 and v2); forward tracker 307 picks, 34 rules, 49 players, all stored before the 17:00 UTC first tip. Details in X2_FORWARD_LOG.md.
 - DEFECT: the automatic scoring run after the legs job found nothing to do (gate); a manual dispatch was needed. To fix with the playability columns after the slate.
+
+## 2026-12-25 12:42-14:20 Bogota - daily chain build (gate, playability, settlement, twins)
+
+One build stream on this chat's own daily jobs. Nothing in production touched. Details: `X2_LEGS_DAILY.md` section 10 and `X2_FORWARD_REGISTRY.md` (these supersede `X2_DAILY_SCORING.md`, `X2_FINAL2.md` and `X2_FORWARD_LOG.md` where they differ, until those three are updated).
+
+- Scoring gate defect (run 51816910778, 16:47 UTC): the gate saw production P3 still running and stopped before it looked at the legs. Fixed: a running P3 blocks scoring only when no legs exist yet. Replay of the 16:47 state: old go=0, new go=1.
+- Early slates: when the first tip is within 150 minutes of the P3 request, a `wait` job starts the legs as soon as the window boards are archived (waits at most 40 minutes). The PrizePicks board file is accepted only if it is within 15 minutes. NOT yet run on a real event - first real test 2026-12-26 (first tip 18:00 UTC).
+- Playability columns on `x2_legs`: `side_status` (1 open, 2 unknown, 3 closed), `special` (0 none, 1 goblin, 2 demon, 3 adjusted_odds, 4 promo, 5 tier/boost), `prediction_market`, `evidence_ts`. Backfilled 2026-10-20..12-25, 63 slate dates, 1,521,607 rows. Checked by coordinator: 0 unfilled rows in the season; 12-25 status counts per app equal the stream's table.
+- `x2_daily_final` and `x2_daily_final2` carry the four columns plus `play_ok` and `play_rank`. The 12-25 score rows were not rescored (new columns empty for that date). On an early slate `play_ok` can be empty in the score tables if P3 had not committed its board files; the tracker reads `x2_legs`.
+- Grade mode now extends `x2_settle_legs` (official settlement) for dates after 12-23. No-write recompute of 12-23 matched 52,135 stored rows (stream's number).
+- Tracker: R57-R70 = playable-only twins of R48, R49, R50, R51, R30-R33, R40-R45 (in that order); R71-R75 = PrizePicks twins of R48, R30-R33 that allow adjusted-odds legs and flag them. Frozen 2026-12-25 18:41:52 UTC (checked by coordinator in `x2_fwd_rules.frozen_at`); first scoring date 2026-12-26. Strict PrizePicks half-point twins are thin (R63/R64 had 6 eligible legs in the 12-25 dry run).
+- Unchanged, checked by coordinator: `x2_fwd_picks` 507 rows, 307 for 12-25, all 307 created before 17:00 UTC; `x2_fwd_rules` 76 rows (57 old + 19 new). Stream's hashes before = after for R1-R56, all stored picks, and old columns of `x2_legs` on five dates and of both score tables on 12-23 (not re-derived by coordinator).
+- `x2_legs` grew 1013 -> 1040 MB. Early-slate wait job can use up to about 40 extra Actions minutes on such days.
