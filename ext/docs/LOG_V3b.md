@@ -140,3 +140,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Store pictures had replaced some verified ones on a rebuild: guard now keeps verified pictures; restored.
 - Laptop 01:13 local: saved 1055340, waiting 604292, failed 63784, 43.38 GB; R2 867696. Speed back to about 53k/h. New hosts that refuse it are in ext/refused_hosts.txt.
 - listings 941621, products 191140, ingredients 29414.
+
+## 2026-12-25 12:16 UTC check
+- Colombian-first works: discovery 51737864578 loaded 11,271 rows (previous 2,226), all 10 sites .co. About 10 .co sites left in the queue.
+- Domains stuck in "probing" for more than 12 h put back to "new" so they get probed again.
+- Laptop 07:17 local: saved 1392806, waiting 243140, failed 87471, 55.28 GB; R2 1085774, nothing waiting to upload.
+- Filled pictures 1872/1872 in place. listings 951919, products 191202, ingredients 29501.
