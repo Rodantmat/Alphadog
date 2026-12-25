@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 X2 BV23 R1: is any candidate worth a baseline v2.3 rebuild? Research only. Imports x2_bv2_core (unchanged), reads the stored v2.2 monthly bundles,
-writes ONLY nba_research.x2_bv23_out (aggregates). env STAGE = dev (loads nothing dated 2026-07-01 or later) | test (the single 2026-27 read) | sample
+writes ONLY nba_research.x2_bv23_out (aggregates). env STAGE = dev (loads nothing dated 2026-07-01 or later) | test (the single 2026-27 read) | sample | cut (2024-26 cut-off sensitivity only)
 
 PRE-REGISTRATION (committed before the first run of this script; no number of this study had been seen)
 Base = baseline v2.2 DAY (stored bundles). Every arm is a monthly walk-forward refit on earlier months only.
@@ -273,10 +273,11 @@ def leak():
     return o
 
 
-try:
-    emit("leak", leak())
-except Exception:
-    emit("leak_error", [dict(error=traceback.format_exc()[-1500:])])
+if STAGE != "cut":
+    try:
+        emit("leak", leak())
+    except Exception:
+        emit("leak_error", [dict(error=traceback.format_exc()[-1500:])])
 
 # ------------------------------------------------------------------ baseline v2.2 from the stored bundles
 bun = RUN.bundles(c)
@@ -298,6 +299,155 @@ chk = X.q(c, f"SELECT player_id pid, game_id gid, exp_min, mean[{X.PID['pts']+1}
 j = rows[["pid", "gid"]].assign(i=np.arange(N)).merge(chk, on=["pid", "gid"])
 emit("identity", [dict(rows=len(j), max_diff_min=float(np.nanmax(np.abs(Y["mp"][j.i.values] - j.exp_min.values))), max_diff_pts=float(np.nanmax(np.abs(Y["MU"]["pts"][j.i.values] - j.pts.values))),
                        max_diff_pra=float(np.nanmax(np.abs(Y["MU"]["pra"][j.i.values] - j.pra.values))), share_pts_within_1e3=float(np.mean(np.abs(Y["MU"]["pts"][j.i.values] - j.pts.values) < 1e-3)))])
+
+# ------------------------------------------------------------------ posted regular lines, Under side (shared)
+PMAP = dict(points="pts", rebounds="reb", assists="ast", threes_made="fg3m", steals="stl", blocks="blk", turnovers="tov", pra="pra", pts_reb="pr", pts_ast="pa", reb_ast="ra", stocks="stocks",
+            points_q1="pts_q1", rebounds_q1="reb_q1", assists_q1="ast_q1", points_h1="pts_h1")
+K5 = ["d", "app", "name_key", "prop", "line"]
+
+
+def legs_where(lo_d, hi_d):
+    props_sql = ",".join(f"'{k}'" for k in PMAP)
+    return f"side='U' AND app IN ('prizepicks','underdog','betr','sleeper','fliff','pick6') AND game_date>='{lo_d}' AND game_date<'{hi_d}' AND prop IN ({props_sql})"
+
+
+def load_legs(lo_d, hi_d, months_ok):
+    """settled playable regular Under legs, those shown not selectable (S, N) removed, one row per player-prop-app-day; open = the availability view shows status P"""
+    base_w = legs_where(lo_d, hi_d)
+    L = X.q(c, f"""SELECT l.game_date d, l.app, l.player_id pid, l.name_key, l.prop, l.line, l.mult, l.snapshot_ts, s.status FROM nba_research.x2_legs l
+        JOIN nba_research.x2_settle_legs s USING (game_date, app, name_key, prop, line, side)
+        WHERE l.{base_w.replace(' AND ', ' AND l.')} AND l.line_type='regular' AND NOT l.is_alt AND l.playable AND l.player_id IS NOT NULL AND s.status IN ('W','L','V','T')""")
+    X.log("legs", len(L))
+    ev = X.q(c, f"SELECT game_date d, app, name_key, prop, line, status::text st FROM nba_research.x2_play_v WHERE {base_w} AND status::text IN ('S','N','P')")
+    n0 = len(L)
+    for f in (L, ev):
+        f["d"] = pd.to_datetime(f["d"]); f["line"] = pd.to_numeric(f.line).round(2)
+    bad = ev[ev.st.isin(["S", "N"])].drop_duplicates(K5)
+    L = L.merge(bad[K5].assign(bad=1), on=K5, how="left"); L = L[L.bad.isna()].drop(columns="bad")
+    L = L.merge(ev[ev.st == "P"].drop_duplicates(K5)[K5].assign(open=1), on=K5, how="left"); L["open"] = L.open.notna()
+    ri = pd.DataFrame(dict(d=D.values, pid=rows.pid.values, i=np.arange(N), x=(status == "X").astype(int)))
+    ri = ri[months_ok & np.isin(rows.src.values, [1, 2, 4, 5])].sort_values(["d", "pid", "x"]).drop_duplicates(["d", "pid"])
+    L = L.merge(ri[["d", "pid", "i"]], on=["d", "pid"], how="inner")
+    L["prop"] = L["prop"].map(PMAP)
+    L = L.sort_values(["d", "pid", "prop", "app", "line"], kind="stable").drop_duplicates(["d", "pid", "prop", "app"]).reset_index(drop=True)
+    L["whole"] = np.abs(L.line - np.round(L.line)) < 1e-6
+    L["won"] = np.where(L.status == "W", 1., np.where(L.status == "L", 0., np.nan))
+    L["mult"] = pd.to_numeric(L.mult)
+    pay = np.where(L.app.isin(["sleeper", "fliff"]), L.mult, L.mult.fillna(1.) * 1.7857)
+    L["ret"] = np.where(L.won.isna(), 0., L.won.fillna(0) * pay - 1)
+    dt = pd.to_datetime(L.d)
+    L["period"] = np.where(dt >= END, "test", np.where(dt > pd.Timestamp("2026-01-31"), "val", "dev"))
+    return L, dict(legs=len(L), loaded=n0, excluded_rows=len(bad), open_legs=int(L.open.sum()))
+
+
+def p_under(s, i, ln, mu, ph, maps):
+    ov, un, _ = X.price(s, X.f32(mu[i]), X.q3(ph[i]), ln, X.calrows(maps, s, mu[i]))
+    return un / np.maximum(ov + un, 1e-9)
+
+
+# ------------------------------------------------------------------ cut-off sensitivity, 2024-26 (independent check X2_F2CHK_R1)
+def cut_sensitivity():
+    """In 2024-26 the DAY cut-off is often later than the leg's board capture. STORED = as built; EARLY = those legs re-scored with the DAY layer on the report in force at that app's
+    earliest such capture of the date; CORE = those legs re-scored with no injury report at all; RECOMP = control, listings rebuilt at the stored cut-off."""
+    L, cover = load_legs("2024-12-01", str(END.date()), (ym >= pd.Period("2024-12", "M")).values & ym.isin(months).values)
+    cu = X.q(c, f"SELECT game_date d, max(cut_at) cut FROM {T}_rows WHERE layer='D' AND game_date<'{END.date()}' GROUP BY 1")
+    cuts0 = {pd.Timestamp(a): pd.Timestamp(b).tz_convert("UTC") for a, b in zip(cu.d, pd.to_datetime(cu.cut, utc=True))}
+    L["snap"] = pd.to_datetime(L.snapshot_ts, utc=True)
+    L["cut"] = pd.to_datetime(L.d.map(cuts0), utc=True)
+    L["late"] = (L.snap < L.cut).values
+    L["gap"] = (L.cut - L.snap).dt.total_seconds() / 60
+    rep = X.load_reports(c, L.d.min(), L.d.max()); names = X.load_names(c)
+    lm = ym.iloc[L.i.values].values
+    q_all = list(L.groupby([L["prop"], pd.Series(lm)]))
+    P = {a: np.full(len(L), np.nan) for a in ("STORED", "CORE")}
+    for (s, mth), g in q_all:
+        q = g.index.values; i = g.i.values; ln = g.line.values.astype(float)
+        P["STORED"][q] = p_under(s, i, ln, Y["MU"][s], Y["PH"][s], bun[mth]["Dd"])
+        P["CORE"][q] = p_under(s, i, ln, C["MU"][s], C["PH"][s], bun[mth]["Cd"])
+    P["CORE"] = np.where(L.late, P["CORE"], P["STORED"])
+    for a in ("EARLY", "RECOMP"):
+        P[a] = P["STORED"].copy()
+        changed = 0; n_st = 0
+        for app, ga in L[L.late].groupby("app"):
+            first = ga.groupby("d").snap.min()
+            cuts_a = {d: (first[d] if a == "EARLY" else cuts0[d]) for d in first.index}
+            l2 = X.listings(rep[rep.d.isin(list(cuts_a))], cuts_a, names).astype({"tid": "int64", "pid": "int64"})
+            on = D.isin(list(cuts_a)).values
+            for mth in sorted(set(ym[on])):
+                te = on & (ym == mth).values
+                rs_ = rows[te].reset_index(drop=True); fx = X.sub(FX, te)
+                st2 = X.statuses(rs_, l2)
+                _, _, od, phd, _ = X.month_predict(bun[mth], rs_, fx, st2)
+                pos = np.full(N, -1); pos[np.flatnonzero(te)] = np.arange(te.sum())
+                for s, g in ga[lm[ga.index.values] == mth].groupby("prop"):
+                    q = g.index.values; i = pos[g.i.values]
+                    P[a][q] = p_under(s, i, g.line.values.astype(float), od["MU"][s], phd[s], bun[mth]["Dd"])
+                changed += int((st2 != status[te]).sum()); n_st += int(te.sum())
+                X._BC.clear()
+        cover[f"status_changed_{a.lower()}"] = changed; cover[f"status_rows_{a.lower()}"] = n_st
+        X.log("cut arm", a, changed, n_st)
+    cover["late_legs"] = int(L.late.sum()); cover["recomp_max_abs_p"] = float(np.nanmax(np.abs(P["RECOMP"] - P["STORED"]))); cover["recomp_share_p_diff_1e4"] = float(np.nanmean(np.abs(P["RECOMP"] - P["STORED"]) > 1e-4))
+    cover["early_share_late_p_diff_01"] = float(np.nanmean(np.abs(P["EARLY"] - P["STORED"])[L.late.values] > .01))
+    emit("cut_cover", [cover])
+    L["season"] = np.where(L.d < pd.Timestamp("2025-07-01"), "2024-25", "2025-26")
+    emit("cut_share", [dict(app=a, season=sn, legs=len(g), late=int(g.late.sum()), late_pct=float(g.late.mean() * 100), median_gap_min=float(g.gap[g.late].median()) if g.late.any() else None)
+                       for (a, sn), g in L.groupby(["app", "season"])])
+    brng = np.random.default_rng(5); o = []; ll_rows = []
+    ARM = ("STORED", "EARLY", "CORE", "RECOMP")
+    y_ = L.won.values
+    LL = {a: -(y_ * np.log(np.clip(P[a], 1e-6, 1)) + (1 - y_) * np.log(np.clip(1 - P[a], 1e-6, 1))) for a in ARM}
+
+    def boot_mean(v, d):
+        z = pd.DataFrame(dict(d=d, v=v, n=1.)).groupby("d")[["v", "n"]].sum().values
+        ii = brng.integers(0, len(z), (2000, len(z))); s_ = z[ii].sum(1)
+        return float(v.mean()), float(np.quantile(s_[:, 0] / s_[:, 1], .025)), float(np.quantile(s_[:, 0] / s_[:, 1], .975))
+
+    def top(x, a, n):
+        z = x.assign(sc=P[a][x.index.values]).dropna(subset=["sc"]).sort_values(["d", "sc"], ascending=[True, False], kind="stable").drop_duplicates(["d", "pid"])
+        return z[z.groupby("d").cumcount() < n]
+    groups = list(L.groupby(["app", "season"])) + [(("all apps", sn), g) for sn, g in L.groupby("season")]
+    for (app, sn), x0 in groups:
+        for pool, x in (("all", x0), ("half", x0[~x0.whole]), ("whole", x0[x0.whole])):
+            if len(x) < 500 or x.d.nunique() < 15:
+                continue
+            q = x.index.values
+            ok = np.isfinite(y_[q]) & np.all([np.isfinite(P[a][q]) for a in ARM], axis=0)
+            for sub, m in (("all legs", ok), ("late legs", ok & x.late.values)):
+                if m.sum() < 500:
+                    continue
+                r = dict(app=app, season=sn, pool=pool, subset=sub, n=int(m.sum()), avail="side availability unverified")
+                for a in ARM:
+                    r["ll_" + a.lower()] = float(LL[a][q][m].mean())
+                for a in ("EARLY", "CORE"):
+                    v, lo, hi = boot_mean(LL["STORED"][q][m] - LL[a][q][m], x.d.values[m])
+                    r.update({"stored_minus_" + a.lower(): v, a.lower() + "_lo": lo, a.lower() + "_hi": hi})
+                ll_rows.append(r)
+            if app == "all apps":
+                continue
+            days = np.sort(x.d.unique())
+            for n in (10, 20):
+                Tn = {a: top(x, a, n) for a in ARM}
+                agg = {a: z.assign(g=z.won.notna() * 1., w=z.won.fillna(0), c_=1.).groupby("d")[["w", "g", "ret", "c_"]].sum().reindex(days).fillna(0).values for a, z in Tn.items()}
+                ii = brng.integers(0, len(days), (2000, len(days)))
+                sb = agg["STORED"][ii].sum(1); b0 = agg["STORED"].sum(0)
+                for a, z in Tn.items():
+                    v = agg[a].sum(0); s_ = agg[a][ii].sum(1)
+                    dh = sb[:, 0] / np.maximum(sb[:, 1], 1) - s_[:, 0] / np.maximum(s_[:, 1], 1); dr = sb[:, 2] / np.maximum(sb[:, 3], 1) - s_[:, 2] / np.maximum(s_[:, 3], 1)
+                    hit = v[0] / max(v[1], 1); roi = v[2] / max(v[3], 1)
+                    o.append(dict(app=app, season=sn, pool=pool, top=n, arm=a, legs=len(z), days=len(days), late_share=float(z.late.mean()), hit=hit, roi=roi,
+                                  stored_minus_hit=b0[0] / max(b0[1], 1) - hit, hit_lo=np.quantile(dh, .025), hit_hi=np.quantile(dh, .975),
+                                  stored_minus_roi=b0[2] / max(b0[3], 1) - roi, roi_lo=np.quantile(dr, .025), roi_hi=np.quantile(dr, .975), avail="side availability unverified"))
+    emit("cut_ll", ll_rows)
+    emit("cut_top", o)
+
+
+if STAGE in ("cut", "test"):
+    try:
+        cut_sensitivity()
+    except Exception:
+        emit("cut_error", [dict(error=traceback.format_exc()[-1800:])])
+    if STAGE == "cut":
+        X.log("DONE"); sys.exit(0)
 
 # ------------------------------------------------------------------ DAY refits
 RS = ["pts", "reb", "ast", "fg3m", "stl", "blk", "tov"]
@@ -583,30 +733,10 @@ except Exception:
 
 # ------------------------------------------------------------------ second step: posted regular lines, Under side
 try:
-    PMAP = dict(points="pts", rebounds="reb", assists="ast", threes_made="fg3m", steals="stl", blocks="blk", turnovers="tov", pra="pra", pts_reb="pr", pts_ast="pa", reb_ast="ra", stocks="stocks",
-                points_q1="pts_q1", rebounds_q1="reb_q1", assists_q1="ast_q1", points_h1="pts_h1")
-    props_sql = ",".join(f"'{k}'" for k in PMAP)
     lo_d = "2026-07-01" if STAGE == "test" else ("2026-01-01" if STAGE == "sample" else "2024-12-01")
     hi_d = "2030-01-01" if STAGE == "test" else str(END.date())
-    base_w = f"side='U' AND app IN ('prizepicks','underdog','betr','sleeper','fliff','pick6') AND game_date>='{lo_d}' AND game_date<'{hi_d}' AND prop IN ({props_sql})"
-    L = X.q(c, f"""SELECT l.game_date d, l.app, l.player_id pid, l.name_key, l.prop, l.line, l.mult, s.status FROM nba_research.x2_legs l
-        JOIN nba_research.x2_settle_legs s USING (game_date, app, name_key, prop, line, side)
-        WHERE l.{base_w.replace(' AND ', ' AND l.')} AND l.line_type='regular' AND NOT l.is_alt AND l.playable AND l.player_id IS NOT NULL AND s.status IN ('W','L','V','T')""")
-    X.log("legs", len(L))
-    ex = X.q(c, f"SELECT game_date d, app, name_key, prop, line FROM nba_research.x2_play_v WHERE {base_w} AND status::text IN ('S','N')")
-    X.log("not selectable by evidence", len(ex))
-    k5 = ["d", "app", "name_key", "prop", "line"]
-    n0 = len(L)
-    for f in (L, ex):
-        f["d"] = pd.to_datetime(f["d"]); f["line"] = pd.to_numeric(f.line).round(2)
-    L = L.merge(ex.drop_duplicates(k5).assign(bad=1), on=k5, how="left"); L = L[L.bad.isna()].drop(columns="bad")
-    ri = pd.DataFrame(dict(d=D.values, pid=rows.pid.values, i=np.arange(N), x=(status == "X").astype(int)))
-    ri = ri[SM_mask & np.isin(rows.src.values, [1, 2, 4, 5])].sort_values(["d", "pid", "x"]).drop_duplicates(["d", "pid"])
-    L = L.merge(ri[["d", "pid", "i"]], on=["d", "pid"], how="inner")
-    L["prop"] = L["prop"].map(PMAP)
-    L = L.sort_values(["d", "pid", "prop", "app", "line"], kind="stable").drop_duplicates(["d", "pid", "prop", "app"]).reset_index(drop=True)
-    emit("legs_cover", [dict(legs=len(L), loaded=n0, excluded_rows=len(ex))])
-    L["whole"] = np.abs(L.line - np.round(L.line)) < 1e-6
+    L, cover = load_legs(lo_d, hi_d, SM_mask)
+    emit("legs_cover", [cover])
     lmonth = np.array(list(ym.iloc[L.i.values]), dtype=object)
     arms = ["BASE"] + list(NEW) + list(NEWP)
     PU = {a: np.full(len(L), np.nan) for a in arms}
@@ -627,12 +757,6 @@ try:
                     mu, ph = Y["MU"][s][i], Y["PH"][s][i]
             ov, un, pu_ = X.price(s, X.f32(mu), X.q3(ph), ln, X.calrows(bun[mth]["Dd"], s, mu))
             PU[a][q] = un / np.maximum(ov + un, 1e-9)
-    L["won"] = np.where(L.status == "W", 1., np.where(L.status == "L", 0., np.nan))
-    L["mult"] = pd.to_numeric(L.mult)
-    pay = np.where(L.app.isin(["sleeper", "fliff"]), L.mult, L.mult.fillna(1.) * 1.7857)
-    L["ret"] = np.where(L.won.isna(), 0., L.won.fillna(0) * pay - 1)
-    dt = pd.to_datetime(L.d)
-    L["period"] = np.where(dt >= END, "test", np.where(dt > pd.Timestamp("2026-01-31"), "val", "dev"))
     o = []
     brng = np.random.default_rng(9)
 
@@ -640,8 +764,11 @@ try:
         z = x.assign(sc=PU[a][x.index.values]).dropna(subset=["sc"]).sort_values(["d", "sc"], ascending=[True, False], kind="stable").drop_duplicates(["d", "pid"])
         return z[z.groupby("d").cumcount() < n]
     for (app, per), x0 in L.groupby(["app", "period"]):
-        for pool, x in (("all", x0), ("half", x0[~x0.whole]), ("whole", x0[x0.whole])):
-            if len(x) < 500 or x.d.nunique() < 15:
+        pools = [("all", x0), ("half", x0[~x0.whole]), ("whole", x0[x0.whole])]
+        if per == "test":
+            pools += [("open", x0[x0.open]), ("open_half", x0[x0.open & ~x0.whole]), ("open_whole", x0[x0.open & x0.whole])]
+        for pool, x in pools:
+            if len(x) < (200 if pool.startswith("open") else 500) or x.d.nunique() < 15:
                 continue
             days = np.sort(x.d.unique())
             for n in (10, 20):
@@ -658,10 +785,10 @@ try:
                     dh = s_[:, 0] / np.maximum(s_[:, 1], 1) - hb; dr = s_[:, 2] / np.maximum(s_[:, 3], 1) - rb
                     hit = v[0] / max(v[1], 1); roi = v[2] / max(v[3], 1)
                     bb = agg["BASE"].sum(0)
-                    o.append(dict(app=app, period=per, pool=pool, top=n, arm=a, legs=len(z), days=len(days), hit=hit, roi=roi, d_hit=hit - bb[0] / max(bb[1], 1), hit_lo=np.quantile(dh, .025), hit_hi=np.quantile(dh, .975),
+                    o.append(dict(app=app, period=per, pool=pool, avail=("side availability unverified" if per != "test" else "open (status P)" if pool.startswith("open") else "open or unknown (P, U)"), top=n, arm=a, legs=len(z), days=len(days), hit=hit, roi=roi, d_hit=hit - bb[0] / max(bb[1], 1), hit_lo=np.quantile(dh, .025), hit_hi=np.quantile(dh, .975),
                                   d_roi=roi - bb[2] / max(bb[3], 1), roi_lo=np.quantile(dr, .025), roi_hi=np.quantile(dr, .975),
                                   same_legs=len(z.merge(Tn["BASE"][["d", "pid", "prop"]], on=["d", "pid", "prop"])) / max(len(z), 1)))
-    for pool in ("all", "half", "whole"):
+    for pool in ("all", "half", "whole") + (("open", "open_half", "open_whole") if STAGE == "test" else ()):
         emit("lines_" + pool, [r for r in o if r["pool"] == pool])
 except Exception:
     emit("lines_error", [dict(error=traceback.format_exc()[-1800:])])
