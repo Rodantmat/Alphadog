@@ -4762,14 +4762,14 @@
       "id": 1641809,
       "full_name": "Drew Peterson",
       "last_comma_first": "Peterson, Drew",
-      "roster_status": 1,
+      "roster_status": 0,
       "from_year": "2023",
       "to_year": "2026",
       "player_code": "drew_peterson",
-      "team_id": 1610612741,
-      "team_city": "Chicago",
-      "team_name": "Bulls",
-      "team_abbreviation": "CHI"
+      "team_id": null,
+      "team_city": "",
+      "team_name": "",
+      "team_abbreviation": ""
     },
     {
       "id": 1641763,
