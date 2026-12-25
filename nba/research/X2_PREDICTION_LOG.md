@@ -175,3 +175,9 @@ Streams at 20:50 (2): final scoring v2 on baseline v2.2 (Opus), payout reality (
 - X2_FINAL_PRODUCT_DRAFT_V2.md updated (commit af53226): study declared ready for owner decisions (a)-(o). CORRECTION: the 'old .735-.741' log loss was the OLD BASELINE; the old LIVE final HP is .6972 (PP) - close to baseline v2.2 (.6952); f2.1 .6912. Switching gains less than previously stated.
 - Streams at 21:35 (2): independent check of final scoring v2 (X2_F2CHK_R1), baseline v2.3 candidates paired test (X2_BV23_R1; no rebuild, aggregates only).
 - DB 85 GB; x2 4.27 GB.
+
+## 2026-12-24 21:35-22:22 Bogota (02:35-03:22 UTC 12-25)
+
+- X2_F2CHK_R1 (independent check of final scoring v2 f2.1): PASS on sign/direction (all 26 app x season x side cells), LESS+MORE sum, fit windows, strict price (0 violations on 3.76M legs), coverage/keys (0 duplicates), daily = history (12-23: 48,045 legs, 0 diff), scorecard reproduces, own re-implementation matches to 6e-8. FAIL 1: playability not respected (scores include goblin/demon/alternate/prediction/unknown legs; 2026-27 PrizePicks 14,532 open regular vs 451,526 special) -> cannot feed a slip screen until filtered. FAIL 2: baseline DAY injury cut-off is after the leg's board for 9-11% of 2024-25 and 28-33% of 2025-26 legs (median 29-39 min); 0% in 2026-27. Latest-price PrizePicks gain (+8.1) is lookahead vs the board; vs baseline ranking only +1.1 [-4.2, 6.3]. Verdict: do NOT replace the baseline ranking on any app; use p_win as probability/EV input. Matrix reproduced: 9 of 152 cells beat break-even in all three seasons (shuffle mean 0.44, never 9 in 500), all LESS.
+- Session server restarted about 03:15 UTC; the baseline v2.3 candidates agent was stopped and resumed by message, with two additions (quantify the cut-off-after-board effect; posted-line read-out on open legs only).
+- Streams at 22:22 (1): baseline v2.3 candidates paired test (X2_BV23_R1).
