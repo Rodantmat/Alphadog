@@ -128,3 +128,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Discovery 51658822771 still running.
 - Laptop 18:01 local: saved 800982, waiting 871599, failed 50837, 32.58 GB. R2 630198.
 - listings 937295, products 191061, ingredients 29352.
+
+## 2026-12-25 02:08 UTC check
+- Discovery 51658822771 loaded 1,937 rows. Why so few: all 10 sites crawled were foreign, so only already-known barcodes are kept (by design). Crawl queue now takes Colombian (.co) sites first (20 waiting).
+- New discovery and listing-ingredient runs started. Filled pictures kept 1850/1872, none reverted to a refused site.
+- Laptop 21:09 local: saved 839042, waiting 831377, failed 52998, 34.13 GB; R2 691780. About 12-13k/h (slower); it is in b_more_0025, a mix of small pharmacy/beauty sites. Cause not confirmed.
+- listings 939395, products 191061, ingredients 29375.
