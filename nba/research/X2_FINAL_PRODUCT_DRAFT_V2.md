@@ -2,42 +2,173 @@
 
 This file continues `nba/research/X2_FINAL_PRODUCT_DRAFT.md` (file 1); the two are one document, and where they differ this later V2 wins.
 
-Written 2026-12-24, about 17:10 PT (2026-12-25 01:10 UTC). Research only. Nothing here places a bet or changes a live system.
+Written 2026-12-24, about 17:10 PT; updated about 18:35 PT (2026-12-25 02:35 UTC). Research only. Nothing here places a bet or changes a live system.
+
+**Bottom line.** Nothing meets your ROI bar (above 30% to Nov 8, above 45% from Nov 9; 25-30% a target, not a floor), on any app, structure or slip count. The study's research routes on the data we have are exhausted: **it is ready for your decisions (section 13, a-o).** Forward paper tracking starts on the 2026-12-25 slate; no forward pick is stored yet.
 
 **Marks.** VI = VERIFIED INDEPENDENTLY. REP = REPRODUCED (stored result table matches the study). SS = SINGLE-STUDY. UV = UNVERIFIED. ROI is percent of stake, `[a, b]` is the 95% interval. Seasons: 24-25, 25-26, 26-27.
 
 ## 10. Updated one-page verdict (replaces the verdict at the top of file 1)
 
-**Does anything meet your ROI bar (above 30% to Nov 8, above 45% from Nov 9; 25-30% a target, not a floor)? NO, on all five apps.** All five have now had an independent attack (UDV, FS, PPBV).
+**Does anything meet your ROI bar? NO, on all five apps.**
 
-|App|Plain answer|Mark|
-|---|---|---|
-|PrizePicks|No. Under your half-point rule the top 10 LESS legs made -0.6% [-3.1, 2.1] over three seasons. No structure is reliably positive|VI|
-|Underdog|No. Best lead: 2-pick Standard, top 10, +6.0 [0.6, 11.6] pooled (second study +6.4 [0.9, 12.0]). Out-of-sample intervals include zero and it fails multiple testing. Not proven|VI arithmetic; edge not proven|
-|Sleeper|No. No edge shown (2-pick Max +10.0 [-5, 26], one season)|REP|
-|Fliff|No. 2-pick Max prints +34 [11, 57], but one season, partly in-sample, one model form; December includes zero. Study judgment about +8 (-15 to +35)|REP; not proven|
-|Betr|No. Top-5 legs +5.4 [0.1, 10.7] on one ranking input and one payout table only; fails multiple testing; no structure reliably positive|VI arithmetic; edge not proven|
+|App|Plain answer|On provably playable legs, 26-27, flat ROI [95%]|Mark|
+|---|---|---|---|
+|PrizePicks|No. Under your half-point rule the top 10 LESS made -0.6% [-3.1, 2.1] over three seasons|Whole-lines top 10: -4.1 [-11.5, 3.4] clean legs only; +4.4 [-2.4, 10.9] clean plus unknown; half-point -2.6 [-14, 10]|VI (rule); REP (playability)|
+|Underdog|No. Best lead: 2-pick Standard, top 10, +6.0 [0.6, 11.6] over three seasons; fails multiple testing|Top 10 without prediction legs, refilled: +5.6 [-2.6, 13.8]|Edge not proven; REP|
+|Betr|No. Top 5 LESS +5.4 [0.1, 10.7] on one input and one payout table only|Top 10: +2.3 [-5.3, 10.0]; top 5 +6.6 [-4.9, 17.7]|Edge not proven; REP (top 10)|
+|Sleeper|No edge shown (2-pick Max +10.0 [-5, 26], one season)|Price-aware top 10: +3.7 [-4.6, 11.7] strict|REP / SS|
+|Fliff|No. 2-pick Max prints +34 [11, 57]: one season, partly in-sample, one model form. Study judgment about +8 (-15 to +35)|Price-aware top 10 legs: +13.0 [1.3, 25.2] strict (one season, partly in-sample)|Not proven; SS|
 
-- Cells that print above the bar (for example PrizePicks 5-pick Flex +64 [-18, 161] in 26-27, Fliff top-5 pairs +60 [30, 93]) are single-season, few-slip or post-hoc. They are not proof.
-- **Nothing is certified for money.** Forward picks stored before tip: still 0.
-- 25-30 slips a day is possible only by going past the top 10 legs, at about +1% with an interval that includes zero.
-- What could still change this: playability audit (X2_PLAY_R1), final scoring v2 (X2_FINAL2), in-app reads, forward results from 2026-12-25.
+- **Better predictions, not yet more profit.** The new final score (f2.1) gives better probabilities than the baseline on all six app feeds in 2026-27, but it is not a better ranking for profit: PrizePicks top 20 hit 57.1% / +3.7% against the baseline's 58.9% / +7.0% (REP).
+- **Playability is now partly known.** 2024-26 has no evidence on any app that a side could be picked. 2026-27 Underdog and Betr hold on open legs; PrizePicks LESS was closed on only 1 of 600 selected legs, but just 28 are fully clean.
+- Cells that print above the bar are single-season, few-slip or post-hoc. They are not proof.
+- **Nothing is certified for money.** Forward picks stored before tip: 0.
+- Before any money: the three in-app reads in 13(o) and forward results.
 
 ## 11. What the system can honestly do today
 
 Stakes: PrizePicks $5, Underdog $2, Fliff $10, Sleeper $5, Betr $2. Drawdown = typical / bad case (95th percentile) where the study gives both.
 
-|App|Leg edge|Structure|Slips a day|ROI [95%]|Drawdown; losing days|Bankroll needed|Time to confirm forward|
-|---|---|---|---|---|---|---|---|
-|PrizePicks|None under live rule: -0.6 [-3.1, 2.1]|None. Reference only: 4-pick Flex, top 20, half-point|3.9|-4.7 [-11.0, 1.5]|$523 / $753; 61%|None to quote (measured ROI negative)|About 600 slate days to detect +3%|
-|Underdog|Small, not proven: +3.7 [1.1, 6.4]; study judgment about +2|2-pick Standard, top 10, each leg once|4.6|+6.0 [0.6, 11.6]|$102 / $141; 53%|$496 if the measured edge is real; $737 if zero; $709 at the low end|About 600 slate days|
-|Fliff|None by baseline rank; only price-aware ranking|2-pick Max, top 10, price-aware|4.7|26-27 only: +33.8 [11, 57]; Dec +20.3 [-13, 56]; judgment about +8 (-15 to +35)|$129 (second study $113 / $140); 40%|No study computed it. About $560 by the same 4x rule, only if the measured edge is real (my arithmetic)|60 game days and 500 legs (about 2 months); shows only above zero|
-|Sleeper|None: -2.6 [-8.5, 3.0]|None proven. 2-pick Max shown for reference|4.6|+10.0 [-5, 26]|$88 (second study $97 / $142); 48%|None to quote|500 legs at 5 a day, about 100 slate days; cannot prove the 2-pick lead|
-|Betr|Unproven: top 5 +5.4 [0.1, 10.7] standard table; about +2.4 on the reduced table|None. Reference: 3-pick Perfect, top 10, reduced table|2.6|-6.5 [-17, 5]|$116; 64%|None to quote|About 700 slate days at 5 legs a day|
+|App|Leg edge|Structure|Slips a day|ROI [95%]|Drawdown; losing days|Bankroll needed|Time to confirm forward|Provably playable? 24-25 / 25-26 / 26-27|
+|---|---|---|---|---|---|---|---|---|
+|PrizePicks|None under live rule: -0.6 [-3.1, 2.1]|None. Reference only: 4-pick Flex, top 20, half-point|3.9|-4.7 [-11.0, 1.5]|$523 / $753; 61%|None to quote (measured ROI negative)|About 600 slate days to detect +3%|No / No / **Partly**: 1 of 600 closed; 28 clean, 434 adjusted odds, 137 side field missing|
+|Underdog|Small, not proven: +3.7 [1.1, 6.4]; study judgment about +2|2-pick Standard, top 10, each leg once|4.6|+6.0 [0.6, 11.6]|$102 / $141; 53%|$496 if the measured edge is real; $737 if zero; $709 at the low end|About 600 slate days|No / No / **Yes for 77%**; 23% are prediction-market legs|
+|Fliff|None by baseline rank; only price-aware ranking|2-pick Max, top 10, price-aware|4.7|26-27 only: +33.8 [11, 57]; Dec +20.3 [-13, 56]; judgment about +8 (-15 to +35)|$129 (second study $113 / $140); 40%|No study computed it. About $560 by the same 4x rule, only if the measured edge is real (my arithmetic)|60 game days and 500 legs (about 2 months); shows only above zero|no legs / no legs / **Yes by source** (keeps open main lines only; raw file not re-checked)|
+|Sleeper|None: -2.6 [-8.5, 3.0]|None proven. 2-pick Max shown for reference|4.6|+10.0 [-5, 26]|$88 (second study $97 / $142); 48%|None to quote|500 legs at 5 a day, about 100 slate days; cannot prove the 2-pick lead|no legs / no legs / **Yes** (per-side status)|
+|Betr|Unproven: top 5 +5.4 [0.1, 10.7] standard table; about +2.4 on the reduced table|None. Reference: 3-pick Perfect, top 10, reduced table|2.6|-6.5 [-17, 5]|$116; 64%|None to quote|About 700 slate days at 5 legs a day|no legs / No / **Yes, strong not exact**: 381 of 386 new-market picks open|
 
 - "Bankroll" = the size at which a bad-case 170-day drawdown stays under 25% of it (X2_PORT2_R1). Underdog's chance of a losing season is 13% if the measured edge is real and 50% if the edge is zero.
 - Drawdowns are for the structure shown over the study's own span (three seasons for PrizePicks, Underdog and Betr; one for Fliff and Sleeper), so they are not like for like.
 - Marks: Underdog VI (two loaders) with the edge not proven; PrizePicks and Betr VI (PPBV); Fliff and Sleeper REP, one season.
+
+## 11A. Playability audit (X2_PLAY_R1; key rows re-read from store, REP)
+
+- The ROI figures in the table above were not filtered for playability.
+- Prediction-market legs alone on Underdog: +0.2% (138 legs); the other 461 selected legs +7.9%.
+- PrizePicks 26-27 top 10 (600 legs): 28 clean, 434 carry `adjusted_odds`, 137 lack the allowed-sides field, 1 closed.
+- 2024-26 side availability is **unverified on every app**: the backfill carries no side status.
+- Stored defect: 123 PrizePicks LESS legs on 2026-10-20 are stored as selectable but are More-only in the raw board.
+- **The daily job does not carry playability evidence.** Four columns are specified, not yet added: `side_status`, `special`, `prediction_market`, `evidence_ts`. Until then the tracker can pick a prediction, adjusted or unverified-side leg.
+
+## 11B. Prediction machine: what was built
+
+### The layers and their certification
+
+|Layer|What it does|Certification|State|
+|---|---|---|---|
+|Old baseline / old final HP|the live pipeline|old, known defects|**still live, unchanged**|
+|Baseline v2.2|one board-agnostic formula, all props, every day|485 dates, 254,064 rows, one version, 0 duplicates; live = history on 44 replay dates (run table: 46 ok runs on 45 dates); refit difference now measured at most 7.5e-15, so it does not matter|wired daily beside the live pipeline; no live slate run yet|
+|Final score v2, formula f2.1|baseline + line-history correction + market price + app price, one code path (`nba/x2_final2.py`)|3,756,211 scores = 3,756,211 posted playable non-promo legs; one version, 0 duplicates; live = history on 24 dates (21 bit-identical, 3 differ by at most 6e-8); refit with no later data: 0 difference|runs inside `x2_daily_final.py` after the old x2 output; only replays so far|
+|Forward tracker|stores picks before tip|57 rules, 37 computable|0 forward picks|
+|Playability evidence|was the side selectable|audit only, to 12-23|not wired|
+
+- "Every date" means every date in the back data with a leg. 2026-27 scored: PrizePicks 98.1%, Underdog 99.9, Betr 99.8, Sleeper 100, Fliff 100, Fliff sportsbook 93.1; the rest have neither baseline nor market.
+- f2.0, the first build, had a sign error on LESS legs. f2.1 fixes only that; **2026-27 was therefore read twice**.
+- Certification says the same formula runs everywhere. It does not say the formula makes money.
+- **The live pipeline has NOT been switched.** Production final HP, final score and the slip screen are as before.
+
+### Old baseline vs old final HP vs baseline v2.2 vs f2.1 (26-27 main lines, same legs, 20 sampled dates)
+
+Log loss (lower is better; coin .6931) / calibration slope (1.00 is ideal). REP.
+
+|App|Legs|Old baseline|Old final HP (live)|Baseline v2.2|Final f2.1|
+|---|---|---|---|---|---|
+|PrizePicks|21,069|.7335 / .12|.6972 / .27|.6952 / .42|**.6912 / 1.25**|
+|Underdog|26,209|.6820 / .51|.6528 / .85|.6488 / .87|**.6468 / 1.00**|
+|Sleeper|25,576|.7156 / .31|.6852 / .66|.6819 / .72|**.6799 / 1.10**|
+|Fliff|20,278|.7227 / .22|.6887 / .79|.6890 / .62|**.6861 / 1.12**|
+|Fliff sportsbook|25,142|.6847 / .49|.6544 / .85|.6519 / .85|**.6498 / 1.09**|
+|Betr|16,092|.7361 / .11|.6981 / .28|.6952 / .42|**.6902 / 1.02**|
+
+**Correction:** the ".741 old pipeline" quoted earlier for PrizePicks is the old **baseline**. The live final HP is much closer to the new numbers (.6972 against .6912).
+
+### Against the sportsbook price (26-27, all dates, only legs that have a price)
+
+|App|Legs|Baseline v2.2|Final f2.1|Sportsbook price|f2.1 minus price [95%]|
+|---|---|---|---|---|---|
+|PrizePicks|26,251|.7064 / .17|.6915 / 1.38|.6925 / 1.19|-.0010 +- .0007|
+|Underdog|37,838|.6934 / .48|.6823 / 1.12|.6833 / 1.12|-.0010 +- .0007|
+|Sleeper|42,765|.6998 / .34|.6864 / 1.08|.6870 / 1.14|-.0006 +- .0005|
+|Fliff|74,082|.6930 / .50|.6860 / 1.10|.6867 / 1.17|-.0007 +- .0004|
+|Fliff sportsbook|42,928|.6995 / .35|.6863 / 1.10|.6869 / 1.15|-.0006 +- .0005|
+|Betr|41,153|.6988 / .27|.6902 / 1.05|.6909 / 1.34|-.0008 +- .0009|
+
+Nearly all of the gain comes from the market price. The margin over the price alone is about .001.
+
+### Ranking for profit (26-27, both sides, one leg per player a day; hit % / flat ROI %)
+
+|App|Depth|Baseline v2.2 rank|f2.1 strict|f2.1 latest|
+|---|---|---|---|---|
+|PrizePicks|top 5|61.8 / +12.4 [2, 23]|52.1 / -5.3 [-15, 5]|58.0 / +5.4|
+|PrizePicks|top 10|58.5 / +6.3 [-1, 14]|54.9 / -0.3 [-7, 7]|57.2 / +3.9|
+|PrizePicks|top 20|58.9 / +7.0 [2.1, 12.2]|57.1 / +3.7 [-1.2, 8.3]|59.5 / +8.1 [3.8, 13.1]|
+|Betr|top 5|59.9 / +8.9|59.6 / +8.3|58.8 / +6.8|
+|Betr|top 10|56.6 / +2.9|57.5 / +4.5|57.3 / +4.1|
+|Betr|top 20|56.5 / +2.7 [-2.5, 7.6]|58.8 / +6.9 [1.4, 12.4]|58.7 / +6.6 [1.3, 12.0]|
+
+- Underdog, Sleeper, Fliff top 20: f2.1 hits 2.6 to 3.4 points more often but ROI stays negative (-11.0 / -7.2 / -2.2), about the same as the baseline, because a probability ranking picks favourites with poor payouts.
+- Betr top 20 f2.1 prints an interval above zero, but the ranking test was not met (hit difference +2.3 [-0.3, 5.1]) and it is one cell among many on a second read. Not an edge claim.
+- These are flat leg ROIs, not slips, and none is near the bar.
+
+### What is wired daily, next to the live pipeline
+
+|Job|What it writes|
+|---|---|
+|x2 legs daily (after P3) and next-morning grading|`x2_legs`|
+|Baseline v2 daily (`nba-x2-baseline-v2.yml`)|`x2_baseline_v2_*`|
+|x2 daily scoring: old x2 output (still on `x2_base2`), then f2.1 on the same legs|`x2_daily_final`, `x2_daily_final2`, `x2_final2_*`|
+|Forward tracker (last step)|`x2_fwd_picks`|
+|1st of the month|f2.1 parameters (about 20 minutes)|
+
+Not yet in the daily chain: settlement (`x2_settle_legs` ends 12-23; later legs are fitted on box grades) and the four playability columns.
+
+## 11C. PrizePicks matrix: hit rate and strongest band, by prop line and side
+
+The table you asked for at the start of this phase, rebuilt on f2.1. 2026-27, regular lines (whole and half), top N a day by f2.1 strict probability, one leg per player per prop, pushes left out. Break-even 55.0%. Not filtered for playability.
+
+- **Best band** = the top 3, 5, 7, 10, 15 or 20 with the highest hit %, with legs in brackets.
+- **Fade** = read "top 20" (the hit once you take everything to 20) and "55% to" (the deepest top N still at or above 55.0%).
+- **Multiple-testing caveat.** The band is picked after looking: 6 depths x 2 sides x 24 rows. With about 165 legs the 95% range is about +-7.5 points, so many 57-65% cells are chance. Treat only the "same band in 24-25 / 25-26" column as a check. "- / -" = not offered or not enough legs.
+
+|Prop line|LESS best band: hit % (legs)|LESS same band 24-25 / 25-26|LESS top 20|LESS 55% to|MORE best band: hit % (legs)|MORE same band 24-25 / 25-26|MORE top 20|MORE 55% to|
+|---|---|---|---|---|---|---|---|---|
+|ALL|top 15 57.4 (784)|55.0 / 55.9|56.7|top 20|top 3 58.0 (150)|53.8 / 59.0|54.3|top 3|
+|assists|top 10 52.5 (533)|57.8 / 52.4|52.3|none|top 5 49.8 (253)|52.6 / 48.8|49.5|none|
+|blocks|top 3 59.6 (166)|54.1 / 53.6|52.1|top 3|top 3 55.6 (169)|47.3 / 50.9|48.7|top 3|
+|dreb|top 3 65.0 (160)|- / -|55.0|top 20|top 3 60.2 (166)|- / -|48.9|top 5|
+|fantasy_points|top 10 56.2 (585)|- / -|55.8|top 20|top 15 52.3 (872)|- / -|51.0|none|
+|fga|top 3 59.2 (169)|- / -|50.3|top 5|top 3 64.4 (163)|- / -|55.7|top 20|
+|fgm|top 3 57.6 (165)|- / -|54.3|top 15|top 7 58.4 (368)|- / -|50.3|top 10|
+|fta|top 3 57.1 (170)|- / -|54.2|top 10|top 5 50.9 (285)|- / -|49.0|none|
+|ftm|top 3 58.1 (167)|- / -|51.3|top 5|top 3 56.1 (173)|- / -|53.7|top 5|
+|oreb|top 3 61.6 (164)|- / -|51.1|top 7|top 3 61.0 (172)|- / -|53.4|top 15|
+|personal_fouls|top 3 60.4 (144)|- / -|55.6|top 20|top 3 55.6 (144)|- / -|48.1|top 3|
+|points|top 3 57.0 (172)|57.0 / 56.1|55.0|top 15|top 3 56.5 (170)|55.6 / 53.7|52.5|top 7|
+|pra|top 7 56.1 (419)|55.4 / 56.7|53.9|top 7|top 3 53.0 (166)|54.7 / 51.5|51.9|none|
+|pts_ast|top 5 57.2 (299)|54.6 / 54.3|54.0|top 15|top 5 53.4 (294)|52.7 / 54.1|49.9|none|
+|pts_reb|top 10 55.9 (592)|52.5 / 56.1|53.2|top 10|top 3 54.1 (172)|49.9 / 53.7|51.0|none|
+|reb_ast|top 7 57.6 (389)|53.9 / 53.4|55.3|top 20|top 3 54.1 (146)|49.8 / 53.4|51.3|none|
+|rebounds|top 3 62.4 (149)|57.2 / 55.7|54.1|top 7|top 10 54.4 (524)|50.5 / 53.4|51.7|none|
+|steals|top 7 56.2 (365)|51.7 / 55.1|52.4|top 7|top 3 57.6 (172)|49.9 / 49.1|51.5|top 3|
+|stocks|top 3 60.6 (175)|55.7 / 55.9|52.8|top 10|top 7 52.3 (375)|52.7 / 49.3|48.7|none|
+|threes_attempted|top 3 56.4 (156)|- / -|49.8|top 3|top 3 62.4 (149)|- / -|54.8|top 15|
+|threes_made|top 7 50.8 (378)|54.4 / 53.7|48.2|none|top 15 51.6 (735)|47.6 / 48.0|51.6|none|
+|turnovers|top 5 51.5 (272)|50.3 / 54.1|47.5|none|top 3 61.3 (163)|50.8 / 50.6|55.0|top 15|
+|two_pointers_attempted|top 3 61.1 (167)|- / -|51.8|top 5|top 7 56.8 (384)|- / -|53.4|top 10|
+|two_pointers_made|top 5 60.1 (281)|- / -|57.0|top 20|top 5 50.4 (270)|- / -|46.0|none|
+
+**Cells above break-even in all three seasons: 13 of 208, all LESS** (cells overlap; leads, not proven):
+
+|Prop, side|Band|Hit % 24-25 / 25-26 / 26-27|Fades|
+|---|---|---|---|
+|All props LESS|top 2 to top 20|55.6 / 55.9 / 56.7 at top 20|ranks 21-40: 53.8 / 54.5 / 54.7|
+|Points LESS|top 3|57.0 / 56.1 / 57.0|top 5 in 25-26: 54.1|
+|Rebounds LESS|top 3|57.2 / 55.7 / 62.4|top 5 in 24-25: 53.7|
+|PRA LESS|top 7|55.4 / 56.7 / 56.1|top 10 in 26-27: 53.9|
+|Steals+blocks LESS|top 1 to top 3|55.7 / 55.9 / 60.6 at top 3|top 5 in 24-25: 54.7|
+
+No quarter or half lines and no multi-player combos appear: they have no scored regular legs on the stored PrizePicks board. The first matrices (old final HP, baseline HP, final score) showed no band above about 61-63%.
 
 ## 12. Slips a day versus ROI
 
@@ -93,7 +224,7 @@ A = half-point only, list refilled (your current rule). C = half-point only, no 
 
 - Under the live rule there is no edge. Whole lines score higher in every pooled row, but no result there is solid.
 - In 26-27, re-ranked on props that existed in all seasons only, the top 10 is negative on every input (-2.3 / -3.4 / -4.3).
-- PrizePicks "More only" (no LESS button) covered 16 / 27 / 24% of new-market lines in Oct / Nov / Dec against 4 / 3 / 2% of old ones (VI). So part of a new-market LESS list may not be bettable; X2_PLAY_R1 is open.
+- PrizePicks "More only" (no LESS button) covered 16 / 27 / 24% of new-market lines in Oct / Nov / Dec against 4 / 3 / 2% of old ones (VI). Audit since: of 353 new-market top-10 picks, 221 had positive evidence LESS was open, 131 unknown, 1 closed (X2_PLAY_R1).
 
 ### 13(b) Which apps to play, at what count
 
@@ -144,7 +275,7 @@ All five rows include zero. The player cap sets the count; looser caps add dolla
 
 ### 13(e) Forward paper tracking per app
 
-The registry holds 57 rule rows; 37 are marked computable (was 32), 20 are not (R10, R13-R29, R46, R47). R52 is computable but will likely show "input missing" while sportsbook rows are stamped after the app boards. 200 pick rows exist, all for 12-22 and 12-23, stored after the fact and labelled pre-freeze: **none is forward evidence.**
+Starts on the 2026-12-25 slate (first tip 17:00 UTC; early chain 16:40 UTC; that day's first game is at risk). The registry holds 57 rule rows; 37 are marked computable (was 32), 20 are not (R10, R13-R29, R46, R47). R52 is computable but will likely show "input missing" while sportsbook rows are stamped after the app boards. 200 pick rows exist, all for 12-22 and 12-23, stored after the fact and labelled pre-freeze: **none is forward evidence.**
 
 |App|Rules to follow|Pass bar|Length and what it can show|
 |---|---|---|---|
@@ -156,17 +287,9 @@ The registry holds 57 rule rows; 37 are marked computable (was 32), 20 are not (
 
 Options: (1) track all, no money [costs nothing but time]; (2) track Underdog and Fliff only; (3) stake before a pass [the risk is unmeasured: every pooled edge above may be zero].
 
-### 13(f) Pipeline switch to baseline v2.2 and new final scoring
+### 13(f) Pipeline switch
 
-|Option|Measured|Open|
-|---|---|---|
-|Keep old pipeline|log loss .741 on PrizePicks 26-27|known defects stay|
-|Switch baseline only|.741 > .702 (market .692)|back-data rebuild; refit rounding size; not a betting probability|
-|Baseline plus final scoring v2 (X2_FINAL2, form S)|Log loss, lower is better. Development: S .59417, market .59489, v2.2 .60610. Validation: S .53552, market .53695, v2.2 .54536 (SS)|**26-27 not read; PH.** Gain over market is small (.0007 / .0014); no profit shown|
-|Shadow beside the old|no risk|daily scorer still on `x2_base2`|
-|Patch step 4b only|log loss -.0008 all, -.0027 adjusted|small gain|
-
-The caller's "baseline v2.3" stays a placeholder: passed its own test (log loss -.0004 to -.0009), not adopted.
+Replaced by 13(k). Its earlier figure ".741 > .702" compared with the old baseline, not the live final HP (11B), and "26-27 not read" is out of date.
 
 ### 13(g) Price capture before the boards (production change, yours to make)
 
@@ -191,17 +314,112 @@ The caller's "baseline v2.3" stays a placeholder: passed its own test (log loss 
 
 Sizes as in file 1 section 6(f); not re-measured except the database total.
 
-### 13(i) In-app confirmations needed before any money
+### 13(i) In-app confirmations: full list
 
 |App|To confirm|State|
 |---|---|---|
-|PrizePicks|LESS offered on the selected legs; payout on new-market Unders; did-not-play threshold; overtime|open (PLAY_R1; stored quotes match the standard table 2-5 picks every time, 6-pick 34 of 35)|
-|Underdog|4-pick Flex 1.4x or 1.2x; 1.0x on each leg at entry; whether "Prediction" legs are flagged and allowed|in-app read 12-23 showed 1.4x; rest open|
-|Betr|all-LESS table at placement and on settlement|open (October quotes reduced, 12-24 screen standard)|
-|Fliff|acceptance, limits, multiplier at submit, coin type, void chain|UV|
-|Sleeper|Flex tiers, multiplier at submit|UV|
+|PrizePicks|payout on flagged new-market LESS legs; LESS offered where our capture has no allowed-sides field; did-not-play threshold; overtime|open. Stored quotes: standard table (13m)|
+|Underdog|Prediction picks in slips; 4-pick Flex 1.4x or 1.2x|in-app read 12-23 showed 1.4x; rest open|
+|Betr|all-LESS table at placement and settlement|open|
+|Fliff / Sleeper|acceptance, limits, multiplier at submit; Fliff void chain; Sleeper Flex tiers|UV|
 
-The in-app read is blocked (no tab group on the desktop). No real placed or settled entry has been checked on any app.
+No real placed or settled entry has been checked on any app. The short list is 13(o).
+
+### 13(j) Strict or latest price for the final score
+
+Strict = only prices stamped at or before the app's board. Latest = every price of the slate. Same parameters.
+
+|26-27|Strict|Latest|
+|---|---|---|
+|Log loss PrizePicks / Underdog / Sleeper|.6915 / .6469 / .6804|.6912 / .6459 / .6793|
+|Log loss Fliff / Fliff sportsbook / Betr|.6849 / .6535 / .6898|.6849 / .6524 / .6898|
+|PrizePicks top 5 / 10 / 20 ROI|-5.3 / -0.3 / +3.7|+5.4 / +3.9 / +8.1|
+|Betr top 5 / 10 / 20 ROI|+8.3 / +4.5 / +6.9|+6.8 / +4.1 / +6.6|
+|Matches what was on screen|closer (stamp is not proof)|no: 51.9% of priced 26-27 legs used a price up to 10 minutes later|
+
+|Option|What it needs operationally|Note|
+|---|---|---|
+|Keep strict|nothing|loses the sportsbook price on many legs from 11-22 on four feeds|
+|Use latest|score only after the odds pull, then place after scoring; re-check each app line before placing (it may have moved); label history as latest|latest still below the baseline rank on PrizePicks top 5 and 10|
+|Move the odds pull before the boards (13g)|production change to the P3 workflow; 0 extra credits|strict and latest become the same for new days; history stays two-sided|
+|Track both forward|nothing new to run; both are stored|decides it on real pre-tip data|
+
+### 13(k) Switch the live final-score pipeline to baseline v2.2 + f2.1?
+
+|Improves|Does not improve|
+|---|---|
+|log loss on all six feeds against v2.2 and, on the sampled dates, against the live final HP (PrizePicks .6972 > .6912)|profit ranking on PrizePicks: top 20 57.1% / +3.7% against 58.9% / +7.0% by baseline rank; top 5 hit -9.7 points [-17.5, -1.8]|
+|calibration slope near 1 (PrizePicks, same sampled legs: live final HP .27, f2.1 1.25; all dates f2.1 .98)|slip ROI: not measured with f2.1|
+|one formula for every date|top-N of f2.1 against the **live** final HP: not measured|
+
+|Option|Result|Cost / risk|
+|---|---|---|
+|Keep the live pipeline|no change|weaker probabilities, known defects|
+|Run beside, judge forward (wired now)|evidence without risk|time|
+|Switch baseline only|PrizePicks .6952 against live .6972: small gain|rebuild of downstream history|
+|Switch baseline + f2.1|best probabilities and calibration|rebuild; no live slate run yet; refit and settlement upkeep|
+|Use f2.1 for probability and EV, keep baseline rank for PrizePicks picks|keeps the better ranking|two numbers to maintain; the combination was not tested as one system|
+
+### 13(l) Underdog prediction-market legs (26-27)
+
+|Option|Flat ROI|2-pick Standard|Note|
+|---|---|---|---|
+|Keep them (as stored, 23% of picks)|6.0 [-2.1, 14.3]|12.7 [-3.4, 30.8]|their stored 1.0x is unreliable; with matched raw values 5.7 / 12.2|
+|**Exclude and refill**|5.7 [-2.4, 14.2]|13.2 [-2.4, 30.1]|result barely moves; no Flex or mixed 2-pick problem|
+|Exclude, no refill|7.9 [-1.5, 17.8]|21.2 [0.7, 41.7]|chosen after seeing the split: do not use|
+|Prediction legs only|-1.9 [-9.4, 5.0]|-6.2 (not placeable)|no edge|
+
+Stored quotes: Flex never enabled with a prediction leg (159 of 159); 2-pick with one prediction and one fantasy leg refused 28 of 28; none quoted after 11-19. 2024-26 cannot be split.
+
+### 13(m) PrizePicks adjusted-odds legs
+
+Figures are the top 10 LESS with whole lines allowed (R48), **not** your half-point rule. Slips are 200 random groupings on 35-53 days.
+
+|Option|Flat per leg|3-pick Power|4-pick Flex|5-pick Flex|
+|---|---|---|---|---|
+|Treat as standard payout (1.00)|8.6 [0.7, 16.5]|25.4 [-3.6, 57.7]|27.9 [-3.7, 63.1]|15.7 [-32, 76]|
+|Assume 0.97|6.2 [-1.5, 13.9]|17.4|17.0|2.6|
+|Assume 0.95 (stress)|4.6 [-3.0, 12.2]|12.3|10.2|-5.3|
+|Exclude flagged legs, refill|4.2 [-2.4, 10.7]|-12.2|-7.7|-3.7|
+|Hold until read in the app (13o)|-|-|-|-|
+
+Stored quotes (11,475 different-game standard slips) show the flag did not change the payout (mean factor .9999; one exception). Weak spot: only 12 new-market adjusted LESS legs were ever quoted, none after 11-19, and nothing was read in the app.
+
+### 13(n) Where the recovery copies go (needed before any old data can be retired)
+
+The test of the export-and-restore route was stopped by the session's safety check as a possible leak to a public repo. It was not worked around. It is your call.
+
+|Option|What it allows|Risk|
+|---|---|---|
+|GitHub artifacts / releases|only model and box-score tables are safe there|the repo is public; artifacts expire (general GitHub behaviour, not checked by a study)|
+|Your D: drive|everything, including paid prices and strategy results|needs the drive available; transfer through your laptop|
+|Split (space plan's proposal)|public-safe tables to GitHub, the rest to D:|two places to maintain|
+|Do neither|nothing is ever retired|database keeps growing|
+
+|x2 space (X2_SPACE_PLAN)|Size|
+|---|---|
+|x2 total at audit / measured now|4,545 MB / 4,265 MB|
+|Reclaimable with no data removed|about 163 MB|
+|More, after the retirement conditions are met|about 2,060 MB|
+|Growth from daily jobs|about 27 MB a day for 30 slate days, then about 12|
+
+No table passes the five retirement conditions today, because no restore has been tested.
+
+### 13(o) The minimal in-app read, before any money (nothing submitted)
+
+|#|Read|Settles|
+|---|---|---|
+|1|PrizePicks, you read it (the browser tool refused the site): flagged new-market LESS legs in 2-pick Power, 3-pick Power and Flex, 5-pick Flex, on two days; check LESS is offered on two lines lacking the field|13(a), 13(m)|
+|2|Underdog: one Prediction LOWER in a 2-pick and a 3-pick (multiplier, fee, Flex yes/no) and how it is marked|13(l); not needed if you exclude them|
+|3|Betr: all-LESS table at placement, 2-6 picks|whether any Betr figure can be used|
+
+|Option|Effect|
+|---|---|
+|All three|removes the payout doubts on the three apps with a three-season or two-season record|
+|PrizePicks only|enough if you exclude prediction legs and skip Betr|
+|None|paper tracking only|
+
+File 1's lineup-feed question (its 6(j)) stays open and unchanged.
 
 ## Appendix A (continued). Corrections and superseded numbers since file 1
 
@@ -220,6 +438,13 @@ The in-app read is blocked (no tab group on the desktop). No real placed or sett
 |32|Fliff 2-pick +35.2; Sleeper +11.6|+33.8 [11, 57]; +10.0 [-5, 26]|X2_PORT2_R1|
 |33|Database 84.5 GB|85 GB|SQL today|
 |34|"New markets: LESS closed far more often" (hand-off wording)|True for PrizePicks only. Betr new props: More-only 3% in Nov-Dec vs 25-29% on old props (19% vs 31% in Oct)|SQL on `x2_ppbv_out`|
+|35|V2: "keep old pipeline" log loss .741 on PrizePicks 26-27|That is the old baseline; live final HP .6972 on the sampled dates (.6944 priced legs)|x2_final2_out `old_hp_grp_test`|
+|36|V2 13(f): final v2 form S .59417 / .53552, "26-27 not read"|f2.0 figures, void. f2.1: S .59399 (market .59483), validation .53534 (.53681); 26-27 read twice|X2_FINAL2|
+|37|V2: playability open|Audited: see 11A|X2_PLAY_R1|
+|38|V2 13(i): "whether Prediction legs are flagged and allowed" open|Flagged in the payload; refused in Flex and mixed 2-pick in stored quotes; app label still unread|X2_PAYQ_R1|
+|39|SPACE_PLAN: `x2_daily_final` does not call final v2; `x2_daily_final2` empty|It does now (line 425); 48,045 rows|code; SQL|
+|40|SPACE_PLAN: x2 = 4,545 MB|4,265 MB measured later (play table compacted)|SQL|
+|41|V2: baseline refit rounding size not measured|At most 7.5e-15 absolute, 9e-14 relative; closed|X2_FINAL2 section 9|
 
 ## 14. Reliability ledger (every defect recorded in the study)
 
@@ -249,7 +474,7 @@ The in-app read is blocked (no tab group on the desktop). No real placed or sett
 |22|Goblin/demon ROI board shows bets negative at the real quote; stored values do not reproduce|OPEN, awaiting you|
 |23|Fliff 2-pick with one void refunded in the pricing function instead of paying the survivor|corrected in the FS study; shared function OPEN (UV)|
 |24|Study script bugs `z.lt` (FS), `U.lt` (STRICT)|OPEN|
-|25|Refit rounding differences across runners (v2.2)|OPEN, size not measured|
+|25|Refit rounding differences across runners (v2.2)|CLOSED: at most 7.5e-15; no effect|
 |26|Daily scoring still on `x2_base2`; monthly minutes refit differs slightly (hp max .0257)|OPEN|
 |27|R26-R29 freeze time was a hand-set constant|recorded in audit note; no pick affected|
 |28|R52 cannot score while books are captured after boards; R10, R13-R29, R46-R47 not computable|OPEN|
@@ -258,6 +483,14 @@ The in-app read is blocked (no tab group on the desktop). No real placed or sett
 |31|File 1 stated 0 rows in `x2_fwd_picks`|FIXED here (A22)|
 |32|Process: git/gh outside the bridge; second Chrome tab group; disk filled by clones; agents idle 02:20-10:49; push storm starved the pages deploy|disk and pushes FIXED; the rest recorded|
 |33|Production "NBA Final Chain" verifier failure 12-24 22:13 UTC|OPEN, not verified, not an x2 object|
+|34|Final scoring f2.0: baseline signal reversed on LESS legs|FOUND and FIXED in f2.1; f2.0 void; 26-27 read twice|
+|35|123 PrizePicks LESS legs on 2026-10-20 are More-only in the raw board|OPEN|
+|36|Stored Underdog multiplier (1.0) unreliable on prediction legs (raw match only 15 of 138; mean .93)|OPEN; exclude them (13l)|
+|37|`x2_settle_legs` ends 12-23|OPEN: must be extended daily|
+|38|Daily retention: `KEEP_DATES = 30` must not be lowered; the tracker's Fliff training cache (`x2_fwd_fs_train`) reads `x2_daily_final` and cannot be rebuilt after a trim|STANDING RULE. The trim also removes the only pre-tip record after 30 slates: decide an export by about late January|
+|39|Daily job carries no playability evidence|OPEN: four columns specified|
+|40|Final v2: daily and stored strict price differ in precision (3 of 24 replay dates, at most 6e-8)|accepted, noted|
+|41|Final v2 tables 342 MB; the 600 MB limit set for them is reached during the season|OPEN|
 
 ## Appendix B (continued). Unresolved contradictions
 
@@ -274,16 +507,22 @@ The in-app read is blocked (no tab group on the desktop). No real placed or sett
 |15|Fliff baseline top 10 LESS 26-27: +3.5 [-2.7, 9.3] (LEGRANK) vs -3.4 [-9.7, 2.9] (UNPR); Sleeper -4.4 vs -2.6|new, unreconciled|
 |16|Underdog 2-pick 26-27: +12.1 (UDV) vs +8.7 (PORT2)|both include zero|
 |17|PrizePicks 26-27 5-pick Flex from -2.3 to +64 depending on pool, input and grouping|few slips; do not use any of them|
+|18|PP_PAYOUT_FINDINGS records a placed 6-pick Flex with four prediction-only Underdog legs; stored quotes never enable Flex with one|unresolved|
+|19|Same picks, different intervals: PrizePicks top 10 [0.7, 16.5] vs [0.8, 16.5]; Underdog excluding prediction +5.7 (PAYQ) vs +5.6 (PLAY)|different graded sets and resampling; not material|
+|20|Baseline top 20 both sides PrizePicks +7.0 (FINAL2) vs LESS-only top 20 +4.95 (SETTLE)|different ranking and pool; not like for like|
 
 ## 15. Open streams and placeholders
 
-|Stream|State on 2026-12-24 evening PT|
+**Research routes are exhausted on the current data** (seven modelling routes, per the prediction log, plus final scoring, playability and payout audits). What is left needs you, the app screens or new days.
+
+|Item|State on 2026-12-24 evening PT|
 |---|---|
-|X2_FINAL2, final scoring v2 on v2.2|PH. Design chosen; 26-27 result not in the doc. `x2_final2_*` tables exist, not read here|
-|X2_PLAY_R1, was LESS really offered|PH. `x2_play_*` tables exist, no doc, not read|
-|Baseline v2.3|PH, not adopted|
-|In-app read|PH, blocked|
-|Forward results from 2026-12-25|PH, none yet|
+|Forward paper tracking|starts with the 12-25 slate; nothing stored yet|
+|Four playability columns in the x2 daily jobs|specified; planned after the 12-25 early slate|
+|Settlement extension, daily|open|
+|In-app read (13o)|blocked until read|
+|Recovery route (13n)|your decision|
+|Baseline v2.3|passed its test, not adopted|
 
 ## Appendix C (continued). Spot checks for V2 (read-only SQL, about 01:08 UTC 12-25)
 
@@ -307,3 +546,27 @@ The in-app read is blocked (no tab group on the desktop). No real placed or sett
 |64|`x2_fwd_picks`: 200 rows, all pre-freeze, 0 forward|checked (contradicts file 1, see A22)|
 
 Not re-checked: Underdog-only rank 20 / 30 rows, the Fliff/Sleeper frontier row, PORT2 Kelly figures, X2_FINAL2 log-loss table, SIGFIX cell sizes, file 1's tables.
+
+**Added in this update (read-only SQL, about 02:10-02:30 UTC 12-25)**
+
+|#|Check (table)|Result|
+|---|---|---|
+|65|`x2_play_out`: PrizePicks top 10 as stored 8.6, clean-only refill -4.1, clean+unknown +4.4; half-point 2.9 / -2.6|match|
+|66|`x2_play_out`: Underdog 6.0 > 5.6 without prediction; Betr top 10 1.9 > 2.3|match|
+|67|`x2_play_out`: prediction legs +0.2 (138) vs others +7.9 (461)|match|
+|68|`x2_play_v`, 10-20: PrizePicks LESS `side_closed` = 123|match|
+|69|`x2_payq_out`: PrizePicks flat at 1.00 / .97 / .95 (8.6 / 6.2 / 4.6); 3P, 4F, 5F at 1.00 and .95|match|
+|70|`x2_payq_out`: Underdog flat and 2-pick, as stored and refilled (6.0 / 12.7; 5.7 / 13.2; raw values 5.7 / 12.2)|match|
+|71|`x2_final2_out`: log loss and slope, six feeds, main lines|match|
+|72|`x2_final2_out`: PrizePicks and Betr top 5 / 10 / 20, baseline, strict, latest|match (top 10 and top 5 are not all in the study doc)|
+|73|`x2_final2_out`: coverage 26-27, 0 duplicates, one version, refit leak 0|match|
+|74|`x2_final2_out` replay: 24 dates, 307,309 legs, 1,466,979 numbers, 21 identical, 3,304 rows differ, max 6e-8|match|
+|75|view `x2_final2_v`, 12-23: rows / scored PP 16,978 / 16,655, UD 4,935 / 4,935, Sleeper 7,858 / 7,858, Betr 10,332 / 10,258; one version f2.1|checked|
+|76|`x2_final2_out` matrix: cells above .5503 in all three seasons|13, all LESS: match|
+|77|`x2_fwd_picks`: 200 rows, none after 12-23|match (0 forward)|
+|78|`x2_settle_legs`: no row after 12-23|match|
+|79|`x2_daily_final2` 48,045 rows; `x2_daily_final.py` calls final v2|differs from SPACE_PLAN (A39)|
+|80|database 85.0 GB; x2 tables 4,265 MB|differs from SPACE_PLAN size (A40)|
+|81|`x2_final2_out` old-pipeline rows: .7335 is old baseline, .6972 old final HP (PrizePicks)|**corrects earlier V2** (A35)|
+
+Not re-checked: PAYQ quote counts (11,475; 159 of 159; 28 of 28), X2_PLAY_R1 count table by season, Fliff/Sleeper playability rows, SPACE_PLAN per-table inventory.
