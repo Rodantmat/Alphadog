@@ -4,11 +4,15 @@ X2 LEGS DAILY: extends nba_research.x2_legs every day with THE SAME CODE that bu
 not copied or modified). See nba/research/X2_LEGS_DAILY.md and X2_LEGS_REPAIR.md.
 
 Writes: INSERT of new (game_date, app) rows into nba_research.x2_legs; UPDATE of stat_actual / won / void / void_reason on rows inserted by
-the pre-tip stage (void IS NULL; the builder always sets void, so only pre-tip rows can match); nba_research.x2_legs_runs (run log) and
-nba_research.x2_legs_cert_daily. Nothing is ever deleted.
+the pre-tip stage (void IS NULL; the builder always sets void, so only pre-tip rows can match); UPDATE of the four playability columns
+side_status / special / prediction_market / evidence_ts where side_status IS NULL (X2_PLAY_R1); nba_research.x2_legs_runs (run log) and
+nba_research.x2_legs_cert_daily; in grade mode the official settlement of graded dates after 2026-12-23 in nba_research.x2_settle_legs
+(those dates only; functions of research_x2_settle.py). Nothing in x2_legs is ever deleted.
 
-Env: XD_MODE = pretip | grade | backfill | cert | determinism ; XD_DATES = d1,d2 (optional; required for backfill / cert / determinism)
+Env: XD_MODE = pretip | grade | backfill | cert | determinism | playcols | settlecheck ; XD_DATES = d1,d2 (optional; required for backfill /
+cert / determinism / settlecheck; playcols: two dates = the whole range between them)
 """
+import bisect
 import json
 import os
 import sys
@@ -175,6 +179,318 @@ def keyset(app, name_key, prop, line, side):
     return (app, name_key, prop, round(float(line), 2), side)
 
 
+# ---------------------------------------------------------------- playability columns (nba/research/X2_PLAY_R1.md)
+# side_status 1 open (stated by the app), 2 unknown (field absent / not in the board file / not audited), 3 closed or not offered
+# special     0 none, 1 goblin, 2 demon, 3 adjusted_odds, 4 flash/promo, 5 boost/discount/Betr tier
+PLAY_COLS = ["side_status", "special", "prediction_market", "evidence_ts"]
+RAW_APPS = ("prizepicks", "underdog", "betr", "sleeper")
+_PLAY = {"mod": None, "since": None, "caps": {}}
+
+
+def ensure_play_cols(conn):
+    have = {r[0] for r in conn.execute("SELECT column_name FROM information_schema.columns WHERE table_schema='nba_research' "
+                                       "AND table_name='x2_legs'").fetchall()}
+    if not set(PLAY_COLS) <= have:
+        conn.execute("SET lock_timeout = '60s'")      # never queue behind a long reader for long: the next run tries again
+        try:
+            conn.execute("ALTER TABLE nba_research.x2_legs ADD COLUMN IF NOT EXISTS side_status smallint, ADD COLUMN IF NOT EXISTS special smallint, "
+                         "ADD COLUMN IF NOT EXISTS prediction_market boolean, ADD COLUMN IF NOT EXISTS evidence_ts timestamptz")
+        finally:
+            conn.execute("SET lock_timeout = 0")
+
+
+def play_module(since):
+    """research_x2_play (imported, not edited): board-file history from git. since = oldest date whose captures are needed."""
+    import research_x2_play as P
+    if _PLAY["mod"] is None:
+        git0 = P.git
+        # read the history of the branch as fetched NOW (a board committed after the checkout is still found)
+        P.git = lambda *a, inp=None: git0(*["FETCH_HEAD" if x == "HEAD" else x for x in a], inp=inp)
+        _PLAY["mod"] = P
+    old = _PLAY["since"]
+    stale = since >= date.today() - timedelta(days=2) and time.time() - _PLAY.get("at", 0) > 240
+    if old is None or since < old or stale:
+        lo = since if old is None else min(since, old)      # never re-shallow to a later date
+        P.git("fetch", "--filter=blob:none", f"--shallow-since={lo - timedelta(days=3)}", "origin", "main")
+        _PLAY.update(since=lo, caps={}, at=time.time())
+    return _PLAY["mod"]
+
+
+def raw_flags(P, app, doc, gd):
+    """{(key3, side): [(is_alt, is_promo, side_status, special, prediction)]} from one board file; same walk as P.extract"""
+    out = defaultdict(list)
+
+    def add(rows, f, start):
+        d = P.et_date(start)
+        if d and d != gd:
+            return
+        seen = {}
+        for r in rows:
+            k, s, alt, promo = P.keyed(r)
+            seen.setdefault((k, alt, promo), set()).add(s)
+        for (k, alt, promo), sides in seen.items():
+            for s in ("O", "U"):
+                out[(k, s)].append((alt, promo) + f(s, s in sides, alt, promo))
+
+    if app == "prizepicks":
+        inc = {i["id"]: i for i in doc.get("included", []) if i.get("type") == "new_player"}
+        for p in doc.get("data", []):
+            a = dict(p.get("attributes") or {})
+            rel = ((p.get("relationships") or {}).get("new_player") or {}).get("data") or {}
+            if a.get("line_score") is None or rel.get("id") not in inc or P.et_date(a.get("start_time")) not in (None, gd):
+                continue
+            live = bool(a.get("is_live") or a.get("in_game")) or str(a.get("status") or "pre_game") != "pre_game"
+            rows = P.quiet(P.AB.rows_prizepicks, {"data": [dict(p, attributes=dict(a, is_live=False, in_game=False))],
+                                                 "included": [inc[rel["id"]]]}, gd, "window")
+            ot = str(a.get("odds_type") or "standard").lower()
+            allowed = str(a.get("allowed_wager_types") or "").lower()
+            flash = bool(a.get("is_promo")) or a.get("flash_sale_line_score") is not None
+            adj = bool(a.get("adjusted_odds"))
+
+            def f(s, open_, alt, promo, ot=ot, allowed=allowed, flash=flash, adj=adj, live=live):
+                ss = 3 if (live or not open_) else (1 if allowed else 2)
+                sp = 4 if promo else 1 if ot == "goblin" else 2 if ot == "demon" else 4 if flash else 3 if adj else 0
+                return ss, sp, False
+            add(rows, f, a.get("start_time"))
+    elif app == "underdog":
+        by_line = {r.get("id"): r for r in doc.get("raw_lines") or []}
+        by_ou = {(r.get("over_under") or {}).get("id"): r for r in doc.get("raw_lines") or [] if (r.get("over_under") or {}).get("id")}
+        games = doc.get("games") or {}
+        for l in (doc.get("legs") or []) + (doc.get("ladder") or []):
+            if l.get("line") is None or not l.get("player"):
+                continue
+            raw = by_line.get(l.get("line_id")) or by_ou.get(l.get("over_under_id")) or {}
+            ou = raw.get("over_under") or {}
+            g = games.get(str(l.get("game_id"))) or {}
+            start = l.get("game_start") or l.get("event_start_utc") or g.get("scheduled_at")
+            if P.et_date(start) not in (None, gd):
+                continue
+            mini = {"legs": [l], "games": games, "meta": doc.get("meta") or {}, "raw_lines": [raw] if raw else []}
+            rows_all = P.quiet(P.AB.rows_underdog, dict(mini, legs=[dict(l, higher_status=None, lower_status=None)]), gd, "window")
+            if not rows_all:
+                continue
+            okset = {P.keyed(r)[1] for r in P.quiet(P.AB.rows_underdog, mini, gd, "window")}
+            main = l.get("is_main") is not False
+            pred = bool(ou.get("prediction_market"))
+            disc = raw.get("non_discounted_stat_value") is not None or bool(ou.get("boost")) or bool(ou.get("supercharge_type")) or \
+                str(raw.get("line_type") or "balanced") != "balanced"
+            live = bool(l.get("live") or raw.get("live_event"))
+            stated = {"O": l.get("higher_status"), "U": l.get("lower_status")}
+
+            def f(s, open_, alt, promo, main=main, pred=pred, disc=disc, live=live, okset=okset, stated=stated):
+                ss = 3 if (live or s not in okset or (not main and pred)) else (2 if stated[s] is None else 1)
+                return ss, 5 if disc else 0, pred
+            add(rows_all, f, start)
+    elif app == "betr":
+        for l in doc.get("legs") or []:
+            if l.get("line") is None or not l.get("player") or P.et_date(l.get("start_time")) not in (None, gd):
+                continue
+            tier = str(l.get("tier") or "REGULAR").upper()
+            alt_ = bool(l.get("alt"))
+            status = l.get("status")
+            ov, un = bool(l.get("over")), bool(l.get("under"))
+            nopt = not alt_ and not ov and not un
+            rows = P.quiet(P.AB.rows_betr, {"legs": [dict(l, status="OPENED", over=True, under=True)], "meta": doc.get("meta") or {}}, gd, "window")
+
+            def f(s, open_, alt, promo, tier=tier, alt_=alt_, status=status, nopt=nopt, ov=ov, un=un):
+                if status not in (None, "OPENED"):
+                    ss = 3
+                elif nopt:
+                    ss = 2
+                elif not (ov if s == "O" else un) and not (alt_ and s == "O"):
+                    ss = 3
+                else:
+                    ss = 2 if status is None else 1
+                return ss, 0 if tier == "REGULAR" else 5, False
+            add(rows, f, l.get("start_time"))
+    elif app == "sleeper":
+        for l in doc.get("legs") or []:
+            if l.get("line") is None or not l.get("player") or (l.get("game_date") and str(l.get("game_date"))[:10] != gd):
+                continue
+            rows = P.quiet(P.AB.rows_sleeper, {"legs": [dict(l, over_status=None, under_status=None)], "meta": doc.get("meta") or {}}, gd, "window")
+            ost, ust = l.get("over_status"), l.get("under_status")
+            lst = str(l.get("line_status") or "active").lower()
+            gst = str(l.get("game_status") or "pre_game").lower()
+            ispromo = bool(l.get("promo")) or l.get("line_type") == "line_promotion"
+
+            def f(s, open_, alt, promo, ost=ost, ust=ust, lst=lst, gst=gst, ispromo=ispromo):
+                v = ost if s == "O" else ust
+                if gst != "pre_game" or not open_ or lst != "active" or (v is not None and str(v).lower() != "active"):
+                    ss = 3
+                else:
+                    ss = 2 if v is None else 1
+                return ss, 4 if ispromo else 0, False
+            add(rows, f, l.get("game_date"))
+    return out
+
+
+def _rank(e):
+    """same order as research_x2_play (open, special, unknown, closed)"""
+    ss, sp, pred = e[2], e[3], e[4]
+    return 3 if ss == 3 else (1 if (sp or pred) else (2 if ss == 2 else 0))
+
+
+def fill_play(conn, d, final=False):
+    """fill the four columns of date d where side_status IS NULL. A leg whose board file cannot be matched stays NULL (retried later);
+    final=True (grade / backfill) marks it unknown (2). Returns a summary."""
+    ensure_play_cols(conn)
+    A = B.q(conn, """SELECT app, name_key, prop, line::float8 line, side, line_type, is_alt, playable, game_id,
+                     extract(epoch FROM snapshot_ts)::float8 snap, extract(epoch FROM commence_time)::float8 tip
+                     FROM nba_research.x2_legs WHERE game_date=%s AND side_status IS NULL""", (d,))
+    if not len(A):
+        return {"rows": 0}
+    A = A.reset_index(drop=True)
+    n = len(A)
+    gd = d.isoformat()
+    ss, sp = [None] * n, [0] * n
+    pred, ev = [False] * n, [None] * n
+    for app, V in A.groupby("app"):
+        if app == "fliff":
+            for i in V.index:
+                ss[i], ev[i] = 1, V.snap[i]
+            continue
+        if app not in RAW_APPS:                       # fliff_sb / pick6: not covered by the playability audit
+            for i in V.index:
+                ss[i] = 2
+            continue
+        P = play_module(d)
+        if app not in _PLAY["caps"]:
+            _PLAY["caps"][app] = P.index_captures(app)
+        caps = _PLAY["caps"][app]
+        times = [c[0] for c in caps]
+        for snap, W in V.groupby("snap"):
+            if app in ("prizepicks", "betr"):        # betr / prizepicks snapshot_ts is not the file's fetched_at: latest file before it
+                k = bisect.bisect_right(times, snap + 1) - 1
+                ok = k >= 0 and snap - times[k] <= 6 * 3600
+            else:
+                k = min(range(len(times)), key=lambda j: abs(times[j] - snap)) if times else -1
+                ok = k >= 0 and abs(snap - times[k]) <= 3
+            if not ok:
+                continue
+            P.fetch_blobs([caps[k][1]])
+            found = raw_flags(P, app, json.loads(P.blob(caps[k][1])), gd)
+            for i, r in zip(W.index, W.itertuples(index=False)):
+                key = (r.name_key, r.prop, int(round(float(r.line) * 100)))
+                c = found.get((key, r.side))
+                ev[i] = times[k]
+                if c:
+                    e = sorted(c, key=lambda e: (e[0] != (str(r.is_alt).lower() in ("t", "true")), e[1] != (r.line_type == "promo"), _rank(e)))[0]
+                    ss[i], sp[i], pred[i] = e[2], e[3], e[4]
+                else:
+                    ss[i] = 2
+    cal = dict(conn.execute("SELECT game_id::text, extract(epoch FROM game_datetime_utc)::float8 FROM nba_calendar.games WHERE game_date=%s",
+                            (d,)).fetchall())
+    cal = {str(int(k)).zfill(10): v for k, v in cal.items() if v is not None}
+    rows = []
+    for i, r in enumerate(A.itertuples(index=False)):
+        if ss[i] is None:
+            if not final:
+                continue
+            ss[i] = 2
+        if r.line_type == "promo":
+            sp[i] = 4
+        g = None if pd.isna(r.game_id) else str(int(float(r.game_id))).zfill(10)
+        tip = cal.get(g, r.tip)
+        if (r.playable is False or str(r.playable) in ("f", "False")) or (pd.notna(r.snap) and pd.notna(tip) and r.snap >= tip):
+            ss[i] = 3                                   # hidden Underdog rung / board stamped at or after the tip
+        rows.append([r.app, r.name_key, r.prop, float(r.line), r.side, ss[i], sp[i], pred[i],
+                     None if ev[i] is None or ev[i] != ev[i] else datetime.fromtimestamp(float(ev[i]), tz=timezone.utc)])
+    if rows:
+        with conn.transaction():
+            conn.execute("CREATE TEMP TABLE pf (app text, name_key text, prop text, line real, side text, side_status smallint, special smallint, "
+                         "prediction_market boolean, evidence_ts timestamptz) ON COMMIT DROP")
+            with conn.cursor() as cur:
+                with cur.copy("COPY pf FROM STDIN") as cp:
+                    for row in rows:
+                        cp.write_row(row)
+                cur.execute("""UPDATE nba_research.x2_legs t SET side_status=pf.side_status, special=pf.special,
+                               prediction_market=pf.prediction_market, evidence_ts=pf.evidence_ts FROM pf
+                               WHERE t.game_date=%s AND t.app=pf.app AND t.name_key=pf.name_key AND t.prop=pf.prop AND t.line=pf.line
+                               AND t.side=pf.side AND t.side_status IS NULL""", (d,))
+                updated = cur.rowcount
+    else:
+        updated = 0
+    summ = defaultdict(lambda: [0, 0, 0, 0])
+    for row in rows:
+        summ[row[0]][row[5]] += 1
+    return {"rows": n, "updated": updated, "left_unfilled": n - len(rows), "open_unknown_closed": {a: v[1:] for a, v in summ.items()}}
+
+
+def play_step(conn, d, final=False, vacuum=False):
+    """never breaks the legs job"""
+    t0 = datetime.now(timezone.utc)
+    try:
+        info = fill_play(conn, d, final)
+        if info["rows"]:
+            runlog(conn, d, "playcols", "ok", t0, n=info.get("updated", 0), detail=info)
+            if vacuum:
+                conn.execute("VACUUM nba_research.x2_legs")
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        print(f"::warning::playability columns {d} not filled: {type(e).__name__}: {e}"[:400], flush=True)
+        runlog(conn, d, "playcols", "error", t0, error=f"{type(e).__name__}: {e}"[:2000])
+
+
+# ---------------------------------------------------------------- official settlement of new dates (functions of research_x2_settle)
+SETTLED_BY_BUILD = date(2026, 12, 23)       # x2_settle_legs up to here came from the full research build and is never touched
+
+
+def settle_dates(conn, dates, check=False):
+    """check=True: compute and compare with the stored rows, write nothing."""
+    import research_x2_settle as S
+    dates = [d for d in dates if check or d > SETTLED_BY_BUILD]
+    if not dates:
+        return
+    t0 = datetime.now(timezone.utc)
+    P = S.load_players(conn).reset_index(drop=True)
+    P_ix = pd.MultiIndex.from_arrays([P.pid.values, P.d.values])
+    names = S.name_index(conn)
+    for d in dates:
+        L = S.q(conn, "SELECT game_date d, app, name_key, prop, line, side, player_id, won, void_reason, void FROM nba_research.x2_legs "
+                      f"WHERE game_date='{d.isoformat()}'")
+        if not len(L):
+            continue
+        pending = int(L.void.isna().sum())
+        if pending:
+            runlog(conn, d, "settle", "waiting_grades", t0, detail={"ungraded": pending})
+            continue
+        L["d"] = L.d.astype(str)
+        st, box, fl = S.settle_month(L, P, names, P_ix)
+        rows = [(r[0], r[1], r[2], r[3], float(r[4]), r[5], str(r[6]), str(r[7]), int(r[8]))
+                for r in zip(L.d.values, L.app.values, L.name_key.values, L["prop"].values, L.line.values, L.side.values, st, box, fl)]
+        info = {"status_counts": {str(k): int(v) for k, v in pd.Series(st).value_counts().items()}, "changed_vs_box": int((st != box).sum())}
+        with conn.transaction():
+            if check:
+                conn.execute("CREATE TEMP TABLE sc (game_date date, app text, name_key text, prop text, line real, side text, status \"char\", "
+                             "box_status \"char\", flags smallint) ON COMMIT DROP")
+            else:
+                conn.execute("DELETE FROM nba_research.x2_settle_legs WHERE game_date=%s", (d,))
+            with conn.cursor() as cur, cur.copy(f"COPY {'sc' if check else 'nba_research.x2_settle_legs'} (game_date, app, name_key, prop, "
+                                                "line, side, status, box_status, flags) FROM STDIN") as cp:
+                for row in rows:
+                    cp.write_row(row)
+            if check:
+                c = conn.execute("""SELECT count(*), count(*) FILTER (WHERE s.app IS NULL), count(*) FILTER (WHERE s.status <> c.status),
+                    count(*) FILTER (WHERE s.box_status <> c.box_status), count(*) FILTER (WHERE s.flags <> c.flags)
+                    FROM sc c LEFT JOIN nba_research.x2_settle_legs s ON s.game_date=c.game_date AND s.app=c.app AND s.name_key=c.name_key
+                    AND s.prop=c.prop AND s.line=c.line AND s.side=c.side""").fetchone()
+                info.update(dict(zip(("rows", "not_stored", "status_differs", "box_differs", "flags_differ"), c)))
+        runlog(conn, d, "settlecheck" if check else "settle", "ok", t0, n=len(rows), detail=info)
+
+
+def settle_step(conn, today):
+    """the last 6 days are re-settled on every grade run, so period data that arrives late is picked up. Never breaks the job."""
+    t0 = datetime.now(timezone.utc)
+    try:
+        ds = [r[0] for r in conn.execute("SELECT DISTINCT game_date FROM nba_calendar.slate_games WHERE game_date >= %s AND game_date < %s "
+                                         "ORDER BY 1", (max(SETTLED_BY_BUILD + timedelta(days=1), today - timedelta(days=6)), today)).fetchall()]
+        settle_dates(conn, ds)
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        print(f"::warning::official settlement not written: {type(e).__name__}: {e}"[:400], flush=True)
+        runlog(conn, None, "settle", "error", t0, error=f"{type(e).__name__}: {e}"[:2000])
+
+
 # ---------------------------------------------------------------- stages
 def pretip(ctx, d):
     conn, t0 = ctx.conn, datetime.now(timezone.utc)
@@ -213,6 +529,7 @@ def pretip(ctx, d):
            detail={"first_tip_utc": first_tip, "stamped_utc": now, "before_first_tip": now < first_tip, "legs_inserted_after_own_tip": after,
                    "apps_already_stored": sorted(have), "latest_window_capture": newest, "bovada_rows_excluded": B.BOV_EXCLUDED.get(d, 0),
                    "prior_day_games_without_boxscore": stale, "capture_stats": stats})
+    play_step(conn, d)
 
 
 def grade(ctx, d):
@@ -413,6 +730,7 @@ def main():
             return
         if not dates and len(stored_apps(conn, d0)) >= 6:
             log(f"{d0}: all six apps already stored - nothing to do")
+            play_step(conn, d0)       # legs whose board file was not committed yet at the first capture
             return
         todo = [d0]
     elif mode == "grade":
@@ -434,8 +752,21 @@ def main():
         if not todo:
             sys.exit("XD_DATES required")
     log(f"mode={mode} dates={[str(d) for d in todo]}")
+    if mode == "settlecheck":
+        settle_dates(conn, todo, check=True)
+        return
+    if mode == "playcols":          # fill / backfill of the four columns only
+        if len(todo) == 2:
+            todo = [todo[0] + timedelta(days=i) for i in range((todo[1] - todo[0]).days + 1)]
+        ensure_play_cols(conn)
+        for i, d in enumerate(todo):
+            play_step(conn, d, final=d < today, vacuum=i % 6 == 5 or i == len(todo) - 1)
+        log("DONE")
+        return
     if not todo:
         runlog(conn, None, mode, "nothing_to_do", t0)
+        if mode == "grade" and not dates:
+            settle_step(conn, today)
         return
     ctx = Ctx(conn) if mode != "cert" else None
     if mode == "determinism":
@@ -451,6 +782,7 @@ def main():
                 if grade(ctx, d):
                     certify(conn, d)
                     graded.append(d)
+                    play_step(conn, d, final=True)
             else:
                 certify(conn, d)
         except Exception as e:  # noqa: BLE001 - one date must not stop the others
@@ -467,6 +799,8 @@ def main():
             traceback.print_exc()
             failed.append(d)
             runlog(conn, d, "repro", "error", t1, error=f"{type(e).__name__}: {e}"[:2000])
+    if mode == "grade":
+        settle_step(conn, today)
     size = conn.execute("SELECT pg_size_pretty(pg_total_relation_size('nba_research.x2_legs')), "
                         "pg_size_pretty(pg_total_relation_size('nba_research.x2_legs_runs')), "
                         "pg_size_pretty(pg_total_relation_size('nba_research.x2_legs_cert_daily')), "
