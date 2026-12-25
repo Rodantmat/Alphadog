@@ -162,8 +162,8 @@ The exact definition text of each is in `x2_fwd_rules.definition` and in the scr
 
 **R48-R51 (depth).** `x2_daily_final` regular legs of the side, rank `p_adj` high to low, ties name key, prop, line; one per player; no price used. Break-even: 6^(-1/3) (PrizePicks, Betr), 6.5^(-1/3)/multiplier (Underdog). No pass bar. Not exact duplicates: R13 (top 20, not scored) holds the PrizePicks ten as its ranks 1-10; R31 is top 10 then whole lines dropped; R8 is Betr `pra_h1` only; R36/R37 rank by `hp`.
 
-## R52-R56 (added 2026-12-24; frozen 2026-12-24 23:52:10 UTC). Definition registered, **selection code not yet in the tracker**
-Registered by SQL in `x2_fwd_rules` (`computable` false) because the pass had no code push left. No picks are made until the code is added; past days will not be selected. When coded, take the definition from `x2_fwd_rules.definition` unchanged.
+## R52-R56 (added 2026-12-24; frozen 2026-12-24 23:52:10 UTC). **Computable**: selection code added 2026-12-25 00:10 UTC (commit 7bbee669, script blob d7f78971)
+Registered by SQL in `x2_fwd_rules`; the code takes each definition word for word (the five hashes match). They can score from **2026-12-25**, only when stored before the first tip; past days are never selected. `computable` is now true; `definition.needs` still holds the registration-time note.
 
 | id | code | exact definition | study | def hash (first 16) |
 |---|---|---|---|---|
@@ -175,6 +175,14 @@ Registered by SQL in `x2_fwd_rules` (`computable` false) because the pass had no
 
 In R54 the logged pairing seed is md5(rule/date), written `md5(rule|date)` in the stored text.
 
-**Already covered, no new id:** X2UNPR-C10 PrizePicks = R48; X2UNPR-C10 Underdog = R49. X2_UDV_R1's main pick list (Underdog LESS, 1.0x main lines, availability-adjusted, top 10) = R49: in `x2_daily_final` every `regular` Underdog Under is 1.0x and no other line type is (checked 2026-12-23). Difference not covered: there is no stored "Prediction" flag to exclude. X2UNPR-G is a log field, not a rule, and is not logged yet.
+**How the code reads the definitions**
+- Rows: `x2_daily_final`, regular lines of the side, `pre_tip` live. Sportsbook rows: the 11 books' window capture, counted only if stamped at or before the leg's board snapshot.
+- R52 / R53: if no sportsbook row at all is stamped at or before a leg's board, the leg is not used, because "unpriced" cannot be told from "books not captured yet"; with no such leg the day is `input_missing`. **Capture order matters:** on each day 2026-12-12..23 the first sportsbook row was stamped after the first PrizePicks board row, so R52 is likely to stay `input_missing` while that order holds. R53 depends on the Betr capture being later than the books (it was on 12-23).
+- R54-R56: the multiplier must be present and exactly 1.0x. Legs flagged `nba_market.ud_line_flags.prediction_market` (window capture) are excluded (`pred_flag` per pick; `unavailable` if the date has no flag rows). Whether that flag is the app's "Prediction" leg is not established (X2_UDV_R1). R49 itself is unchanged and does not apply these two filters.
+- R54: uses the stored R49 list, drops failing legs, takes the next ranks. Slips are in `x2_fwd_ud_slips`: `std2` (each leg once, $2), shadows `std2_twice` and `flex4` (one leg per game). Seed = md5("R54|date"), stored. Tier = a stored 1.0x different-game app quote of the slate (`ud_payout_quotes`, before first tip), else 3.5x and 7.2/1.4 (app read 2026-12-23); `tier_src` records which.
+- R56: `x2_baseline_v2` v2.2 with the layer D maps of the month, as in the study (count and gamma props only).
+- X2UNPR-G (log only): `book_main_line` = median over books of each book's main line at or before the pick's board; `book_gap` = app line minus it; `unpr_g` = gap >= 1 on LESS. Filled for picks of every rule from 2026-12-25 where such a line exists; with the capture order above it will often be empty.
+
+**Already covered, no new id:** X2UNPR-C10 PrizePicks = R48; X2UNPR-C10 Underdog = R49. X2_UDV_R1's main pick list (Underdog LESS, 1.0x main lines, availability-adjusted, top 10) = R49: in `x2_daily_final` every `regular` Underdog Under is 1.0x and no other line type is (checked 2026-12-23). Difference not covered: there is no stored "Prediction" flag to exclude. X2UNPR-G is a log field, not a rule (see above).
 
 **Audit, R26-R39 freeze time.** The stored `frozen_at` 19:30:00 UTC was a hand-set constant, later than the code commit 6b1d052f (already checked out at 19:22:32 UTC, run 51651910602) and than row registration (19:22:52 UTC). The first date they can select forward is 2026-12-25 (first tip 17:00 UTC), so no pick is affected. `frozen_at` and hashes are unchanged; `x2_fwd_rules.committed_at` (19:22:32, an upper bound of the commit time) and `audit_note` record it.
