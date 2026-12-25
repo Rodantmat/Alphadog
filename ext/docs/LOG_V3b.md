@@ -146,3 +146,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Domains stuck in "probing" for more than 12 h put back to "new" so they get probed again.
 - Laptop 07:17 local: saved 1392806, waiting 243140, failed 87471, 55.28 GB; R2 1085774, nothing waiting to upload.
 - Filled pictures 1872/1872 in place. listings 951919, products 191202, ingredients 29501.
+
+## 2026-12-25 17:10 UTC check
+- Discovery 51783796964 loaded 6,955 rows (all .co). The .co queue is now empty, so 62 Colombian store candidates were added to seed_domains.txt for probing.
+- Laptop 12:10 local: saved 1595070, waiting 20072, failed 108277, 62.44 GB; all uploaded to R2 (nothing waiting).
+- Filled pictures 1872/1872 in place. listings 959196, products 191236, ingredients 29520.
