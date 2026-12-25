@@ -1748,6 +1748,402 @@ def forward_new(days):
             log(f"FS grading / report failed: {type(e).__name__}: {e}"[:400])
 
 
+# ====================================================================== R52-R56 selection and grading (added 2026-12-24; R1-R51 are unchanged)
+# The definitions are those registered in nba_research.x2_fwd_rules (frozen 2026-12-24 23:52:10 UTC), copied word for word: def_hash of each
+# equals the stored hash, so a changed definition is reported and not selected. Additive: nothing above is edited.
+# New table x2_fwd_ud_slips (R54 slips). New columns (picks and dry run): pred_flag, and the log-only field X2UNPR-G (book_main_line, book_gap,
+# unpr_g), filled for picks from NEW_FIRST_DATE only, so no earlier stored pick is touched.
+_UNPR_TAIL = ("; window board capture; regular lines, playable, not alt, player id resolved; score = availability-adjusted baseline probability of "
+              "the side (p_adj); ties name_key, prop, line; one leg per player a day; no outcome used to select; did-not-play or push = void, not "
+              "replaced; sportsbook rows count only if stamped at or before the leg's board snapshot. Judge by the difference from the same-day "
+              "control (R48 PrizePicks, R49 Underdog), not by ROI alone; the study gives no numeric pass bar. Log field X2UNPR-G (not a rule): app "
+              "line minus sportsbook main consensus line at board time, flag if 1 or more for LESS")
+_UD_TAIL = " Judge on per-leg ROI with day-clustered intervals (the study: about 600 slate days to detect +3%); no other pass bar"
+_add("R52", NR("X2UNPR-P1", "unpr", "prizepicks", 10, "X2_UNPR_R1 section 10", "see x2_fwd_rules",
+               "PrizePicks Under; only prop types with no row at any of the 11 sportsbooks for any player that day at or before the board; top 10"
+               + _UNPR_TAIL))
+_add("R53", NR("X2UNPR-B5", "unpr", "betr", 5, "X2_UNPR_R1 section 10", "see x2_fwd_rules",
+               "Betr Under; only legs with no de-vigged two-way sportsbook price at the exact line at or before the board; top 5" + _UNPR_TAIL))
+_add("R54", NR("UDV-UD10-STD2", "slips", "underdog", 10, "X2_UDV_R1 proposed rules", "see x2_fwd_rules",
+               "Legs = R49's pick list (Underdog LESS, main lines showing 1.0x at entry; no alternates, ladders, boosted or discounted lines, no "
+               "Prediction picks; record the multiplier; rank availability-adjusted baseline; one leg per player; top 10; one entry time a day after "
+               "the injury report; a leg no longer at 1.0x at entry is dropped and the next rank taken). Slip layer: 2-pick Standard, $2, two teams, "
+               "one leg per game, each leg once, random pairing with a logged seed (md5(rule|date)). Shadow, no stake: the same legs each used twice; "
+               "4-pick Flex at the tier shown that day." + _UD_TAIL, size=2, stake=2))
+_add("R55", NR("UDV-UD10-PLAIN", "shadow", "underdog", 10, "X2_UDV_R1 proposed rules", "see x2_fwd_rules",
+               "Shadow, no stake. As R49's eligibility and the 1.0x entry rules, ranked by the plain baseline probability of the side (p_core, no "
+               "availability step); one leg per player; top 10." + _UD_TAIL))
+_add("R56", NR("UDV-UD10-V22", "shadow", "underdog", 10, "X2_UDV_R1 proposed rules", "see x2_fwd_rules",
+               "Shadow, no stake. As R49's eligibility and the 1.0x entry rules, ranked by the nba_research.x2_baseline_v2 day layer (v2.2) "
+               "probability of the side; one leg per player; top 10." + _UD_TAIL))
+
+NEW_DDL += [
+    "ALTER TABLE nba_research.x2_fwd_picks ADD COLUMN IF NOT EXISTS pred_flag text, ADD COLUMN IF NOT EXISTS book_main_line real, "
+    "ADD COLUMN IF NOT EXISTS book_gap real, ADD COLUMN IF NOT EXISTS unpr_g boolean",
+    "ALTER TABLE nba_research.x2_fwd_dryrun ADD COLUMN IF NOT EXISTS pred_flag text, ADD COLUMN IF NOT EXISTS snapshot_ts timestamptz, "
+    "ADD COLUMN IF NOT EXISTS book_main_line real, ADD COLUMN IF NOT EXISTS book_gap real, ADD COLUMN IF NOT EXISTS unpr_g boolean",
+    """CREATE TABLE IF NOT EXISTS nba_research.x2_fwd_ud_slips (rule_id text, game_date date, variant text, slip_no int, ranks int[], games text[],
+       teams text[], stake real, shadow boolean, seed text, top_mult real, miss1_mult real, tier_src text, payout_mult real, profit real,
+       created_at timestamptz NOT NULL default now(), graded_at timestamptz, PRIMARY KEY (rule_id, game_date, variant, slip_no))""",
+]
+
+_BOOKS = {}           # date -> sportsbook rows of the window snapshot
+UDSTASH = {}          # (rule, date) -> Underdog selection made in this run
+
+
+def book_rows(days, d):
+    """the 11 sportsbooks, window snapshot, with the capture stamp used by the legs builder."""
+    if d not in _BOOKS:
+        dd = date.fromisoformat(d)
+        b = LB.pull_board(conn, dd, dd, LB.BOOKS)
+        if len(b):
+            b = b.copy()
+            fetched, snap = LB.ts(b.fetched_at), LB.ts(b.snapshot_ts)
+            b["cap"] = fetched.where(b.event_id.astype(str).str.startswith("live-"), snap)
+            b["name_key"] = [LB.NN.norm_name(p) for p in b.player]
+            season = LB.season_of(dd)
+            pid = {k: days.L.resolve(k, season) for k in set(b.name_key) if k}
+            b["who"] = [k if pid.get(k) is None or " + " in str(p) else str(int(pid[k])) for k, p in zip(b.name_key, b.player)]
+            base = b.market_key.map(LB.base_market)
+            b["prop"] = base.map(LB.prop_of)
+            b["s"] = b.side.map(LB.side_of)
+            b["line"] = b.line.astype(float).round(2)
+            b["alt"] = b.market_key.str.endswith("_alternate")
+            b = b[b.cap.notna()]
+        _BOOKS[d] = b
+    return _BOOKS[d]
+
+
+def sel_unpr(rid, d, days, live):
+    r = NEW_RULES[rid]
+    f = day_frame(d, r["app"], live, " AND side='U' AND ltype='regular' AND p_adj IS NOT NULL")
+    f["snap_"] = pd.to_datetime(f.snapshot_ts, utc=True, format="ISO8601")
+    f = f[f.snap_.notna()]
+    b = book_rows(days, d)
+    if not len(b) or not len(f):
+        raise InputMissing("no sportsbook rows or no stamped app leg for the date")
+    f = f[f.snap_ >= b.cap.min()]          # with no book row yet at the leg's board, "unpriced" cannot be told from "books not captured"
+    if not len(f):
+        raise InputMissing("no sportsbook row is stamped at or before any leg's board snapshot")
+    if rid == "R52":
+        first = b.groupby("prop").cap.min().to_dict()
+        keep = [not (p in first and first[p] <= t) for p, t in zip(f["prop"], f.snap_)]
+    else:
+        price = pd.to_numeric(b.price, errors="coerce")
+        q_ = b[price.notna() & (price != 0) & (price > -100000)]
+        side = q_.groupby(["who", "prop", "line", "book", "s"]).cap.min().unstack("s")
+        two = {}
+        if "O" in side and "U" in side:
+            side = side.dropna(subset=["O", "U"])
+            if len(side):
+                two = side[["O", "U"]].max(axis=1).groupby(level=["who", "prop", "line"]).min().to_dict()
+        keys = [(str(int(p)), pr, round(float(l), 2)) for p, pr, l in zip(f.player_id, f["prop"], f.line)]
+        keep = [not (k in two and two[k] <= t) for k, t in zip(keys, f.snap_)]
+    f = f[np.array(keep, dtype=bool)].copy()
+    f["score"], f["break_even"] = f.p_adj.astype(float), BE6
+    x = f.sort_values(["score", "name_key", "prop", "line"], ascending=[False, True, True, True], kind="stable").drop_duplicates("name_key").head(r["n"]).copy()
+    x["rank"] = np.arange(1, len(x) + 1)
+    return x, len(f), "daily_final:" + (str(f.base_src.iloc[0]) if len(f) else "-") + "+strict_books"
+
+
+def ud_pred(d, first_tip):
+    """(name_key, prop, line) -> Underdog prediction_market flag of the window capture; None = no flag row for the date (unavailable)."""
+    q_ = ("SELECT player, market_key, line::float8, bool_or(prediction_market) FROM nba_market.ud_line_flags WHERE game_date=%s "
+          "AND snapshot_label='window' AND NOT coalesce(is_alt, false) AND NOT coalesce(hide, false)")
+    args = [d]
+    if first_tip is not None:
+        q_, args = q_ + " AND fetched_at < %s", [d, first_tip]
+    rows = conn.execute(q_ + " GROUP BY 1,2,3", args).fetchall()
+    if not rows:
+        return None
+    out = {}
+    for player, mk, line, pm in rows:
+        k = (LB.NN.norm_name(player), LB.prop_of(LB.base_market(mk)), round(float(line), 2))
+        out[k] = bool(out.get(k)) or bool(pm)
+    return out
+
+
+def first_tip_of(d):
+    return conn.execute("SELECT min(game_datetime_utc) FROM nba_calendar.games WHERE game_date=%s", (d,)).fetchone()[0]
+
+
+def ud_pool(d, live):
+    """R49's eligibility plus the entry rules: multiplier exactly 1.0x and no flagged Prediction pick."""
+    f = day_frame(d, "underdog", live, " AND side='U' AND ltype='regular'")
+    m = pd.to_numeric(f.mult, errors="coerce")
+    f = f[(m - 1).abs() < 1e-3].copy()          # a missing multiplier is not "showing 1.0x"
+    pm = ud_pred(d, first_tip_of(d) if live else None)
+    if pm is None:
+        f["pred_flag"] = "unavailable"
+    else:
+        flags = [pm.get((n, p, round(float(l), 2))) for n, p, l in zip(f.name_key, f["prop"], f.line)]
+        f["pred_flag"] = ["no_flag_row" if v is None else ("true" if v else "false") for v in flags]
+        f = f[f.pred_flag != "true"].copy()
+    if not len(f):
+        raise InputMissing("no Underdog Under leg showing 1.0x for the date")
+    f["break_even"] = 6.5 ** (-1 / 3) / f.mult.astype(float)
+    return f
+
+
+def ud_top(f, n):
+    f = f[f.score.notna()]
+    x = f.sort_values(["score", "name_key", "prop", "line"], ascending=[False, True, True, True], kind="stable").drop_duplicates("name_key").head(n).copy()
+    x["rank"] = np.arange(1, len(x) + 1)
+    return x
+
+
+def sel_udslips(rid, d, days, live):
+    """R54: R49's pick list (the stored one when it exists); a leg that fails the entry rules is dropped and the next rank taken."""
+    n = NEW_RULES[rid]["n"]
+    f = ud_pool(d, live)
+    f["score"] = f.p_adj.astype(float)
+    ranked = ud_top(f, len(f))
+    stored = []
+    if live:
+        stored = conn.execute("SELECT name_key, prop, line::float8 FROM nba_research.x2_fwd_picks WHERE rule_id='R49' AND game_date=%s ORDER BY rank",
+                              (d,)).fetchall()
+    at = {(a, b, round(float(c), 2)): i for i, a, b, c in zip(ranked.index, ranked.name_key, ranked["prop"], ranked.line)}
+    idx = [at[(a, b, round(float(c), 2))] for a, b, c in stored if (a, b, round(float(c), 2)) in at]
+    have = set(ranked.loc[idx].name_key)
+    idx += [i for i, nk in zip(ranked.index, ranked.name_key) if nk not in have][:max(n - len(idx), 0)]
+    x = ranked.loc[idx].head(n).copy()
+    x["rank"] = np.arange(1, len(x) + 1)
+    x = with_team(x, full_legs(days, d))
+    UDSTASH[(rid, d)] = x
+    return x, len(f), "daily_final:" + str(f.base_src.iloc[0]) + (":R49_list" if stored else "")
+
+
+def v22_prob(f, d):
+    """P(under | no push) from nba_research.x2_baseline_v2 with the layer D maps of the month, as X2_UDV_R1 computed it."""
+    if not conn.execute("SELECT 1 FROM nba_research.x2_baseline_v2_maps WHERE layer='D' AND month=date_trunc('month', %s::date)::date LIMIT 1", (d,)).fetchone():
+        raise InputMissing("x2_baseline_v2_maps has no layer D maps for the month")
+    ver = [r[0] for r in conn.execute("SELECT DISTINCT formula_version FROM nba_research.x2_baseline_v2 WHERE game_date=%s", (d,)).fetchall()]
+    if ver != ["v2.2"]:
+        raise InputMissing(f"x2_baseline_v2 has no v2.2 rows for the date (found {ver})")
+    rows = conn.execute(
+        "SELECT u.i, nba_research.x2_bv2_px(p.dist, b.mean[p.prop_id+1]::float8, b.phi[p.prop_id+1]::float8, u.line, "
+        "c.g[1 + 51 * k.bin : 51 * (k.bin + 1)]) "
+        "FROM unnest(%s::int[], %s::int[], %s::text[], %s::float8[]) u(i, pid, prop, line) "
+        "JOIN LATERAL (SELECT * FROM nba_research.x2_baseline_v2 v WHERE v.game_date=%s AND v.player_id=u.pid LIMIT 1) b ON true "
+        "JOIN nba_research.x2_baseline_v2_props p ON p.prop = coalesce((SELECT a.prop FROM nba_research.x2_baseline_v2_alias a WHERE a.app_prop=u.prop), u.prop) "
+        "LEFT JOIN nba_research.x2_baseline_v2_maps c ON c.formula_version=b.formula_version AND c.layer='D' AND c.prop_id=p.prop_id "
+        "AND c.month=date_trunc('month', %s::date)::date "
+        "CROSS JOIN LATERAL (SELECT count(*)::int AS bin FROM unnest(c.cuts) z WHERE b.mean[p.prop_id+1] > z) k "
+        "WHERE p.dist IN ('nb','gamma') AND b.mean[p.prop_id+1] IS NOT NULL",
+        (list(range(len(f))), [int(v) for v in f.player_id], list(f["prop"]), [float(v) for v in f.line], d, d)).fetchall()
+    out = np.full(len(f), np.nan)
+    for i, px in rows:
+        if px is not None and px[0] is not None and px[1] is not None:
+            out[i] = min(max(px[1] / max(px[0] + px[1], 1e-6), .001), .999)
+    return out
+
+
+def sel_udshadow(rid, d, days, live):
+    f = ud_pool(d, live)
+    if rid == "R55":
+        f["score"] = pd.to_numeric(f.p_core, errors="coerce")
+        src = "daily_final:" + str(f.base_src.iloc[0]) + ":p_core"
+    else:
+        f["score"] = v22_prob(f, d)
+        src = "x2_baseline_v2:v2.2:maps_D"
+    x = ud_top(f, NEW_RULES[rid]["n"])
+    if not len(x):
+        raise InputMissing("no eligible leg has a ranking probability")
+    UDSTASH[(rid, d)] = x
+    return x, int(f.score.notna().sum()), src
+
+
+SELECTORS.update(unpr=sel_unpr, slips=sel_udslips, shadow=sel_udshadow)
+
+
+# ---------------------------------------------------------------------- R54 slips
+def ud_tier(d, first_tip):
+    """Underdog 1.0x pay table of the day: a stored app quote of the slate (different games) if there is one, else the app read of 2026-12-23."""
+    got = {}
+    for n in (2, 4):
+        q_ = ("SELECT standard_mult::float8, flex_mult::float8, flex_fallbacks->>'1', quoted_at FROM nba_market.ud_payout_quotes WHERE slate_date=%s "
+              "AND n=%s AND abs(prod_modifier - 1) < 0.001 AND NOT same_game")
+        args = [d, n]
+        if first_tip is not None:
+            q_, args = q_ + " AND quoted_at < %s", [d, n, first_tip]
+        got[n] = conn.execute(q_ + " ORDER BY quoted_at DESC LIMIT 1", args).fetchone()
+    std2 = got[2][0] if got[2] and got[2][0] else None
+    top4, miss1 = (got[4][1], got[4][2]) if got[4] else (None, None)
+    src2 = "quote" if std2 else "app_read_2026-12-23"
+    src4 = "quote" if top4 and miss1 else "app_read_2026-12-23"
+    if src4 != "quote":
+        top4, miss1 = 7.2, 1.4
+    return std2 or 3.5, float(top4), float(miss1), src2, src4
+
+
+def ud_groups(legs, order, size, used):
+    left, out = list(order), []
+    while len(left) >= size:
+        grp = [left.pop(0)]
+        for j in left:
+            if len(grp) < size and all(fits_together(legs[j], legs[i]) and frozenset((i, j)) not in used for i in grp):
+                grp.append(j)
+        if len(grp) == size:
+            out.append(grp)
+            left = [j for j in left if j not in grp]
+    return out
+
+
+def ud_slip_plan(rid, d, x):
+    """[(variant, slip_no, leg positions)]: main 2-pick (each leg once), shadow each-leg-twice, shadow 4-pick Flex. Seeded md5(rule|date)."""
+    legs = slip_rows(x)
+    seed = hashlib.md5(f"{rid}|{d}".encode()).hexdigest()
+    perm = lambda k: [int(v) for v in np.random.default_rng([int(seed[:8], 16), k]).permutation(len(legs))]
+    once = ud_groups(legs, perm(0), 2, set())
+    again = ud_groups(legs, perm(1), 2, {frozenset(g) for g in once})
+    plan = [("std2", k, g) for k, g in enumerate(once, 1)]
+    plan += [("std2_twice", k, g) for k, g in enumerate(once + again, 1)]
+    plan += [("flex4", k, g) for k, g in enumerate(ud_groups(legs, perm(2), 4, set()), 1)]
+    return legs, seed, plan
+
+
+def store_udslips(rid, d, x):
+    legs, seed, plan = ud_slip_plan(rid, d, x)
+    std2, top4, miss1, src2, src4 = ud_tier(d, first_tip_of(d))
+    stake = float(NEW_RULES[rid]["par"]["stake"])
+    for variant, k, g in plan:
+        flex = variant == "flex4"
+        conn.execute("INSERT INTO nba_research.x2_fwd_ud_slips (rule_id, game_date, variant, slip_no, ranks, games, teams, stake, shadow, seed, "
+                     "top_mult, miss1_mult, tier_src) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+                     (rid, d, variant, k, [legs[i]["rank"] for i in g], [legs[i]["game"] for i in g], [str(legs[i]["team"]) for i in g], stake,
+                      variant != "std2", seed, top4 if flex else std2, miss1 if flex else None, src4 if flex else src2))
+
+
+def ud_pay(variant, legs, top, miss1):
+    """payout multiple of one slip; legs have side, game, team, name and st in W/L/T/V/N."""
+    res = [{"W": "hit", "L": "miss"}.get(x["st"], "void") for x in legs]
+    flex = variant == "flex4"
+    if "void" not in res:
+        miss = res.count("miss")
+        return top if not miss else (miss1 if flex and miss == 1 else 0.0)
+    pl = [{"line_type": "standard", "mult": 1.0, "side": "less", "game_id": x["game"], "team": x["team"], "player": x["name"]} for x in legs]
+    return float(PR.slip_payout("underdog", "flex" if flex else "standard", pl, res, opts={"ud4_one_miss": miss1} if flex else None))
+
+
+def ud_grade():
+    """recomputed each run so late official settlement flows through."""
+    slips = conn.execute("SELECT rule_id, game_date, variant, slip_no, ranks, games, teams, stake, top_mult, miss1_mult FROM nba_research.x2_fwd_ud_slips").fetchall()
+    for rid, d, variant, k, ranks, games, teams, stake, top, miss1 in slips:
+        got = {a: (b, c, e) for a, b, c, e in conn.execute(
+            "SELECT rank, name_key, result, official_status FROM nba_research.x2_fwd_picks WHERE rule_id=%s AND game_date=%s AND rank = ANY(%s) "
+            "AND result IS NOT NULL", (rid, d, ranks)).fetchall()}
+        if len(got) < len(ranks):
+            continue
+        legs = [dict(name=got[r][0], game=g, team=t, side="U", st=got[r][2] or {"hit": "W", "miss": "L"}.get(got[r][1], "V"))
+                for r, g, t in zip(ranks, games, teams)]
+        m = ud_pay(variant, legs, float(top), None if miss1 is None else float(miss1))
+        conn.execute("UPDATE nba_research.x2_fwd_ud_slips SET payout_mult=%s, profit=%s, graded_at=now() WHERE rule_id=%s AND game_date=%s "
+                     "AND variant=%s AND slip_no=%s", (m, float(stake) * (m - 1), rid, d, variant, k))
+
+
+# ---------------------------------------------------------------------- X2UNPR-G, log only
+def book_gap(days, table, where, args):
+    """app line minus the median over books of each book's main line (its latest non-alternate rows at or before the pick's board snapshot)."""
+    rows = conn.execute(f"SELECT rule_id, game_date, rank, player_id, prop, line::float8, side, snapshot_ts FROM nba_research.{table} "
+                        f"WHERE book_main_line IS NULL AND rank IS NOT NULL AND snapshot_ts IS NOT NULL AND {where}", args).fetchall()
+    for rid, gd, rank, pid, prop, line, side, snap in rows:
+        b = book_rows(days, gd.isoformat())
+        if not len(b):
+            continue
+        h = b[(b.who == str(pid)) & (b["prop"] == prop) & ~b.alt & (b.cap <= pd.Timestamp(snap))]
+        if not len(h):
+            continue
+        h = h[h.cap == h.groupby("book").cap.transform("max")]
+        main = float(h.groupby("book").line.median().median())
+        gap = round(float(line) - main, 2)
+        conn.execute(f"UPDATE nba_research.{table} SET book_main_line=%s, book_gap=%s, unpr_g=%s WHERE rule_id=%s AND game_date=%s AND rank=%s",
+                     (main, gap, gap >= 1 - 1e-6 if side == "U" else None, rid, gd, rank))
+
+
+# ---------------------------------------------------------------------- wrappers
+_run_new1, _dry1, _forward_new1 = run_new, dry, forward_new
+
+
+def run_new(days, board, bad):
+    UDSTASH.clear()
+    _run_new1(days, board, bad)
+    if not WRITE:
+        return
+    for (rid, d), x in UDSTASH.items():
+        try:                              # only if this run stored the picks
+            if not conn.execute("SELECT 1 FROM nba_research.x2_fwd_picks WHERE rule_id=%s AND game_date=%s LIMIT 1", (rid, d)).fetchone():
+                continue
+            with conn.transaction():
+                for y in x.itertuples(index=False):
+                    conn.execute("UPDATE nba_research.x2_fwd_picks SET pred_flag=%s WHERE rule_id=%s AND game_date=%s AND rank=%s",
+                                 (y.pred_flag, rid, d, int(y.rank)))
+                if NEW_RULES[rid]["kind"] == "slips":
+                    store_udslips(rid, d, x)
+        except Exception as e:
+            log(f"{d} {rid} ERROR slips / flags not stored: {type(e).__name__}: {e}"[:300])
+
+
+def dry(days, d):
+    UDSTASH.clear()
+    _dry1(days, d)
+    try:
+        for (rid, dd), x in UDSTASH.items():
+            for y in x.itertuples(index=False):
+                conn.execute("UPDATE nba_research.x2_fwd_dryrun SET pred_flag=%s WHERE rule_id=%s AND game_date=%s AND rank=%s",
+                             (y.pred_flag, rid, dd, int(y.rank)))
+        for y in conn.execute("SELECT rule_id, rank FROM nba_research.x2_fwd_dryrun WHERE game_date=%s AND rank IS NOT NULL", (d,)).fetchall():
+            app = NEW_RULES[y[0]]["app"]
+            conn.execute("UPDATE nba_research.x2_fwd_dryrun t SET snapshot_ts = (SELECT max(f.snapshot_ts) FROM nba_research.x2_daily_final f "
+                         "WHERE f.game_date=t.game_date AND f.app=t.app AND f.name_key=t.name_key AND f.prop=t.prop AND f.line=t.line "
+                         "AND f.side::text=t.side) WHERE t.rule_id=%s AND t.game_date=%s AND t.rank=%s AND app <> 'multi'", (y[0], d, y[1]))
+        book_gap(days, "x2_fwd_dryrun", "game_date=%s", (d,))
+        md("")
+        md("## R52-R56 dry run: flags, X2UNPR-G and R54 slips (nothing stored outside x2_fwd_dryrun)")
+        md("| rule | picks | multiplier 1.0 | pred_flag values | book line exists | X2UNPR-G flagged |")
+        md("|---|---|---|---|---|---|")
+        for q_ in conn.execute("SELECT rule_id, count(*), count(*) FILTER (WHERE abs(mult-1)<0.001), coalesce(string_agg(DISTINCT pred_flag, ','), '-'), "
+                               "count(book_main_line), count(*) FILTER (WHERE unpr_g) FROM nba_research.x2_fwd_dryrun WHERE game_date=%s AND rank IS NOT NULL "
+                               "AND rule_id IN ('R52','R53','R54','R55','R56') GROUP BY 1 ORDER BY 1", (d,)).fetchall():
+            md("| " + " | ".join(str(v) for v in q_) + " |")
+        for (rid, dd), x in UDSTASH.items():
+            if NEW_RULES[rid]["kind"] != "slips":
+                continue
+            legs, seed, plan = ud_slip_plan(rid, dd, x)
+            std2, top4, miss1, src2, src4 = ud_tier(dd, None)
+            for leg, y in zip(legs, x.itertuples(index=False)):
+                res = conn.execute("SELECT result FROM nba_research.x2_fwd_dryrun WHERE rule_id=%s AND game_date=%s AND rank=%s",
+                                   (rid, dd, int(y.rank))).fetchone()[0]
+                leg["st"] = {"hit": "W", "miss": "L"}.get(res, "V")
+            md("")
+            md(f"R54 seed {seed}; 2-pick {std2}x ({src2}); 4-pick Flex {top4}x / {miss1}x ({src4})")
+            md("| variant | slips | leg ranks | payout units per 1 staked (box) |")
+            md("|---|---|---|---|")
+            for variant in ("std2", "std2_twice", "flex4"):
+                g_ = [g for v, _, g in plan if v == variant]
+                top, m1 = (top4, miss1) if variant == "flex4" else (std2, None)
+                prof = sum(ud_pay(variant, [legs[i] for i in g], top, m1) - 1 for g in g_)
+                md("| %s | %d | %s | %.2f |" % (variant, len(g_), " ".join("+".join(str(legs[i]["rank"]) for i in g) for g in g_), prof))
+    except Exception as e:
+        log(f"R52-R56 dry report failed: {type(e).__name__}: {e}"[:400])
+
+
+def forward_new(days):
+    _forward_new1(days)
+    if WRITE:
+        try:
+            book_gap(days, "x2_fwd_picks", "game_date >= %s", (NEW_FIRST_DATE,))
+            ud_grade()
+            md("")
+            md("## R54 slips (std2 = staked paper; others shadow)")
+            md("| rule | variant | days | slips | graded | staked $ | profit $ |")
+            md("|---|---|---|---|---|---|---|")
+            for x in conn.execute("SELECT rule_id, variant, count(DISTINCT game_date), count(*), count(profit), coalesce(sum(stake) FILTER (WHERE profit IS NOT NULL), 0), "
+                                  "coalesce(sum(profit), 0) FROM nba_research.x2_fwd_ud_slips GROUP BY 1,2 ORDER BY 1,2").fetchall():
+                md(f"| {x[0]} | {x[1]} | {x[2]} | {x[3]} | {x[4]} | {x[5]:.0f} | {x[6]:.2f} |")
+        except Exception as e:
+            log(f"R52-R56 grading / report failed: {type(e).__name__}: {e}"[:400])
+
+
 if __name__ == "__main__":
     bs = baselines() if MODE != "dry" else []
     days = Days() if MODE != "fsprep" else None
