@@ -23,7 +23,7 @@ except ImportError:
 import x2_bv2_core as X
 import research_x2_final as F                          # frozen R1 helpers: family, line types, inversion, break-evens, ridge logistic
 
-VERSION = "f2.0"; FV = 200; NS = "nba_research."; T = NS + "x2_final2_"; BASEV = X.VERSION
+VERSION = "f2.1"; FV = 201; NS = "nba_research."; T = NS + "x2_final2_"; BASEV = X.VERSION
 T0 = time.time()
 def log(*a): print(f"[{time.time()-T0:6.0f}s]", *a, flush=True)
 APPS = F.APPS; LTYPES = F.LTYPES; FAMS = F.FAMS; ATY = "PLCN"        # anchor: P price at this line, L price at another line, C other apps' line, N none
@@ -207,7 +207,7 @@ def features_date(L, D, B, LN, M, alias, phid, hist):
         gap = np.clip(hist.predict(A, num_threads=2), -4, 4); mm = np.maximum(mu[kk] + SHIFT * gap * sd, np.maximum(.05 * mu[kk], .01)); mc[k] = mm[w]
     pc[r] = mapped(lambda p, m, h, l, G: X.price(p, m, h, l, G), M, j[r], np.full(len(r), mon), mc[r], ph[r], line[r])
     cond = lambda P: np.where(o, P[:, 0], P[:, 1]) / np.maximum(P[:, 0] + P[:, 1], 1e-9)
-    out["p_base"] = cond(pb); out["p_corr"] = cond(pc); out["p_tie"] = pc[:, 2]; out["has"] = has; xb = np.where(has, logit(np.nan_to_num(out.p_corr.values, nan=.5)), 0.)
+    out["p_base"] = cond(pb); out["p_corr"] = cond(pc); out["p_tie"] = pc[:, 2]; out["has"] = has; xb = np.where(has, s * logit(np.nan_to_num(out.p_corr.values, nan=.5)), 0.)      # over-oriented, like xm below (f2.0 left out the sign: the baseline was reversed on LESS legs)
     # ---- market
     phu = np.where(has, ph, np.array([phid.get(p, 2.) for p in NEED] + [2.])[j]); isg = np.append(ISG, False)[j]; cnt = np.append(CNT, False)[j]; g = pd.DataFrame({"a": L.nk.values, "b": L["prop"].values}).groupby(["a", "b"], sort=True).ngroup().values
     ts = L.ts.values.astype(float); reg = (lt == "regular"); sdl = np.sqrt(np.maximum(np.nan_to_num(mc, nan=1.), .05) * np.maximum(np.nan_to_num(ph, nan=2.), 1.02))
