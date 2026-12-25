@@ -144,3 +144,16 @@ R1-R3 are likely to be far slower than shown: Underdog 1.0x Under lines have nea
 - `MODE=run WRITE=0` (run 51692685266) success.
 - Not exercised: the live write path of R52-R56 (pick insert, `pred_flag`, R54 slip storage and grading), since no forward date existed yet. On 12-25 check the run log for `slips / flags not stored` and `grading / report failed`.
 - R46-R47 still have no daily minutes-risk scorer.
+
+## 2026-12-25 - FIRST FORWARD SLATE (early slate, first tip 17:00 UTC)
+
+Chain run by the coordinating session (this chat's own x2 workflows only; production untouched):
+- 16:35-16:36 UTC: 'window' boards for all apps archived by production P3 (still running).
+- 16:40:52 UTC: nba-x2-legs-daily.yml dispatched (mode=pretip, dates=2026-12-25) -> success; x2_legs 2026-12-25 = 17,940 rows (betr 3,471; fliff 1,112; fliff_sb 1,534; prizepicks 5,522; sleeper 2,607; underdog 3,694).
+- 16:47:12 UTC: NBA X2 Daily Scoring started automatically on legs completion but its gate found nothing to do (all work steps skipped) - DEFECT in the gate, to fix.
+- 16:47:45 UTC: nba-x2-daily-scoring.yml dispatched by hand (tasks=auto, date=2026-12-25) -> success: x2_daily_final 15,870 legs (6,708 priced; 4,629 prices dropped as later than the board), x2_daily_final2 15,870 (15,641 scored), written 16:51 UTC.
+- 16:52:06-16:52:45 UTC: forward tracker stored 307 picks for 34 rules, 49 players, six apps. ALL 307 stored before first tip (17:00:00 UTC), 0 late captures.
+- Rules with picks: R1, R4-R9, R11a, R11b, R12, R30-R45, R48-R51, R53-R56. No picks: R2, R3, R10, R13-R29, R46, R47, R52 (inputs missing or nothing qualified - see x2_fwd_days/log).
+- Baseline v2.2 DAY layer for 12-25: built 15:36 UTC by its own trigger (254 players; cut-off 15:35 UTC).
+
+These are the first genuinely forward picks of the study (stored before tip). Grading follows after the games.
