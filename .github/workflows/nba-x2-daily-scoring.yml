@@ -56,7 +56,6 @@ jobs:
           [[ "${IN_DATE:-}" =~ ^([0-9]{4}-[0-9]{2}-[0-9]{2})?$ ]] || { echo "refused date"; exit 1; }
           if [ "$EVENT" != "workflow_dispatch" ]; then
             busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nba-p3-afternoon-light.yml/runs?status=in_progress" --jq .total_count || echo 0)
-            if [ "$busy" != "0" ]; then echo "P3 is running: its completion starts the legs job, which starts this one"; go=0; fi
           fi
           if [ "$go" = "1" ] && [ "$tasks" = "auto" ] && [ "$EVENT" != "workflow_dispatch" ]; then
             # skip when: no slate today (slate day rolls at 04:00 ET); or these exact legs are already scored; or
@@ -75,6 +74,11 @@ jobs:
                    or ($nlegs = 0 and stage = 'pre' and status = 'ok' and computed_at > now() - interval '3 hours'))" || echo 0)
               if [ "$done_" != "0" ]; then echo "already done"; go=0; fi
             fi
+            # P3 running is a reason to wait only while there is nothing to score. Legs that exist and are not scored are scored now
+            # (2026-12-25: they waited for P3 and the run was skipped although 17,940 legs existed, 12 minutes before the first tip).
+            if [ "$go" = "1" ] && [ "$busy" != "0" ] && [ "$nlegs" = "0" ]; then echo "P3 is running and there are no legs yet: the legs job starts this one"; go=0; fi
+          elif [ "$go" = "1" ] && [ "$busy" != "0" ] && [ "$EVENT" != "workflow_dispatch" ]; then
+            echo "P3 is running"; go=0
           fi
           # forward tracker: after anything that scores, and always after P2A (that is when last night can be graded)
           if [[ "$tasks" =~ (^|,)(auto|score:) ]] && [ "$go" = "1" ]; then fwd=1; fi
