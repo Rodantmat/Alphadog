@@ -418,5 +418,95 @@ def main():
     log("DONE")
 
 
+# ------------------------------------------------------------------ second pass (MODE=extra): the thin cases
+OLDSTAT = ("Points", "Rebounds", "Assists", "Pts+Rebs+Asts", "Pts+Rebs", "Pts+Asts", "Rebs+Asts", "3-PT Made", "Steals", "Blocked Shots", "Blks+Stls", "Turnovers")
+
+
+def extra_pp():
+    _, slips, _, _ = pp_files()
+    res = defaultdict(lambda: dict(legs=set(), q=0, eq=0, two=[], days=set()))
+    for day, sec, n, legs, pw, fx, flag in slips:
+        if any(l[1] != "standard" for l in legs) or len({l[7] for l in legs}) < n or len({l[8] for l in legs}) < n:
+            continue
+        eq = abs(pw - POW[n]) < 1e-9 and fx == FLEX[n]
+        na = sum(l[3] for l in legs)
+        for l in legs:
+            cls = "old" if l[5] in OLDSTAT else "new"
+            key = (l[2], cls, bool(l[3]), l[4] == "", l[5] if cls == "new" else "")
+            G = res[key]
+            G["legs"].add((l[0], l[6]))
+            G["q"] += 1
+            G["eq"] += eq
+            G["days"].add(day)
+            if n == 2 and (na == 1 and l[3]):
+                G["two"].append(pw / 3.0)
+    emit("pp_thin", rows=[dict(side=k[0], cls=k[1], adj=k[2], no_allowed_field=k[3], stat=k[4], legs=len(v["legs"]), leg_quotes=v["q"], exact_std=v["eq"], days=len(v["days"]),
+                               first=min(v["days"]), last=max(v["days"]), two_pick_factor=pct(v["two"])) for k, v in sorted(res.items())])
+
+
+def extra_ud(A):
+    V = A[(A.app == "underdog") & (A.side == "U") & (A.d >= "2026-07-01")].copy()
+    V["pred"] = V.why == "ud_prediction"
+    stored = XP.select(V, "score", 10, False)
+    one = XP.select(V[V.pred], "score", 10, False)
+    XP.git("fetch", "--filter=blob:none", "--shallow-since=2026-10-19", "origin", "main")
+    caps = XP.index_captures("underdog")
+    ts_ = np.array([c[0] for c in caps])
+    snaps = q("SELECT game_date::text d, name_key nk, prop, line, extract(epoch FROM snapshot_ts) snap FROM nba_research.x2_legs WHERE app='underdog' AND side='U' "
+              "AND line_type='regular' AND is_alt IS NOT TRUE AND game_date>='2026-10-19'", "ud snaps")
+    snaps["lk"] = lk(snaps.line)
+    cache = {}
+    for name, X in (("R49_as_stored", stored), ("prediction_only_top10", one)):
+        X = X.assign(lk=lk(X.line)).merge(snaps.drop(columns="line").drop_duplicates(["d", "nk", "prop", "lk"]), on=["d", "nk", "prop", "lk"], how="left")
+        want = {}
+        for i, r in X.iterrows():
+            if pd.isna(r.snap):
+                continue
+            j = int(np.argmin(np.abs(ts_ - r.snap)))
+            if abs(ts_[j] - r.snap) <= 3:
+                want.setdefault((caps[j][1], r.d), []).append(i)
+        XP.fetch_blobs(list({k[0] for k in want} - set(cache)))
+        X["mod"], X["price"], X["kind"] = np.nan, np.nan, None
+        for (oid, d), ids in want.items():
+            if oid not in cache:
+                cache[oid] = json.loads(XP.blob(oid))
+            doc = cache[oid]
+            raw = {r.get("id"): r for r in doc.get("raw_lines") or []}
+            look = {}
+            for l in (doc.get("legs") or []):
+                if l.get("line") is None or not l.get("player") or l.get("is_main") is False:
+                    continue
+                rw = raw.get(l.get("line_id")) or {}
+                for o in rw.get("options") or []:
+                    if o.get("choice") != "lower":
+                        continue
+                    od = o.get("odds") or {}
+                    kind = "prediction" if od.get("prediction") else "fantasy"
+                    look.setdefault((norm(l.get("player")), int(round(float(l["line"]) * 100))), []).append(
+                        (o.get("payout_multiplier"), (od.get(kind) or {}).get("decimal"), kind, l.get("lower_payout_modifier")))
+            for i in ids:
+                c = look.get((X.at[i, "nk"], int(X.at[i, "lk"])))
+                if c:
+                    pred = bool(X.at[i, "pred"])
+                    c = sorted(c, key=lambda e: ((e[2] == "prediction") != pred, abs(float(e[0] or 9) - 1)))[0]
+                    X.at[i, "mod"], X.at[i, "price"], X.at[i, "kind"] = float(c[0]) if c[0] is not None else np.nan, float(c[1]) if c[1] is not None else np.nan, c[2]
+        for pred, G in X.groupby("pred"):
+            emit("ud_sel_payload", arm=name, prediction=bool(pred), legs=len(G), matched=int(G.kind.notna().sum()), kinds=G.kind.value_counts().to_dict(),
+                 mod=pct(G["mod"].dropna()), mod_below_1=int((G["mod"] < .995).sum()), mod_above_1=int((G["mod"] > 1.005).sum()), price=pct(G.price.dropna()))
+        Y = X.copy()
+        m = np.where(Y["mod"].notna(), Y["mod"], 1.0)
+        emit("ud_flat_rawmod", arm=name, mean_mod=float(m.mean()), **flat(Y, BEUD / m, np.ones(len(Y))))
+        Y["mult"] = m
+        emit("ud_2pick_rawmod", arm=name, **slips_ud2(Y))
+
+
+def main_extra():
+    CONN.execute("DELETE FROM nba_research.x2_payq_out WHERE section IN ('pp_thin','ud_sel_payload','ud_flat_rawmod','ud_2pick_rawmod','error','done2')")
+    guard(extra_pp)
+    A = load_pool()
+    guard(lambda: extra_ud(A))
+    emit("done2", seconds=time.time() - XP.T0)
+
+
 if __name__ == "__main__":
-    main()
+    main_extra() if os.environ.get("MODE") == "extra" else main()
