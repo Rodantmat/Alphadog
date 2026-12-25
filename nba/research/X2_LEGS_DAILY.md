@@ -96,3 +96,20 @@ Betr and fliff_sb are not in the live table.
 ## 9. Cost
 
 Each workflow run takes roughly 1.5-3.5 min of runner time. Backfill compute was 7 s (12-22) and 21 s (12-23). Sizes on 2026-12-24: `x2_legs` 992 MB (977 MB before), `x2_legs_runs` 144 kB, `x2_legs_cert_daily` 120 kB, database 83 GB.
+
+## 10. Changes of 2026-12-25 (supersede anything above or in X2_DAILY_SCORING.md / X2_FINAL2.md that says otherwise)
+
+**Gate defect.** Scoring run 51816910778 (16:47:12 UTC, started by the legs job) skipped everything: the gate saw P3 still running and set `go=0` before looking at the legs. 15,870 scoreable legs existed, no scores, first tip 17:00 UTC.
+
+**Scoring trigger now.** A running P3 makes the scoring gate skip only when there are no legs yet. Legs present and not scored are scored, whatever P3 is doing. The monthly bundle cron still stands aside for P3. Replay of the gate with the 16:47 state: old `go=0`, new `go=1`.
+
+**Early-slate rule (legs).** The legs workflow also listens to P3 `requested`. If the first tip is within 150 minutes of that event and no legs are stored for the date, job `wait` polls every 60 s (at most 40 minutes) until the `window` rows of PrizePicks, Underdog, Sleeper, the sportsbooks and Betr are archived (8 minutes after sportsbooks plus at least one DFS app, it stops waiting for the rest), then the legs job runs while P3 is still going. Other days: unchanged, P3 completion starts it. The completion run adds apps that were missing (Fliff Pick'Em). The concurrency group is now on the `legs` job only. Not yet exercised by a real P3 event; first chance 2026-12-26 (first tip 18:00 UTC).
+
+**New columns of `x2_legs`** (rules of X2_PLAY_R1.md): `side_status` (1 open, 2 unknown, 3 closed), `special` (0 none, 1 goblin, 2 demon, 3 adjusted_odds, 4 flash/promo, 5 boost/discount/Betr tier), `prediction_market`, `evidence_ts` (fetched_at of the board file). Filled from the board files in git after the pretip insert and after grading; only rows with `side_status` NULL are written; a leg whose board file cannot be matched stays NULL until grading, then 2. PrizePicks matches a file at most 15 minutes older than the row's snapshot. `fliff` = 1 from the pick'em table. `fliff_sb` and `pick6` are not covered by the audit and are 2. Modes: `playcols` (fill a date or range).
+Backfilled 2026-10-20..2026-12-25 from the raw board history (not copied from `x2_play_v`), 63 slate dates, 1,521,607 rows. Against the audit 10-20..12-23: every audit "closed" is 3, no audit special or unknown leg is playable. Differences: Underdog 10-20..10-30, board files without an option status give 2 where the audit says open; some Betr alternates the audit calls open are status 1 with `is_alt` true.
+
+**`x2_daily_final` / `x2_daily_final2`** also carry those four columns plus `play_ok` (status 1, special 0, not prediction, not alternate, board before tip) and `play_rank` (rank by score among `play_ok` rows per date, app, side). Written after scoring; earlier columns unchanged. NULL means not classified when scored (possible on an early slate if P3 had not committed its board files; `x2_legs` is authoritative and is what the tracker reads).
+
+**Official settlement.** Grade mode writes `x2_settle_legs` for graded dates after 2026-12-23 (functions of `research_x2_settle.py`), re-settling the last 6 days each run. Check: 12-23 recomputed, 52,135 rows, 0 differences from the stored rows (mode `settlecheck`, writes no settlement).
+
+Run log of this change: `nba_research.x2_chainfix_log`.
