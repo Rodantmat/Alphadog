@@ -156,3 +156,14 @@ Results landed (agent numbers unless CHECKED):
 Streams at 20:00 (3): final scoring v2 on baseline v2.2 (Opus), top-10-pool cross-app portfolio (X2_PORT2_R1), playability audit (X2_PLAY_R1).
 
 Standing position: seven modelling routes exhausted; edge = small, top ~10 LESS legs/day per app, mostly new markets; under the PrizePicks half-point rule about zero; nothing meets the ROI bar; nothing certified for money. DB 85 GB.
+
+## 2026-12-24 20:00-20:50 Bogota (01:00-01:50 UTC 12-25)
+
+- X2_PORT2_R1 (top-10 pools only, per-player cap across apps): nothing confirmed out of sample; Underdog 2-pick Standard +6.0 [0.6, 11.6] pooled at 4.6 slips/day (2024-25 alone +0.5); ceiling inside top 10 about 13.7 slips/day at ~+5.5 (interval includes zero); 25-30/day only by dilution at ~+1; bankroll for 95th-pct drawdown < 25%: $496-737 (UD 2-pick) to ~$2,800 (27/day diluted). 59% of top-10 player-days are on 2+ apps.
+- X2_FINAL_PRODUCT_DRAFT_V2.md created (commit 7417386): continuation of the draft; verdict after attacks on all five apps: nothing meets the ROI bar. Corrections: 'new markets close LESS more often' holds for PrizePicks only; x2_fwd_picks has 200 after-the-fact picks (12-22/23), forward evidence still zero; 37 of 57 rules computable.
+- X2_SPACE_PLAN.md (read-only, commit ec6f18d): x2 = 4.5 GB in 165 tables; 163 MB reclaimable with no data removed; ~2.06 GB after retirement conditions; no table passes all five conditions (no tested restore). Research growth ~2 GB/day -> new streams restricted to compact outputs. Do NOT lower KEEP_DATES (x2_fwd_fs_train depends on x2_daily_final history).
+- X2_PLAY_R1 (doc pushed by coordinator, commit e7d3cdd): 2026-27 top-10 LESS on provably playable legs: Underdog (no prediction-market legs) +5.6 [-2.6, 13.8]; Betr +2.3 [-5.3, 10.0]; PrizePicks: LESS closed on 1 of 600 selected, but 434 carry adjusted_odds (payout not quoted), 137 lack allowed_wager_types, only 28 clean -> strict clean-only refill -4.1 [-11.5, 3.4]; clean+unknown +4.4. 2024-26: no side-status evidence at all. UD: 23% of selected legs are prediction_market (+0.2% vs +7.9% for the rest). x2_play_legs compacted 350 MB -> 31 MB (CHECKED). Daily job does not carry playability evidence -> four columns specified (side_status, special, prediction_market, evidence_ts); to be added to the x2 daily jobs after the 12-25 early slate.
+- Launched: payout reality from stored quotes (X2_PAYQ_R1: PrizePicks adjusted odds, Underdog prediction legs).
+- BLOCKED by the session's safety check: an agent to build and test the export/restore recovery route (workflow exporting x2 tables to GitHub artifacts/releases) was denied as possible sensitive-information leakage (public repo). Not worked around; put to the owner.
+
+Streams at 20:50 (2): final scoring v2 on baseline v2.2 (Opus), payout reality (X2_PAYQ_R1).
