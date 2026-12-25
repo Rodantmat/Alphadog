@@ -3,17 +3,18 @@ name: NBA X2 Legs Daily
 # Extends nba_research.x2_legs every day with the certified builder (nba/x2_legs_daily.py; see nba/research/X2_LEGS_DAILY.md).
 # Research table only. No commits, no deploys.
 on:
-  # pre-tip stage: right after P3 finishes (P3 takes the 'window' board snapshot; on early-tip days it runs earlier)
+  # pre-tip stage: right after P3 finishes (P3 takes the 'window' board snapshot). EARLY SLATES (first tip within 150 minutes of the P3
+  # start): the 'requested' event starts the job 'wait', which starts the legs as soon as P3 has archived the window boards.
   workflow_run:
     workflows: ["NBA P3 Afternoon Light"]
-    types: [completed]
+    types: [requested, completed]
   schedule:
     - cron: '53 22 * * *'    # pre-tip fallback (14:53 PST / 15:53 PDT)
     - cron: '13 15 * * *'    # grading + backfill + certification, the morning after (07:13 PST / 08:13 PDT)
   workflow_dispatch:
     inputs:
       mode:
-        description: "pretip | grade | backfill | cert | determinism"
+        description: "pretip | grade | backfill | cert | determinism | playcols | settlecheck"
         default: "grade"
         required: true
       dates:
@@ -25,14 +26,64 @@ permissions:
   contents: read
   actions: read
 
-concurrency:
-  group: alphadog-nba-x2-legs-daily
-  cancel-in-progress: false
-
 jobs:
+  wait:
+    # only when P3 has just been requested; reads the database, writes nothing
+    if: github.event.action == 'requested'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      start: ${{ steps.w.outputs.start }}
+    steps:
+      - name: Early slate - wait for P3 to archive the window boards
+        id: w
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          P3_RUN: ${{ github.event.workflow_run.id }}
+          P3_CREATED: ${{ github.event.workflow_run.created_at }}
+        run: |
+          set -uo pipefail
+          done_() { echo "start=$1" >> "$GITHUB_OUTPUT"; echo "$2"; exit 0; }
+          [[ "$P3_RUN" =~ ^[0-9]+$ && "$P3_CREATED" =~ ^[0-9TZ:.+-]+$ ]] || done_ no "unexpected event payload"
+          d="(now() at time zone 'America/Los_Angeles')::date"
+          read -r tip stored <<< "$(psql "$DATABASE_URL" -Atc "select
+              coalesce(round(extract(epoch from (min(game_datetime_utc) - now())) / 60)::int, -99999) || ' ' ||
+              (select count(*) from (select 1 from nba_research.x2_legs where game_date = $d limit 1) x)
+              from nba_calendar.slate_games where game_date = $d" || echo '-99999 0')"
+          echo "first tip in $tip minutes; legs already stored: $stored"
+          [ "$stored" = "0" ] || done_ no "legs exist already - the completion of P3 adds what is missing"
+          { [ "$tip" -le 150 ] && [ "$tip" -gt -60 ]; } || done_ no "not an early slate - the completion of P3 starts the legs"
+          base_at=0
+          end=$(( $(date +%s) + 2400 ))
+          while [ "$(date +%s)" -lt "$end" ]; do
+            read -r dfs books betr <<< "$(psql "$DATABASE_URL" -Atc "select
+                count(distinct bookmaker) filter (where bookmaker in ('prizepicks','underdog','sleeper')) || ' ' ||
+                count(*) filter (where bookmaker in ('draftkings','fanduel','betmgm','williamhill_us','betrivers','bovada','betonlineag','fanatics','pinnacle','novig','prophetx')) || ' ' ||
+                count(*) filter (where bookmaker in ('betr','betr_us_dfs'))
+                from nba_market.board_snapshots where game_date = $d and snapshot_label = 'window'
+                and fetched_at > timestamptz '$P3_CREATED' - interval '10 minutes'" || echo '0 0 0')"
+            echo "window boards: dfs apps $dfs/3, sportsbook rows $books, betr rows $betr"
+            if [ "$dfs" = "3" ] && [ "$books" != "0" ] && [ "$betr" != "0" ]; then done_ yes "all window boards archived"; fi
+            if [ "$dfs" != "0" ] && [ "$books" != "0" ]; then
+              [ "$base_at" = "0" ] && base_at=$(date +%s)
+              [ $(( $(date +%s) - base_at )) -ge 480 ] && done_ yes "sportsbooks and dfs boards archived; not waiting longer for the rest"
+            fi
+            st=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$P3_RUN" --jq .status || echo unknown)
+            [ "$st" = "completed" ] && done_ no "P3 finished - its completion starts the legs"
+            sleep 60
+          done
+          done_ no "window boards not there after 40 minutes"
+
   legs:
+    needs: wait
+    if: ${{ !cancelled() && (github.event.action != 'requested' || needs.wait.outputs.start == 'yes') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # on the job, not the workflow: a run that is still waiting for boards blocks nothing
+    concurrency:
+      group: alphadog-nba-x2-legs-daily
+      cancel-in-progress: false
     steps:
       - name: Mode, and stand aside while P3 is still running
         id: m
@@ -42,6 +93,7 @@ jobs:
           CRON: ${{ github.event.schedule }}
           IN_MODE: ${{ github.event.inputs.mode }}
           IN_DATES: ${{ github.event.inputs.dates }}
+          ACTION: ${{ github.event.action }}
         run: |
           set -euo pipefail
           case "$EVENT" in
@@ -49,10 +101,10 @@ jobs:
             schedule) if [ "$CRON" = "13 15 * * *" ]; then mode=grade; else mode=pretip; fi ;;
             *) mode="$IN_MODE" ;;
           esac
-          [[ "$mode" =~ ^(pretip|grade|backfill|cert|determinism)$ ]] || { echo "refused mode"; exit 1; }
+          [[ "$mode" =~ ^(pretip|grade|backfill|cert|determinism|playcols|settlecheck)$ ]] || { echo "refused mode"; exit 1; }
           [[ "${IN_DATES:-}" =~ ^[0-9,-]*$ ]] || { echo "refused dates"; exit 1; }
           go=1
-          if [ "$mode" = "pretip" ] && [ "$EVENT" != "workflow_dispatch" ]; then
+          if [ "$mode" = "pretip" ] && [ "$EVENT" != "workflow_dispatch" ] && [ "${ACTION:-}" != "requested" ]; then
             busy=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/nba-p3-afternoon-light.yml/runs?status=in_progress" --jq .total_count || echo 0)
             if [ "$busy" != "0" ]; then echo "P3 still running - its completion starts this workflow again"; go=0; fi
           fi
