@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """X2 DAILY FINAL: final HP and final score for every posted leg, before first tip, with the code that built the history.
-Docs: nba/research/X2_DAILY_SCORING.md. Writes ONLY nba_research.x2_daily_* tables.
+Docs: nba/research/X2_DAILY_SCORING.md. Writes ONLY nba_research.x2_daily_* tables; its additional output, final scoring v2
+(nba/x2_final2.py), also writes nba_research.x2_final2_*.
 
 Scoring = research_x2_final.build + final_of (imported, unmodified) with that month's stored walk-forward parameters.
 Availability = x2_daily_avail (strict per-leg cut-off). Baseline = nba_research.x2_base2 where it has the date; otherwise the
@@ -421,6 +422,30 @@ def score(c, D, mode):
     if live and (~keep).any():
         status = "missed_pre_tip_partial"; print(f"::error::missed_pre_tip {D}: {int((~keep).sum())} legs belong to games already tipped", flush=True)
     runlog(c, D, mode, status, t0, int(keep.sum()), info=info)
+    final2(c, D, L, pm, tip, keep, live)
+
+def final2(c, D, L, pm, tip, keep, live):
+    """second, additional output: final scoring v2 (nba/x2_final2.py, docs X2_FINAL2.md) for the same legs. A failure here is logged and never touches the rows above"""
+    t0 = time.time(); stage = "final2" if live else "final2_replay"
+    try:
+        import x2_final2 as F2
+        def strict_fn(d, legs):                  # strict price for boards archived after their slate was scored
+            K = load_legs(c, d); s = A.schedule(c, [d]); first = s.tip.min() if len(s) else pd.to_datetime(K.ct, utc=True, format="ISO8601").min()
+            k = ["app", "nk", "prop", "line", "side"]; return legs[k].merge(K[k].assign(ps=strict_price(c, d, K, first)[0]), on=k, how="left").ps.values
+        n, info = F2.daily(c, D, L, pm, tip, keep, live, strict_fn)
+        runlog(c, D, stage, info.pop("status", "ok"), t0, n, info=info)
+    except Exception:
+        tb = traceback.format_exc(); print(tb, flush=True); print("::warning::final scoring v2 failed, the first output is not affected", flush=True)
+        runlog(c, D, stage, "error", t0, error=tb[-3000:])
+
+def final2_month(c):
+    """1st of the month: parameters of final scoring v2, fitted on everything before the month"""
+    t0 = time.time()
+    try:
+        import x2_final2 as F2
+        info = F2.monthly(c); runlog(c, None, "final2_month", info.pop("status", "ok"), t0, info.get("training_legs"), info=info)
+    except Exception:
+        tb = traceback.format_exc(); print(tb, flush=True); runlog(c, None, "final2_month", "error", t0, error=tb[-3000:])
 
 def pre(c, D):
     """before the legs exist: baseline and availability as of now"""
@@ -575,7 +600,7 @@ def main():
         try:
             if k == "auto": auto(c)
             elif k == "bundle": bundle(c, v)
-            elif k == "bundle_if_missing": get_bundle(c, v)
+            elif k == "bundle_if_missing": get_bundle(c, v); final2_month(c)
             elif k == "base": base_stage(c, v)
             elif k == "pre": pre(c, v)
             elif k == "score": score(c, v, "live")
