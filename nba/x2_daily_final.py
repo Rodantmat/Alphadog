@@ -423,6 +423,40 @@ def score(c, D, mode):
         status = "missed_pre_tip_partial"; print(f"::error::missed_pre_tip {D}: {int((~keep).sum())} legs belong to games already tipped", flush=True)
     runlog(c, D, mode, status, t0, int(keep.sum()), info=info)
     final2(c, D, L, pm, tip, keep, live)
+    playability(c, D, live)
+
+PLAY_COLS = (("side_status", "smallint"), ("special", "smallint"), ("prediction_market", "boolean"), ("evidence_ts", "timestamptz"), ("play_ok", "boolean"), ("play_rank", "smallint"))
+
+def playability(c, D, live):
+    """additive columns of x2_daily_final and x2_daily_final2 (docs X2_DAILY_SCORING.md, rules X2_PLAY_R1.md): the four flags of the leg in x2_legs;
+    play_ok = side_status 1 and special 0 and not a prediction market and not an alternate and board stamped before the tip (NULL = not classified);
+    play_rank = rank by score among the play_ok rows of one app and side of the date. Score and rank columns that existed before are not touched.
+    A failure here is logged and never touches the scores."""
+    t0 = time.time(); stage = "playability" if live else "playability_replay"
+    try:
+        have = {r[0] for r in c.execute(f"SELECT column_name FROM information_schema.columns WHERE table_schema=%s AND table_name='x2_legs'", tuple([R.rstrip(".")])).fetchall()}
+        if not {"side_status", "special", "prediction_market", "evidence_ts"} <= have:
+            runlog(c, D, stage, "no_leg_columns", t0, 0); return
+        info = {}
+        for t in ("x2_daily_final", "x2_daily_final2"):
+            cols = {r[0] for r in c.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=%s AND table_name=%s", (R.rstrip("."), t)).fetchall()}
+            if not cols: continue
+            if not {n for n, _ in PLAY_COLS} <= cols:
+                c.execute(f"ALTER TABLE {R}{t} " + ", ".join(f"ADD COLUMN IF NOT EXISTS {n} {ty}" for n, ty in PLAY_COLS))
+            with c.transaction():
+                c.execute(f"""UPDATE {R}{t} f SET side_status=l.side_status, special=l.special, prediction_market=l.prediction_market, evidence_ts=l.evidence_ts,
+                    play_ok = CASE WHEN l.side_status IS NULL THEN NULL ELSE l.side_status=1 AND l.special=0 AND NOT coalesce(l.prediction_market, false)
+                                   AND NOT l.is_alt AND coalesce(f.snapshot_ts < f.tip_utc, false) END, play_rank = NULL
+                    FROM {F.LEGS} l WHERE f.game_date=%s AND l.game_date=%s AND l.app=f.app AND l.name_key=f.name_key AND l.prop=f.prop AND l.line=f.line
+                    AND l.side=f.side::text AND l.playable AND l.line_type<>'promo'""", (D, D))
+                c.execute(f"""UPDATE {R}{t} f SET play_rank = r.rn FROM (SELECT ctid AS id, least(row_number() OVER (PARTITION BY app, side ORDER BY score DESC, name_key, prop, line), 32767) AS rn
+                    FROM {R}{t} WHERE game_date=%s AND play_ok AND score IS NOT NULL) r WHERE f.game_date=%s AND f.ctid=r.id""", (D, D))
+            n, ok, unk = c.execute(f"SELECT count(*), count(*) FILTER (WHERE play_ok), count(*) FILTER (WHERE side_status IS NULL) FROM {R}{t} WHERE game_date=%s", (D,)).fetchone()
+            info[t] = dict(rows=n, play_ok=ok, unclassified=unk)
+        runlog(c, D, stage, "ok", t0, info.get("x2_daily_final", {}).get("rows"), info=info)
+    except Exception:
+        tb = traceback.format_exc(); print(tb, flush=True); print("::warning::playability flags not written, the scores are not affected", flush=True)
+        runlog(c, D, stage, "error", t0, error=tb[-3000:])
 
 def final2(c, D, L, pm, tip, keep, live):
     """second, additional output: final scoring v2 (nba/x2_final2.py, docs X2_FINAL2.md) for the same legs. A failure here is logged and never touches the rows above"""
