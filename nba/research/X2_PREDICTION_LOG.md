@@ -140,3 +140,19 @@ Scheduled: 2026-12-25 15:55 UTC baseline DAY-layer check; 16:40 UTC early-slate 
 Streams at 18:35 (5): unpriced-leg edge (X2_UNPR_R1), direct leg-outcome ranking model (Opus, X2_LEGRANK_R1), Underdog validation (X2_UDV_R1, state to confirm), final scoring v2 on baseline v2.2 (Opus, X2_FINAL2 / x2_final2_*), forward tracker rules R40+ (FS-F2/F5/S5, H1) with freeze-time audit of R26-R39.
 
 Standing position: nothing meets the ROI bar; nothing certified for money. DB 85 GB. Production pipelines not touched.
+
+## 2026-12-24 18:35-20:00 Bogota (23:35 UTC - 01:00 UTC 12-25)
+
+Results landed (agent numbers unless CHECKED):
+- X2_UNPR_R1: 'unpriced' hypothesis NOT supported. Unpriced-only LESS top 10: every app x season interval includes zero; not better than all legs; same-prop same-day priced vs unpriced shows no difference; 2026-27 gain = new prop types. 0 of 10 pre-registered pass Holm. 44% of top-10 players appear on 2+ apps.
+- X2_UDV_R1 (Underdog attack): ranking skill real; flat top 10 +2.0/+4.9/+6.0, all +3.7 [1.1, 6.4]; 2-pick Standard top 10 +6.4 [0.9, 12.0], ~4.6 slips/day; ranks 11-20 about -1; Flex fails grouping luck; a 1.7% multiplier haircut on 2024-26 gives +2.2 [-0.4, 4.8]; fails multiple testing (>=480 variants tried). Honest size ~+2%/leg; ~600 slate days to confirm.
+- X2_LEGRANK_R1 (Opus): models trained directly on leg outcomes with line-relative features do not beat the plain baseline ranking; 0 of 10 pre-registered pass; depth not extended; only the baseline feature group helps in all seasons; 2026-27 PP/Betr profit sits in props added this season (PP top 20: +0.4 old, +8.5 new).
+- X2_PPBV_R1 (PrizePicks/Betr attack): PP half-point top 10 -3.2/+1.2/+2.9, all -0.6 [-3.1, 2.1] -> no edge under the live rule; whole lines +0.8/+3.0/+8.6 (+2.7 all); result depends on ranking input (2026-27: adj 8.6, core 2.6, v2.2 8.5); old props 2026-27 negative on every input; every PP structure under the live rule negative or ~0 over three seasons. Betr top 5: +4.4 / +9.5 replicate but input-dependent (9.5 / 7.4 / 0.8 / 1.9), old props negative, payout table unsettled. New-market LESS side closed far more often (More-only 16/27/24% vs 2-4%) -> playability audit launched (X2_PLAY_R1).
+- Forward registry: R40-R56 frozen (FS-F2/F5/S5 with strict and latest price twins, H1, depth top 10s, unpriced rules, Underdog 2-pick); R52 cannot score while sportsbook rows are stamped after the boards; freeze-time audit of R26-R39 recorded (stored 19:30, real 19:22; no picks affected). Selection code for R52-R56 added (dry run ok; MODE=run WRITE=0 ok).
+- X2_FINAL_PRODUCT_DRAFT.md round 3 (commit 9fb6f76): per-app honest estimates; file is at the 64 KB tool limit -> continue in X2_FINAL_PRODUCT_DRAFT_V2.md (one document, two files).
+- Correction: baseline replay evidence in x2_baseline_v2_runs is 46 ok replay runs on 45 dates with no failure (the agent's '44 of 44' was its own count).
+- Observation (production, not x2): 'NBA Final Chain' scheduled run 51676358321 (22:13 UTC 12-24) failed at verifier: grade.health_rows 2026-12-23 evening=FAIL (f=1,w=2). Not touched; owner informed.
+
+Streams at 20:00 (3): final scoring v2 on baseline v2.2 (Opus), top-10-pool cross-app portfolio (X2_PORT2_R1), playability audit (X2_PLAY_R1).
+
+Standing position: seven modelling routes exhausted; edge = small, top ~10 LESS legs/day per app, mostly new markets; under the PrizePicks half-point rule about zero; nothing meets the ROI bar; nothing certified for money. DB 85 GB.
