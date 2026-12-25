@@ -492,7 +492,7 @@ def risk_flat(X, stake):
 
 # ===================================================================== main
 def load():
-    cols = ("game_date::text d, app, player_id pid, name_key nk, prop, line, side, line_type lt, is_alt, team, opp, game_id, p_mkt, n_books, "
+    cols = ("game_date::text d, app, player_id pid, name_key nk, prop, line, side, line_type ltype, is_alt, team, opp, game_id, p_mkt, n_books, "
             "late_capture, extract(epoch FROM snapshot_ts) snap, mins_to_tip")
     A = q(f"SELECT {cols} FROM nba_research.x2_legs WHERE app IN ('prizepicks','betr') AND playable IS NOT FALSE AND line_type<>'promo' "
           "AND player_id IS NOT NULL", "legs")
@@ -512,7 +512,7 @@ def load():
     st_["lost"] = True
     A = A.merge(st_.drop_duplicates(key)[key + ["lost"]], on=key, how="left")
     A["priced"] = A.p_mkt.notna() & A.lost.isna()
-    return A.sort_values(["d", "app", "nk", "prop", "line", "side", "lt"], kind="stable").reset_index(drop=True)
+    return A.sort_values(["d", "app", "nk", "prop", "line", "side", "ltype"], kind="stable").reset_index(drop=True)
 
 
 def old_new(U):
@@ -548,10 +548,15 @@ def crosscheck(P_app):
             P = Q()
             P.status = np.array([{"W": 1, "L": 0}.get(s, -1) for s in stat], np.int8)
             legs = [{"status": s, "team": "T%d" % i, "game_id": "G%d" % i, "side": "less", "player": "p%d" % i, "line_type": "standard"} for i, s in enumerate(stat)]
+            mixed = [dict(x, side="more" if i == 0 else "less") for i, x in enumerate(legs)]
             name = struct if app == "prizepicks" else {"power": "perfect", "flex": "dynamic"}[struct]
-            for mode, table in (("conservative", "reduced" if app == "betr" else "std"), ("central", "std")):
+            # Betr: the imported code always uses the reduced table for all-Less, so the standard table is checked on mixed slips
+            checks = (("conservative", "reduced", legs), ("conservative", "std", mixed)) if app == "betr" else (("conservative", "std", legs), ("central", "std", legs))
+            for mode, table, lg in checks:
+                if app == "betr" and table == "std" and stat[0] in ("V", "T"):
+                    continue
                 try:
-                    theirs = SE.settle_slip(app, name, legs, mode=mode)
+                    theirs = SE.settle_slip(app, name, lg, mode=mode)
                 except Exception as e:
                     ex.append(str(e)[:120])
                     continue
@@ -576,7 +581,7 @@ def main():
     hp = hp.drop_duplicates(["d", "nk", "prop", "lk"])
     A = A.merge(hp[["d", "nk", "prop", "lk", "hp"]].assign(app="betr", side="U"), on=["d", "app", "nk", "prop", "lk", "side"], how="left")
     crosscheck(A)
-    reg = (A.lt == "regular") & ~A.alt
+    reg = (A.ltype == "regular") & ~A.alt
     U = A[reg & (A.side == "U")].copy()
     U["cls"] = old_new(U)
     U["half"] = np.abs(U.line.astype(float) - np.round(U.line.astype(float))) > 1e-6
@@ -697,11 +702,11 @@ def main():
     other = q("SELECT game_date::text d, name_key nk, prop, app, percentile_cont(0.5) WITHIN GROUP (ORDER BY line) oline FROM nba_research.x2_legs "
               "WHERE app IN ('prizepicks','underdog','betr') AND side='U' AND line_type='regular' AND NOT coalesce(is_alt,false) AND playable IS NOT FALSE "
               "GROUP BY 1,2,3,4", "otherlines")
-    gd = A[(A.lt.isin(["goblin", "demon"]) | A.alt)][["d", "app", "nk", "prop", "lk", "lt"]].drop_duplicates(["d", "app", "nk", "prop", "lk"])
+    gd = A[(A.ltype.isin(["goblin", "demon"]) | A.alt)][["d", "app", "nk", "prop", "lk", "ltype"]].drop_duplicates(["d", "app", "nk", "prop", "lk"])
     nreg = U.groupby(["d", "app", "nk", "prop"]).lk.nunique().rename("nreg").reset_index()
     for app, N in (("prizepicks", 10), ("prizepicks", 20), ("prizepicks", 30), ("betr", 5), ("betr", 10)):
         sel = select(U[U.app == app], "p_adj", N)
-        j = sel.merge(gd.rename(columns={"lt": "gd_lt"}), on=["d", "app", "nk", "prop", "lk"], how="left").merge(nreg, on=["d", "app", "nk", "prop"], how="left")
+        j = sel.merge(gd.rename(columns={"ltype": "gd_lt"}), on=["d", "app", "nk", "prop", "lk"], how="left").merge(nreg, on=["d", "app", "nk", "prop"], how="left")
         o = other[other.app != app].groupby(["d", "nk", "prop"]).oline.median().reset_index()
         j = j.merge(o, on=["d", "nk", "prop"], how="left")
         far = (j.line.astype(float) - j.oline >= np.maximum(2.0, .2 * j.oline))
@@ -710,7 +715,7 @@ def main():
             if not len(Y):
                 continue
             f = far.loc[Y.index]
-            emit("contam", app=app, N=N, period=per, legs=len(Y), not_regular=int((Y.lt != "regular").sum()), alt=int(Y.alt.sum()),
+            emit("contam", app=app, N=N, period=per, legs=len(Y), not_regular=int((Y.ltype != "regular").sum()), alt=int(Y.alt.sum()),
                  also_goblin_demon_row=int(Y.gd_lt.notna().sum()), multi_regular_lines=int((Y.nreg > 1).sum()),
                  line_far_above_other_apps=int(f.sum()), has_other_app=int(Y.oline.notna().sum()), roi=flat(Y).get("roi"),
                  roi_without_far=flat(Y[~f]).get("roi"), roi_without_multi=flat(Y[~(Y.nreg > 1)]).get("roi"))
@@ -772,7 +777,7 @@ def main():
     try:
         import nba_names
         close = q("SELECT game_date::text d, market_key, player, line, side FROM nba_market.board_snapshots WHERE bookmaker='prizepicks' "
-                  "AND snapshot_label='close' AND market_key NOT LIKE '%alternate%' AND market_key NOT LIKE '%promo%'", "close")
+                  "AND snapshot_label='close' AND player IS NOT NULL AND market_key NOT LIKE '%alternate%' AND market_key NOT LIKE '%promo%'", "close")
         PM = {"points": "points", "rebounds": "rebounds", "assists": "assists", "threes": "threes_made", "steals": "steals", "blocks": "blocks",
               "turnovers": "turnovers", "blocks_steals": "stocks", "points_rebounds": "pts_reb", "points_assists": "pts_ast",
               "rebounds_assists": "reb_ast", "points_rebounds_assists": "pra"}
