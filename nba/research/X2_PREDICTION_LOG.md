@@ -189,3 +189,10 @@ Streams at 20:50 (2): final scoring v2 on baseline v2.2 (Opus), payout reality (
 - Production observations (not x2, not touched): 'NBA Final Slips Health' run 51714557101 (03:08 UTC 12-25) failed: missing boards / no builder rows for 12-24 evening (CHECKED in the run log) - 12-24 had no NBA games; 'NBA Final Chain' verifier failure 22:13 UTC 12-24 (12-23 evening health flag).
 - No research stream running. Remaining: owner decisions; in-app read (blocked); forward paper-tracking from the 12-25 slate; after the early slate: playability columns in the x2 daily jobs, final score filtered on playability, settlement layer extended daily.
 - Scheduled: 13:00 UTC 12-25 morning check; 15:55 UTC DAY-layer check; 16:40 UTC early-slate chain.
+
+## 2026-12-25 08:00-11:56 Bogota (13:00-16:56 UTC) - first live slate
+
+- Overnight x2 jobs ran (baseline CORE for 12-25: 254 players; daily scoring pre-stage ok). Production 'NBA Final Chain' failed again 11:45 UTC at its verifier on the stored health row for 12-24 evening (no-game day; not x2; not touched).
+- 15:36 UTC: first LIVE baseline v2.2 DAY-layer build (status ok, 254 players) started by its own trigger.
+- 16:40-16:52 UTC: early-slate chain run by hand: legs 17,940 rows; daily final 15,870 legs (v1 and v2); forward tracker 307 picks, 34 rules, 49 players, all stored before the 17:00 UTC first tip. Details in X2_FORWARD_LOG.md.
+- DEFECT: the automatic scoring run after the legs job found nothing to do (gate); a manual dispatch was needed. To fix with the playability columns after the slate.
