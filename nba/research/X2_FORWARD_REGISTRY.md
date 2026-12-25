@@ -186,3 +186,19 @@ In R54 the logged pairing seed is md5(rule/date), written `md5(rule|date)` in th
 **Already covered, no new id:** X2UNPR-C10 PrizePicks = R48; X2UNPR-C10 Underdog = R49. X2_UDV_R1's main pick list (Underdog LESS, 1.0x main lines, availability-adjusted, top 10) = R49: in `x2_daily_final` every `regular` Underdog Under is 1.0x and no other line type is (checked 2026-12-23). Difference not covered: there is no stored "Prediction" flag to exclude. X2UNPR-G is a log field, not a rule (see above).
 
 **Audit, R26-R39 freeze time.** The stored `frozen_at` 19:30:00 UTC was a hand-set constant, later than the code commit 6b1d052f (already checked out at 19:22:32 UTC, run 51651910602) and than row registration (19:22:52 UTC). The first date they can select forward is 2026-12-25 (first tip 17:00 UTC), so no pick is affected. `frozen_at` and hashes are unchanged; `x2_fwd_rules.committed_at` (19:22:32, an upper bound of the commit time) and `audit_note` record it.
+
+## R57-R75: playable-only twins (frozen 2026-12-25 18:41:52 UTC, first date 2026-12-26)
+
+Each twin is its parent (same selector, pool, ranking, depth, price) plus one filter applied BEFORE ranking, from `x2_legs`: `side_status`=1, `special`=0, not `prediction_market`, not alternate (status 1 already means pre-game). "adj" twins also allow `special`=3 (PrizePicks adjusted_odds, which stored quotes show paid the standard table) and flag each pick in `pred_flag` (`adjusted_odds` / `standard`). A date with flags missing on more than 5% of the app's legs, or with no playable leg, is `input_missing`. No pass bar beyond the parent's. R1-R56 definitions, hashes, freeze times and stored picks are unchanged.
+
+| id | twin of | id | twin of | id | twin of |
+|---|---|---|---|---|---|
+| R57 | R48 | R62 | R31 | R67 | R42 |
+| R58 | R49 | R63 | R32 | R68 | R43 |
+| R59 | R50 | R64 | R33 | R69 | R44 |
+| R60 | R51 | R65 | R40 | R70 | R45 |
+| R61 | R30 | R66 | R41 | | |
+
+PrizePicks adj twins: R71 (R48), R72 (R30), R73 (R31), R74 (R32), R75 (R33).
+
+Dry run on 2026-12-25 (not forward evidence): all 19 selected. Thin pools: R63 and R64 had only 6 eligible legs, R61 gave 2 picks and R62 1 (half-point, standard, unadjusted PrizePicks legs are rare).
