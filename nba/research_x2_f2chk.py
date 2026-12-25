@@ -78,6 +78,15 @@ alt = E.is_alt.astype(str).isin(["t", "True"]).values; lts = E["lt"].astype(str)
 E["grp"] = np.where(np.isin(lts, ["goblin", "demon"]), lts, np.where(alt | (lts == "alternate"), "alt", "main"))
 E["y"] = np.where(E.st == "W", 1., np.where(E.st == "L", 0., np.nan))
 E["nk"] = E.nk.astype("category")
+for col in ("pid", "mult", "ts", "tip", "mins_to_tip", "p_mkt", "pw", "pl", "pt", "pb", "be", "ps", "cut", "fv"):
+    E[col] = pd.to_numeric(E[col], errors="coerce").astype(float)
+def flush():
+    c.execute(f"CREATE TABLE IF NOT EXISTS {NS}x2_f2chk_out (section text, row_no int, data jsonb)")
+    with c.transaction(), c.cursor() as cur:
+        cur.execute(f"TRUNCATE {NS}x2_f2chk_out")
+        with cur.copy(f"COPY {NS}x2_f2chk_out (section,row_no,data) FROM STDIN") as cp:
+            for i, (sec, d_) in enumerate(OUT): cp.write_row((sec, i, d_))
+    log("flushed", len(OUT))
 log("rows", len(E))
 
 # ------------------------------------------------------------------ 3 coverage and keys
@@ -178,7 +187,7 @@ for d in ["2025-01-15", "2025-11-20", "2026-01-15", "2026-03-11", "2026-10-28", 
     g = g.merge(first, on=["n", "prop", "line"], how="left")
     a_ = g[g.ps.notna() & g.cap.notna()]; b_ = g[g.ps.isna() & g.p_mkt.notna() & g.cap.notna()]
     emit("raw_book", [dict(date=d, strict_priced=int(g.ps.notna().sum()), matched_raw=len(a_), with_quote_at_or_before_board=int((a_.cap <= a_.ts+1).sum()), price_dropped_as_late=int((g.ps.isna() & g.p_mkt.notna()).sum()), late_matched=len(b_), late_all_quotes_after_board=int((b_.cap > b_.ts).sum()))])
-log("raw")
+log("raw"); flush()
 
 # ------------------------------------------------------------------ 4 scorecard
 def quality(E_, by, sec):
@@ -198,7 +207,7 @@ quality(E[E.split != "warm"], ["split", "app"], "quality_all")
 quality(E[(E.split != "warm") & (E.grp == "main")], ["split", "app"], "quality_main")
 quality(E[(E.grp == "main")], ["season", "app"], "quality_season")
 quality(E[(E.grp == "main") & (E.split != "warm")], ["split", "app", "side"], "quality_side")
-log("quality")
+log("quality"); flush()
 RANK = {"final": "pw", "latest": "pl", "base": "pb"}
 def pick(A, col):
     S = A[A[col].notna()].sort_values(["d", col, "nk", "prop", "line", "side"], ascending=[True, False, True, True, True, True], kind="stable").drop_duplicates(["d", "nk"])
@@ -286,7 +295,7 @@ for it in range(500):
 sims = np.array(sims)
 emit("matrix_sum", [dict(cells_examined=int(exam.sum()), cells_possible=int(exam.size), all_three=int(win.sum()), all_three_LESS=int(sum(win[i].sum() for i in range(nc) if names[i][1] == "U")), shuffle_mean=float(sims.mean()), shuffle_p95=float(np.quantile(sims, .95)), shuffle_p_ge_observed=float((sims >= win.sum()).mean()), pooled_base_rate_LESS=r5(S.y[(S.side == "U") & (S["prop"] == "ALL")].mean()), pooled_base_rate_MORE=r5(S.y[(S.side == "O") & (S["prop"] == "ALL")].mean()))])
 for (side, se), x in S[S["prop"] == "ALL"].groupby(["side", "season"]): emit("matrix_base", [dict(side=side, season=se, hit_all_ranks=r5(x.y.mean()), n=len(x), open_share_top20=r5((x[x.r <= 20].play == "P").mean()))])
-log("matrix")
+log("matrix"); flush()
 # ------------------------------------------------------------------ 6 daily = history, and the formula recomputed independently
 D = q(f"SELECT game_date d, app, name_key nk, prop, line::float8 line, side::text side, mult::float8 mult, break_even::float8 be, p_base::float8 pb, p_corr::float8 pc, p_tie::float8 pt, p_mkt_strict::float8 ps, p_mkt_latest::float8 pm, anchor::text an, anchor_latest::text al, p_win::float8 pw, ev::float8 ev, score::float8 sc, p_win_latest::float8 pl, score_latest::float8 scl, params_month, formula_version, pre_tip, extract(epoch from snapshot_ts)::float8 ts FROM {NS}x2_daily_final2 WHERE game_date='2026-12-23'")
 D["line"] = D.line.round(3)
@@ -326,9 +335,5 @@ pr = D.pivot_table(index=["app", "nk", "prop", "line"], columns="side", values=[
 emit("daily", [dict(pairs=len(pr), pc_sum_mad=float((pr["pc"]["O"]+pr["pc"]["U"]-1).abs().max()), pb_sum_max=float((pr["pb"]["O"]+pr["pb"]["U"]-1).abs().max()))])
 log("daily")
 # ------------------------------------------------------------------ store
-c.execute(f"CREATE TABLE IF NOT EXISTS {NS}x2_f2chk_out (section text, row_no int, data jsonb)")
-with c.transaction(), c.cursor() as cur:
-    cur.execute(f"TRUNCATE {NS}x2_f2chk_out")
-    with cur.copy(f"COPY {NS}x2_f2chk_out (section,row_no,data) FROM STDIN") as cp:
-        for i, (sec, d_) in enumerate(OUT): cp.write_row((sec, i, d_))
+flush()
 log("stored", len(OUT), c.execute(f"SELECT pg_total_relation_size('{NS}x2_f2chk_out')").fetchone()[0])
