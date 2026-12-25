@@ -28,7 +28,7 @@ def log(*a):
 
 
 CONN = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-CONN.execute("SET statement_timeout='900s'")
+CONN.execute("SET statement_timeout='1500s'")
 
 
 def q(sql, name=""):
@@ -436,7 +436,7 @@ def classify_raw(A, RS):
         V = A[A.app == app]
         want = {}
         for (d, snap), ix in V.groupby(["d", "snap"]).indices.items():
-            if app == "prizepicks":
+            if app in ("prizepicks", "betr"):  # betr snapshot_ts is the archive time, not the board file's fetched_at
                 i = np.searchsorted(ts_, snap + 1, side="right") - 1
                 ok = i >= 0 and snap - ts_[i] <= 6 * 3600
             else:
@@ -478,6 +478,7 @@ def classify_raw(A, RS):
             A.loc[idx, "src"] = "raw"
         log(app, "verified rows", int((A[A.app == app].src == "raw").sum()), "of", int((A.app == app).sum()))
     L = pd.DataFrame(lag, columns=["app", "d", "lag", "n"])
+    emit("betr_lags", rows=L[L.app == "betr"][["d", "lag", "n"]].to_dict("records"))
     for app, g in L.groupby("app"):
         emit("capture_match", app=app, captures=len(g), legs=int(g.n.sum()), median_lag_s=float(g.lag.median()), max_lag_s=float(g.lag.max()),
              captures_lag_over_1h=int((g.lag > 3600).sum()))
@@ -550,6 +551,7 @@ def build():
         for r in A[["d", "app", "nk", "prop", "line", "side", "st", "why", "src"]].itertuples(index=False, name=None):
             cp.write_row(r[:6] + (r[6] == "P",) + r[6:])
     CONN.execute("CREATE INDEX x2_play_legs_d ON nba_research.x2_play_legs (app, game_date)")
+    CONN.execute("ANALYZE nba_research.x2_play_legs")
     log("x2_play_legs written", len(A))
 
 
@@ -607,12 +609,19 @@ PERIODS = [("2024-25", "2024-07-01", "2025-07-01"), ("2025-26", "2025-07-01", "2
 
 def measure():
     A = q("SELECT l.game_date::text d, l.season, l.app, l.player_id pid, l.name_key nk, l.prop, l.line, l.side, l.line_type ltype, l.mult, "
-          "p.status::text st, p.reason why, p.src, s.status::text status "
-          "FROM nba_research.x2_legs l JOIN nba_research.x2_play_legs p ON p.app=l.app AND p.game_date=l.game_date AND p.name_key=l.name_key "
-          "AND p.prop=l.prop AND p.line=l.line AND p.side=l.side::\"char\" LEFT JOIN nba_research.x2_settle_legs s ON s.app=l.app AND "
+          "s.status::text status FROM nba_research.x2_legs l LEFT JOIN nba_research.x2_settle_legs s ON s.app=l.app AND "
           "s.game_date=l.game_date AND s.name_key=l.name_key AND s.prop=l.prop AND s.line=l.line AND s.side=l.side "
           "WHERE l.app IN ('prizepicks','underdog','betr') AND l.line_type='regular' AND l.is_alt IS NOT TRUE AND l.playable IS NOT FALSE "
           "AND l.player_id IS NOT NULL", "regular pool")
+    A["lk"] = lk(A.line)
+    PL = q("SELECT game_date::text d, app, name_key nk, prop, line, side::text side, status::text st, reason why, src FROM nba_research.x2_play_legs "
+           "WHERE app IN ('prizepicks','underdog','betr')", "playability")
+    PL["lk"] = lk(PL.line)
+    keys = ["d", "app", "nk", "prop", "lk", "side"]
+    A = A.merge(PL.drop(columns="line").drop_duplicates(keys), on=keys, how="left")
+    log("pool without playability row", int(A.st.isna().sum()))
+    A["st"], A["why"], A["src"] = A.st.fillna("U"), A.why.fillna("no_play_row"), A.src.fillna("none")
+    del PL
     A = A.drop_duplicates(["d", "app", "nk", "prop", "line", "side"]).reset_index(drop=True)
     A["status"] = A.status.fillna("N")
     A["pid"] = A.pid.astype(int)
@@ -693,9 +702,8 @@ def measure():
             emit("fs", variant=v, app=a, sel=tag, arm="as_stored", reasons=X.groupby(["st", "why"]).size().reset_index(name="n").to_dict("records"), **stats(X, days))
             emit("fs", variant=v, app=a, sel=tag, arm="a_drop_strict", **stats(X[X.st == "P"], days))
     # counts
-    C = q("SELECT p.app, l.season, p.side::text side, p.status::text st, p.reason why, p.src, p.prop, count(*) n FROM nba_research.x2_play_legs p "
-          "JOIN nba_research.x2_legs l ON l.app=p.app AND l.game_date=p.game_date AND l.name_key=p.name_key AND l.prop=p.prop AND l.line=p.line "
-          "AND l.side=p.side::text GROUP BY 1,2,3,4,5,6,7", "counts")
+    C = q("SELECT app, CASE WHEN game_date < '2025-07-01' THEN '2024-25' WHEN game_date < '2026-07-01' THEN '2025-26' ELSE '2026-27' END season, "
+          "side::text side, status::text st, reason why, src, prop, count(*) n FROM nba_research.x2_play_legs GROUP BY 1,2,3,4,5,6,7", "counts")
     C["cls"] = [cls.get((a, p), "not_in_regular_pool") for a, p in zip(C.app, C["prop"])]
     C["grp"] = [prop_group(p) for p in C["prop"]]
     for keys, sec in ((["app", "season", "side", "st"], "counts"), (["app", "season", "side", "grp", "cls", "st"], "counts_prop"),
