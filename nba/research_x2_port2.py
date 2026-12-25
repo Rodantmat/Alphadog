@@ -39,9 +39,25 @@ PERIODS = {"2024-25": lambda d: d < "2025-07-01",
 
 # ------------------------------------------------------------------ frozen list (name|components|c|K|T), chosen on STAGE=dev only
 # component = POOL<N>:<S|F><k>u<u>   S = Power / Standard / Max / Perfect, F = Flex
+# Chosen on the STAGE=dev run (data to 2026-01-31 only) and committed before STAGE=final loaded anything later.
+# Development, top 10, one use per leg: Underdog Standard 2 +5.0% [-1.8, 12.0]; PrizePicks half-point Flex 5 +38.9% [-10.3, 94.3]
+# (about 1 slip a day); Betr NEGATIVE in every structure (Perfect 3 -6.3% [-28.6, 18.3] is the least bad). Fliff / Sleeper have no
+# development data: their place in P11 is fixed a priori (top 10, 2-pick Max, one use per leg).
 FROZEN = """
+P01 best PrizePicks|PPH10:F5u1|99|9999|1000
+P02 best Underdog|UD10:S2u1|99|9999|1000
+P03 best Betr|BE10:S3u1|99|9999|1000
+P04 combined, natural, player once across apps|PPH10:F5u1,UD10:S2u1,BE10:S3u1|1|9999|1000
+P05 combined, player up to 2 slips|PPH10:F5u1,UD10:S2u1,BE10:S3u1|2|9999|1000
+P06 combined, legs used twice|PPH10:F5u2,UD10:S2u2,BE10:S3u2|2|9999|1000
+P07 combined, legs 3x, player 3|PPH10:F5u3,UD10:S2u3,BE10:S3u3|3|9999|1000
+P08 Underdog legs used twice|UD10:S2u2|99|9999|1000
+P09 PrizePicks Flex4 + Underdog Std2, twice|PPH10:F4u2,UD10:S2u2|2|9999|1000
+P10 4-pick Flex, three apps, twice|PPH10:F4u2,UD10:F4u2,BE10:F4u2|2|9999|1000
+P11 add-on five apps (Fliff, Sleeper unproven)|PPH10:F5u1,UD10:S2u1,BE10:S3u1,FL10:S2u1,SL10:S2u1|2|9999|1000
+P12 diluted to rank 30|PPH30:F4u1,UD30:S2u2,BE30:S3u1|2|9999|1000
 """
-DEVBEST = ""     # per-app best structure on development, e.g. "PPH:F5,UD:F4,BE:S5"
+DEVBEST = "PPH:F5,UD:S2,BE:S3"
 
 
 def log(*a):
@@ -667,6 +683,7 @@ def study_frontier(sim, out, families):
 def families():
     fam = {"2-3 pick (PP Power3, UD Std2, BE Perfect3)": [parse(x) for x in ("PPH10:S3u1", "UD10:S2u1", "BE10:S3u1")],
            "4-pick Flex (PP, UD, BE)": [parse(x) for x in ("PPH10:F4u1", "UD10:F4u1", "BE10:F4u1")]}
+    fam["Underdog only, Standard 2"] = [parse("UD10:S2u1")]
     if DEVBEST:
         fam["dev-best per app"] = [parse(x.split(":")[0] + "10:" + x.split(":")[1] + "u1") for x in DEVBEST.split(",")]
     return fam
