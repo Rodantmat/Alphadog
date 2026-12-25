@@ -126,3 +126,12 @@ R1-R3 are likely to be far slower than shown: Underdog 1.0x Under lines have nea
 | R39 | 2020 | 20 | 12 | 7 | 1 | 19 / 1 | 6 |
 
 **To collect forward days.** `MODE=run` must run before the first tip, after `x2_daily_final` has `pre_tip` rows and (R34, R39) after layer D of the day exists. No schedule was created here. On 12-25 the first tip is 17:00 UTC; if the legs or layer D are not there by then, R26+ record `missed_pre_tip` or `input_missing` and no pick. A (rule, date) once selected is never reselected.
+
+## 2026-12-24 (later): R40-R56 added, R26-R39 freeze audit
+- R40-R51 in the script (commit b295bfce, blob 6ccab513), frozen 23:48:50-51 UTC. R52-R56 (X2_UNPR_R1, X2_UDV_R1) registered by SQL as definitions only: no selection code yet. See the registry.
+- R1-R39: all 40 definition hashes and the `x2_fwd_picks` rows of R1-R12 are identical before and after (per-rule row fingerprint). R26-R39 had no picks.
+- `MODE=fsprep` (run 51688279076): FS training cache 2026-10-20..12-22, week 12-21 fits (Fliff 77,768 legs, Sleeper 200,430).
+- Dry run 2026-12-23 (run 51688839035, `x2_fwd_dryrun` only, replay data, not evidence). Picks (hit-miss-void): R40 10 (5-5-0), R41 10 (5-5-0), R42 5 (3-2-0), R43 5 (3-2-0), R44 5 (1-4-0), R45 5 (1-4-0), R46 7 (5-2-0), R47 13 (8-5-0), R48 10 (7-3-0), R49 10 (5-5-0), R50 10 (8-2-0), R51 5 (5-0-0).
+- `MODE=run WRITE=0` (run 51689456696) finished without error; the daily workflow still calls `python -u nba/research_x2_forward.py` with `MODE=run`.
+- Freeze audit R26-R39: stored 19:30:00 UTC is later than the real freeze (commit checked out 19:22:32, rows 19:22:52); noted in `x2_fwd_rules.committed_at` / `audit_note`, nothing else changed.
+- Open: no `x2_daily_final` rows for 2026-12-25 yet (first tip 17:00 UTC; without pre-tip rows the day logs `missed_pre_tip`). FS weekly refit from 2026-12-28 needs the prior days graded in `x2_legs`, else `input_missing` and retried. R46-R47 need a daily minrisk scorer. R52-R56 need code. Slips and control legs are stored just after the picks, in a separate transaction: check the run log for `slips / control not stored`.
