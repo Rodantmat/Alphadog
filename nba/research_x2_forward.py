@@ -2144,6 +2144,134 @@ def forward_new(days):
             log(f"R52-R56 grading / report failed: {type(e).__name__}: {e}"[:400])
 
 
+# ====================================================================== R57-R75: playable-only twins (2026-12-25; no line above is edited)
+# Each twin runs its parent's selector, pool, ranking, depth and price, with one filter applied BEFORE ranking from the flags the legs job
+# stores on nba_research.x2_legs (nba/research/X2_PLAY_R1.md). Freeze time = first registration. First date they can score: 2026-12-26.
+PLAY_FIRST_DATE = "2026-12-26"
+_PLAY_TXT = (". PLAYABLE TWIN of %s: the definition above, plus, before ranking, only legs whose flags in nba_research.x2_legs say side_status = 1 "
+             "(the app states the side is open), %s, not a prediction market, main (non-alternate) pre-game line. A date on which more than 5%% of "
+             "the app's posted legs have no flag is not scored (input missing)")
+_PLAY_SPECIAL = {"strict": "special = 0",
+                 "adj": "special = 0 or 3 (adjusted_odds is allowed because stored quotes show those legs paid the standard table; each such pick "
+                        "is flagged pred_flag = 'adjusted_odds')"}
+_PLAY = {"rid": None}                   # the twin being selected
+
+
+def play_filter(f):
+    """no-op unless a playable twin is being selected."""
+    rid = _PLAY["rid"]
+    if rid is None:
+        return f
+    app, mode, d = NEW_RULES[rid]["app"], NEW_RULES[rid]["par"]["play"], str(f.game_date.iloc[0])[:10]
+    if conn.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema='nba_research' AND table_name='x2_legs' "
+                    "AND column_name IN ('side_status','special','prediction_market')").fetchone()[0] < 3:
+        raise InputMissing("nba_research.x2_legs has no playability columns")
+    L = qc(f"SELECT name_key, prop, line::float8 AS line, side, side_status, special, prediction_market, is_alt FROM nba_research.x2_legs "
+           f"WHERE game_date='{d}' AND app='{app}' AND playable AND line_type<>'promo'")
+    none = int(L.side_status.isna().sum())
+    if not len(L) or none > 0.05 * len(L):
+        raise InputMissing(f"playability flags missing on {none} of {len(L)} {app} legs of x2_legs")
+    ok = L[(L.side_status == 1) & pd.to_numeric(L.special, errors="coerce").isin([0, 3] if mode == "adj" else [0])
+           & ~truthy(L.prediction_market) & ~truthy(L.is_alt)]
+    keys = set(zip(ok.name_key.astype(str), ok["prop"], ok.line.round(2), ok.side))
+    f = f[[k in keys for k in zip(f.name_key.astype(str), f["prop"], f.line.astype(float).round(2), f.side)]].copy()
+    if not len(f):
+        raise InputMissing(f"no playable {app} leg of the rule's kind in x2_daily_final for the date")
+    return f
+
+
+_daily_rows0, _day_frame0 = daily_rows, day_frame
+
+
+def daily_rows(d, app, live):
+    return play_filter(_daily_rows0(d, app, live))
+
+
+def day_frame(d, app, live, where=""):
+    return play_filter(_day_frame0(d, app, live, where))
+
+
+def _twin_selector(fn):
+    def select(rid, d, days, live):
+        _PLAY["rid"] = rid if NEW_RULES[rid]["par"].get("play") else None
+        try:
+            return fn(rid, d, days, live)
+        finally:
+            _PLAY["rid"] = None
+    return select
+
+
+for _k in ("rank", "fs", "depth"):
+    SELECTORS[_k] = _twin_selector(SELECTORS[_k])
+
+for _rid, _parent, _mode in ([("R%d" % (57 + i), p_, "strict") for i, p_ in enumerate(
+        ("R48", "R49", "R50", "R51", "R30", "R31", "R32", "R33", "R40", "R41", "R42", "R43", "R44", "R45"))]
+        + [("R%d" % (71 + i), p_, "adj") for i, p_ in enumerate(("R48", "R30", "R31", "R32", "R33"))]):
+    _p = NEW_RULES[_parent]
+    _add(_rid, NR(_p["code"] + ("-PLAY" if _mode == "strict" else "-PLAYADJ"), _p["kind"], _p["app"], _p["n"], "X2_PLAY_R1 twin of " + _parent,
+                  "Playable-only twin of %s: the parent can pick sides an app does not offer." % _parent,
+                  _p["text"] + _PLAY_TXT % (_parent, _PLAY_SPECIAL[_mode]), _p["needs"], _p["side"],
+                  **{**_p["par"], "play": _mode, "twin_of": _parent}))
+_TWINS = {rid for rid, r in NEW_RULES.items() if r["par"].get("play")}
+
+
+def flag_adjusted(table, date_cond, day):
+    """pred_flag of the picks of the adj twins: 'adjusted_odds' or 'standard'."""
+    ids = sorted(rid for rid in _TWINS if NEW_RULES[rid]["par"]["play"] == "adj")
+    conn.execute(f"UPDATE nba_research.{table} p SET pred_flag = CASE WHEN EXISTS (SELECT 1 FROM nba_research.x2_legs l WHERE l.game_date=p.game_date "
+                 "AND l.app=p.app AND l.name_key=p.name_key AND l.prop=p.prop AND l.line=p.line AND l.side=p.side::text AND l.special=3) "
+                 f"THEN 'adjusted_odds' ELSE 'standard' END WHERE p.rule_id = ANY(%s) AND p.rank IS NOT NULL AND p.pred_flag IS NULL AND {date_cond}",
+                 (ids, day))
+
+
+_run_new2, _dry2, _fs_report0 = run_new, dry, fs_report
+
+
+def run_new(days, board, bad):
+    early = [d for d in board if d < PLAY_FIRST_DATE]        # the twins write nothing for dates before their first date
+    if early:
+        _run_new2(days, early, set(bad) | _TWINS)
+    late = [d for d in board if d >= PLAY_FIRST_DATE]
+    if late:
+        _run_new2(days, late, bad)
+    if WRITE and late:
+        try:
+            flag_adjusted("x2_fwd_picks", "p.game_date >= %s", PLAY_FIRST_DATE)
+        except Exception as e:
+            log(f"adjusted_odds flags not stored: {type(e).__name__}: {e}"[:300])
+
+
+def fs_report():
+    """the report's control join names R44 / R45 as the Sleeper rules; their twins are Sleeper rules too."""
+    global qc
+    q0 = qc
+    ids = ",".join("'%s'" % rid for rid, r in NEW_RULES.items() if r["kind"] == "fs" and r["app"] == "sleeper")
+    qc = lambda sql: q0(sql.replace("c.rule_id IN ('R44','R45')", "c.rule_id IN (%s)" % ids))
+    try:
+        _fs_report0()
+    finally:
+        qc = q0
+
+
+def dry(days, d):
+    _dry2(days, d)
+    try:
+        flag_adjusted("x2_fwd_dryrun", "p.game_date = %s", d)
+        md("")
+        md("## Playable twins dry run (not forward evidence)")
+        md("| twin | parent | filter | status | pool | picks | adjusted_odds | picks also in the parent's list |")
+        md("|---|---|---|---|---|---|---|---|")
+        for rid in sorted(_TWINS):
+            par = NEW_RULES[rid]["par"]
+            x = conn.execute("""SELECT max(status), max(n_pool), count(rank), count(*) FILTER (WHERE pred_flag='adjusted_odds'),
+                count(*) FILTER (WHERE rank IS NOT NULL AND EXISTS (SELECT 1 FROM nba_research.x2_fwd_dryrun q WHERE q.rule_id=%s AND q.game_date=t.game_date
+                AND q.name_key=t.name_key AND q.prop=t.prop AND q.line=t.line AND q.side=t.side)) FROM nba_research.x2_fwd_dryrun t
+                WHERE rule_id=%s AND game_date=%s""", (par["twin_of"], rid, d)).fetchone()
+            md(f"| {rid} | {par['twin_of']} | {par['play']} | " + " | ".join(str(v) for v in x) + " |")
+    except Exception as e:
+        log(f"playable twins dry report failed: {type(e).__name__}: {e}"[:400])
+
+
 if __name__ == "__main__":
     bs = baselines() if MODE != "dry" else []
     days = Days() if MODE != "fsprep" else None
