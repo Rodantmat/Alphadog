@@ -66,6 +66,10 @@ def lk(s):
 
 
 # ===================================================================== probability
+def arr(s, n):
+    return np.array([np.fromstring(str(x)[1:-1].replace("NULL", "nan"), sep=",") for x in s], dtype=float).reshape(len(s), n)
+
+
 LEG2 = {"points": "pts", "rebounds": "reb", "assists": "ast", "threes_made": "fg3m", "threes_attempted": "fg3a", "steals": "stl",
         "blocks": "blk", "turnovers": "tov", "fga": "fga", "fgm": "fgm", "fta": "fta", "ftm": "ftm", "two_pointers_attempted": "fg2a",
         "two_pointers_attempts": "fg2a", "two_pointers_made": "fg2m", "oreb": "oreb", "dreb": "dreb", "personal_fouls": "pf",
@@ -544,15 +548,65 @@ def build():
     A.loc[started, ["st", "why"]] = ["N", "started_at_capture"]
     emit("raw_stats", **{k: int(v) for k, v in RS.items() if not k.startswith("nomatch")})
     emit("nomatch", rows={k[8:]: int(v) for k, v in RS.items() if k.startswith("nomatch")})
+    P = A[["d", "app", "nk", "prop", "line", "side", "st", "why", "src"]].copy()
+    store(A)
+    return P
+
+
+def store(A):
+    """Compact form: only the legs whose status differs from what x2_legs columns already imply are stored (x2_play_legs, smallint codes);
+    nba_research.x2_play_v derives the rest. Dates after the audited range read as UNKNOWN, never as playable."""
+    cut = str(A.d.max())
+    alt = A.alt | A.ltype.isin(["goblin", "demon", "alternate", "promo"])
+    hist = A.d < "2026-07-01"
+    d_why = np.select([A.hidden, hist & (alt | ((A.app == "underdog") & (A.ltype != "regular"))), hist, alt],
+                      ["ud_hidden_rung", "hist_alt_or_special", "hist_listed_no_status", "alt_line_type"], "open")
+    d_st = np.select([A.hidden, hist & (alt | ((A.app == "underdog") & (A.ltype != "regular"))), hist, alt], ["N", "S", "U", "S"], "P")
+    d_src = np.select([hist, A.app == "fliff"], ["hist", "fliff_table"], "raw")
+    exc = (A.st.to_numpy() != d_st) | (A.src.to_numpy() != d_src)
+    whys = {("P", "open"), ("S", "alt_line_type"), ("S", "hist_alt_or_special"), ("U", "hist_listed_no_status"), ("N", "ud_hidden_rung"),
+            ("U", "not_audited")}
+    whys |= set(map(tuple, A.loc[exc, ["st", "why"]].drop_duplicates().to_numpy().tolist()))
+    whys = sorted(whys)
+    code = {w: i + 1 for i, w in enumerate(whys)}
+    srcs = {"hist": 1, "raw": 2, "fliff_table": 3, "archive_row": 4}
+    CONN.execute("DROP VIEW IF EXISTS nba_research.x2_play_v")
     CONN.execute("DROP TABLE IF EXISTS nba_research.x2_play_legs")
-    CONN.execute("CREATE TABLE nba_research.x2_play_legs (game_date date NOT NULL, app text NOT NULL, name_key text NOT NULL, prop text NOT NULL, "
-                 "line real NOT NULL, side \"char\" NOT NULL, playable boolean NOT NULL, status \"char\" NOT NULL, reason text NOT NULL, src text NOT NULL)")
-    with CONN.cursor() as cur_, cur_.copy("COPY nba_research.x2_play_legs FROM STDIN") as cp:
-        for r in A[["d", "app", "nk", "prop", "line", "side", "st", "why", "src"]].itertuples(index=False, name=None):
-            cp.write_row(r[:6] + (r[6] == "P",) + r[6:])
-    CONN.execute("CREATE INDEX x2_play_legs_d ON nba_research.x2_play_legs (app, game_date)")
+    CONN.execute("DROP TABLE IF EXISTS nba_research.x2_play_codes")
+    CONN.execute("CREATE TABLE nba_research.x2_play_codes (kind text NOT NULL, code smallint NOT NULL, status \"char\", meaning text NOT NULL)")
+    with CONN.cursor() as cur, cur.copy("COPY nba_research.x2_play_codes FROM STDIN") as cp:
+        for (st_, why), i in code.items():
+            cp.write_row(("reason", i, st_, why))
+        for nm, i in srcs.items():
+            cp.write_row(("src", i, None, nm))
+    CONN.execute("CREATE TABLE nba_research.x2_play_legs AS SELECT game_date, app, name_key, prop, line, side FROM nba_research.x2_legs WHERE false")
+    CONN.execute("ALTER TABLE nba_research.x2_play_legs ADD COLUMN rsn smallint NOT NULL, ADD COLUMN src smallint NOT NULL")
+    E = A.loc[exc, ["d", "app", "nk", "prop", "line", "side", "st", "why", "src"]]
+    with CONN.cursor() as cur, cur.copy("COPY nba_research.x2_play_legs FROM STDIN") as cp:
+        for r in E.itertuples(index=False, name=None):
+            cp.write_row(r[:6] + (code[(r[6], r[7])], srcs[r[8]]))
+    CONN.execute("CREATE UNIQUE INDEX x2_play_legs_k ON nba_research.x2_play_legs (app, game_date, name_key, prop, line, side)")
     CONN.execute("ANALYZE nba_research.x2_play_legs")
-    log("x2_play_legs written", len(A))
+    alt_sql = "(l.is_alt IS TRUE OR l.line_type IN ('goblin','demon','alternate','promo'))"
+    hsp = f"({alt_sql} OR (l.app='underdog' AND l.line_type<>'regular'))"
+    default = (f"CASE WHEN l.game_date > DATE '{cut}' THEN {code[('U', 'not_audited')]} WHEN l.playable IS FALSE THEN {code[('N', 'ud_hidden_rung')]} "
+               f"WHEN l.game_date < DATE '2026-07-01' THEN CASE WHEN {hsp} THEN {code[('S', 'hist_alt_or_special')]} ELSE {code[('U', 'hist_listed_no_status')]} END "
+               f"WHEN {alt_sql} THEN {code[('S', 'alt_line_type')]} ELSE {code[('P', 'open')]} END")
+    CONN.execute("CREATE VIEW nba_research.x2_play_v AS SELECT z.game_date, z.app, z.name_key, z.prop, z.line, z.side, c.status, (c.status='P') AS playable, "
+                 "c.meaning AS reason, s.meaning AS src FROM (SELECT l.game_date, l.app, l.name_key, l.prop, l.line, l.side, "
+                 f"COALESCE(e.rsn, ({default})::smallint) AS rsn, COALESCE(e.src, (CASE WHEN l.game_date < DATE '2026-07-01' THEN 1 WHEN l.app='fliff' THEN 3 ELSE 2 END)::smallint) AS src "
+                 "FROM nba_research.x2_legs l LEFT JOIN nba_research.x2_play_legs e ON e.app=l.app AND e.game_date=l.game_date AND e.name_key=l.name_key "
+                 "AND e.prop=l.prop AND e.line=l.line AND e.side=l.side WHERE l.app IN ('prizepicks','underdog','betr','sleeper','fliff')) z "
+                 "JOIN nba_research.x2_play_codes c ON c.kind='reason' AND c.code=z.rsn JOIN nba_research.x2_play_codes s ON s.kind='src' AND s.code=z.src")
+    sizes = {t: int(CONN.execute(f"SELECT pg_total_relation_size('nba_research.{t}')").fetchone()[0]) for t in ("x2_play_legs", "x2_play_codes", "x2_play_out")}
+    log("exceptions written", len(E), "of", len(A), sizes)
+    emit("storage", exceptions=len(E), legs=len(A), audited_to=cut, bytes=sizes)
+    try:
+        V = q("SELECT app, status::text st, count(*) n FROM nba_research.x2_play_v GROUP BY 1,2", "view check")
+        m = A.groupby(["app", "st"]).size().reset_index(name="mem").merge(V, on=["app", "st"], how="outer").fillna(0)
+        emit("view_check", rows=m.to_dict("records"), mismatch=int((m.mem - m.n).abs().sum()))
+    except Exception as e:
+        emit("view_check", error=str(e)[:200])
 
 
 # ===================================================================== measure
@@ -607,15 +661,21 @@ PERIODS = [("2024-25", "2024-07-01", "2025-07-01"), ("2025-26", "2025-07-01", "2
            ("all", "2000-01-01", "2100-01-01")]
 
 
-def measure():
+def season_of(d):
+    d = np.asarray(d, dtype=str)
+    return np.where(d < "2025-07-01", "2024-25", np.where(d < "2026-07-01", "2025-26", "2026-27"))
+
+
+def measure(P_):
     A = q("SELECT l.game_date::text d, l.season, l.app, l.player_id pid, l.name_key nk, l.prop, l.line, l.side, l.line_type ltype, l.mult, "
           "s.status::text status FROM nba_research.x2_legs l LEFT JOIN nba_research.x2_settle_legs s ON s.app=l.app AND "
           "s.game_date=l.game_date AND s.name_key=l.name_key AND s.prop=l.prop AND s.line=l.line AND s.side=l.side "
           "WHERE l.app IN ('prizepicks','underdog','betr') AND l.line_type='regular' AND l.is_alt IS NOT TRUE AND l.playable IS NOT FALSE "
           "AND l.player_id IS NOT NULL", "regular pool")
     A["lk"] = lk(A.line)
-    PL = q("SELECT game_date::text d, app, name_key nk, prop, line, side::text side, status::text st, reason why, src FROM nba_research.x2_play_legs "
-           "WHERE app IN ('prizepicks','underdog','betr')", "playability")
+    if P_ is None:
+        P_ = q("SELECT game_date::text d, app, name_key nk, prop, line, side, status::text st, reason why, src FROM nba_research.x2_play_v", "playability")
+    PL = P_[P_.app.isin(["prizepicks", "underdog", "betr"])].copy()
     PL["lk"] = lk(PL.line)
     keys = ["d", "app", "nk", "prop", "lk", "side"]
     A = A.merge(PL.drop(columns="line").drop_duplicates(keys), on=keys, how="left")
@@ -689,9 +749,12 @@ def measure():
         t = g.groupby("kind").n.sum()
         emit("more_only", app=a, season=s, cls=c_, n=int(t.sum()), more_only=float(t.get("more_only", 0) / t.sum()), less_only=float(t.get("less_only", 0) / t.sum()))
     # Fliff / Sleeper price-aware picks (stored outputs of X2_FS_R1)
-    F = q("SELECT f.variant, f.app, f.d::text d, f.rk, f.prop, f.line, f.side, f.mult, f.status, coalesce(p.status::text,'U') st, coalesce(p.reason,'no_leg') why "
-          "FROM nba_research.x2_fs_picks f LEFT JOIN nba_research.x2_play_legs p ON p.app=f.app AND p.game_date=f.d AND p.name_key=f.name_key "
-          "AND p.prop=f.prop AND p.line=f.line AND p.side=f.side::\"char\"", "fs picks")
+    F = q("SELECT variant, app, d::text d, rk, name_key nk, prop, line, side, mult, status FROM nba_research.x2_fs_picks", "fs picks")
+    F["lk"] = lk(F.line)
+    FP = P_[P_.app.isin(["fliff", "sleeper"])][["d", "app", "nk", "prop", "line", "side", "st", "why"]].copy()
+    FP["lk"] = lk(FP.line)
+    F = F.merge(FP.drop(columns="line").drop_duplicates(keys), on=keys, how="left")
+    F["st"], F["why"] = F.st.fillna("U"), F.why.fillna("no_leg")
     F["be"] = 1 / F.mult.astype(float)
     for (v, a), g in F.groupby(["variant", "app"]):
         for tag, X in (("top10", g[g.rk <= 10]), ("top5", g[g.rk <= 5]),
@@ -702,8 +765,7 @@ def measure():
             emit("fs", variant=v, app=a, sel=tag, arm="as_stored", reasons=X.groupby(["st", "why"]).size().reset_index(name="n").to_dict("records"), **stats(X, days))
             emit("fs", variant=v, app=a, sel=tag, arm="a_drop_strict", **stats(X[X.st == "P"], days))
     # counts
-    C = q("SELECT app, CASE WHEN game_date < '2025-07-01' THEN '2024-25' WHEN game_date < '2026-07-01' THEN '2025-26' ELSE '2026-27' END season, "
-          "side::text side, status::text st, reason why, src, prop, count(*) n FROM nba_research.x2_play_legs GROUP BY 1,2,3,4,5,6,7", "counts")
+    C = P_.assign(season=season_of(P_.d)).groupby(["app", "season", "side", "st", "why", "src", "prop"]).size().reset_index(name="n")
     C["cls"] = [cls.get((a, p), "not_in_regular_pool") for a, p in zip(C.app, C["prop"])]
     C["grp"] = [prop_group(p) for p in C["prop"]]
     for keys, sec in ((["app", "season", "side", "st"], "counts"), (["app", "season", "side", "grp", "cls", "st"], "counts_prop"),
@@ -729,10 +791,11 @@ def main():
     CONN.execute("CREATE TABLE IF NOT EXISTS nba_research.x2_play_out (id bigserial PRIMARY KEY, section text, data jsonb, at timestamptz default now())")
     if MODE == "all":
         CONN.execute("TRUNCATE nba_research.x2_play_out")
-        build()
+        P_ = build()
     else:
-        CONN.execute("DELETE FROM nba_research.x2_play_out WHERE section NOT IN ('capture_match','raw_stats','nomatch','started','flag_vs_raw')")
-    measure()
+        P_ = None
+        CONN.execute("DELETE FROM nba_research.x2_play_out WHERE section NOT IN ('capture_match','raw_stats','nomatch','started','flag_vs_raw','betr_lags','storage','view_check')")
+    measure(P_)
     emit("done", seconds=time.time() - T0)
     log("DONE")
 
