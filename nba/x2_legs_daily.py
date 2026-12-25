@@ -361,7 +361,9 @@ def fill_play(conn, d, final=False):
         for snap, W in V.groupby("snap"):
             if app in ("prizepicks", "betr"):        # betr / prizepicks snapshot_ts is not the file's fetched_at: latest file before it
                 k = bisect.bisect_right(times, snap + 1) - 1
-                ok = k >= 0 and snap - times[k] <= 6 * 3600
+                # PrizePicks: 15 minutes (observed maximum 252 s). On an early slate the capture's board file may not be committed yet and an
+                # older file must not stand in for it: the legs stay NULL and the next run fills them.
+                ok = k >= 0 and snap - times[k] <= (900 if app == "prizepicks" else 6 * 3600)
             else:
                 k = min(range(len(times)), key=lambda j: abs(times[j] - snap)) if times else -1
                 ok = k >= 0 and abs(snap - times[k]) <= 3
