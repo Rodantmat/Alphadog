@@ -1095,5 +1095,96 @@ def main():
             emit(fliff="yes", date=today.isoformat())
 
 
+# ====================================================================== appended 2026-12-26: period markets the grader left "no_stat"
+# (X2_UDFLEX8_R1: the Underdog spellings 1h_/1q_pts_+_rebs_+_asts have no stat mapping; a player with no row for one quarter of a half got
+# no half stat). Graded from the repo quarter files the builder already loads. A missing quarter row inside a half counts as 0; no row in
+# any needed quarter = left ungraded. x2_legs: only empty outcomes of dates after SETTLED_BY_BUILD (the settle step then writes W/L/T).
+# x2_settle_legs: rows with status N get the ADDED columns combo_status / combo_actual / combo_src; status is not changed.
+# Readers of older dates use coalesce(combo_status, status).
+_PCOLS = {"points": ("PTS",), "rebounds": ("REB",), "assists": ("AST",), "threes_made": ("FG3M",), "pra": ("PTS", "REB", "AST")}
+PERIOD_MARKETS = {f"{m}_{k}": (c, q) for m, c in _PCOLS.items() for k, q in (("q1", (1,)), ("h1", (1, 2)))}
+PERIOD_MARKETS.update({"1h_pts_+_rebs_+_asts": (_PCOLS["pra"], (1, 2)), "1q_pts_+_rebs_+_asts": (_PCOLS["pra"], (1,))})
+
+
+def period_actual(prop, rec):
+    """the stat of a period market from one builder game record; None = no period data for it."""
+    cols, qs = PERIOD_MARKETS[prop]
+    if rec is None or not rec.get("played") or not rec.get("QDATA"):
+        return None
+    have = [q for q in qs if f"REB_Q{q}" in rec]           # REB_Qn exists only when the player has a row for that quarter
+    if not have:
+        return None
+    return float(sum(rec.get(f"{c}_Q{q}", 0) for c in cols for q in have))
+
+
+def _outcome(act, line, side):
+    return "T" if abs(act - float(line)) < 1e-6 else ("W" if (act > float(line)) == (side == "O") else "L")
+
+
+def grade_periods(conn, ctx=None):
+    t0, props = datetime.now(timezone.utc), list(PERIOD_MARKETS)
+    legs = conn.execute("""SELECT game_date, app, name_key, prop, line::float8, side::text, player_id FROM nba_research.x2_legs
+        WHERE game_date > %s AND won IS NULL AND void_reason='no_stat' AND player_id IS NOT NULL AND prop = ANY(%s)""",
+                        (SETTLED_BY_BUILD, props)).fetchall()
+    conn.execute("SET lock_timeout = '60s'")
+    try:
+        conn.execute('ALTER TABLE nba_research.x2_settle_legs ADD COLUMN IF NOT EXISTS combo_status "char", '
+                     "ADD COLUMN IF NOT EXISTS combo_actual real, ADD COLUMN IF NOT EXISTS combo_src text")
+    finally:
+        conn.execute("SET lock_timeout = 0")
+    old = conn.execute("""SELECT s.game_date, s.app, s.name_key, s.prop, s.line::float8, s.side::text, l.player_id
+        FROM nba_research.x2_settle_legs s JOIN nba_research.x2_legs l USING (game_date, app, name_key, prop, line, side)
+        WHERE s.game_date >= '2026-10-01' AND s.game_date <= %s AND s.status='N' AND s.combo_status IS NULL
+        AND l.player_id IS NOT NULL AND s.prop = ANY(%s)""", (SETTLED_BY_BUILD, props)).fetchall()
+    if not legs and not old:
+        return
+    ctx = ctx or Ctx(conn)
+    n_new = n_old = left = 0
+    with conn.transaction():
+        for d, app, nk, prop, line, side, pid in legs:
+            act = period_actual(prop, ctx.L.rec.get((int(pid), d)))
+            if act is None:
+                left += 1
+                continue
+            o = _outcome(act, line, side)
+            n_new += conn.execute("""UPDATE nba_research.x2_legs SET stat_actual=%s, won=%s, void=%s, void_reason=%s WHERE game_date=%s
+                AND app=%s AND name_key=%s AND prop=%s AND line=%s::real AND side=%s AND won IS NULL AND void_reason='no_stat'""",
+                                  (act, None if o == "T" else int(o == "W"), o == "T", "push" if o == "T" else None,
+                                   d, app, nk, prop, line, side)).rowcount
+        rows = []
+        for d, app, nk, prop, line, side, pid in old:
+            act = period_actual(prop, ctx.L.rec.get((int(pid), d)))
+            if act is None:
+                left += 1
+                continue
+            rows.append((d, app, nk, prop, line, side, _outcome(act, line, side), act))
+        if rows:
+            conn.execute("CREATE TEMP TABLE pg (game_date date, app text, name_key text, prop text, line real, side text, st text, act real) "
+                         "ON COMMIT DROP")
+            with conn.cursor() as cur:
+                with cur.copy("COPY pg FROM STDIN") as cp:
+                    for row in rows:
+                        cp.write_row(row)
+                cur.execute("""UPDATE nba_research.x2_settle_legs s SET combo_status=pg.st::"char", combo_actual=pg.act,
+                    combo_src='repo_quarter_files' FROM pg WHERE s.game_date=pg.game_date AND s.app=pg.app AND s.name_key=pg.name_key
+                    AND s.prop=pg.prop AND s.line=pg.line AND s.side=pg.side AND s.status='N' AND s.combo_status IS NULL""")
+                n_old = cur.rowcount
+    runlog(conn, None, "period_grade", "ok", t0, n=n_new + n_old,
+           detail={"x2_legs_filled": n_new, "settle_columns_filled": n_old, "left_without_period_data": left})
+
+
+_settle_step0 = settle_step
+
+
+def settle_step(conn, today):
+    """period markets first, so the settlement of new dates carries them. Never breaks the job."""
+    try:
+        grade_periods(conn)
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        print(f"::warning::period markets not graded: {type(e).__name__}: {e}"[:400], flush=True)
+    _settle_step0(conn, today)
+
+
 if __name__ == "__main__":
     main()
