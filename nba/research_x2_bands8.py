@@ -91,9 +91,51 @@ DISC = """WITH cons AS (SELECT game_date, name_key, prop, percentile_cont(0.5) W
  USING (game_date,name_key,prop) WINDOW w AS (PARTITION BY pp.game_date,pp.name_key,pp.prop))
  SELECT game_date::text d, name_key nk, prop, line::float8 line FROM r WHERE po>=0.62 OR line-c<=-3 OR (spread>=1.5 AND abs(line-c)>best+1e-9 AND abs(line-c)>1.0)"""
 
+APPNUM = {0: "prizepicks", 1: "underdog", 2: "sleeper", 3: "betr", 4: "fliff"}
+IN_APPS = "('prizepicks','underdog','sleeper','betr','fliff')"
+KEY = ["d", "app", "nk", "prop", "lk", "side"]
+
+def pull(F, c, a, b):
+    """one month of legs, settlement, scores and strict price, each by its own indexed query, joined here (one SQL join timed out)."""
+    between = f"game_date BETWEEN '{a}' AND '{b}'"
+    def keyed(t):
+        t["d"] = t.d.astype(str).str[:10]; t["side"] = t.side.astype(str).str.strip()
+        t["lk"] = np.round(t.line.astype(float) * 100).astype("int64")
+        return t
+    raw = F.q(c, f"""SELECT game_date d, app, name_key nk, player_id pid, prop, line, side, line_type lt, is_alt, mult, mult_src, mult_model, p_mkt, n_books,
+      team, game_id game_leg, side_status ss, special sp, prediction_market pm FROM nba_research.x2_legs
+      WHERE app IN {IN_APPS} AND {between} AND playable IS NOT FALSE AND line>0 AND line_type<>'promo'""")
+    if not len(raw):
+        return raw
+    st = F.q(c, f"SELECT game_date d, app, name_key nk, prop, line, side, status::text status FROM nba_research.x2_settle_legs WHERE app IN {IN_APPS} AND {between}")
+    sc = F.q(c, f"""SELECT f.game_date d, f.app, n.name_key nk, pr.prop, f.line, f.side::text side, f.p_win pw, f.p_base pb, f.break_even be
+      FROM nba_research.x2_final2_scores f JOIN nba_research.x2_final2_names n ON n.nk_id=f.nk_id JOIN nba_research.x2_final2_props pr ON pr.prop_id=f.prop_id
+      WHERE f.app IN (0,1,2,3,4) AND f.{between}""")
+    sx = F.q(c, f"SELECT game_date d, app, name_key nk, prop, line, side, p_strict, lost::int lost FROM nba_research.x2_strict_price WHERE {between}")
+    if not len(st):
+        return raw.iloc[0:0]
+    raw, st = keyed(raw), keyed(st)
+    raw = raw.merge(st[KEY + ["status"]].drop_duplicates(KEY), on=KEY, how="inner")
+    if len(sc):
+        sc = keyed(sc); sc["app"] = sc.app.map(APPNUM)
+        raw = raw.merge(sc[KEY + ["pw", "pb", "be"]].drop_duplicates(KEY), on=KEY, how="left")
+    else:
+        raw["pw"] = raw["pb"] = raw["be"] = np.nan
+    pmk = raw.p_mkt.astype(float)
+    if len(sx):
+        sx = keyed(sx).drop_duplicates(KEY)
+        m = raw[KEY].merge(sx[KEY + ["p_strict", "lost"]], on=KEY, how="left")
+        has = m.lost.notna().values
+        strict = np.where(m.lost.values == 1, np.nan, m.p_strict.values.astype(float))
+        pmk = np.where(has, strict, pmk.values)
+    raw["pmk"] = np.asarray(pmk, dtype=float)
+    log("pulled", a[:7], "legs", len(raw), "scored", int(raw.pw.notna().sum()))
+    return raw.drop(columns="lk")
+
 def load():
     import research_x2_final as F
     c = F.conn()
+    c.execute("SET max_parallel_workers_per_gather=0")       # parallel hash hit the server's shared-memory limit in another run
     disc = F.q(c, DISC)
     log("discounted PP lines", len(disc))
     B = F.load_base(c, f"game_date BETWEEN '2024-10-01' AND '{END}'")
@@ -103,19 +145,7 @@ def load():
     parts, months = [], pd.period_range("2024-10", END[:7], freq="M")
     for m in months:
         a, b = str(m.start_time.date()), min(str(m.end_time.date()), END)
-        raw = F.q(c, f"""SELECT l.game_date d, l.app, l.name_key nk, l.player_id pid, l.prop, l.line, l.side, l.line_type lt, l.is_alt, l.mult,
-          l.mult_src, l.mult_model, l.p_mkt, l.n_books, l.team, l.game_id game_leg, l.side_status ss, l.special sp, l.prediction_market pm,
-          s.status::text status, CASE WHEN x.game_date IS NULL THEN l.p_mkt WHEN x.lost THEN NULL ELSE x.p_strict END pmk,
-          f.p_win pw, f.p_base pb, f.break_even be
-          FROM nba_research.x2_legs l
-          JOIN nba_research.x2_settle_legs s ON s.game_date=l.game_date AND s.app=l.app AND s.name_key=l.name_key AND s.prop=l.prop AND s.line=l.line AND s.side=l.side
-          LEFT JOIN nba_research.x2_final2_names n ON n.name_key=l.name_key
-          LEFT JOIN nba_research.x2_final2_props pr ON pr.prop=l.prop
-          LEFT JOIN nba_research.x2_final2_scores f ON f.game_date=l.game_date AND f.nk_id=n.nk_id AND f.prop_id=pr.prop_id AND f.line=l.line::real
-            AND f.game_date BETWEEN '{a}' AND '{b}' AND f.side::text=l.side::text AND f.app=CASE l.app WHEN 'prizepicks' THEN 0 WHEN 'underdog' THEN 1 WHEN 'sleeper' THEN 2 WHEN 'betr' THEN 3 ELSE 4 END
-          LEFT JOIN nba_research.x2_strict_price x ON x.game_date=l.game_date AND x.app=l.app AND x.name_key=l.name_key AND x.prop=l.prop AND x.line=l.line AND x.side=l.side
-          WHERE l.game_date BETWEEN '{a}' AND '{b}' AND s.game_date BETWEEN '{a}' AND '{b}' AND l.playable IS NOT FALSE AND l.line>0
-            AND l.line_type<>'promo' AND l.app IN ('prizepicks','underdog','sleeper','betr','fliff')""")
+        raw = pull(F, c, a, b)
         if not len(raw):
             continue
         raw["d"] = raw.d.astype(str).str[:10]
