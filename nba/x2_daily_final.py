@@ -646,5 +646,137 @@ def main():
             runlog(c, v if len(v) == 10 else None, task[:60], "error", t0, error=tb[-3000:])
     sys.exit(1 if failed else 0)
 
+# ====================================================================== appended 2026-12-26 (no line above is edited)
+# (1) Env SCORE_APPS=fliff: score only those apps (second pre-tip pass, when the Fliff board lands after the main pass). The legs of every app of
+# the same (player, prop) pairs are still built, so the market anchor and consensus are those of a full run; only the named apps are written.
+# (2) A sentinel line (<= 0: yes/no markets stored as -1) gets no probability, no score and play_ok false (X2_DEFECT7_R1).
+# (3) playability() runs with nested loops off (2026-12-26: 382 s on a freshly written date).
+_score0, _playability0, _score_frame0 = score, playability, score_frame
+
+
+def score_frame(L, B, P, av_by_rank, rank):
+    out = _score_frame0(L, B, P, av_by_rank, rank)
+    bad = L.line.values.astype(float) <= 0               # sentinel line: row kept, unscoreable
+    for k in ("hp", "score", "p_core", "p_adj"):
+        out[k] = np.where(bad, np.nan, out[k])
+    return out
+
+
+def playability(c, D, live):
+    c.execute("SET enable_nestloop = off")
+    try:
+        _playability0(c, D, live)
+    finally:
+        c.execute("RESET enable_nestloop")
+    for t in ("x2_daily_final", "x2_daily_final2"):
+        try:
+            c.execute(f"UPDATE {R}{t} SET play_ok=false, play_rank=NULL WHERE game_date=%s AND line<=0 AND play_ok", (D,))
+        except Exception as e:  # noqa: BLE001 - never breaks the scores
+            log(f"sentinel play flag not set in {t}: {type(e).__name__}")
+
+
+def dedupe_apps(c, D, apps):
+    """two passes writing the same app at the same moment could leave a row twice: keep one of each key."""
+    c.execute(f"""DELETE FROM {R}x2_daily_final a USING (SELECT app, name_key, prop, line, side, pre_tip, max(ctid) AS keep FROM {R}x2_daily_final
+        WHERE game_date=%s AND app = ANY(%s) GROUP BY 1,2,3,4,5,6 HAVING count(*) > 1) z WHERE a.game_date=%s AND a.app=z.app AND a.name_key=z.name_key
+        AND a.prop=z.prop AND a.line=z.line AND a.side=z.side AND a.pre_tip=z.pre_tip AND a.ctid<>z.keep""", (D, list(apps), D))
+
+
+def score_apps(c, D, mode, apps):
+    """the steps of score() for the named apps only; no final2 (the next full run covers the games that have not tipped by then)."""
+    t0 = time.time(); D = str(pd.Timestamp(D).date()); now = pd.Timestamp.now(tz="UTC"); stage = f"{mode}_{'_'.join(apps)}"
+    live = mode == "live"
+    sched = A.schedule(c, [D])
+    if not len(sched): runlog(c, D, stage, "no_slate", t0, 0); return
+    first = sched.tip.min()
+    tips = dict(zip(sched.game_id.map(lambda x: str(x).zfill(10)), sched.tip))
+    sched["game_id"] = sched.game_id.map(lambda x: str(x).zfill(10))
+    L = load_legs(c, D)
+    want = set(zip(L.nk[L.app.isin(apps)], L["prop"][L.app.isin(apps)]))
+    if not want: runlog(c, D, stage, "no_legs", t0, 0); return
+    L = L[[k in want for k in zip(L.nk, L["prop"])]].reset_index(drop=True)
+    tip = pd.to_datetime(pd.Series([tips.get(g) for g in L.gid], index=L.index), utc=True)
+    tip = tip.fillna(pd.to_datetime(L.ct, utc=True, format="ISO8601")).fillna(first)
+    mine = L.app.isin(apps).values
+    keep = mine & ((tip > now).values if live else True)
+    if not keep.any(): runlog(c, D, stage, "missed_pre_tip", t0, 0, info=dict(first_tip=str(first))); return
+    if not live and one(c, f"SELECT 1 FROM {R}x2_daily_final WHERE game_date=%s AND pre_tip LIMIT 1", (D,)):
+        runlog(c, D, stage, "refused_has_pre_tip_rows", t0, 0); return
+    src = base_source(c, D)
+    if src.endswith("x2_daily_base"): base_stage(c, D)
+    B = load_base(c, D, src)
+    if not len(B["t"]): runlog(c, D, stage, "no_baseline", t0, 0); return
+    month, P = params(c, D[:7])
+    snap = pd.to_datetime(L.snap, utc=True, format="ISO8601")
+    snap = snap.fillna(snap.min()).map(lambda x: min(x, now))
+    gid = [g if g in tips else None for g in L.gid]
+    cuts = {}
+    for g, s in zip(gid, snap):
+        if g is not None: cuts.setdefault(g, set()).add(s)
+    av, vmap = A.compute(c, sched, cuts, "strict")
+    A.write(c, av, "leg")
+    order = {g: list(dict.fromkeys(vmap[(g, s)] for s in sorted(v))) for g, v in cuts.items()}
+    rank = np.array([0 if g is None else order[g].index(vmap[(g, s)]) for g, s in zip(gid, snap)])
+    av_by_rank = {}
+    for r in sorted(set(rank)):
+        pick = {g: k[min(r, len(k) - 1)] for g, k in order.items()}
+        sel = [pick.get(g, None) == k for g, k in zip(av.gid, av.cut)]
+        av_by_rank[r] = avail_frame(av[sel], D)
+    pm, ps = strict_price(c, D, L, first)
+    hist = score_frame(L, B, P, av_by_rank, rank)
+    S = score_frame(L.assign(p_mkt=pm, n_books=np.where(np.isfinite(pm), L.n_books, np.nan)), B, P, av_by_rank, rank)
+    if live: keep = mine & (tip > pd.Timestamp.now(tz="UTC")).values
+    f = lambda v: None if v is None or v != v else float(v)
+    with c.transaction(), c.cursor() as cur:
+        cur.execute(f"DELETE FROM {R}x2_daily_final WHERE game_date=%s AND app = ANY(%s) AND " + ("tip_utc>now()" if live else "NOT pre_tip"), (D, list(apps)))
+        with cur.copy(f"""COPY {R}x2_daily_final (game_date,app,name_key,player_id,prop,line,side,ltype,game_id,snapshot_ts,tip_utc,mult,p_mkt,p_mkt_strict,
+                          p_core,p_adj,hp,score,hp_hist,score_hist,break_even,base_src,params_month,pre_tip) FROM STDIN""") as cp:
+            for i, r in enumerate(L[["app", "nk", "pid", "prop", "line", "side", "gid", "snap", "mult", "p_mkt"]].itertuples(index=False)):
+                if not keep[i]: continue
+                cp.write_row((D, r.app, r.nk, None if r.pid != r.pid else int(r.pid), r.prop, float(r.line), r.side, S["ltype"][i], r.gid,
+                              None if r.snap != r.snap else r.snap, tip.iloc[i].to_pydatetime(), f(r.mult), f(r.p_mkt), f(pm[i]), f(S["p_core"][i]), f(S["p_adj"][i]),
+                              f(S["hp"][i]), f(S["score"][i]), f(hist["hp"][i]), f(hist["score"][i]), f(S["be"][i]), src.split(".")[-1], month, live))
+    runlog(c, D, stage, "ok", t0, int(keep.sum()), info=dict(first_tip=str(first), legs=int(mine.sum()), built=len(L), params_month=month, base_src=src,
+           skipped_tipped=int((mine & ~keep).sum())))
+    playability_apps(c, D, stage, apps)
+
+
+def playability_apps(c, D, stage, apps):
+    """play_ok / play_rank of the named apps (same expressions as playability())."""
+    t0 = time.time()
+    try:
+        with c.transaction():
+            c.execute("SET LOCAL enable_nestloop = off")
+            c.execute(f"""UPDATE {R}x2_daily_final f SET side_status=l.side_status, special=l.special, prediction_market=l.prediction_market, evidence_ts=l.evidence_ts,
+                play_ok = CASE WHEN l.side_status IS NULL THEN NULL ELSE l.side_status=1 AND l.special=0 AND NOT coalesce(l.prediction_market, false)
+                               AND NOT l.is_alt AND l.line > 0 AND coalesce(f.snapshot_ts < f.tip_utc, false) END, play_rank = NULL
+                FROM {F.LEGS} l WHERE f.game_date=%s AND f.app = ANY(%s) AND l.game_date=%s AND l.app=f.app AND l.name_key=f.name_key AND l.prop=f.prop
+                AND l.line=f.line AND l.side=f.side::text AND l.playable AND l.line_type<>'promo'""", (D, list(apps), D))
+            c.execute(f"""UPDATE {R}x2_daily_final f SET play_rank = r.rn FROM (SELECT ctid AS id, least(row_number() OVER (PARTITION BY app, side ORDER BY score DESC, name_key, prop, line), 32767) AS rn
+                FROM {R}x2_daily_final WHERE game_date=%s AND app = ANY(%s) AND play_ok AND score IS NOT NULL) r WHERE f.game_date=%s AND f.ctid=r.id""", (D, list(apps), D))
+        runlog(c, D, f"playability_{stage}"[:60], "ok", t0)
+    except Exception:
+        tb = traceback.format_exc(); print(tb, flush=True); runlog(c, D, f"playability_{stage}"[:60], "error", t0, error=tb[-3000:])
+
+
+def score(c, D, mode):
+    apps = [a for a in os.environ.get("SCORE_APPS", "").replace(" ", "").split(",") if a]
+    if apps:
+        score_apps(c, D, mode, apps)
+        dedupe_apps(c, str(pd.Timestamp(D).date()), apps)
+        return
+    _score0(c, D, mode)
+    if mode != "live":
+        return
+    day = str(pd.Timestamp(D).date())
+    try:                        # a second pass for Fliff ran while this full run was computing and its rows were replaced: write them again
+        if one(c, f"SELECT 1 FROM {R}x2_daily_runs WHERE game_date=%s AND stage='live_fliff' AND status='ok'", (day,)) and not one(
+                c, f"SELECT 1 FROM {R}x2_daily_final WHERE game_date=%s AND app='fliff' AND pre_tip LIMIT 1", (day,)):
+            score_apps(c, day, "live", ["fliff"])
+        dedupe_apps(c, day, ["fliff"])
+    except Exception:
+        print(traceback.format_exc(), flush=True)
+
+
 if __name__ == "__main__":
     main()
