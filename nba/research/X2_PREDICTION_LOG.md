@@ -317,3 +317,16 @@ UD 2-pick once 4.6 | +6.5 [1,12] | $102 | 10 | 53% | 21 (26-27: 3). Fliff 2-Max 
 - Risk, f2.1 value rule, $2: legs once 2.91 slips/day, +12.1 [5,19], DD $68, losing-day runs 7/6, 46% losing days, drought 6 (31 incl. one-game days), bankroll $348; legs twice 4.83/day, +10.7 [3,19], DD $108. 2026-27 to Nov 8 +29.4, from Nov 9 +25.9.
 - Against: the +27 comes from multiplier main lines that exist only in 2026-27; raw p_win over all lines (today's play_rank) -3.7 in 2026-27; Higher side with multipliers -40% (f2.1 miscalibrated on high-multiplier Overs). Stream verdict: shadow only. Coordinator note: at 1.0x the f2.1 rank is never worse than the baseline rank by season and is positive in all three; candidate to replace U1's ranker, owner decision.
 - Operational: on 2026-12-25 the score tables had play_ok / play_rank NULL (rows scored before the columns existed); anything wired on play_ok must be checked on the 12-26 slate.
+
+### pmkt7 evaluation rerun (run 51956243401, 13:47 UTC, full 2026-27 dates 54-61 days): verdict unchanged. Kalshi top-10 flat ROI (coordinator read from x2_pmkt7_res): Betr -4.5 [-10,1] / +1.2 [-7,9]; Fliff -4.9 [-12,2]; PrizePicks -5.0 [-10,1] / +3.3 [-4,10] (other variant -4.3); Sleeper -2.6 [-9,4]; Underdog -6.6 [-13,0] / +0.4 [-6,7] (other variant -7.4). No interval above zero.
+
+## ROUND 8 - owner 2026-12-26 10:01 Bogota: "Realign with my directives and be sure you exhaust the possibilities"
+Realignment: the original order (rank x prop line bands, trailings, layering, signals, composition, all structures, gates, election ladder to 25-30 slips) is re-run on the new numbers. Streams started 15:05 UTC (rules r8/COMMON8.md): bands8, trail8, f2val8, sig8, struct8.
+
+### gcap7 - cross-app exposure caps (X2_GCAP7_R1.md, commit dab98f9f), reported about 15:10 UTC
+- 219 builds. A cross-app "one game at most G% of stake" cap on top of the per-app 34% cap does not pay (costs 0-8 ROI points; on 7+ game slates the top game already averages 32% of stake). What cuts the worst day: one slip per player per day across all apps, and no entries on 1-2 game slates.
+- 2026-27, as wired -> with those two rules (slips/day, ROI, max DD, worst day): E6 5.1->5.6, 24.0->25.8, $116->$107, -44->-43. E10 8.3->9.0, 25.5->28.5, $107->$97, -49->-46. E14 12.5->13.1, 20.4->23.1, $108->$106, -56->-57. E18 14.7->9.0 (becomes E10). E23 18.6->11.2, 19.3->23.3, $203->$105, -102->-53. MAXPOS 20.5->13.1, 20.2->23.1, $176->$106, -109->-57.
+- Cost on the leg-reuse options: 36-39% fewer slips and profit falls with them (E23 $1059 -> $714); most of the drawdown gain is simply betting less.
+- Does not hold: flat $ caps per game; guards on high-total slates; Over legs (-18.1%); prop-family caps; substitutes hit 50.9-55.4% vs 57-59% for core legs.
+- Lead, needs a pre-registered test: replacing the per-app cap by a cross-app G50 cap: E10 11.5 slips, +26.9%, DD $77, worst day -54.
+- Only 60 slate days in 2026-27: worst-day and drawdown figures rest on few events.
