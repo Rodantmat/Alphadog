@@ -2272,6 +2272,406 @@ def dry(days, d):
         log(f"playable twins dry report failed: {type(e).__name__}: {e}"[:400])
 
 
+# ====================================================================== R76-R85: election-slate sets and portfolios (added 2026-12-26; no line
+# above is edited). Sets as wired in X2_SLATE7_R1 section D, X2_UDF2R7_R1 (f2.1 value) and X2_GCAP7_R1 (builder order). Freeze time = first
+# registration. First date they can score: 2026-12-27. Slips are stored as built (with the pairing seed) in x2_fwd_port_slips; dry runs write
+# x2_fwd_port_slips_dry only.
+PORT_FIRST_DATE = "2026-12-27"
+PSTASH = {}                              # (rule, date) -> slips of the selection made in this run
+_STAKE = {"fliff": 10, "underdog": 2, "sleeper": 5, "prizepicks": 5}
+_APP_ORDER = ["fliff", "underdog", "sleeper", "prizepicks"]
+# set name -> (app, n, legs per slip, structure, pairing, exclude = the top n of another set)
+PSETS = {"F1": ("fliff", 5, 2, "max", "random", None), "F2": ("fliff", 10, 2, "max", "random", None),
+         "F3": ("fliff", 30, 2, "max", "rank", ("F2", 10)), "U1": ("underdog", 10, 2, "standard", "random", None),
+         "U2": ("underdog", 10, 2, "standard", "rank", ("U1", 10)), "UV": ("underdog", 10, 2, "standard", "random", None),
+         "S1": ("sleeper", 10, 2, "max", "random", None), "P5a": ("prizepicks", 10, 3, "power", "random", None),
+         "P5b": ("prizepicks", 10, 4, "flex", "random", None), "P2": ("prizepicks", 10, 5, "flex", "random", None)}
+_PCOMMON = ("; one leg per player; reserve ranks n+1 to 2n used only when a cap blocks; never two legs of one team or game in a slip; on 3+ game "
+            "slates one game in at most max(1, floor(0.34 x the app's slips)); window board, pre-tip x2_daily_final rows, side_status 1; slips "
+            "stored as built with the seed md5(rule|date)")
+_PDEF = (
+    ("R76", "SL7-U1", "underdog", ("U1",), "Underdog Lower, regular line at multiplier 1.0, special 0, not a prediction market, not alternate; rank p_adj "
+     "(x2_daily_final) high to low, ties name_key, prop, line; top 10; random 2-pick Standard $2", "X2_SLATE7_R1 D"),
+    ("R77", "SL7-U2", "underdog", ("U2",), "Underdog Lower multiplier main lines (not 1.0), special 0, not prediction, no 1H combo; value p_win - "
+     "0.5345/multiplier > 0.03 (x2_daily_final2), high to low; players of the U1 top 10 out; top 10; rank-order 2-pick Standard $2", "X2_SLATE7_R1 D"),
+    ("R78", "SL7-F1", "fliff", ("F1",), "Fliff pick'em: the selection of R67 (R42 playable); top 5; random cross-game 2-pick Max $10", "X2_SLATE7_R1 D"),
+    ("R79", "SL7-F3", "fliff", ("F3",), "Fliff pick'em Lower, regular, 1 < multiplier < 1.5, special 0; p_under/(1-p_push) - 1/multiplier > 0 (x2_bv2_price, "
+     "layer D), high to low; top 30; players of the F2 (R65) top 10 out; rank-order 2-pick Max $10", "X2_SLATE7_R1 D"),
+    ("R80", "UDF2R7-UV", "underdog", ("UV",), "Underdog Lower non-alternate main lines, special 0, not prediction, no 1H combo; rank p_win x multiplier "
+     "(x2_daily_final2) high to low, ties name_key, prop, line; top 10; random 2-pick Standard $2", "X2_UDF2R7_R1 section 7"),
+    ("R81", "SL7-S1", "sleeper", ("S1",), "Sleeper Lower regular, special 0; strict-price published ranking (the FS weekly recalibration r1, EV = p x "
+     "multiplier - 1, no fantasy band); top 10; random 2-pick Max $5", "X2_SLATE7_R1 D"),
+    ("R82", "SL7-P5", "prizepicks", ("P5a", "P5b"), "PrizePicks regular both sides, half-point, not discounted (X2_DEFECT7_R1), special 0 or 3; score = mean of "
+     "the Sleeper and Fliff de-vigged probability of the side at the same line (per company, fliff and fliff_sb averaged); top 10; two separate "
+     "slip variants, 3-pick Power $5 (P5a) and 4-pick Flex $5 (P5b)", "X2_SLATE7_R1 D"),
+    ("R83", "GCAP7-E6", "multi", ("F2", "U1"), "Portfolio E6 = F2 + U1", "X2_GCAP7_R1"),
+    ("R84", "GCAP7-E10", "multi", ("F2", "F3", "U1", "U2"), "Portfolio E10 = F2 + F3 + U1 + U2", "X2_GCAP7_R1"),
+    ("R85", "GCAP7-E14", "multi", ("F2", "F3", "U1", "U2", "S1", "P5a", "P2"), "Portfolio E14 = F2 + F3 + U1 + U2 + S1 + P5a + P2 (P2 = PrizePicks "
+     "Lower regular half-point, not discounted, special 0 or 3, rank p_adj, top 10, 5-pick Flex $5)", "X2_GCAP7_R1"),
+)
+_PORT_TXT = (". Apps built in the order Fliff, Underdog, Sleeper, PrizePicks, sets in the listed order; a player is in at most one slip a day across "
+             "all apps (dropped before pairing, next rank moves up). F2 = the selection of R65 (R40 playable). Dates with 1 or 2 games are flagged "
+             "skip_small_slate (slips still stored; judge both ways). A missing input of any component = the portfolio is not built")
+for _rid, _code, _app, _sets, _text, _src in _PDEF:
+    _add(_rid, NR(_code, "port", _app, None, _src, "Election-slate set tracked forward exactly as wired.",
+                  _text + _PCOMMON + (_PORT_TXT if _app == "multi" else ""), side="OU" if _app in ("multi", "fliff", "prizepicks") else "U",
+                  sets=list(_sets), port=1))
+_PORT_IDS = {p[0] for p in _PDEF}
+
+
+def _plegs(d, app, live):
+    """main-line legs of one app and date with the leg flags and game / team, from x2_legs."""
+    f = qc("SELECT name_key, prop, line::float8 AS line, side::text AS side, line_type, player_id, team, game_id::text AS game_id, mult, p_mkt, "
+           "side_status, special, prediction_market, snapshot_ts, late_insert FROM nba_research.x2_legs "
+           f"WHERE game_date='{d}' AND app='{app}' AND playable AND NOT coalesce(is_alt,false) AND line_type<>'promo' AND line>0")
+    if not len(f):
+        raise InputMissing(f"no {app} leg in x2_legs for the date")
+    none = int(f.side_status.isna().sum())
+    if none > 0.05 * len(f):
+        raise InputMissing(f"playability flags missing on {none} of {len(f)} {app} legs of x2_legs")
+    if live:
+        f = f[~truthy(f.late_insert)]
+    f = f[(f.side_status == 1) & ~truthy(f.prediction_market) & f.player_id.notna()].copy()
+    f["line"] = f.line.astype(float).round(2)
+    return f
+
+
+def _scores(d, app, table, cols, live):
+    f = qc(f"SELECT name_key, prop, line::float8 AS line, side::text AS side, {cols} FROM nba_research.{table} WHERE game_date='{d}' AND app='{app}'"
+           + (" AND pre_tip" if live else ""))
+    if not len(f):
+        raise InputMissing(f"nba_research.{table} has no {'pre-tip ' if live else ''}{app} rows for the date")
+    f["line"] = f.line.astype(float).round(2)
+    return f.drop_duplicates(["name_key", "prop", "line", "side"])
+
+
+def _join(legs, sc):
+    return legs.merge(sc, on=["name_key", "prop", "line", "side"], how="inner")
+
+
+def _ranked(x, app, n):
+    """x with column key (higher = better) -> one per player, best 2n, as the leg dicts the builder reads."""
+    x = x[x.key.notna()].sort_values(["key", "name_key", "prop", "line"], ascending=[False, True, True, True], kind="stable")
+    x = x.drop_duplicates("name_key").head(2 * n)
+    out = []
+    for i, y in enumerate(x.itertuples(index=False), 1):
+        game = str(y.game_id).split(".")[0].lstrip("0") if isinstance(y.game_id, str) or y.game_id == y.game_id else ""
+        team = y.team if isinstance(y.team, str) and y.team else "solo~" + y.name_key
+        mult = 1.0 if pd.isna(y.mult) else float(y.mult)
+        be = getattr(y, "break_even", None)
+        out.append(dict(rank=i, app=app, name_key=y.name_key, player_id=int(y.player_id), prop=y.prop, line=float(y.line), side=y.side,
+                        line_type=y.line_type, mult=mult, game=game or "solo~" + team, team=team, score=float(y.score), snapshot_ts=y.snapshot_ts,
+                        p_mkt=y.p_mkt, break_even=float(be) if be is not None and be == be else (1 / mult if app in ("fliff", "sleeper") else
+                                                                                               0.5345 / mult if app == "underdog" else 0.5503)))
+    return out
+
+
+def _combo_1h(s):
+    return s.astype(str).str.startswith("1h_") & s.astype(str).str.contains("+", regex=False)
+
+
+def pool_set(name, d, days, live):
+    """ranked candidates (up to 2n) of one set."""
+    app, n = PSETS[name][0], PSETS[name][1]
+    if name in ("F1", "F2"):
+        base = "R67" if name == "F1" else "R65"
+        had = (base, d) in STASH
+        x, _, _ = select_new(base, d, days, live)
+        if not had:
+            STASH.pop((base, d), None)
+        L = _plegs(d, app, live)
+        j = x[["rank", "name_key", "prop", "line", "side", "score", "break_even"]].merge(
+            L.drop_duplicates(["name_key", "prop", "line", "side"]), on=["name_key", "prop", "line", "side"], how="inner")
+        j["key"] = -j["rank"].astype(float)
+        return _ranked(j, app, n)
+    L = _plegs(d, app, live)
+    if name == "U1":
+        L = L[(L.side == "U") & (L.line_type == "regular") & ((L.mult.astype(float) - 1).abs() < 1e-6) & (L.special == 0)]
+        j = _join(L, _scores(d, app, "x2_daily_final", "p_adj, break_even", live))
+        j["key"] = j["score"] = j.p_adj
+    elif name in ("U2", "UV"):
+        types = ["lower_payout", "higher_payout"] + (["regular"] if name == "UV" else [])
+        L = L[(L.side == "U") & L.line_type.isin(types) & (L.special == 0) & ~_combo_1h(L["prop"])]
+        if name == "U2":
+            L = L[(L.mult.astype(float) - 1).abs() > 1e-9]
+        j = _join(L, _scores(d, app, "x2_daily_final2", "p_win, break_even", live))
+        if name == "U2":
+            j["score"] = j.p_win - 0.5345 / j.mult.astype(float)
+            j = j[j.score > 0.03]
+        else:
+            j["score"] = j.p_win * j.mult.astype(float)
+        j["key"] = j["score"]
+    elif name == "F3":
+        L = L[(L.side == "U") & (L.line_type == "regular") & (L.special == 0) & (L.mult.astype(float) > 1) & (L.mult.astype(float) < 1.5)]
+        if not len(L):
+            return []
+        pr = []
+        for y in L.itertuples(index=False):
+            r = conn.execute("SELECT p_under, p_push FROM nba_research.x2_bv2_price(%s,'D'::\"char\",%s,%s,%s)",
+                             (d, int(y.player_id), y.prop, float(y.line))).fetchone()
+            pr.append((y.name_key, y.prop, y.line, np.nan if not r or r[0] is None else r[0] / (1 - (r[1] or 0))))
+        pr = pd.DataFrame(pr, columns=["name_key", "prop", "line", "pu"]).drop_duplicates(["name_key", "prop", "line"])
+        if pr.pu.isna().all():
+            raise InputMissing("no layer D price (x2_bv2_price) for any Fliff favourite of the date")
+        j = L.merge(pr, on=["name_key", "prop", "line"])
+        j["score"] = j.pu - 1 / j.mult.astype(float)
+        j = j[j.score > 0]
+        j["key"] = j.score
+    elif name == "S1":
+        L = L[(L.side == "U") & (L.line_type == "regular") & (L.special == 0)]
+        sc = _scores(d, app, "x2_daily_final", "hp, p_core, p_mkt_strict", live)
+        j = _join(L, sc)
+        j = j[pd.to_numeric(j.mult, errors="coerce") > 0]
+        if not len(j):
+            return []
+        beta, _ = fs_fit(app, monday(d), "strict", store=live and WRITE)
+        p = fs_prob(j.assign(hp=j.hp, base=j.p_core, mk=j.p_mkt_strict), beta)
+        j["score"] = p * j.mult.astype(float) - 1
+        j["break_even"] = 1 / j.mult.astype(float)
+        j["key"] = j.score
+    elif name in ("P2", "P5a", "P5b"):
+        import x2_legs_daily as XLD
+        sql = XLD.DISCOUNT_SQL.split("UPDATE nba_research.x2_legs")[0] + "SELECT name_key, prop, line FROM bad"
+        disc = {(a, b, round(float(c), 2)) for a, b, c in conn.execute(sql, {"d": d}).fetchall()}
+        L = L[(L.line_type == "regular") & L.special.isin([0, 3, 6]) & half_mask(L)]
+        L = L[[(a, b, c) not in disc for a, b, c in zip(L.name_key, L["prop"], L.line)]]
+        L = L[L.special != 6]
+        if name == "P2":
+            L = L[L.side == "U"]
+            j = _join(L, _scores(d, app, "x2_daily_final", "p_adj, break_even", live))
+            j["key"] = j["score"] = j.p_adj
+        else:
+            q = qc("SELECT app, name_key, prop, line::float8 AS line, side::text AS side, mult FROM nba_research.x2_legs "
+                   f"WHERE game_date='{d}' AND app IN ('sleeper','fliff','fliff_sb') AND line_type='regular' AND NOT coalesce(is_alt,false) AND mult>1"
+                   + (" AND NOT coalesce(late_insert,false)" if live else ""))
+            if not len(q):
+                raise InputMissing("no Sleeper or Fliff two-sided multiplier for the date")
+            q["line"] = q.line.astype(float).round(2)
+            a = q.pivot_table(index=["name_key", "prop", "line", "app"], columns="side", values="mult", aggfunc="first")
+            if not {"O", "U"} <= set(a.columns):
+                raise InputMissing("no two-sided multiplier pair")
+            a = a.dropna(subset=["O", "U"]).reset_index()
+            a["pu"] = (1 / a.U) / (1 / a.U + 1 / a.O)
+            a["co"] = np.where(a.app == "sleeper", "sleeper", "fliff")
+            a = a.groupby(["name_key", "prop", "line", "co"], as_index=False).pu.mean().groupby(["name_key", "prop", "line"], as_index=False).pu.mean()
+            j = L.merge(a, on=["name_key", "prop", "line"])
+            j["key"] = j["score"] = np.where(j.side == "U", j.pu, 1 - j.pu)
+    return _ranked(j, app, n)
+
+
+def build_day(names, pools, games, rng):
+    """the builder of research_x2_slate7.build_app with a leg in one slip and a player in one slip per day across apps (X2_GCAP7_R1)."""
+    taken, slips = set(), []
+    for app in _APP_ORDER:
+        sets = [s for s in names if PSETS[s][0] == app]
+        intended = sum(min(PSETS[s][1], len(pools[s])) // PSETS[s][2] for s in sets)
+        if not intended:
+            continue
+        cap = max(1, int(.34 * intended)) if games >= 3 else 10 ** 9
+        state = rng.bit_generator.state
+        while True:
+            rng.bit_generator.state = state
+            game_n, mine, out = {}, set(), []
+            for s in sets:
+                _, n, k, structure, pair, excl = PSETS[s]
+                legs = pools[s]
+                if excl:
+                    ex = {l["name_key"] for l in pools.get(excl[0], [])[:excl[1]]}
+                    legs = [l for l in legs if l["name_key"] not in ex]
+                free = [l for l in legs if l["name_key"] not in taken and l["name_key"] not in mine]
+                core, res = free[:n], free[n:2 * n]
+                target = len(core) // k
+                order = core if pair == "rank" else [core[i] for i in rng.permutation(len(core))]
+                made = 0
+
+                def ok(l, slip):
+                    if l["name_key"] in mine or l["name_key"] in taken or any(x["name_key"] == l["name_key"] or x["team"] == l["team"] for x in slip):
+                        return False
+                    return l["game"] in {x["game"] for x in slip} or game_n.get(l["game"], 0) < cap
+
+                for a in order:
+                    if made >= target:
+                        break
+                    if not ok(a, []):
+                        continue
+                    slip = [a]
+                    capped = any(game_n.get(c["game"], 0) >= cap and c["name_key"] not in mine for c in core)
+                    for c in order + (res if capped else []):
+                        if len(slip) == k:
+                            break
+                        if c["game"] not in {x["game"] for x in slip} and ok(c, slip):
+                            slip.append(c)
+                    if len(slip) < k:
+                        continue
+                    made += 1
+                    out.append(dict(set=s, app=app, structure=structure, stake=_STAKE[app], legs=slip))
+                    mine.update(x["name_key"] for x in slip)
+                    for g in {x["game"] for x in slip}:
+                        game_n[g] = game_n.get(g, 0) + 1
+            if not out or cap == 10 ** 9 or max(1, int(.34 * len(out))) >= cap:
+                break
+            cap = max(1, int(.34 * len(out)))
+        slips += out
+        taken |= mine
+    return slips
+
+
+def sel_port(rid, d, days, live):
+    sets = NEW_RULES[rid]["par"]["sets"]
+    games = conn.execute("SELECT count(*) FROM nba_calendar.slate_games WHERE game_date=%s AND coalesce(game_status_text,'') !~* 'ppd|postpon'",
+                         (d,)).fetchone()[0]
+    need = list(dict.fromkeys([PSETS[s][5][0] for s in sets if PSETS[s][5]] + sets))
+    pools = {s: pool_set(s, d, days, live) for s in need}
+    seed = int(hashlib.md5(f"{rid}|{d}".encode()).hexdigest()[:8], 16)
+    multi = NEW_RULES[rid]["app"] == "multi"
+    if len(sets) > 1 and not multi:          # R82: two variants of one ranking, each built on its own
+        slips = [s for name in sets for s in build_day([name], pools, games, np.random.default_rng(seed))]
+    else:
+        slips = build_day(sets, pools, games, np.random.default_rng(seed))
+    if not slips:
+        x = pd.DataFrame(columns=["rank", "name_key", "prop", "line", "score"])
+        return x, sum(len(v) for v in pools.values()), "port"
+    if multi:
+        rows = [dict(l) for s in slips for l in s["legs"]]
+        for i, l in enumerate(rows, 1):
+            l["rank"] = i
+    else:                                    # a single set: its picks are the ranked top n
+        rows = [dict(l) for l in pools[sets[0]][:PSETS[sets[0]][1]]]
+    x = pd.DataFrame(rows)
+    x["mult_src"], x["late_capture"] = None, False
+    PSTASH[(rid, d)] = dict(slips=slips, seed=str(seed), games=int(games))
+    return x, sum(len(v) for v in pools.values()), "port:" + "+".join(sets)
+
+
+SELECTORS["port"] = sel_port
+
+
+def store_port(table, rid, d):
+    p = PSTASH[(rid, d)]
+    conn.execute(f"""CREATE TABLE IF NOT EXISTS nba_research.{table} (rule_id text, game_date date, slip_no int, set_name text, app text,
+        structure text, legs jsonb, stake real, seed text, n_games int, skip_small_slate boolean, payout_mult real, profit real,
+        created_at timestamptz NOT NULL default now(), graded_at timestamptz, PRIMARY KEY (rule_id, game_date, slip_no))""")
+    keys = ("name_key", "player_id", "prop", "line", "side", "mult", "game", "team")
+    for k, s in enumerate(p["slips"], 1):
+        conn.execute(f"INSERT INTO nba_research.{table} (rule_id, game_date, slip_no, set_name, app, structure, legs, stake, seed, n_games, "
+                     "skip_small_slate) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) ON CONFLICT DO NOTHING",
+                     (rid, d, k, s["set"], s["app"], s["structure"], json.dumps([{c: l[c] for c in keys} for l in s["legs"]]), s["stake"],
+                      p["seed"], p["games"], p["games"] <= 2))
+
+
+def grade_port(table="x2_fwd_port_slips"):
+    """official app rules on nba_research.x2_settle_legs; a slip waits until every leg has a settlement row (status N = no action)."""
+    import research_x2_settle as SE
+    if not conn.execute(f"SELECT to_regclass('nba_research.{table}') IS NOT NULL").fetchone()[0]:
+        return
+    rows = conn.execute(f"SELECT rule_id, game_date, slip_no, app, structure, legs, stake FROM nba_research.{table} WHERE profit IS NULL").fetchall()
+    cache, n = {}, 0
+    for rid, gd, no, app, structure, legs, stake in rows:
+        if (gd, app) not in cache:
+            cache[(gd, app)] = {(a, b, round(float(c), 2), s): st_ for a, b, c, s, st_ in conn.execute(
+                "SELECT name_key, prop, line, side::text, status::text FROM nba_research.x2_settle_legs WHERE game_date=%s AND app=%s",
+                (gd, app)).fetchall()}
+        res = [cache[(gd, app)].get((l["name_key"], l["prop"], round(float(l["line"]), 2), l["side"])) for l in legs]
+        if any(r is None for r in res):
+            continue
+        v = float(SE.settle_slip(app, structure, [dict(status="V" if r == "N" else r, team=l["team"], game_id=l["game"], mult=l["mult"],
+                  side="more" if l["side"] == "O" else "less", player=i, line_type="standard") for i, (l, r) in enumerate(zip(legs, res))],
+                  mode="conservative"))
+        conn.execute(f"UPDATE nba_research.{table} SET payout_mult=%s, profit=%s, graded_at=now() WHERE rule_id=%s AND game_date=%s AND slip_no=%s",
+                     (v, float(stake) * (v - 1), rid, gd, no))
+        n += 1
+    log(f"{table}: {n} slips graded, {len(rows) - n} waiting")
+
+
+_run_new3, _dry3, _forward_new3 = run_new, dry, forward_new
+
+
+def run_new(days, board, bad):
+    PSTASH.clear()
+    early = [d for d in board if d < PORT_FIRST_DATE]        # R76+ write nothing for dates before their first date
+    if early:
+        _run_new3(days, early, set(bad) | _PORT_IDS)
+    late = [d for d in board if d >= PORT_FIRST_DATE]
+    if late:
+        _run_new3(days, late, bad)
+    if not WRITE or not board:
+        return
+    for rid, d in list(PSTASH):
+        try:                              # only if this run stored the picks
+            if rid in _PORT_IDS and conn.execute("SELECT 1 FROM nba_research.x2_fwd_picks WHERE rule_id=%s AND game_date=%s LIMIT 1", (rid, d)).fetchone():
+                with conn.transaction():
+                    store_port("x2_fwd_port_slips", rid, d)
+        except Exception as e:
+            log(f"{d} {rid} ERROR slips not stored: {type(e).__name__}: {e}"[:300])
+    if late:                              # two tracker runs can overlap (main and Fliff pass): a rule with stored picks stays 'selected'
+        conn.execute("UPDATE nba_research.x2_fwd_days t SET status='selected', note='', n_picks=(SELECT count(*) FROM nba_research.x2_fwd_picks p "
+                     "WHERE p.rule_id=t.rule_id AND p.game_date=t.game_date) WHERE t.game_date = ANY(%s::date[]) AND t.status<>'selected' AND EXISTS "
+                     "(SELECT 1 FROM nba_research.x2_fwd_picks p WHERE p.rule_id=t.rule_id AND p.game_date=t.game_date AND p.evidence='forward')", (late,))
+
+
+def dry(days, d):
+    PSTASH.clear()
+    _dry3(days, d)
+    try:
+        if conn.execute("SELECT to_regclass('nba_research.x2_fwd_port_slips_dry') IS NOT NULL").fetchone()[0]:
+            conn.execute("DELETE FROM nba_research.x2_fwd_port_slips_dry WHERE game_date=%s", (d,))
+        for rid, dd in list(PSTASH):
+            store_port("x2_fwd_port_slips_dry", rid, dd)
+        grade_port("x2_fwd_port_slips_dry")
+        md("")
+        md("## R76-R85 dry run slips (not forward evidence; table x2_fwd_port_slips_dry)")
+        md("| rule | slips | by set | stake $ | max slips per player | same game or team in a slip | graded | profit $ |")
+        md("|---|---|---|---|---|---|---|---|")
+        for (rid, dd), p in sorted(PSTASH.items()):
+            cnt, pl, bad_ = defaultdict(int), defaultdict(int), 0
+            for s in p["slips"]:
+                cnt[s["set"]] += 1
+                bad_ += len({l["game"] for l in s["legs"]}) < len(s["legs"]) or len({l["team"] for l in s["legs"]}) < len(s["legs"])
+                for l in s["legs"]:
+                    pl[(l["name_key"], s["set"] if rid == "R82" else "")] += 1
+            g = conn.execute("SELECT count(profit), coalesce(sum(profit),0) FROM nba_research.x2_fwd_port_slips_dry WHERE rule_id=%s AND game_date=%s",
+                             (rid, dd)).fetchone() if p["slips"] else (0, 0)
+            md(f"| {rid} | {len(p['slips'])} | {dict(cnt)} | {sum(s['stake'] for s in p['slips'])} | {max(pl.values(), default=0)} | {bad_} | {g[0]} | {g[1]:.2f} |")
+    except Exception as e:
+        log(f"R76-R85 dry slips failed: {type(e).__name__}: {e}"[:400])
+
+
+def forward_new(days):
+    _forward_new3(days)
+    if WRITE:
+        try:
+            grade_port()
+            if conn.execute("SELECT to_regclass('nba_research.x2_fwd_port_slips') IS NOT NULL").fetchone()[0]:
+                md("")
+                md("## R76-R85 slips (paper)")
+                md("| rule | set | days | slips | graded | staked $ | profit $ | staked $ without 1-2 game slates | profit $ without them |")
+                md("|---|---|---|---|---|---|---|---|---|")
+                for x in conn.execute("""SELECT rule_id, set_name, count(DISTINCT game_date), count(*), count(profit),
+                        coalesce(sum(stake) FILTER (WHERE profit IS NOT NULL),0), coalesce(sum(profit),0),
+                        coalesce(sum(stake) FILTER (WHERE profit IS NOT NULL AND NOT skip_small_slate),0),
+                        coalesce(sum(profit) FILTER (WHERE NOT skip_small_slate),0)
+                        FROM nba_research.x2_fwd_port_slips GROUP BY 1,2 ORDER BY 1,2""").fetchall():
+                    md(f"| {x[0]} | {x[1]} | {x[2]} | {x[3]} | {x[4]} | {x[5]:.0f} | {x[6]:.2f} | {x[7]:.0f} | {x[8]:.2f} |")
+        except Exception as e:
+            log(f"R76-R85 grading / report failed: {type(e).__name__}: {e}"[:400])
+
+
+def fliff_quick():
+    """env FWD_APP=fliff: the second pre-tip pass. Registers, then selects only the rules that read Fliff legs, for today; no grading, no report."""
+    d = ENV.get("FROM") or datetime.now(timezone(timedelta(hours=-8))).date().isoformat()
+    days = Days()
+    bad = register() if WRITE else set()
+    LB.DFS = []                           # only the Fliff boards are needed to assemble the day (team of a Fliff leg)
+    mine = {rid for rid, r in NEW_RULES.items() if r["app"] in ("fliff", "multi") and (r["kind"] in ("fs", "port"))}
+    run_new(days, [d], set(bad) | (set(NEW_RULES) - mine))
+    log("DONE (fliff only)")
+
+
+if __name__ == "__main__" and ENV.get("FWD_APP") == "fliff" and MODE == "run":
+    fliff_quick()
+    raise SystemExit(0)
+
+
 if __name__ == "__main__":
     bs = baselines() if MODE != "dry" else []
     days = Days() if MODE != "fsprep" else None
