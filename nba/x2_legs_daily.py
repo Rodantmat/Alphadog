@@ -813,5 +813,287 @@ def main():
     log("DONE")
 
 
+# ====================================================================== appended 2026-12-26 (no line above is edited)
+# (1) Fliff pick'em second pass: modes fliffwait / fliffcheck. (2) Rows a pre-tip pass inserts after the slate's first tip carry
+# x2_legs.late_insert = true. (3) Shorter settle wait when the first tip is near. (4) Discounted PrizePicks lines: special = 6
+# (X2_DEFECT7_R1), dates from DISCOUNT_FROM on only.
+import subprocess  # noqa: E402
+
+DISCOUNT_FROM = date(2026, 12, 27)          # earlier dates are not re-flagged by the daily job (they are marked in column defect instead)
+# A PrizePicks "regular" row that is really a discounted line. Capture-time fields only: line, p_mkt, the other lines of the same slate.
+DISCOUNT_SQL = """
+WITH cons AS (SELECT name_key, prop, percentile_cont(0.5) WITHIN GROUP (ORDER BY line) AS c FROM nba_research.x2_legs
+              WHERE game_date=%(d)s AND app NOT IN ('prizepicks','pick6') AND line_type='regular' AND is_alt IS NOT TRUE
+                AND playable IS NOT FALSE AND coalesce(special,0)=0 AND line>0 GROUP BY 1,2),
+pp AS (SELECT name_key, prop, line, max(CASE WHEN side='O' THEN p_mkt ELSE 1-p_mkt END) AS po FROM nba_research.x2_legs
+       WHERE game_date=%(d)s AND app='prizepicks' AND line_type='regular' AND is_alt IS NOT TRUE AND playable IS NOT FALSE GROUP BY 1,2,3),
+r AS (SELECT pp.*, cons.c, max(line) OVER w - min(line) OVER w AS spread, min(abs(line - cons.c)) OVER w AS best
+      FROM pp LEFT JOIN cons USING (name_key, prop) WINDOW w AS (PARTITION BY pp.name_key, pp.prop)),
+bad AS (SELECT name_key, prop, line FROM r WHERE po >= 0.62 OR line - c <= -3
+        OR (spread >= 1.5 AND abs(line - c) > best + 1e-9 AND abs(line - c) > 1.0))
+UPDATE nba_research.x2_legs t SET special=6 FROM bad
+WHERE t.game_date=%(d)s AND t.app='prizepicks' AND t.line_type='regular' AND t.is_alt IS NOT TRUE AND t.special=0
+  AND t.name_key=bad.name_key AND t.prop=bad.prop AND t.line=bad.line"""
+
+
+def mark_discounted(conn, d):
+    """run on every play step: apps inserted later add consensus lines. Returns rows newly flagged."""
+    if d < DISCOUNT_FROM:
+        return 0
+    ensure_play_cols(conn)
+    with conn.cursor() as cur:
+        cur.execute(DISCOUNT_SQL, {"d": d})
+        return cur.rowcount
+
+
+def play_step(conn, d, final=False, vacuum=False):
+    """never breaks the legs job (replaces the function above: same, plus mark_discounted)"""
+    t0 = datetime.now(timezone.utc)
+    try:
+        info = fill_play(conn, d, final)
+        info["discounted_flagged"] = mark_discounted(conn, d)
+        if info["rows"] or info["discounted_flagged"]:
+            runlog(conn, d, "playcols", "ok", t0, n=info.get("updated", 0), detail=info)
+            if vacuum:
+                conn.execute("VACUUM nba_research.x2_legs")
+    except Exception as e:  # noqa: BLE001
+        traceback.print_exc()
+        print(f"::warning::playability columns {d} not filled: {type(e).__name__}: {e}"[:400], flush=True)
+        runlog(conn, d, "playcols", "error", t0, error=f"{type(e).__name__}: {e}"[:2000])
+
+
+def ensure_late_col(conn):
+    if not conn.execute("SELECT 1 FROM information_schema.columns WHERE table_schema='nba_research' AND table_name='x2_legs' "
+                        "AND column_name='late_insert'").fetchone():
+        conn.execute("ALTER TABLE nba_research.x2_legs ADD COLUMN IF NOT EXISTS late_insert boolean")
+
+
+def flag_late(conn, d, before, t0):
+    """apps of d that were not stored before this pass and were inserted at or after the slate's first tip."""
+    first_tip = min(g[3] for g in games_of(conn, d))
+    new = sorted(set(stored_apps(conn, d)) - set(before))
+    now = datetime.now(timezone.utc)
+    if new and now >= first_tip:
+        ensure_late_col(conn)
+        conn.execute("UPDATE nba_research.x2_legs SET late_insert=true WHERE game_date=%s AND app = ANY(%s)", (d, new))
+        runlog(conn, d, "late_insert", "ok", t0, backfilled=True, detail={"apps": new, "first_tip_utc": first_tip, "flagged_utc": now})
+
+
+class _ShortSleep:
+    """time.sleep minus 3 minutes: the 5-minute settle wait of pretip() becomes 2 minutes when the first tip is near."""
+    sleep = staticmethod(lambda s, _sleep=time.sleep: _sleep(max(0, s - 180)))
+
+
+_pretip0 = pretip
+
+
+def pretip(ctx, d):
+    global time
+    t0, before = datetime.now(timezone.utc), stored_apps(ctx.conn, d)
+    real = time
+    if min(g[3] for g in games_of(ctx.conn, d)) - t0 < timedelta(minutes=30):
+        time = _ShortSleep
+    try:
+        _pretip0(ctx, d)
+    finally:
+        time = real
+    flag_late(ctx.conn, d, before, t0)
+
+
+# ---------------------------------------------------------------- Fliff pick'em second pass
+# On an early slate production stores the Fliff pick'em board (nba_market.fliff_pickem_board) minutes before the first tip, after the main pass
+# has read the boards (2026-12-26: board 17:56:20 UTC, main pass 17:45:51, first tip 18:00). This pass waits for that board and adds app 'fliff'.
+FLIFF_GIVE_UP = timedelta(seconds=60)       # a board landing later than this before the first tip cannot be scored in time
+
+
+def decide_fliff(now, first_tip, has_main, has_fliff, board_ready, expected, p3_busy):
+    """pure: what the Fliff pass does at this instant. -> (run | late | wait | stop, reason). p3_busy: True / False / None (unknown)."""
+    if has_fliff:
+        return "stop", "fliff legs already stored"
+    if not expected:
+        return "stop", "no Fliff pick'em board in the last 7 days: none expected"
+    if not has_main:
+        return "stop", "no legs of the main pass yet"
+    if board_ready:
+        return ("run", "board stored before the first tip") if now < first_tip else ("late", "board stored; first tip has passed")
+    if now >= first_tip - FLIFF_GIVE_UP:
+        return "stop", "time limit reached without the board"
+    if p3_busy is False:
+        return "stop", "P3 is not running and stored no board"
+    return "wait", "board not stored yet"
+
+
+def fliff_board(conn, d):
+    return conn.execute("SELECT count(*), max(snapshot_ts) FROM nba_market.fliff_pickem_board WHERE game_date=%s AND label='window'", (d,)).fetchone()
+
+
+def fliff_state(conn, d):
+    have = stored_apps(conn, d)
+    expected = bool(conn.execute("SELECT 1 FROM nba_market.fliff_pickem_board WHERE label='window' AND game_date BETWEEN %s AND %s LIMIT 1",
+                                 (d - timedelta(days=7), d)).fetchone())
+    return any(a != "fliff" for a in have), "fliff" in have, expected
+
+
+def p3_busy():
+    """True / False / None. Only the workflow run has the token; anywhere else: unknown."""
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not (repo and os.environ.get("GH_TOKEN")):
+        return None
+    try:
+        n = 0
+        for st in ("in_progress", "queued"):
+            r = subprocess.run(["gh", "api", f"repos/{repo}/actions/workflows/nba-p3-afternoon-light.yml/runs?status={st}", "--jq",
+                                ".total_count"], capture_output=True, text=True, timeout=30, check=True)
+            n += int(r.stdout.strip() or 0)
+        return n > 0
+    except Exception as e:  # noqa: BLE001
+        print(f"::warning::P3 state unknown: {type(e).__name__}", flush=True)
+        return None
+
+
+def emit(**kv):
+    path = os.environ.get("GITHUB_OUTPUT")
+    if path:
+        with open(path, "a") as f:
+            f.writelines(f"{k}={v}\n" for k, v in kv.items())
+    log("output " + " ".join(f"{k}={v}" for k, v in kv.items()))
+
+
+def build_fliff(ctx, d):
+    """the same builder with the DFS app list empty: only the Fliff boards are read (proof: mode fliffcheck)."""
+    dfs, B.DFS = B.DFS, []
+    try:
+        df, stats = ctx.build(d)
+    finally:
+        B.DFS = dfs
+    return (df[df.app == "fliff"] if len(df) else df), stats
+
+
+def fliff_wait(ctx, d):
+    conn, t0 = ctx.conn, datetime.now(timezone.utc)
+    games = games_of(conn, d)
+    if not games:
+        log(f"{d}: no games")
+        return
+    first_tip = min(g[3] for g in games)
+    polls, idle, busy, last_n = 0, 0, None, -1
+    while True:
+        has_main, has_fliff, expected = fliff_state(conn, d)
+        n, snap = fliff_board(conn, d)
+        ready = n > 0 and n == last_n                   # two equal counts 5 s apart: the board is completely stored
+        if n > 0 and not ready:
+            last_n = n
+            time.sleep(5)
+            continue
+        if polls % 4 == 0 and not ready:
+            b = p3_busy()
+            idle = idle + 1 if b is False else 0
+            busy = False if idle >= 2 else (None if b is False else b)
+        act, why = decide_fliff(datetime.now(timezone.utc), first_tip, has_main, has_fliff, ready, expected, busy)
+        if act != "wait":
+            break
+        if polls % 8 == 0:
+            log(f"{d}: waiting for the Fliff pick'em board; first tip {first_tip}")
+        polls += 1
+        time.sleep(10)
+    info = {"decision": act, "why": why, "first_tip_utc": first_tip, "board_rows": n, "board_stored_utc": snap, "polls": polls}
+    if act == "stop":
+        runlog(conn, d, "fliffwait", "stopped", t0, detail=info)
+        emit(rows=0)
+        return
+    df, stats = build_fliff(ctx, d)
+    if not len(df):
+        runlog(conn, d, "fliffwait", "no_legs", t0, detail={**info, "capture_stats": stats})
+        emit(rows=0)
+        return
+    df = df.copy()
+    for c in OUTCOME:
+        df[c] = None
+    gid = {}
+    for g, h, a, _t, _s in games:
+        gid[h], gid[a] = g, g
+    df["game_id"] = [v if isinstance(v, str) else gid.get(t) for v, t in zip(df.game_id, df.team)]
+    before = stored_apps(conn, d)
+    ins = insert_new_apps(conn, d, df)
+    now = datetime.now(timezone.utc)
+    runlog(conn, d, "pretip", "ok" if ins else "nothing_new", t0, n=sum(ins.values()), apps=ins, backfilled=now >= first_tip,
+           detail={"pass": "fliff", "stamped_utc": now, "before_first_tip": now < first_tip, "capture_stats": stats, **info})
+    flag_late(conn, d, before, t0)
+    play_step(conn, d)
+    emit(rows=sum(ins.values()), date=d.isoformat(), before_tip="yes" if datetime.now(timezone.utc) < first_tip else "no")
+
+
+def fliff_check(ctx, dates):
+    """writes a run-log row only. (1) the Fliff-only build equals the stored Fliff rows of each date; (2) replay of decide_fliff on the stored
+    timestamps of each date, polled every 10 s from the end of the main pass."""
+    conn, ok_all = ctx.conn, True
+    for d in dates:
+        t0 = datetime.now(timezone.utc)
+        games = games_of(conn, d)
+        first_tip = min(g[3] for g in games)
+        _n, snap = fliff_board(conn, d)
+        main = conn.execute("SELECT min(finished_at) FROM nba_research.x2_legs_runs WHERE game_date=%s AND stage='pretip' AND status='ok'",
+                            (d,)).fetchone()[0]
+        replay = []
+        if main and snap:
+            now, last = main, None
+            for _ in range(2000):
+                act = decide_fliff(now, first_tip, True, False, snap <= now, True, True)
+                if act != last:
+                    replay.append([now.strftime("%H:%M:%S"), *act])
+                    last = act
+                if act[0] != "wait":
+                    break
+                now += timedelta(seconds=10)
+        df, _ = build_fliff(ctx, d)
+        if d >= datetime.now(PT).date() and len(df):           # not graded yet: the stored rows carry no outcome
+            df = df.copy()
+            for c in OUTCOME:
+                df[c] = None
+        stored = conn.execute("SELECT count(*) FROM nba_research.x2_legs WHERE game_date=%s AND app='fliff'", (d,)).fetchone()[0]
+        res = {"built": len(df), "stored": stored}
+        if stored:
+            B.load_temp(conn, df, "rb")
+            conn.execute("DROP TABLE IF EXISTS fo")
+            conn.execute("CREATE TEMP TABLE fo AS SELECT * FROM nba_research.x2_legs WHERE game_date=%s AND app='fliff'", (d,))
+            res = B.compare(conn, d, "rb", "fo")
+        same = not stored or (not res["cols"] and not res["only_stored"] and not res["only_rebuilt"])
+        ok_all = ok_all and same
+        runlog(conn, d, "fliffcheck", "ok" if same else "mismatch", t0, n=len(df),
+               detail={"replay": replay, "main_pass_done": main, "board_stored": snap, "first_tip": first_tip, "compare": res})
+    if not ok_all:
+        sys.exit("fliffcheck: the Fliff-only build differs from the stored rows")
+    emit(fliff="yes", check="yes", date=dates[0].isoformat())
+
+
+_main0 = main
+
+
+def main():
+    mode = os.environ.get("XD_MODE") or "grade"
+    dates = [date.fromisoformat(x) for x in (os.environ.get("XD_DATES") or "").replace(" ", "").split(",") if x]
+    today = datetime.now(PT).date()
+    if mode in ("fliffwait", "fliffcheck"):
+        conn = connect()
+        ensure_tables(conn)
+        if mode == "fliffwait":
+            fliff_wait(Ctx(conn), dates[0] if dates else today)
+        else:
+            if not dates:
+                sys.exit("XD_DATES required")
+            fliff_check(Ctx(conn), dates)
+        return
+    _main0()
+    if mode == "pretip" and (not dates or dates[0] == today):        # ask the workflow for the second pass when it can still help
+        conn = connect()
+        games = games_of(conn, today)
+        if not games:
+            return
+        left = min(g[3] for g in games) - datetime.now(timezone.utc)
+        has_main, has_fliff, expected = fliff_state(conn, today)
+        if has_main and not has_fliff and expected and FLIFF_GIVE_UP < left <= timedelta(minutes=150):
+            emit(fliff="yes", date=today.isoformat())
+
+
 if __name__ == "__main__":
     main()
