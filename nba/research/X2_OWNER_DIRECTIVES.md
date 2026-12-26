@@ -475,3 +475,8 @@ Everything you write new and is proven reliable and replicated to the full datas
 "You must measure all drawdowns on all apps  and also give me the combined drawdown, daily losing streak and droughts. One of my main directives is exhaust all resources, online research and be sure there absolute nothing else to try to improve and increase ROI. Free will! You can do anything with this system to bring ROI up, did you try everything possible? If not, you did not finish your work"
 
 x2 reading: the study is NOT finished until (1) every candidate and every combined set has drawdown, losing-day streak and drought measured; (2) an exhaustion audit shows what was and was not tried against wide online research, and every testable gap is tested on back data. Candidates are elected from back data; forward tracking never holds the election.
+
+### 2026-12-26 10:01 Bogota (verbatim)
+"Realign with my directives and be sure you exhaust the possibilities"
+
+x2 reading (realignment done against the full directive list, original 2026-12-17 order included): round 7 tested ideas and built a slate, but the ORIGINAL ORDER was never re-run on the new numbers (baseline v2.2, final score f2.1 and its value form): (1) every rank x every prop line x side x app with its "top" and all positive bands; trailings (pure hit rate, player form "90-100% when on board", more) alone; (2) layering; (3) signals on the pools that now carry edge; (4)-(5) composition and ALL structures 2-6 Power/Flex; (6) gates; (7) ladder to 25-30 slips a day with exposure. Round 8 streams started 15:05 UTC: bands8, trail8, f2val8, sig8, struct8 (rules in workspace r8/COMMON8.md), plus gcap7 (cross-app caps).
