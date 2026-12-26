@@ -1,3 +1,5 @@
+Continued in X2_FINAL_PRODUCT_DRAFT_V3.md (round 7, 2026-12-26): sections 19+ supersede the verdict and sections 11-13 where they differ.
+
 # X2 FINAL PRODUCT - LIVING DRAFT, V2
 
 This file continues `nba/research/X2_FINAL_PRODUCT_DRAFT.md` (file 1); the two are one document, and where they differ this later V2 wins.
