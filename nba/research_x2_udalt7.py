@@ -21,10 +21,25 @@ def load():
     df=pd.DataFrame(rows,columns=COLS).drop_duplicates()
     for c in "nk prop lk sp pm mult p_mkt is_alt mt p_base p_win p_win_latest p_strict late".split():
         df[c]=pd.to_numeric(df[c],errors='coerce')
-    cols,r=q("select d::text d, rank rk, nk, prop, line, side, mult, p, status, team, game from nba_research.x2_port2_legs where app='underdog' order by d, rank, nk, prop, line, side")
-    CACHE['pool']=df; CACHE['port']=pd.DataFrame(r,columns=cols)
+    cols,r=q("select d::text d, rank rk, nk, prop, line, side, mult, p, status, team, game from nba_research.x2_port2_legs where app='underdog' and d>='2026-10-01' order by d, rank, nk, prop, line, side")
+    CACHE['port']=pd.DataFrame(r,columns=cols)
     CACHE['names']=(dict(q("select nk_id,name_key from nba_research.x2_final2_names")[1]),
                     dict(q("select prop_id::int,prop from nba_research.x2_final2_props")[1]))
+    # data defects of X2_CORR7_R1.md: legs with line<0; promo lines stored as regular
+    reg=df[df['lt']=='r']; g=reg.groupby(['d','nk','prop']).lk
+    span=g.transform('max')-g.transform('min'); nl=g.transform('nunique'); med=g.transform('median')
+    bad=set(df.index[df.lk<0])|set(reg.index[(span>=150)&((reg.lk-med).abs()>100)])|set(reg.index[(nl==1)&(reg.p_mkt>=.62)])
+    one=df.groupby(['d','nk','prop']).lk.transform('nunique')==1; strict=set(df.index[one&(df.p_mkt>=.62)])
+    for tag,drop in [('unfiltered',set()),('filtered (used below)',bad),('sensitivity: also any single line with p_mkt>=.62',bad|strict)]:
+        CACHE['pool']=df.drop(index=list(drop))
+        P=pool(prep()); S=select(P); print('=====',tag,'dropped',len(drop))
+        for per in ['2425','2526','2627','2526dev','2526val']:
+            print(per,stats(slips(S[S.per.str.startswith(per)]),sorted(P[P.per.str.startswith(per)].d.unique())))
+    CACHE['pool']=df.drop(index=list(bad))
+    P=pool(prep()); S=select(P)
+    for mo,x in S.groupby(S.d.str[:7]): print('month',mo,stats(slips(x),sorted(P[P.d.str[:7]==mo].d.unique())))
+    print('history legs on main lines',int(((P.d<'2026-07-01')&(P.is_alt==0)).sum()),'of',int((P.d<'2026-07-01').sum()))
+    for t,m in [('2627 to 11-08',S.d.between('2026-10-01','2026-11-08')),('2627 from 11-09',S.d>='2026-11-09')]: print(t,stats(slips(S[m]),sorted(P[P.per=='2627'].d.unique())))
 
 B35=3.5**-0.5
 def prep():
