@@ -209,3 +209,56 @@ One build stream on this chat's own daily jobs. Nothing in production touched. D
 - Tracker: R57-R70 = playable-only twins of R48, R49, R50, R51, R30-R33, R40-R45 (in that order); R71-R75 = PrizePicks twins of R48, R30-R33 that allow adjusted-odds legs and flag them. Frozen 2026-12-25 18:41:52 UTC (checked by coordinator in `x2_fwd_rules.frozen_at`); first scoring date 2026-12-26. Strict PrizePicks half-point twins are thin (R63/R64 had 6 eligible legs in the 12-25 dry run).
 - Unchanged, checked by coordinator: `x2_fwd_picks` 507 rows, 307 for 12-25, all 307 created before 17:00 UTC; `x2_fwd_rules` 76 rows (57 old + 19 new). Stream's hashes before = after for R1-R56, all stored picks, and old columns of `x2_legs` on five dates and of both score tables on 12-23 (not re-derived by coordinator).
 - `x2_legs` grew 1013 -> 1040 MB. Early-slate wait job can use up to about 40 extra Actions minutes on such days.
+
+## 2026-12-25 22:52 Bogota onward - ROUND 7 (owner: study not finished until everything is tried and all risk is measured)
+
+Owner, 22:52: measure drawdowns on all apps and combined, losing-day streaks, droughts; exhaust every resource to raise ROI. Six streams started 03:55 UTC 12-26 (rules in workspace r7/COMMON.md): risk7, place7, corr7, latewin7, online7, mult7. A seventh (fliffd7) started 05:2x UTC.
+
+### place7 - placement-time pricing (X2_PLACE7_R1.md), reported 05:1x UTC
+- A sportsbook price stamped minutes after the board is NOT lookahead at placement: P3 finishes 11-25 min after the board (median) and after the stamp on every day.
+- On playable legs the later price adds nothing measurable. The PrizePicks "+8.1% on latest price" is withdrawn: on playable half-point legs top 20 hit 57.03% strict vs 56.91% latest; the gain sat on legs not proven offered or whole lines.
+- No replicated edge in waiting for the closing line. No price-aware top-N structure has a lower bound above zero under the placement rule.
+- Line still there at tip-25 (playable legs): PrizePicks 88.1% same / 6.6% moved / 5.3% gone; Underdog 90.5 / 6.7 / 2.8; Sleeper 91.2 / 5.0 / 3.8. No boards stored between the afternoon board and tip-25.
+- Survivor: Fliff published ranking (x2_fs_picks A_pub). Checked by coordinator from stored rows: top 10, 47 days, 455 decided legs, hit 57.4%, per-leg ROI +13.1% (Nov +17.6%, Dec +7.3%). Stream: 2-pick Max top 10 +35% [6,65] (206 slips, DD $110), top 5 +62% [19,108] (86 slips); strict-price variant weaker on slips. One season, fading.
+- Observation for the pipeline owner (not x2): from 11-22, on at least 1 day in 10 P3 finished at or after the first tip.
+- fliffd7 started: independent reproduction, decomposition, derived history from PrizePicks/Underdog seasons, walk-forward, risk table.
+
+### online7 - exhaustion audit (X2_ONLINE7_R1.md), reported about 05:50 UTC 12-26
+- Had everything been tried? No. Inventory of all earlier tests, new online round, ranked gap list. Five untested or partly tested ideas run (about 460 lines read, 2026-27 already read many times): none electable.
+- T1 anchor from Sleeper/Fliff multipliers at the same line, top 10 a day: PrizePicks +7.7 [1.1, 14.5] (Oct-Nov +6.2, Dec +10.5; f2.1 on same legs +2.4; random -8.4). Not elected: one season; 591 of 610 legs are adjusted_odds (if they pay 0.95, +3.1 with interval through zero); earlier-captured Sleeper alone +6.5 [-0.5, 14.1]. Other apps negative or zero. PrizePicks slips from it, one a day: 3-Power +50.8 [-11, 120], 4-Flex +27.5 [-25, 83], droughts 24-53 days.
+- Exchange price (20 days) ranks ahead of the book mean, no interval above zero. Low-count/high-line cells, app routing, skew, weekend: nothing.
+- Still untried: Kalshi/Polymarket prop price history (stream pmkt7 started 05:5x UTC); real PrizePicks payout on adjusted_odds slips (in-app read, owner); contest formats (no data); minute-level timing (no snapshots).
+
+### risk7 - preliminary risk table (stream note 06:3x UTC; full doc X2_RISK7_R1.md to follow; not yet verified by coordinator)
+Pooled 3 seasons unless marked: slips/day | ROI [95%] | max DD | longest losing-day run | % losing days | longest drought.
+UD 2-pick once 4.6 | +6.5 [1,12] | $102 | 10 | 53% | 21 (26-27: 3). Fliff 2-Max (47 days) 4.7 | +33.6 [10,56] | $129 | 3 | 40% | 2. Sleeper 2-Max 4.6 | +10.0 [-5,25] | $88 | 5 | 48% | 2. PP 4-Flex half-point 1.7 | -0.3 [-11,11] | $244 | 12 | 66% | 39. PP 5-Flex 1.1 | +7.1 [-11,26] | $158 | 13 | 70% | 60. Betr 4-Flex reduced/standard 1.6 | -6.6 / +4.3 | $64 / $45 | 9 | 61/60% | 38. PP+UD+Betr 13.7/day +5.5 [-1,12] | $329 | 10 | 54% | 21 (26-27 +12.4, $107, 7, 49%, 1). All five 6.6/day +13.7 [6,22] | $179 | 10 | 52% | 21 (26-27 +22.7, $142, 4, 42%, 2). +Fliff+Sleeper 18.3 / 22.9 (26-27) +21.3 / +19.6 | $189 / $242 | 4 / 5 | 41% | 1. Diluted 27.3 +0.3 [-3,4] | $476 | 8 | 53% | 21.
+
+### latewin7 - later per-window build (X2_LATEWIN7_R1.md), reported about 06:45 UTC
+- Nothing to elect: building later per tip window does not beat the afternoon build in any app (top-10 LESS per leg: PP +2.3 control vs +2.1 late; UD +3.5 vs +2.9; Betr +3.5 vs +2.1; Sleeper -3.2 vs -9.6; Fliff -4.4 vs -5.9). 3,097 slip cells, none above +30% in both 2025-26 and 2026-27.
+- Late news identifies only about 6% of the losers who played 4+ extra minutes; dropping them moves ROI by 0.3-0.4 points.
+- Lead, not electable: LESS on a recent starter who comes off the bench (PP +7.0 [2,12], UD +9.4 [4,15] per leg) - needs announced lineups with times, which we do not hold; uses the box-score starter flag (upper bound).
+- Teammate Overs after late scratches -9.3 / -5.7; starter-returns Unders about 0; stale lines about 0.
+- Side finding sent to attack (stream udblend7): Underdog 2-pick, blended ranker, top-10 LESS +14.0 (lower bound +5.6), +9.9 / +17.9 / +15.8 by season, DD $70; placeholder multipliers for 2024-26.
+
+### mult7 - non-standard legs as value legs (X2_MULT7_R1.md), reported about 06:55 UTC
+- No special-leg type wins blind on any app. 4,378 ranked rules, 195 survivors (shuffled outcomes: 106/109/66); 16 with interval above zero (shuffled 3/16/8). PrizePicks, Sleeper, Betr: nothing holds. Public claims fail: goblins -9% per leg, demons -36%, Unders above 2x no edge.
+- Candidate 1, Underdog alt-Under 2-pick Standard ($2): Lower legs with multiplier m != 1, open, not prediction-market; value = f2.1 strict p_win - 0.5345/m > 0.03; top 10 a day, one per player, paired by rank, different teams. 2026-27: 4.1 slips/day, 229 slips, +35.5% [5,65], DD $27.8, losing-day run 4, drought 4, 45% losing days; Oct +28, Nov +44, Dec +24; without 3 best days +17; 2025-26 +6.8, 2024-25 +8.0 (price-derived multipliers). About 70% steals, 1Q/1H, threes.
+- Candidate 2, Fliff favourite Unders 2-pick ($10): Under with odds < 1.5, baseline v2.2 p - 1/odds > 0, top 30 a day, pairs from different games. 2026-27: 2.5 slips/day, +22.3% [6,39], DD $28 (unit to be verified), run 3, drought 5, 34% losing days. Mixed into Fliff top-10 2-pick: 6.0/day, +29.8% [10,50], DD $84.
+- Both picked on 2026-27, not certified. Attack streams started 06:5x UTC: udalt7, flifffav7.
+- PrizePicks adjusted_odds payout from stored quotes: 6,741 quotes with one adjusted LESS leg all paid the standard table (Oct 20-Nov 30); December thin (75 quotes, 1 reduced: 6-pick 33.5x instead of 37.5x). Factor 1.00 best estimate, not proof.
+
+### risk7 - final (X2_RISK7_R1.md, commit acc3f16; rows in x2_risk7_out; coordinator re-read the 13.7 and 22.9 rows and the Underdog per-season rows from the table: they match the report)
+- Same slips as X2_PORT2_R1; totals reproduce. No new evidence of edge.
+- Underdog 2-pick per season: 2024-25 +0.5% (DD $92, run 9), 2025-26 +10.6% (DD $82, run 8), 2026-27 +12.0% (DD $31, run 5).
+- PrizePicks half-point refilled: 4-Flex -0.3 [-11,11], DD $244, run 12, drought 39; 5-Flex +7.1 [-11,26], DD $158, run 13, drought 60. Whole lines: 4-Flex +5.9 [-5,17], 5-Flex +8.9 [-8,27]. The draft's +35.2% 5-Flex was the un-refilled version on 117 days.
+- Betr 4-Flex reduced -6.6 / standard +4.3; 3-Perfect -6.5 / +1.9.
+- Combined: three apps 13.7/day pooled +5.5 [-1,12], DD $329, run 10, 54% losing days, bankroll $1,578; 26-27 +12.4, DD $107, run 7. Five apps 22.9/day (26-27) +19.6 [5,34], DD $242, run 5, 41% losing days, drought 1, worst day -$115, bankroll $1,902; with leg cap 2: 19.7/day, +22.1, DD $202.
+- Daily profits between apps nearly uncorrelated (-0.19..+0.26); combined DD 40-63% below the sum of parts. Droughts of 21/17 days = one-game playoff days.
+- Exposure uncapped: 22.9 set reaches 25 slips on one game ($107 lost to one game on the worst day). Game cap 30% not workable at this volume by dropping slips; needs rebuild-with-cap.
+
+### fliffd7 - attack on the Fliff published ranking (X2_FLIFFD7_R1.md, commit c0cda71), reported about 07:20 UTC
+- Reproduction exact (470 of 470 legs). Top 5 per leg +22.9 [8.7,36.4]; top 10 +13.1 [2.0,24.0]. Beats matched random by 20 points [10,30]. Not a blind Under effect (all Unders -6%), not sportsbook lag (ranking on de-vig price -1.2%); only the full recalibration works (fragile). Steals/blocks/stocks 58% of picks. Nov-to-Dec fade is noise (-10 [-32,12]).
+- Derived history (PrizePicks/Underdog lines + fitted Fliff pricing): 2024-25 -12..-3, 2025-26 -2..+4; the method also gives -11..0 on 2026-27 where real boards give +13, so it neither supports nor refutes.
+- Frozen out-of-sample inside 2026-27: top 5 per leg +9 [-14,34], 2-pick +29 [-13,78]; top 10 +5 [-11,21], 2-pick +17 [-13,50]. Plan on these.
+- Risk (11-02..12-22): top 5 2-pick 2 slips/day +56 [25,86], DD $73, run 4, drought 3, 39% losing days, bankroll $291 (95th $594); top 10 2-pick 4.7/day +34 [13,57], DD $115, run 3, drought 2, 40%, bankroll $459 ($984).
+- Verdict of the stream: elect small (top 5, two 2-pick slips, $20/day) on real 2026-27 boards only; strict reading of "derive and use if positive" = reject. Wiring definition in the report section 6.
