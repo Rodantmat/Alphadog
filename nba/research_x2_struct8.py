@@ -861,5 +861,105 @@ def main():
     log("DONE rows", len(OUT))
 
 
+# ---------------------------------------------------------------- ladder v2 (X2_GCAP7): player once / twice / three times across apps,
+# with and without entries on 1-2 game slates. Overrides ladder() above.
+SKIP12 = [False]
+_joint_all = joint
+
+
+def joint(comps, seeds, days, lcap=2, pcap=2, strict=False, seed=7):
+    if SKIP12[0]:
+        days = [d for d in days if SLATE.get(d, 0) >= 3]
+    return _joint_all(comps, seeds, days, lcap, pcap, strict, seed)
+
+
+def greedy_job(a):
+    mode, pc = a
+    C = candidates(mode)
+    d26 = [d for d in DAYS if d >= "2026-07-01"]
+    tasks, rows_ = [], []
+    comps = []
+
+    def evaluate(cs):
+        cs = sorted(cs, key=lambda x: (-C[(x[0], x[1])][1], parse(x[1])[0], x[0]))
+        sl = _joint_all(cs, 2, d26, pc, pc)
+        money = val = 0.0
+        for g, j, c, s in sl:
+            p = cs[c][0]; ap = POOLS[p]["app"]; st = STAKE[APPNAME.get(ap, ap)]
+            money += st; val += st * C[(p, cs[c][1])][1]
+        ndays = len({j for _, j, _, _ in sl}) or 1
+        return cs, len(sl) / 2 / ndays, money / 2 / ndays, val / 2 / ndays
+
+    spd = money = val = 0.0
+    for rung in (5, 10, 15, 20, 25, 30, 35, 40):
+        while spd < rung:
+            moves = []
+            have = {(FAMILY[p], s): i for i, (p, s, u) in enumerate(comps)}
+            for (p, s), v in C.items():
+                fs = (v[0], s)
+                if fs in have:
+                    i = have[fs]; cur = comps[i]
+                    if cur[0] != p and POOLS[p]["n"] > POOLS[cur[0]]["n"]:
+                        moves.append(comps[:i] + [(p, s, cur[2])] + comps[i + 1:])
+                    elif cur[0] == p and cur[2] < min(2, pc):
+                        moves.append(comps[:i] + [(p, s, 2)] + comps[i + 1:])
+                else:
+                    moves.append(comps + [(p, s, 1)])
+            best = None
+            for mv in moves:
+                cs, s2, m2, v2 = evaluate(mv)
+                if s2 <= spd + 0.25 or m2 <= money:
+                    continue
+                marg = (v2 - val) / (m2 - money)
+                if best is None or marg > best[0]:
+                    best = (marg, cs, s2, m2, v2)
+            if best is None:
+                break
+            _, comps, spd, money, val = best
+        if not comps:
+            break
+        log("greedy", mode, "player", pc, "rung", rung, "reached", round(spd, 1))
+        lab = f"L{rung}"
+        tag = f"{mode}|p{pc}"
+        for skip in (False, True):
+            tasks.append((lab, list(comps), dict(lcap=pc, pcap=pc, mode=tag + ("|skip12" if skip else "|all")), skip))
+        if pc == 2:
+            tasks.append((lab, list(comps), dict(strict=True, mode=tag + "|strict"), False))
+        ctl = [("c" + FAMILY[p], s_, u) for p, s_, u in comps]
+        if pc <= 2 and all(c[0] in POOLS for c in ctl):
+            tasks.append((lab, ctl, dict(lcap=pc, pcap=pc, mode=tag + "|random"), False))
+        rows_.append(("meta", json.dumps(dict(rung=rung, mode=mode, player=pc, search_slips_day=round(spd, 2)))))
+        if spd < rung:
+            break
+    return tasks, rows_
+
+
+def port_job(a):
+    n0 = len(OUT)
+    SKIP12[0] = a[3]
+    report_port(*a[:2], **a[2])
+    SKIP12[0] = False
+    return OUT[n0:]
+
+
+def ladder():
+    for mode in ("sel", "full"):
+        C = candidates(mode)
+        emit("meta", ladder_mode=mode, candidates=len(C), list=[[p, s, round(100 * v[1], 1), round(100 * v[2], 1)] for (p, s), v in sorted(C.items(), key=lambda x: -x[1][1])])
+    procs = int(os.environ.get("PROCS", os.cpu_count() or 2))
+    tasks = []
+    with mp.get_context("fork").Pool(procs) as pool:
+        for t, rows_ in pool.imap(greedy_job, [(m, pc) for m in ("sel", "full") for pc in (1, 2, 3)], chunksize=1):
+            tasks += t
+            OUT.extend(rows_)
+    log("ladder portfolios to price", len(tasks))
+    with mp.get_context("fork").Pool(procs) as pool:
+        for rows_ in pool.imap(port_job, tasks, chunksize=1):
+            OUT.extend(rows_)
+
+
+    log("DONE rows", len(OUT))
+
+
 if __name__ == "__main__":
     main()
