@@ -925,5 +925,77 @@ def fit_logit(x, y, off):
     return b
 
 
+# ================================================================================================= v3 overrides
+# 4) line < 0 (double_double stored as -1): p_win is invalid there -> excluded.  5) PrizePicks regular line that the market
+#    itself priced at >= .62 on a side (single discounted line with no twin) -> excluded (no outcome is used).
+# 6) all structures: 4-6 Power and 5-6 Flex added (candidate pool 14 for 5-6 legs, Sleeper Flex 10).
+_load2, _combos0, _settle0, _report0, _combined0 = load, valid_combos, settle, report, combined
+STRUCTS = ("p2", "p3", "f3", "f4", "p4", "p5", "p6", "f5", "f6")
+_FAIL, _SUP = {}, {}
+
+
+def load(c, app):
+    L = _load2(c, app)
+    bad = (L.line < 0).values
+    if app == "prizepicks":
+        A = q(c, """select distinct game_date::text d, name_key nk, prop, round(line::numeric,2)::float8 line
+            from nba_research.x2_legs where app='prizepicks' and p_mkt >= 0.62 and not coalesce(is_alt,false)
+            and coalesce(line_type,'regular') not in ('goblin','demon','alternate','promo')""")
+        keys = set(zip(A.d, A.nk, A.prop, A.line))
+        bad = bad | np.array([t in keys for t in zip(L.d, L.nk, L.prop, L.line)], dtype=bool)
+    log(f"v3 removed {app}: {int(bad.sum())}")
+    emit("meta", app=app, v3_removed=int(bad.sum()),
+         removed_hit=float((L[bad].status == "W").mean()) if bad.sum() else None)
+    return L[~bad].reset_index(drop=True)
+
+
+def valid_combos(C, n):
+    if n >= 5:
+        m = 14 if len(C["nk"]) > 14 else 10
+        C = {k: v[:m] for k, v in C.items()}
+    return _combos0(C, n)
+
+
+def supported(app, struct):
+    if (app, struct) not in _SUP:
+        legs = [{"status": "W", "team": "T%d" % i, "game_id": "g%d" % i, "side": "more", "line_type": "standard",
+                 "mult": 1.8, "player": "p%d" % i} for i in range(int(struct[1]))]
+        try:
+            ST.settle_slip(app, SNAME[app][struct[0]], legs, opts=OPTS)
+            _SUP[(app, struct)] = True
+        except Exception:
+            _SUP[(app, struct)] = False
+    return _SUP[(app, struct)]
+
+
+def settle(app, struct, C, row, statuses=None, mode="conservative"):
+    try:
+        return _settle0(app, struct, C, row, statuses, mode)
+    except Exception:
+        _FAIL[(app, struct)] = _FAIL.get((app, struct), 0) + 1
+        return 1.0
+
+
+def report(book, rng):
+    for k in list(book.B):
+        if not supported(k[0], k[1]):
+            del book.B[k]
+    for a in APPS:
+        for s in STRUCTS:
+            emit("meta", app=a, struct=s, supported=supported(a, s), settle_refused=_FAIL.get((a, s), 0))
+    _report0(book, rng)
+
+
+def combined(book, rng):
+    old, new = Book(), Book()
+    old.B = {k: v for k, v in book.B.items() if k[1] in ("p2", "p3", "f3", "f4")}
+    new.B = {k: v for k, v in book.B.items() if k not in old.B}
+    _combined0(old, rng)
+    i = len(OUT)
+    _combined0(new, rng)
+    for j in range(i, len(OUT)):
+        OUT[j] = (OUT[j][0], OUT[j][1], OUT[j][2].replace('"devbest ', '"ext devbest '))
+
+
 if __name__ == "__main__":
     main()
