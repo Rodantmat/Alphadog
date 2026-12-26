@@ -80,42 +80,105 @@ PROPSTAT = {"points": ["pts"], "rebounds": ["reb"], "assists": ["ast"], "threes_
             "personal_fouls": ["pf"], "threes_attempted": ["fg3a"]}
 
 
+def merge_pool(lg, st, sc, names, props):
+    """same rows as pool_sql used to join in the database, joined here (the database plan for it timed out)."""
+    sc = sc.merge(names, on="nk_id").merge(props, on="prop_id")[["d", "nk", "prop", "line", "pw", "pb"]]
+    for t in (lg, st, sc):
+        t["k"] = num(t.line).round(2)
+    x = lg.merge(st.drop(columns=["line"]), on=["d", "nk", "prop", "k"]).merge(sc.drop(columns=["line"]), on=["d", "nk", "prop", "k"])
+    return x.drop(columns=["k"])
+
+
 def load():
     c = SE.conn()
-    c.execute("SET statement_timeout='900s'")
+    c.execute("SET statement_timeout='1500s'")
+    c.execute("SET max_parallel_workers_per_gather=0")
 
     def q(sql):
-        d = SE.q(c, sql)
-        for k in ("d",):
-            if k in d:
-                d[k] = d[k].astype(str).str[:10]
+        for i in range(4):
+            try:
+                d = SE.q(c, sql)
+                break
+            except Exception as ex:
+                if i == 3:
+                    raise
+                log("retry", i, repr(ex)[:200])
+                time.sleep(60 * (i + 1))
+        if "d" in d:
+            d["d"] = d["d"].astype(str).str[:10]
         return d
+
+    def months(a):
+        return [(str(m.start_time.date()), min(str(m.end_time.date()), END)) for m in pd.period_range(a, END[:7], freq="M")]
+    names = q(f"SELECT nk_id, name_key nk FROM {NS}x2_final2_names")
+    props = q(f"SELECT prop_id, prop FROM {NS}x2_final2_props")
     D = {}
+    fliff_all = []
     for app in CODE:
         parts = []
         lo = {"prizepicks": "2024-10", "underdog": "2024-10", "betr": "2025-10", "sleeper": "2026-10", "fliff": "2026-10"}[app]
-        for m in pd.period_range(lo, END[:7], freq="M"):
-            x = q(pool_sql(app, str(m.start_time.date()), min(str(m.end_time.date()), END)))
+        lt = "('regular','lower_payout','higher_payout')" if app == "underdog" else "('regular')"
+        ss = {"prizepicks": "l.side_status IN (1,2) AND coalesce(l.special,0) IN (0,3)", "underdog": "l.side_status=1 AND l.special=0 AND l.prediction_market IS NOT TRUE",
+              "betr": "l.side_status=1 AND coalesce(l.special,0)=0", "sleeper": "coalesce(l.side_status,1)=1 AND coalesce(l.special,0)=0",
+              "fliff": "coalesce(l.side_status,1)=1 AND coalesce(l.special,0)=0"}[app]
+        cols = LEGCOLS.replace("s.status::text st, sc.p_win pw, sc.p_base pb, ", "")
+        for a, b in months(lo):
+            if a >= "2026-07-01" and b < "2026-10-01":
+                continue
+            where = f"l.app='{app}' AND l.side='U' AND l.game_date BETWEEN '{a}' AND '{b}'"
+            flt = f" AND l.is_alt IS NOT TRUE AND l.line_type IN {lt} AND l.playable IS NOT FALSE AND l.line>0 AND (l.game_date<'2026-10-01' OR ({ss}))"
+            lg = q(f"SELECT {cols} FROM {NS}x2_legs l WHERE {where}{flt}")
+            if app == "fliff":
+                fliff_all.append(q(f"SELECT {cols}, l.side FROM {NS}x2_legs l WHERE {where}"))
+            if not len(lg):
+                continue
+            st = q(f"SELECT game_date d, name_key nk, prop, line::float8 line, status::text st FROM {NS}x2_settle_legs WHERE app='{app}' AND side='U' AND game_date BETWEEN '{a}' AND '{b}'")
+            sc = q(f"SELECT game_date d, nk_id, prop_id, line::float8 line, p_win pw, p_base pb FROM {NS}x2_final2_scores WHERE app={CODE[app]} AND side='U' AND game_date BETWEEN '{a}' AND '{b}'")
+            x = merge_pool(lg, st, sc, names, props)
+            log("month", app, a, len(lg), len(x))
             if len(x):
                 parts.append(x)
         D[app] = pd.concat(parts, ignore_index=True)
         D[app] = D[app][~((D[app].d >= "2026-09-01") & (D[app].d < "2026-10-20"))]
         log("pool", app, len(D[app]))
-    disc = q(S7.QUERIES["disc"][0] + " SELECT game_date d, name_key nk, prop, line::float8 line FROM t")
     fs = q(f"SELECT d, rk, name_key nk, prop, line::float8 line, side, mult m, status st, game_id game FROM {NS}x2_fs_picks WHERE variant='A_pub' AND app='fliff' AND rk<=30 AND d<='{END}'")
-    fsl = q(f"SELECT {LEGCOLS.replace('s.status::text st, sc.p_win pw, sc.p_base pb', 'l.side, s.status::text st2')} FROM {NS}x2_legs l JOIN {NS}x2_settle_legs s "
-            f"ON s.game_date=l.game_date AND s.app=l.app AND s.name_key=l.name_key AND s.prop=l.prop AND s.line=l.line AND s.side=l.side "
-            f"JOIN {NS}x2_fs_picks f ON f.d=l.game_date AND f.app=l.app AND f.name_key=l.name_key AND f.prop=l.prop AND f.line=l.line AND f.side=l.side "
-            f"WHERE f.variant='A_pub' AND f.app='fliff' AND f.rk<=30 AND l.app='fliff' AND s.app='fliff' AND l.game_date BETWEEN '2026-10-01' AND '{END}' AND s.game_date>='2026-10-01'")
-    xl = q(f"SELECT game_date d, app, name_key nk, prop, line::float8 line FROM {NS}x2_legs WHERE side='U' AND is_alt IS NOT TRUE AND line_type='regular' "
-           f"AND line>0 AND playable IS NOT FALSE AND coalesce(special,0) IN (0,3) AND app NOT IN ('pick6','fliff_sb') AND game_date<='{END}'")
+    fa = pd.concat(fliff_all, ignore_index=True)
+    fa["k"] = num(fa.line).round(2)
+    keys = fs.assign(k=num(fs.line).round(2))[["d", "nk", "prop", "k", "side"]].drop_duplicates()
+    fsl = fa.merge(keys, on=["d", "nk", "prop", "k", "side"]).drop(columns=["k"]).assign(st2="")
+    log("fliff published legs", len(fsl))
+    # boards: regular lines of every app (cross-app comparison and the PrizePicks discounted-line rule)
+    boards, games = [], []
+    for app in ("prizepicks", "underdog", "sleeper", "betr", "fliff", "fliff_sb"):
+        for a, b in months("2024-10"):
+            x = q(f"SELECT game_date d, name_key nk, prop, line::float8 line, side::text side, special, p_mkt FROM {NS}x2_legs WHERE app='{app}' AND game_date BETWEEN '{a}' AND '{b}' "
+                  f"AND line_type='regular' AND is_alt IS NOT TRUE AND playable IS NOT FALSE")
+            if len(x):
+                boards.append(x.assign(app=app))
+            if app in ("prizepicks", "underdog"):
+                games.append(q(f"SELECT DISTINCT game_date d, game_id FROM {NS}x2_legs WHERE app='{app}' AND game_date BETWEEN '{a}' AND '{b}'"))
+        log("boards", app)
+    B = pd.concat(boards, ignore_index=True)
+    sp0 = num(B.special).fillna(0)
+    xl = B[(B.side == "U") & (B.line > 0) & sp0.isin([0, 3]) & (B.app != "fliff_sb")][["d", "app", "nk", "prop", "line"]].reset_index(drop=True)
+    key = ["d", "nk", "prop"]
+    cons = B[(B.app != "prizepicks") & (sp0 == 0) & (B.line > 0)].groupby(key).line.median().rename("c").reset_index()
+    pp = B[B.app == "prizepicks"]
+    pp = pp.assign(po=np.where(pp.side == "O", num(pp.p_mkt), 1 - num(pp.p_mkt))).groupby(key + ["line"]).po.max().reset_index()
+    r = pp.merge(cons, on=key, how="left")
+    r["gap"] = (r.line - r.c).abs()
+    g = r.groupby(key)
+    r["spr"] = g.line.transform("max") - g.line.transform("min")
+    r["best"] = g.gap.transform("min")
+    disc = r[(r.po >= 0.62) | (r.line - r.c <= -3) | ((r.spr >= 1.5) & (r.gap > r.best + 1e-9) & (r.gap > 1.0))][key + ["line"]].reset_index(drop=True)
+    sl = pd.concat(games, ignore_index=True).drop_duplicates()
+    slate = {str(k): int(v) for k, v in sl.groupby("d").game_id.nunique().items()}
+    del B, boards, pp, r
     sp = q(f"SELECT {SPCOLS} FROM {NS}x2_signals_player WHERE game_date<='{END}'")
     sg = q(f"SELECT {SGCOLS} FROM {NS}x2_signals_game WHERE game_date<='{END}'")
     cols = "player_id, game_id, team_id, game_date d, matchup, " + ", ".join(STATS)
     gl = q(f"SELECT {cols} FROM nba_stats.player_game_log UNION ALL SELECT {cols} FROM nba_stats.player_game_log_postseason")
-    slate = q(S7.QUERIES["slate"][0] + " SELECT d, g FROM t")
-    slate = {str(r.d)[:10]: int(r.g) for r in slate.itertuples()}
-    log("aux", len(disc), len(fs), len(fsl), len(xl), len(sp), len(sg), len(gl))
+    log("aux", len(disc), len(fs), len(fsl), len(xl), len(sp), len(sg), len(gl), len(slate))
     return c, D, disc, fs, fsl, xl, sp, sg, gl, slate
 
 
