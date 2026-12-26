@@ -227,7 +227,10 @@ def features_date(L, D, B, LN, M, alias, phid, hist):
     pair = us & np.isfinite(a.qo.values) & np.isfinite(a.qu.values); me = np.where(o, a.qo.values, a.qu.values); out["xp"] = np.where(pair, logit(np.where(pair, me / np.where(pair, a.qo.values + a.qu.values, 1.), .5)), 0.); out["pair"] = pair.astype(float)
     out["xu"] = np.where(us & ~pair, logit(np.nan_to_num(qq, nan=.5)), 0.); out["unp"] = (us & ~pair).astype(float)
     be = F.breakevens(pd.DataFrame({"app": app, "ltype": lt, "mult": m, "mult_model": L.mult_model.values.astype(float)})); sb = app == "fliff_sb"; be = np.where(sb & np.isfinite(m) & (m > 0), 1 / np.where(sb & (m > 0), m, 1.), be); out["be"] = np.where((app == "pick6") & (lt == "regular"), BE0["pick6"], be)
-    out["ltype"] = lt; return out
+    out["ltype"] = lt
+    bad = line <= 0                                     # sentinel line (yes/no markets stored as -1): not a line, the leg is unscoreable (X2_DEFECT7_R1)
+    out.loc[bad, ["ok", "ok_latest"]] = False; out.loc[bad, ["p_base", "p_corr", "p_tie"]] = np.nan
+    return out
 
 # ------------------------------------------------------------------ model: ridge logistic anchored on the market
 COLS = ["one", "zm", "zd", "xp", "pair", "xu", "unp", "z", "cg"]
