@@ -274,3 +274,24 @@ UD 2-pick once 4.6 | +6.5 [1,12] | $102 | 10 | 53% | 21 (26-27: 3). Fliff 2-Max 
 - Reproduces (229 slips, 2026-27 +35.8 [6,66], DD $27.5, run 4, drought 4, 45% losing days). Matched random never reaches it in 300 draws; 459 of 477 legs on the stored board with identical multiplier; 26 of 26 priced quotes = 3.5 x m1 x m2; f2.1 exists for steals, threes, 1Q/1H; overlap with the regular Underdog set 2 props (daily correlation .12).
 - Against it: from Nov 9 +30.5 [-1,63] (to Nov 8 +45.9); history is a different population (alternate rungs, 43 of 126,415 main lines): 2024-25 +8.5 [-8,25], 2025-26 +7.1 [-25,40] (-4.1 under a stricter promo filter); best-of-search under shuffled outcomes p .83-1.00; walk-forward choice of the best rule -4.8 (+6.7 with positive history required); without best 8 days +0.8. Main lines, different games: +27.7 [2,53], 3.8 slips/day, DD $35.
 - Stream verdict: reject at the owner's bar; judgement of true ROI +5 to +15. Small-run definition recorded in the doc. Unproven payout: 1Q/1H Lower in a 2-pick, alternate rungs, same-game pairs, limits.
+
+### udblend7 - attack on the Underdog blended ranker (X2_UDBLEND7_R1.md, commit bf123e9f), reported about 09:35 UTC
+- Verdict: the blend (50/50 logit of baseline v2 layer D and the 9-book no-vig probability) does not double Underdog ROI; same candidate as the baseline rank with at most +0..+3 points, unproven. Nothing to elect.
+- Source +14.0 used a forward-looking "game must have a close board" filter and 3.5x for all dates. Strict rules, all games, 3.5x: blend +9.5 [3,16] (+8.0/+14.2/-2.1), 4.8 slips/day, DD $101, run 11, drought 4, 54% losing days; baseline in the same harness +3.3 [-3,10] (-1.0/+8.7/-0.6), DD $158, run 18. With the dated payout (3x before 2026-02-20, assumed date): blend -0.8 [-7,5] (-6.5/+5.4/-2.1).
+- 2026-27 on 1.0x lines only (real prices): blend +9.2, baseline +9.3. Leg hit top-10 LESS 55.9% vs 55.5%. Fitted weight on development (0.8) gives 0.0 validation, -1.8 on 2026-27.
+- Shuffle null: best null cell never above +13.8 in 500 shuffles vs observed best +20.9: there is ranking skill on Underdog Unders, not a blend advantage.
+- TO RECONCILE in the slate: Underdog 2026-27 is +12.0 in risk7 (no prediction legs, PORT2 loader) but -0.6..-2.1 in this harness (all multipliers at 3.5x) and +9.3 on 1.0x lines; and whether the elected Underdog numbers for 2024-26 use 3x or 3.5x before 2026-02-20 (future play pays 3.5x).
+
+### flifffav7 - attack on Fliff favourite Unders 2-pick (X2_FLIFFFAV7_R1.md, commit a084520), reported about 10:10 UTC
+- Reproduces: 101 slips, 2.46/day, +22.3 [5,39], DD $28 (order-dependent; bootstrap 95% $71), run 3, drought 3, 34% losing days. Halves +23/+21, walk-forward +19; without best 5 days +11.5, without best 5 players +7.5.
+- Derived history (sportsbook lines + Fliff pricing fitted on 2026-27): 2024-25 +5.3 [-1,12], 2025-26 +3.4 [-3,10], derived 2026-27 +3.0 [-15,21].
+- Not Fliff under-pricing: Fliff charges its usual vig (price x book fair = 0.908); model expected +3.9 per leg, realised +9.3. Best of 423 Fliff rules under shuffled outcomes matches it 86% of the time; beats random favourite Unders p=.014.
+- Odds cut 1.6 +11, 1.7 -2. Mixed with the regular Fliff set: no reliable drawdown gain (the $129 -> $84 claim came from interleaving); wire as a separate set.
+- Verdict of the stream: elect small, low priority, plan +3..+8 per slip; reject if Fliff will not take legs under 1.5 in a 2-pick (never observed in stored quotes). Script's derived section crashed and is replaced by SQL in the report appendix.
+
+### defect7 - reach of the two data defects (X2_DEFECT7_R1.md, commit fc578ae4), reported about 10:25 UTC
+- No election candidate selected a defect leg: every candidate and combined set is unchanged (before = after). Sentinel line (line < 0, double_double only): Underdog 1,008 rows 2024-11-04..2026-05-09, Betr 530 rows 2025-11-23..2026-05-13; none in 2026-27 daily tables or in the 12-25 forward picks. Discounted PrizePicks Overs stored as regular: 40 / 57 / 7 by season (hit .78/.82/.71).
+- What did flip were the corr7 builders that use f2.1 on both sides. X2_FINAL2 evaluation still includes the sentinel rows (not re-run).
+- Patch prepared, NOT applied (workspace r7/defect7/defect7.patch; compiles; not run on data): line <= 0 unscoreable and play_ok false; discounted PrizePicks rows special = 6; one-off SQL adds a defect column. To check before applying: filters written as special IN (1,2,4); whether the tracker reads special.
+- Production read-only: no line <= 0 in board_scored / board_roi / final_hp; promos filed separately; 29 PrizePicks regular rows in board_roi sit 3+ below other apps (capture-time differences).
+- slate7 started about 10:30 UTC: final election slate with reconciliation of the Underdog numbers, exposure caps by rebuilding, wiring sheet.
