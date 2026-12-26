@@ -158,3 +158,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Laptop downloader FINISHED (saved 1613144, failed 110068); R2 waiting 0.
 - Failed analysis: 52176 on refused sites (not retried); 20906 had a literal {width} template in the link: fixed list c_fill_0002 running via photos_all/retry_photos.ps1 (reads lists_retry only, refused hosts blocked). Mover to be started after it finishes.
 - 111 products had a store/brand logo as picture: backed up in cpdb.img_bak_logo_pics, cleared; trigger zz_drop_logo_pics keeps them out.
+
+## 2026-12-26 05:10 UTC
+- Laptop retry FINISHED: saved_total 1,634,037 (retry 20,658 of 20,906). failed.tsv: 85 rows, all www.supplementhills.com 404. Refused sites not re-asked.
+- R2 mover restarted 04:57 UTC; uploading in batches of 2,000.
+- listings 966,521; products 191,289; ingredients 29,640. crawl/autopilot green, 2 ocr runs in progress.
+- Store search: regional chains found (Mercacentro, Mercamio, Euro, Megatiendas, Canaveral) are already in domain_registry, most dead (no readable barcodes). Added canastto.com (multi-store marketplace named by Portafolio) as a new seed.
