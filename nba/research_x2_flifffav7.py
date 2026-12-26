@@ -640,19 +640,25 @@ def price(Q, rng, noise=True):
     return np.round(mm * 20) / 20
 
 
-SEASONS = [("2024-25", "2024-10-01", "2025-06-30"), ("2025-26", "2025-10-01", "2026-06-30"), ("2026-27", "2026-10-20", END)]
+SEASONS = [(s, a, b, md) for s, a, b in (("2024-25", "2024-10-01", "2025-06-30"), ("2025-26", "2025-10-01", "2026-06-30"), ("2026-27", "2026-10-20", END))
+           for md in ("main", "menu")]
 pl_sql = ",".join("'%s'" % p for p in PL)
 ids = dict(zip(PROPS["prop"], PROPS.prop_id))
 pid_sql = ",".join(str(ids[p]) for p in PL if p in ids)
-for season, a, b in SEASONS:
+# "menu": the (prop, line) pairs on which Fliff really offers favourite Unders, from any priced PP/UD line type
+_c = FL[(FL.side == "U") & (FL["mult"] < 1.5 - 1e-9)].groupby(["prop", "lk"]).size()
+MENU = set(_c[_c >= 20].index)
+emit("menu", pairs=[f"{p}_{l / 100}" for p, l in sorted(MENU)])
+for season, a, b, mode in SEASONS:
     parts = []
     for per in pd.period_range(a[:7], b[:7], freq="M"):
         lo, hi = max(a, str(per.start_time.date())), min(b, str(per.end_time.date()))
         if hi < lo:
             continue
+        lt_sql = "line_type IN ('regular','standard')" if mode == "main" else "line_type<>'promo'"
         Lh = q(f"""SELECT game_date::text d, app, name_key nk, prop, line, side, p_mkt, team, game_id game, line_type lt, won, void, stat_actual
             FROM nba_research.x2_legs WHERE app IN ('underdog','prizepicks') AND game_date BETWEEN '{lo}' AND '{hi}' AND playable
-            AND line_type IN ('regular','standard') AND p_mkt IS NOT NULL AND prop IN ({pl_sql})""")
+            AND {lt_sql} AND p_mkt IS NOT NULL AND prop IN ({pl_sql})""")
         if not len(Lh):
             continue
         Fh = q(f"""SELECT game_date::text d, nk_id, prop_id, line, side::text side, p_base FROM nba_research.x2_final2_scores
