@@ -882,5 +882,48 @@ def main():
     run(data, inj, saver)
 
 
+# ================================================================================================= v2 overrides
+# 1) discounted / promo lines stored as 'regular' are removed (owner rule: do not count on them); no outcome is used.
+#    One player-prop-date with regular lines 1.5+ apart: keep lines within 1.0 of the consensus line
+#    (most books quoting, then closest to the 20-game mean).  2) probabilities clipped  3) diverged calibration = none.
+_load0, _calp0, _fit0 = load, calp, fit_logit
+
+
+def load(c, app):
+    special = "(0,3)" if app == "prizepicks" else "(0)"
+    A = q(c, f"""select game_date::text d, name_key nk, prop, round(line::numeric,2)::float8 line, max(n_books)::float8 nb,
+        max(mean20)::float8 m20 from nba_research.x2_legs where app='{app}' and coalesce(side_status,1)=1
+        and coalesce(special,0) in {special} and not coalesce(prediction_market,false) and not coalesce(is_alt,false)
+        and coalesce(playable,true) and coalesce(line_type,'regular') not in ('goblin','demon','alternate','promo')
+        group by 1,2,3,4""")
+    k = ["d", "nk", "prop"]
+    g = A.groupby(k).line
+    W = A[(g.transform("max") - g.transform("min")) >= 1.5].copy()
+    W["nb"] = W.nb.fillna(0)
+    W["dist"] = (W.line - W.m20).abs().fillna(1e9)
+    C = W.sort_values(k + ["nb", "dist", "line"], ascending=[True, True, True, False, True, False]).drop_duplicates(k)
+    W = W.merge(C[k + ["line"]].rename(columns={"line": "cons"}), on=k)
+    W = W[(W.line - W.cons).abs() > 1.0]
+    bad = set(zip(W.d, W.nk, W.prop, W.line))
+    L = _load0(c, app)
+    off = np.array([t in bad for t in zip(L.d, L.nk, L.prop, L.line)], dtype=bool)
+    log(f"discounted {app}: {int(off.sum())} of {len(L)} legs removed")
+    emit("meta", app=app, discounted_removed=int(off.sum()), legs_before=len(L),
+         removed_hit=float((L[off].status == "W").mean()) if off.sum() else None)
+    return L[~off].reset_index(drop=True)
+
+
+def calp(c, p, be):
+    p = np.clip(p, 1e-4, 1 - 1e-4)
+    return np.clip(_calp0(c, p, be), 1e-4, 1 - 1e-4)
+
+
+def fit_logit(x, y, off):
+    b = _fit0(x, y, off)
+    if not np.isfinite(b).all() or abs(b[0]) > 3 or abs(b[1]) > 5:
+        return np.array([0.0, 0.0])
+    return b
+
+
 if __name__ == "__main__":
     main()
