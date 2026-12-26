@@ -781,8 +781,10 @@ def evaluate(c):
     D, _ = ladders(px, .20)
     validate(c, D, out)
     half = None
-    for tag, sm, col, how in (("main", .20, ("bid", "ask"), "lin"), ("spread10", .10, ("bid", "ask"), "lin"),
-                              ("at_board", .20, ("bid_board", "ask_board"), "lin"), ("exact_only", .20, ("bid", "ask"), "lin")):
+    # main = sqrt-scale interpolation (leave-one-strike-out MAE about 1 point, against 2 for linear); "linear" kept as a check
+    for tag, sm, col, how in (("main", .20, ("bid", "ask"), "sqrt"), ("spread10", .10, ("bid", "ask"), "sqrt"),
+                              ("at_board", .20, ("bid_board", "ask_board"), "sqrt"), ("exact_only", .20, ("bid", "ask"), "sqrt"),
+                              ("linear", .20, ("bid", "ask"), "lin")):
         A = attach(L, px, sm, col, how)
         if tag == "exact_only":
             A.loc[A.exact != 1, "kal"] = np.nan
