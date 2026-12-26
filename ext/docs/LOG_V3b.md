@@ -174,3 +174,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - listings 968,160; products 191,290; ingredients 29,683. crawl green, 2 ocr runs in progress; autopilot re-dispatched.
 - Why products are flat: of 968,160 listings, 333,698 have no barcode and 16,355 carry store codes; products = every valid GTIN in listings (loader REBUILD), ~3 listings per product. Top 20 sources in last 24h: barcoded listings were already known (49 exceptions, dl_cruzpet_com_co).
 - Next growth source for new barcodes: app scan-miss/contribute flow (exists) once there are users.
+
+## 2026-12-26 13:16 UTC
+- listings 968,687; products 191,290; ingredients 29,710; nutrition 12,805; label_reads 961,146.
+- OCR had no run in progress (both hit the time limit); dispatched 2x3000 (run 51952464731, in progress). crawl green; autopilot dispatched.
+- OCR yield is low: about 2% of picture reads produce ingredient text (last 14 h). Next check: look at yield by picture source/position and prioritise the productive ones.
