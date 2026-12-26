@@ -1008,5 +1008,40 @@ def main(loaded=None):
     return allrows
 
 
+# ------------------------------------------------------------------ fix (x2_legs.p_mkt is the probability of the row's OWN side)
+# Market control: strict price, side-oriented. Strict has no on-time price from 2026-11-22 on (X2_STRICT_R1), so that control is empty there.
+# Derived Sleeper / Fliff boards: the app's pricing FUNCTION is fitted and applied on the STORED price (pks).
+_prep0, _derived0 = prep, derived
+
+
+def prep(L, disc, fs):
+    if "pks" not in L.columns:
+        import research_x2_final as F
+        c = F.conn()
+        x = F.q(c, f"SELECT game_date d, app, name_key nk, prop, line, side, p_mkt pks FROM {NS}x2_legs WHERE game_date>='2026-10-20' AND p_mkt IS NOT NULL "
+                   "AND app IN ('underdog','prizepicks','betr','sleeper','fliff') AND playable IS NOT FALSE AND is_alt IS NOT TRUE "
+                   "AND line_type IN ('regular','lower_payout','higher_payout')")
+        c.close()
+        x["d"] = x.d.astype(str).str[:10]
+        L = L.copy()
+        L["l2"] = L.line.astype(float).round(2)
+        x["l2"] = x.line.astype(float).round(2)
+        K = ["d", "app", "nk", "prop", "l2", "side"]
+        n0 = len(L)
+        L = L.merge(x.drop(columns="line").drop_duplicates(K), on=K, how="left").drop(columns="l2")
+        assert len(L) == n0
+        L.loc[L.d < "2026-07-01", "pks"] = L.p_mkt
+        log("stored prices joined", int(L.pks.notna().sum()), "strict", int(L.p_mkt.notna().sum()))
+    L2, CL = _prep0(L, disc, fs)
+    for T in [L2] + [v[1] for v in CL.values()]:
+        T["pk"] = T.p_mkt.astype(float)
+    return L2, CL
+
+
+def derived(L, CL):
+    out, info = _derived0(L, {k: (a, T.assign(pk=T.pks.astype(float))) for k, (a, T) in CL.items()})
+    return {k: (a, [T.assign(pk=T.p_mkt.astype(float)) for T in ds]) for k, (a, ds) in out.items()}, info
+
+
 if __name__ == "__main__":
     main()
