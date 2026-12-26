@@ -23,12 +23,17 @@ def log(*a):
 
 def emit(section, **r):
     def cl(v):
+        if isinstance(v, dict):
+            return {k: cl(x) for k, x in v.items()}
+        if isinstance(v, (list, tuple)):
+            return [cl(x) for x in v]
         if isinstance(v, np.generic):
             v = v.item()
-        if isinstance(v, float) and not math.isfinite(v):
-            v = None
+        if isinstance(v, float):
+            return round(v, 5) if math.isfinite(v) else None       # NaN / inf are not JSON
         return v
-    ROWS.append((section, json.dumps({k: cl(v) for k, v in r.items()})))
+    ROWS.append((section, json.dumps(cl(r), allow_nan=False)))
+    print("ROW", section, ROWS[-1][1], flush=True)                  # backup copy of every result in the run log
 
 
 PER = [("24-25", "2024-07-01", "2025-07-01"), ("25-26", "2025-07-01", "2026-07-01"), ("26-27", "2026-07-01", "2027-07-01"),
