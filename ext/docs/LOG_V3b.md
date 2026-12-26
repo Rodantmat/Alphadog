@@ -151,3 +151,10 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Discovery 51783796964 loaded 6,955 rows (all .co). The .co queue is now empty, so 62 Colombian store candidates were added to seed_domains.txt for probing.
 - Laptop 12:10 local: saved 1595070, waiting 20072, failed 108277, 62.44 GB; all uploaded to R2 (nothing waiting).
 - Filled pictures 1872/1872 in place. listings 959196, products 191236, ingredients 29520.
+
+## 2026-12-26 04:00 UTC check
+- Of the new store candidates, 1 passed the probe (tul.com.co, 2014 rows loaded); 59 dead (many guessed addresses or no readable product codes).
+- Discovery 51819971901 loaded 3455 rows. listings 966521, products 191289, ingredients 29626; filled pictures 1872/1872.
+- Laptop downloader FINISHED (saved 1613144, failed 110068); R2 waiting 0.
+- Failed analysis: 52176 on refused sites (not retried); 20906 had a literal {width} template in the link: fixed list c_fill_0002 running via photos_all/retry_photos.ps1 (reads lists_retry only, refused hosts blocked). Mover to be started after it finishes.
+- 111 products had a store/brand logo as picture: backed up in cpdb.img_bak_logo_pics, cleared; trigger zz_drop_logo_pics keeps them out.
