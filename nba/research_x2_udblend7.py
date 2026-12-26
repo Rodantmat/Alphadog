@@ -151,7 +151,12 @@ def finish(L, name):
     for c in ("in_std", "exp_out", "has_close"): L[c] = L[c].fillna(False).astype(bool)
     L["pm"] = L.pm.fillna(False).astype(bool)
     L["um"] = np.where(L["mult"] > 0, L["mult"], 1.0)
-    L = L[L.p_base.notna()].reset_index(drop=True)
+    L = L[L.p_base.notna()]
+    # X2_CORR7 defect filter (no outcome used): lines below 0, and promo lines stored as regular (p_mkt >= .62 at 1.0x or unknown multiplier)
+    neg = L.line < 0; promo = (L.mkt >= .62) & (L["mult"].isna() | (L["mult"] >= .999)) & ~neg
+    for se, g in L.groupby("season"):
+        emit("defects", loader=name, season=se, legs=len(g), neg_line=int(neg[g.index].sum()), promo62=int(promo[g.index].sum()), promo62_under=int((promo[g.index] & (g.side == "U")).sum()))
+    L = L[~neg & ~promo].reset_index(drop=True)
     L["et_h"] = L.ts.dt.tz_convert("America/New_York").dt.hour + L.ts.dt.tz_convert("America/New_York").dt.minute / 60
     return L
 L = finish(L, "board"); LB = finish(LB, "x2_legs")
