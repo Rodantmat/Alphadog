@@ -178,7 +178,7 @@ def build_day(sets, d, n_games, pools, seed, cfg):
         geff = max(G, kbar / n_games)
     T = sum(B.STAKE[x[1]] for x in one_build(sets, d, pools, seed, cfg, None, dict(acap))) if G else 0    # size without the cross-app cap
     for it in range(8):
-        cap_usd = geff * T if G else None
+        cap_usd = geff * T if G else (cfg.get("usd") if n_games >= 3 else None)      # usd = flat dollars per game, all apps
         out = one_build(sets, d, pools, seed, cfg, cap_usd, acap)
         again = False
         if acap:
@@ -217,7 +217,7 @@ def simulate(job):
     names = [k for k, _ in sets]
     sdm = dict(sets)
     nd = len(days)
-    Z = {e: {x: np.zeros((len(names), GP, nd), np.float32) for x in "SNCW"} for e in ("today", "paid")}
+    Z = {e: {x: np.zeros((len(names), GP, nd), np.float32) for x in "SNCWL"} for e in ("today", "paid")}
     conc = np.zeros((GP, nd, len(KINDS) + 2), np.float32)      # max share: game, team, player, prop family; under share; all-under slip share
     loss = np.zeros((GP, nd, len(KINDS) + 1), np.float32)      # worst realised loss by one game/team/player/family; Under-side losses
     lost_share = np.full((GP, nd), np.nan, np.float32)
@@ -233,21 +233,20 @@ def simulate(job):
                 geffs[j] = geff
             if not out:
                 continue
-            tot = 0.0; under = 0.0; allu = 0.0; lstake = 0.0; uloss = 0.0
+            tot = 0.0; under = 0.0; allu = 0.0; uloss = 0.0
             stk = [defaultdict(float) for _ in KINDS]; lss = [defaultdict(float) for _ in KINDS]
             for name, app, legs, ranks in out:
                 i = names.index(name); s = B.STAKE[app]
                 for e in ("today", "paid"):
                     v = B.settle(app, sdm[name].structure, legs, d, e)
                     z = Z[e]
-                    z["S"][i, g, j] += s; z["N"][i, g, j] += s * (v - 1); z["C"][i, g, j] += 1; z["W"][i, g, j] += v > 1 + 1e-9
+                    z["S"][i, g, j] += s; z["N"][i, g, j] += s * (v - 1); z["C"][i, g, j] += 1; z["W"][i, g, j] += v > 1 + 1e-9; z["L"][i, g, j] += v < 1 - 1e-9
                     if e == "today":
                         net = s * (v - 1)
                 tot += s
                 under += s * sum(l.side == "U" for l in legs) / len(legs)
                 allu += s * all(l.side == "U" for l in legs)
                 if net < -1e-9:
-                    lstake += s
                     if any(l.st == "L" and l.side == "U" for l in legs):
                         uloss += net
                 for q, f in enumerate((lambda l: l.game, lambda l: l.team, lambda l: l.nk, lambda l: fam(l.prop))):
@@ -260,7 +259,7 @@ def simulate(job):
                     used[g, j].append((name, l.key, r, l.st, l.m, r > sdm[name].n))
             conc[g, j] = [max(x.values()) / tot for x in stk] + [under / tot, allu / tot]
             loss[g, j] = [min(x.values()) if x else 0 for x in lss] + [uloss]
-            lost_share[g, j] = lstake / tot
+            lost_share[g, j] = sum(Z["today"]["L"][:, g, j]) / len(out)          # share of the day's SLIPS that lost money
             nslip[g, j] = len(out)
     return tag, names, Z, conc, loss, lost_share, nslip, geffs, dict(used)
 
@@ -301,6 +300,8 @@ def cfg_name(c):
     if c.get("s7"):
         return "Gnone S7-as-wired"
     s = f"G{int(round(c['G']*100)) if c['G'] else 'none'} P{c['P']} L{c['LU']}"
+    if c.get("usd"):
+        s += f" ${c['usd']}"
     if c["D"] != 2:
         s += f" D{c['D'] or 'all'}"
     if c["order"] == "rr":
@@ -335,6 +336,9 @@ def jobs():
                 J.append(((label, cfg_name(c), False), keys, uses, c))
         for G, P in ((.50, 1), (.40, 2), (.40, 1), (.34, 1), (.25, 2), (.25, 1)):
             c = mk(G, P, 1, soft=True)
+            J.append(((label, cfg_name(c), False), keys, 1, c))
+        for usd in (10, 20, 30, 40):                    # flat dollar cap per game across apps (reaches the Fliff stake too)
+            c = dict(mk(None, 1, 1), usd=usd)
             J.append(((label, cfg_name(c), False), keys, 1, c))
         for kw in (dict(random=True),):
             c = mk(None, 2, uses, **kw)
@@ -502,10 +506,10 @@ def direction(results, pools, slate, env, days):
             r[nm + "_pace"] = float(np.mean(v)) if v else None
             r[nm + "_toppct"] = float(np.mean([pct[x[0]] >= .8 for x in sel if x[0] in pct]))
         out.append(("league", r))
-    # (b) portfolio days with >70% of stake lost together, against the same slips with day outcomes independent across sets and days
+    # (b) portfolio days with >70% of the day's slips lost, against the same number of slips per set losing independently at that set's loss rate
     for (label, cfg, _), res in results.items():
         names, Z, lost, nslip = res[1], res[2], res[5], res[6]
-        S_ = Z["today"]["S"].astype(float); N_ = Z["today"]["N"].astype(float); C = Z["today"]["C"]; W = Z["today"]["W"]
+        S_ = Z["today"]["S"].astype(float); N_ = Z["today"]["N"].astype(float); C = Z["today"]["C"]; L = Z["today"]["L"]
         for per, a, b in (("26-27", "2026-07-01", "2027-06-30"), ("pooled", "2024-07-01", "2027-06-30")):
             m = (dd >= a) & (dd <= b)
             sel = (nslip >= 5) & m[None, :]
@@ -513,19 +517,14 @@ def direction(results, pools, slate, env, days):
                 continue
             obs = float((lost[sel] > .7).mean())
             rng = np.random.default_rng(5)
-            p = {}                       # per set win rate of a slip in the period
-            for i in range(len(names)):
-                c = C[i][:, m].sum()
-                p[i] = W[i][:, m].sum() / c if c else 0
+            p = [float(L[i][:, m].sum() / max(C[i][:, m].sum(), 1)) for i in range(len(names))]
             exp = []
             for g, j in zip(*np.nonzero(sel)):
-                stake, won = np.zeros(400), np.zeros(400)
-                tot = 0; lst = np.zeros(400)
+                lst, tot = np.zeros(400), 0
                 for i in range(len(names)):
                     c = int(C[i, g, j])
                     if c:
-                        s = S_[i, g, j] / c
-                        lst += s * rng.binomial(c, 1 - p[i], 400); tot += s * c
+                        lst += rng.binomial(c, p[i], 400); tot += c
                 exp.append(float((lst / tot > .7).mean()))
             bad = sel & (np.nan_to_num(lost) > .7)
             jj = np.nonzero(bad)[1]
