@@ -186,3 +186,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - ocr_batch.py: hosts with >=10% usable ingredient reads now go first (goodhost). Real gain is small: about 500 products with unread non-first photos on colsubsidio/locatel. Their other ~8,800 unread are first (front) pictures, still excluded; no quality gate changed.
 - ocr_batch.py: a 403 or 429 now stops that host for the rest of the batch (not recorded as read); hosts in refused_hosts.txt are never asked.
 - Tested: fetch rules (200/404/403/429/refused), 71 tests pass, selection query run read-only.
+
+## 2026-12-26 21:24 UTC check
+- Crawl, autopilot, load green. OCR run 51993474044 (18:58 UTC, includes 6f6035a) in progress; DONE line not yet available. So far 68 ingredient reads from 3,361 real reads; priority hosts 5 of 78. Refused hosts (farmacosta, flamingo, zenu) are skipped as intended (logged as download).
+- Listings 971,703; products 191,290; ingredients 29,733; nutrition 12,808.
+- Suspect nutrition: 917 rows. Tried putting them first in PICK; read-only test showed only 2 of 600 picks (shard 0) are suspect, so they have almost no eligible unread picture. Change NOT applied. They need new label photos (picture-search credits return Jan 1) or an evidence-based change to the first-picture rule.
