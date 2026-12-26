@@ -185,6 +185,8 @@ for a, b in MONTHS:
     if not len(B):
         continue
     B["gd"] = pd.to_datetime(B.gd); B["ts"] = pd.to_datetime(B.ts, utc=True)
+    for col in ("line", "price", "mult"):      # all-null months arrive as object dtype
+        B[col] = pd.to_numeric(B[col]).astype(float)
     B["prop"] = B.mk.map(MK)
     B["nk"] = B.player.map(nk_of)
     # aliases to the x2_legs key of that date
