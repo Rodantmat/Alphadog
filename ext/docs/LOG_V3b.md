@@ -169,3 +169,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - R2 mover: see r2_progress.txt (checked 06:01 UTC).
 - listings 967,052; products 191,289; ingredients 29,655. crawl/autopilot green, discovery and 2 ocr runs in progress; nothing re-dispatched.
 - canastto.com probed: dead (no barcodes).
+
+## 2026-12-26 09:10 UTC
+- listings 968,160; products 191,290; ingredients 29,683. crawl green, 2 ocr runs in progress; autopilot re-dispatched.
+- Why products are flat: of 968,160 listings, 333,698 have no barcode and 16,355 carry store codes; products = every valid GTIN in listings (loader REBUILD), ~3 listings per product. Top 20 sources in last 24h: barcoded listings were already known (49 exceptions, dl_cruzpet_com_co).
+- Next growth source for new barcodes: app scan-miss/contribute flow (exists) once there are users.
