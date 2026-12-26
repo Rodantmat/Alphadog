@@ -47,8 +47,16 @@ WITH need AS (
   SELECT split_part(split_part(image_url,'://',2),'/',1) host FROM cpdb.label_reads
   WHERE read_at > now() - interval '3 days' GROUP BY 1
   HAVING count(*) >= 1500 AND count(*) FILTER (WHERE coalesce(result->>'ingredients','') <> '') < 0.003 * count(*)
+), goodhost AS (
+  -- photo hosts whose pictures often give a usable ingredient list (>=10 percent of real reads, last 3 days) go first
+  SELECT split_part(split_part(image_url,'://',2),'/',1) host FROM cpdb.label_reads
+  WHERE read_at > now() - interval '3 days' AND coalesce(result->>'gate','') <> 'shared_image' GROUP BY 1
+  HAVING count(*) >= 50 AND count(*) FILTER (WHERE coalesce(result->>'ingredients','') <> ''
+         AND (result->>'ingredients_low_quality') IS DISTINCT FROM 'true'
+         AND (result->>'barcode_mismatch') IS DISTINCT FROM 'true') >= 0.1 * count(*)
 ), imgs AS (
   SELECT l.ean, u.url, u.ord, l.source,
+         CASE WHEN split_part(split_part(u.url,'://',2),'/',1) IN (SELECT host FROM goodhost) THEN 0 ELSE 1 END goodpri,
          CASE WHEN split_part(split_part(u.url,'://',2),'/',1) IN (SELECT host FROM badhost) THEN 1 ELSE 0 END hostpri,
          CASE WHEN u.url ~* '(nutrition|ingredients|nutri|tabla|label|etiqueta|reverso|back|posterior)' THEN 0 ELSE 1 END pri,
          CASE WHEN l.source IN ('img_search','img_api','ean_cdn','web_found') OR l.source LIKE 'dl\\_%%' THEN 0 ELSE 1 END srcpri
@@ -65,19 +73,19 @@ WITH need AS (
   SELECT r.ean, count(*) n_fail FROM cpdb.label_reads r JOIN need2 USING (ean)
   WHERE r.result->>'gate' = 'no_label_text' OR r.result ? 'error' GROUP BY r.ean
 ), ranked AS (
-  SELECT DISTINCT ON (ean, url) ean, url, pri, srcpri, hostpri, ord, source FROM fresh ORDER BY ean, url, srcpri, pri, ord
+  SELECT DISTINCT ON (ean, url) ean, url, pri, srcpri, hostpri, goodpri, ord, source FROM fresh ORDER BY ean, url, srcpri, pri, ord
 ), lanes AS (
-  SELECT r.ean, n.lane,
-         (array_agg(r.url ORDER BY r.hostpri, r.pri, r.srcpri, r.ord, r.source))[1:6] urls,
+  SELECT r.ean, n.lane, min(r.goodpri) goodpri,
+         (array_agg(r.url ORDER BY r.goodpri, r.hostpri, r.pri, r.srcpri, r.ord, r.source))[1:6] urls,
          row_number() OVER (PARTITION BY n.lane
-             ORDER BY min(r.hostpri), min(r.pri), (coalesce(t.n_fail, 0) >= 3), n.food_pri, min(r.srcpri),
+             ORDER BY min(r.goodpri), min(r.hostpri), min(r.pri), (coalesce(t.n_fail, 0) >= 3), n.food_pri, min(r.srcpri),
                       coalesce(t.n_fail, 0), n.n_sources DESC, r.ean) rn
   FROM ranked r JOIN need2 n USING (ean) LEFT JOIN tried t USING (ean)
   GROUP BY r.ean, n.lane, n.food_pri, n.n_sources, t.n_fail
 )
 -- equal share: rank inside each lane, then interleave by rank / weight (a lane that runs dry spills over automatically)
 SELECT ean, urls, lane FROM lanes
-ORDER BY rn / (CASE lane WHEN 'rest' THEN 0.25 ELSE 1.0 END),
+ORDER BY goodpri, rn / (CASE lane WHEN 'rest' THEN 0.25 ELSE 1.0 END),
          CASE lane WHEN 'pc' THEN 0 WHEN 'clean' THEN 1 WHEN 'supp' THEN 2 WHEN 'food' THEN 3 ELSE 4 END
 LIMIT %s
 """
@@ -117,8 +125,17 @@ LIMIT %s
 HOST_FAILS = {}   # per worker process: host -> consecutive download failures (dead/slow hosts must not stall a shard)
 
 
+REFUSED = set()
+
+
 def fetch(url):
     host = url.split("/")[2] if "://" in url else ""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "refused_hosts.txt")
+    if not REFUSED:
+        with open(path, encoding="utf-8") as f:
+            REFUSED.update(ln.strip().lower() for ln in f if ln.strip() and not ln.startswith("#"))
+    if host.lower() in REFUSED:          # sites that refused us are never asked again
+        return None
     if HOST_FAILS.get(host, 0) >= 5:          # host gave 5 failures in a row: skip it for the rest of this batch
         return None
     for i in range(2):
@@ -127,7 +144,10 @@ def fetch(url):
             if r.status_code == 200 and len(r.content) > 2000:
                 HOST_FAILS[host] = 0
                 return r.content
-            if r.status_code in (403, 404, 410):
+            if r.status_code in (403, 429):   # refused or told to slow down: leave this host alone for the rest of the batch
+                HOST_FAILS[host] = 99
+                return None
+            if r.status_code in (404, 410):
                 return None
         except requests.RequestException:
             pass
@@ -370,6 +390,8 @@ def read(job):
         if time.time() > DEADLINE:   # unread photos stay unrecorded, the next batch picks them up
             break
         b = fetch(u)
+        if b is None and HOST_FAILS.get(u.split("/")[2] if "://" in u else "", 0) >= 99:
+            continue             # host stopped for this batch: not recorded as read, so it stays in the queue
         if b is None:
             out.append((ean, u, {"error": "download"}))
             continue

@@ -179,3 +179,10 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - listings 968,687; products 191,290; ingredients 29,710; nutrition 12,805; label_reads 961,146.
 - OCR had no run in progress (both hit the time limit); dispatched 2x3000 (run 51952464731, in progress). crawl green; autopilot dispatched.
 - OCR yield is low: about 2% of picture reads produce ingredient text (last 14 h). Next check: look at yield by picture source/position and prioritise the productive ones.
+
+## 2026-12-26 17:16 UTC check — photo reading order
+- Crawl and autopilot green; OCR run 51952464731 in progress. Listings 969,658; products 191,290; ingredients 29,725; nutrition 12,805.
+- Earlier "about 2% of reads give ingredient text" counted shared-picture skips as reads. Without them: openbeautyfacts 35%, colsubsidio 18%, locatel 16%, openfoodfacts 16% (3 days).
+- ocr_batch.py: hosts with >=10% usable ingredient reads now go first (goodhost). Real gain is small: about 500 products with unread non-first photos on colsubsidio/locatel. Their other ~8,800 unread are first (front) pictures, still excluded; no quality gate changed.
+- ocr_batch.py: a 403 or 429 now stops that host for the rest of the batch (not recorded as read); hosts in refused_hosts.txt are never asked.
+- Tested: fetch rules (200/404/403/429/refused), 71 tests pass, selection query run read-only.
