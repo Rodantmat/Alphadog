@@ -28811,8 +28811,8 @@
       "away_team_tricode": "SAS",
       "arena_name": "Madison Square Garden",
       "arena_city": "New York",
-      "game_status": 1,
-      "game_status_text": "12:00 pm ET",
+      "game_status": 3,
+      "game_status_text": "Final",
       "game_label": ""
     },
     {
@@ -28826,8 +28826,8 @@
       "away_team_tricode": "MIA",
       "arena_name": "TD Garden",
       "arena_city": "Boston",
-      "game_status": 1,
-      "game_status_text": "2:30 pm ET",
+      "game_status": 3,
+      "game_status_text": "Final",
       "game_label": ""
     },
     {
@@ -28841,8 +28841,8 @@
       "away_team_tricode": "PHI",
       "arena_name": "Crypto.com Arena",
       "arena_city": "Los Angeles",
-      "game_status": 1,
-      "game_status_text": "5:00 pm ET",
+      "game_status": 3,
+      "game_status_text": "Final",
       "game_label": ""
     },
     {
@@ -28856,8 +28856,8 @@
       "away_team_tricode": "OKC",
       "arena_name": "Target Center",
       "arena_city": "Minneapolis",
-      "game_status": 1,
-      "game_status_text": "8:00 pm ET",
+      "game_status": 3,
+      "game_status_text": "Final",
       "game_label": ""
     },
     {
@@ -28871,8 +28871,8 @@
       "away_team_tricode": "DEN",
       "arena_name": "Chase Center",
       "arena_city": "San Francisco",
-      "game_status": 1,
-      "game_status_text": "10:30 pm ET",
+      "game_status": 3,
+      "game_status_text": "Final",
       "game_label": ""
     },
     {
