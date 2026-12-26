@@ -38,7 +38,7 @@ def q(sql, name=""):
         for c in cp:
             b.write(bytes(c))
     b.seek(0)
-    df = pd.read_csv(b, low_memory=False, keep_default_na=False, na_values=[""])
+    df = pd.read_csv(b, low_memory=False, keep_default_na=False, na_values=["", "NaN"])
     if name:
         log("loaded", name, len(df))
     return df
