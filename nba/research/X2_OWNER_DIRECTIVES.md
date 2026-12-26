@@ -465,3 +465,13 @@ As for the prediction, is use the data of the past seasons and even the past day
 Everything you write new and is proven reliable and replicated to the full dataset, remove the old data. Extremely careful to do not delete anything important without a chance to recover it
 
 (x2 note - retirement rule: old data is removed only when ALL hold: (1) the new replacement exists for every date the old one covers and its certification document passed; (2) nothing live still reads the old table (pipeline/screen switched first); (3) it is a product, never a raw captured ingredient (boards, odds, box scores, injury reports are never deleted); (4) a recovery route exists and was tested - staged move to a trash schema first, then a verified compressed export, then drop; (5) the step is logged. Nothing is deleted before that. Plan: X2_RETIREMENT_PLAN.md.)
+
+## Part 5 - 2026-12-25 (after the study was reported complete)
+
+### 14:25 Bogota (verbatim)
+"Is the study done? You need to finish the study and the final candidates based on the back data, as I told you we do not wait in the live pipelines. Realign with all my directives and tell me where we are and what we are missing! We need to elect the final candidates and get production going."
+
+### 22:52 Bogota (verbatim)
+"You must measure all drawdowns on all apps  and also give me the combined drawdown, daily losing streak and droughts. One of my main directives is exhaust all resources, online research and be sure there absolute nothing else to try to improve and increase ROI. Free will! You can do anything with this system to bring ROI up, did you try everything possible? If not, you did not finish your work"
+
+x2 reading: the study is NOT finished until (1) every candidate and every combined set has drawdown, losing-day streak and drought measured; (2) an exhaustion audit shows what was and was not tried against wide online research, and every testable gap is tested on back data. Candidates are elected from back data; forward tracking never holds the election.
