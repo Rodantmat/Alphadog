@@ -236,6 +236,12 @@ def load():
     L = pd.concat(out, ignore_index=True)
     L = L[L.status.isin(["W", "L", "V", "T"])].reset_index(drop=True)
     L["late"] = L.late.astype(bool)
+    # empty joined frames give object-dtype columns after concat: force numeric
+    for c in ("p_base", "p_win", "p_win_latest", "p_strict", "p_mkt", "mult", "mult_model", "line", "n_books", "snap"):
+        if c in L.columns:
+            L[c] = pd.to_numeric(L[c], errors="coerce").astype(float)
+        else:
+            L[c] = np.nan
     L["pm"] = L["pm"].astype(str).str.lower().isin(["t", "true"])
     # probabilities
     L["base"] = L.p_base
