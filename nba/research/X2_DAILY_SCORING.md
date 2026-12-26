@@ -65,3 +65,27 @@ Interim path (`x2_base2` where it has the date, else `x2_daily_base`, same funct
 - The forward tracker still lists R10 and R13-R25 as not scored; its file was not edited.
 - Injury reports are only as fresh as the other pipelines ingest them. None was ingested for 12-25 yet on 2026-12-24.
 - A month's first baseline fit needs about 13 minutes (more if its calibration is missing).
+
+## Changes of 2026-12-25 and 2026-12-26 (also the note for X2_FINAL2.md, which was not edited)
+
+### 12-25 (details in X2_LEGS_DAILY section 10)
+- Gate defect fixed: a run that found P3 running skipped everything; it now skips only when there are no legs.
+- Early slates: a wait job starts the legs when P3 has archived the window boards.
+- x2_legs carries side_status, special, prediction_market, evidence_ts. x2_daily_final and x2_daily_final2 carry those plus play_ok and play_rank. Official settlement runs in grade mode.
+
+### 12-26 Fliff pick'em second pass
+- Cause: on 12-26 the Fliff board was stored at 17:56:20, after the legs had read the boards, so every Fliff pick'em rule reported input_missing.
+- Legs: on early slates (first tip within 150 minutes) where a Fliff board is expected and not stored, job "fliff" polls for it until 60 s before first tip, adds only the Fliff rows, scores Fliff only (SCORE_APPS=fliff writes only Fliff rows of x2_daily_final; no final2) and runs the tracker with FWD_APP=fliff. A full run that follows heals and de-duplicates the Fliff rows.
+- Rows a pre-tip pass inserts after first tip carry x2_legs.late_insert = true. The 1,764 Fliff rows of 12-26 are flagged; no pick was made from them.
+- Grading also starts when the P2A results job completes.
+- Manual modes: fliffwait, fliffcheck (no forward writes).
+
+### 12-26 defect patch (X2_DEFECT7_R1)
+- Lines of 0 or below (yes/no markets stored as -1) are unscoreable in x2_daily_final and in the x2_final2 price step.
+- Discounted PrizePicks lines get special = 6 from game date 2026-12-27.
+- Column defect added for earlier rows: x2_legs (underdog 1,008 and betr 530 sentinel; prizepicks 117 discounted) and x2_final2_scores (1,538). No row dated 12-25 or later changed.
+
+### Proofs
+- 12-23 replay after all changes: x2_daily_final (48,045 rows, 12,984 playable) and x2_daily_final2 identical on every column except computed_at (runs 51996399310 Fliff only, 51998730164 full).
+- Fliff-only leg build equals the stored Fliff rows: 3,406 of 3,406 (12-23) and 1,112 of 1,112 (12-25), run 51996399310.
+- The wait path ran end to end only up to its stop decision (run 52001592751). Adding a late board live has not happened yet; watch the next early slate.
