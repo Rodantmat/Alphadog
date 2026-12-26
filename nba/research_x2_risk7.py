@@ -46,7 +46,7 @@ def rerank(df):
 def variants(L):
     """L: stored pool legs with flag columns pm, ss, sp (2026-27 only)."""
     whole = np.abs(L.line.astype(float) - np.round(L.line.astype(float))) < 1e-6
-    pm = L.pm.fillna(False).astype(bool)
+    pm = L.pm.astype(str).isin(["t", "True", "true"])       # COPY CSV returns booleans as t / f
     bad = pm | (L.ss == 3) | L.sp.isin([1, 2, 4])
     out = {"base": L,
            "nopm": rerank(L[~(pm & (L.app == "underdog"))]),
