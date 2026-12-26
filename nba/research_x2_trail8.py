@@ -78,6 +78,7 @@ def pull(name, sql):
     with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as c:
         c.execute("SET statement_timeout = '2400s'")
         c.execute("SET work_mem = '256MB'")
+        c.execute("SET max_parallel_workers_per_gather = 0")
         with c.cursor() as cur, open(path, "wb") as f:
             with cur.copy(f"COPY ({sql}) TO STDOUT WITH CSV HEADER") as cp:
                 for b in cp:
