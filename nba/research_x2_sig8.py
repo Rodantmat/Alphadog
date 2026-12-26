@@ -1091,5 +1091,150 @@ def save(conn, OUT):
                 cp.write_row((r[0], r[1], r[2].replace("NaN", "null").replace("Infinity", "null")))
 
 
+# ------------------------------------------------------------------ stage WF: one-season apps, signals chosen on EARLIER days only, with a shuffle null
+import copy
+NWF = int(os.environ.get("NWF", "100"))
+
+
+def setcut(p, a, b):
+    """development = days before a; evaluation = days a..b."""
+    p.per = dict(p.per, dev=p.days < a, val=(p.days >= a) & (p.days <= b))
+    p.devrow = p.per["dev"][p.day] & (p.st > 0)
+
+
+def pick_rules(p, feats):
+    """survivors by development rows only -> {rule: selected-row mask at 10 a day}."""
+    best = {}
+    for r in screen(p, feats, 10):
+        if r["dev"] > 1e-9 and r["dev_z"] >= 1 and (r["f"] not in best or r["dev_z"] > best[r["f"]][0]):
+            best[r["f"]] = (r["dev_z"], r["form"])
+    surv = sorted(best, key=lambda f: -best[f][0])
+    sels = {}
+    base = p.top(10)
+    for k, n in (("top3", 3), ("top8", 8), ("all", 999)):
+        for w in (1.0, 3.0):
+            sels[f"add_{k}_w{int(w)}"] = p.top(10, score=additive_score(p, [("f_" + f, 3) for f in surv[:n]], w)) if surv else base
+    sels["single1"] = base
+    if surv:
+        f, form = "f_" + surv[0], best[surv[0]][1]
+        L = learn([p], f, 5 if form == "f5" else 3)
+        if L:
+            s, _ = apply_form(p, bucket(p.X[f].values.astype(float), L[0]), L[1], L[2], form, 10)
+            if s is not None:
+                sels["single1"] = s
+    return sels, surv
+
+
+def wf_run(p, feats, splits):
+    """splits: [(first eval day, last eval day)] -> {rule: mask over all evaluation days}, survivors per split."""
+    masks, survs = {}, []
+    for a, b in splits:
+        setcut(p, a, b)
+        sels, surv = pick_rules(p, feats)
+        m = p.per["val"][p.day]
+        for rn, s in sels.items():
+            masks.setdefault(rn, np.zeros(len(p.day), bool))
+            masks[rn] |= s & m
+        survs.append(surv[:8])
+    return masks, survs
+
+
+def wf_eval(p, base, masks, days_mask):
+    out = {}
+    for rn, s in masks.items():
+        a = p.sums(s)
+        v = boot(a, base, days_mask)
+        if v:
+            v["hit"] = float((p.X.w.values > 0)[s & (p.st > 0)].mean())
+            out[rn] = v
+    return out
+
+
+def wf_app(name):
+    p = G["P"][name]
+    feats = [c for c in p.X.columns if c.startswith("f_")]
+    d = p.days
+    splits = {"static": [("2026-11-21", d[-1])], "weekly": [(d[i], d[min(i + 6, len(d) - 1)]) for i in range(21, len(d), 7)]}
+    out = []
+    base = p.sums(p.top(10))
+    rng = np.random.default_rng(17)
+    for kind, sp_ in splits.items():
+        first = sp_[0][0]
+        dm = d >= first
+        masks, survs = wf_run(copy.copy(p), feats, sp_)
+        obs = wf_eval(p, base, masks, dm)
+        null = []
+        t = time.time()
+        for i in range(NWF):
+            o = np.lexsort((rng.random(len(p.day)), p.day))
+            q = copy.copy(p)
+            X = p.X.copy()
+            X[feats] = X[feats].values[o]
+            q.X = X
+            nm, _ = wf_run(q, feats, sp_)
+            null.append({rn: v["diff"] for rn, v in wf_eval(p, base, nm, dm).items()})
+            if time.time() - t > 1500 and i >= 19:
+                break
+        maxn = np.array([max(x.values()) for x in null])
+        for rn, v in obs.items():
+            xs = np.array([x.get(rn, 0.0) for x in null])
+            out.append(("wf", name, json.dumps(S7.clean(dict(kind=kind, rule=rn, first=first, reps=len(null), null_mean=xs.mean(), null_p95=np.quantile(xs, .95),
+                        p=(1 + (xs >= v["diff"]).sum()) / (1 + len(xs)), p_family=(1 + (maxn >= v["diff"]).sum()) / (1 + len(maxn)), **v)))))
+        b = boot(base, None, dm)
+        out.append(("wf", name, json.dumps(S7.clean(dict(kind=kind, rule="base", first=first, **b)))))
+        out.append(("wf_surv", name, json.dumps(dict(kind=kind, surv=survs))))
+        log("wf", name, kind, "reps", len(null))
+        # slips on the evaluation days only
+        app = POOLS[name]
+        legs = {"base": leg_pool(p, p.v, p.top(10) & dm[p.day], app)}
+        legs.update({rn: leg_pool(p, p.v, s, app) for rn, s in masks.items() if rn in ("add_top3_w1", "add_top8_w3", "single1")})
+        sts = [("max", 2), ("max", 3), ("max", 4)] + ([("flex", 3)] if app == "sleeper" else [])
+        for st, k in sts:
+            daily = {}
+            for rn, pool in legs.items():
+                days = sorted(x for x in G["slate"] if x in pool)
+                try:
+                    _, Z, _, _ = S7.run([("x", S7.SetDef("x", 10, k, st, app))], {"x": pool}, G["slate"], GS, days, keep_slips=False)
+                except Exception as ex:
+                    out.append(("wf_err", name, json.dumps(dict(rule=rn, k=k, err=repr(ex)[:200]))))
+                    continue
+                S_, N_, C, W = (Z["today"][x].sum(0) for x in "SNCW")
+                da = np.array(days)
+                one = np.array([G["slate"].get(x, 0) <= 1 for x in days])
+                r = S7.summarize(da, one, S_, N_, C, W)
+                daily[rn] = dict(zip(days, zip(S_.mean(0), N_.mean(0))))
+                if r:
+                    out.append(("wf_slip", name, json.dumps(S7.clean(dict(kind=kind, rule=rn, structure=st, k=k, **r)))))
+            for rn in daily:
+                if rn == "base" or "base" not in daily:
+                    continue
+                ds = sorted(set(daily[rn]) | set(daily["base"]))
+                A = np.array([daily[rn].get(x, (0, 0)) for x in ds]).T
+                B = np.array([daily["base"].get(x, (0, 0)) for x in ds]).T
+                v = boot((A[0], A[1]), (B[0], B[1]), np.ones(len(ds), bool))
+                if v:
+                    out.append(("wf_paired", name, json.dumps(S7.clean(dict(kind=kind, rule=rn, structure=st, k=k, diff=v["diff"], dlo=v["dlo"], dhi=v["dhi"])))))
+    return out
+
+
+def main_wf(loaded=None):
+    global POOLS
+    POOLS = {k: POOLS[k] for k in ("SL", "FL", "FP")}
+    conn, D, disc, fs, fsl, xl, sp, sg, gl, slate = loaded or load()
+    G["slate"] = slate
+    G["P"] = build_pools(D, disc, fs, fsl, xl, sp, sg, gl)
+    with mp.get_context("fork").Pool(min(3, os.cpu_count() or 1)) as pool:
+        OUT = [r for out in pool.map(wf_app, ["SL", "FL", "FP"], chunksize=1) for r in out]
+    if conn is not None:
+        with conn.cursor() as cur:
+            cur.execute(f"DROP TABLE IF EXISTS {NS}x2_sig8_wf")
+            cur.execute(f"CREATE TABLE {NS}x2_sig8_wf (id serial, section text, pool text, data jsonb)")
+            with cur.copy(f"COPY {NS}x2_sig8_wf (section, pool, data) FROM STDIN") as cp:
+                for r in OUT:
+                    cp.write_row((r[0], r[1], r[2].replace("NaN", "null").replace("Infinity", "null")))
+    log("DONE wf rows", len(OUT))
+    return OUT
+
+
 if __name__ == "__main__":
-    main()
+    main_wf() if os.environ.get("STAGE", "wf") == "wf" else main()
