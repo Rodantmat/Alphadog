@@ -164,3 +164,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - R2 mover restarted 04:57 UTC; uploading in batches of 2,000.
 - listings 966,521; products 191,289; ingredients 29,640. crawl/autopilot green, 2 ocr runs in progress.
 - Store search: regional chains found (Mercacentro, Mercamio, Euro, Megatiendas, Canaveral) are already in domain_registry, most dead (no readable barcodes). Added canastto.com (multi-store marketplace named by Portafolio) as a new seed.
+
+## 2026-12-26 06:02 UTC
+- R2 mover: see r2_progress.txt (checked 06:01 UTC).
+- listings 967,052; products 191,289; ingredients 29,655. crawl/autopilot green, discovery and 2 ocr runs in progress; nothing re-dispatched.
+- canastto.com probed: dead (no barcodes).
