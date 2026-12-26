@@ -157,3 +157,47 @@ Chain run by the coordinating session (this chat's own x2 workflows only; produc
 - Baseline v2.2 DAY layer for 12-25: built 15:36 UTC by its own trigger (254 players; cut-off 15:35 UTC).
 
 These are the first genuinely forward picks of the study (stored before tip). Grading follows after the games.
+
+## 2026-12-26: grading of 12-25, first fully automatic chain, R76-R85
+
+### Grading of 2026-12-25
+307 stored picks: 172 hit, 125 miss, 10 void. Official settlement for the date: 17,940 rows in x2_settle_legs. The first grade came from a manual dispatch (run 51972839537) because the 15:13 UTC legs cron had not fired yet. It fired at 19:25 UTC (run 51996754301), 4 h 12 min late, not dropped. The legs workflow now also grades when the P2A results job completes.
+
+### First automatic chain (first tip 18:00 UTC, 8 games), all times UTC
+| time | step |
+|---|---|
+| 17:31:03 | production P3 dispatched (rule: min(21:15, first tip - 30 min)) |
+| 17:31:05 | legs job started by itself and waited for the boards |
+| 17:40:37 | boards archived |
+| 17:45:51 | legs done, 24,855 rows with playability |
+| 17:46-17:57 | scoring |
+| 17:56:20 | production stored the Fliff pick'em board (after the legs had read the boards) |
+| 17:56:52-17:57:27 | tracker stored 413 picks for 44 rules, all before tip, late_capture false |
+
+Not selected at the time: R2 (no score), R62 (no legs), R26-R29, R40-R43, R46, R47, R52, R53, R65-R68 (input missing). Every Fliff pick'em rule was among them.
+
+After tip, 1,764 Fliff pick'em rows were added to x2_legs (about 18:20). They carry late_insert = true and no tracker pick was made from them.
+
+Early slates for the owner (production not changed): P3 starts 30 minutes before the first tip and its "Fliff Pick'Em board" step lands about 4 minutes before tip. Moving that step to right after "Archive boards into Postgres" would give the research chain and the owner more time.
+
+### New frozen rules R76-R85 (registered 19:54:31 UTC, first scoring date 2026-12-27)
+| rule | code | def hash (first 12) | content |
+|---|---|---|---|
+| R76 | SL7-U1 | 8e6a4797729a | Underdog Lower regular at 1.0x, p_adj, top 10, 2-pick Standard $2 |
+| R77 | SL7-U2 | a018c916fa3b | Underdog Lower multiplier main lines, value > 0.03, U1 top 10 out, rank pairs $2 |
+| R78 | SL7-F1 | 7173fb7047fc | Fliff pick'em, R67 selection, top 5, random pairs, Max $10 |
+| R79 | SL7-F3 | 78f4ad0885a8 | Fliff pick'em favourites (1 < mult < 1.5), F2 top 10 out, rank pairs, Max $10 |
+| R80 | UDF2R7-UV | 4b2f5953f43d | Underdog Lower non-alternate, rank p_win x multiplier, top 10, $2 |
+| R81 | SL7-S1 | b0992b9caeaa | Sleeper Lower regular, FS recalibration r1, top 10, Max $5 |
+| R82 | SL7-P5 | e4dc3a912dfa | PrizePicks, Sleeper/Fliff de-vigged anchor (computable from x2_legs), 3-pick Power and 4-pick Flex $5 |
+| R83 | GCAP7-E6 | 4abd557fe754 | portfolio F2 + U1 |
+| R84 | GCAP7-E10 | 076ac539f3d8 | portfolio F2 + F3 + U1 + U2 |
+| R85 | GCAP7-E14 | c70e1c50db20 | portfolio F2 + F3 + U1 + U2 + S1 + P5a + P2 |
+
+Portfolios: apps in the order Fliff, Underdog, Sleeper, PrizePicks; one slip per player per day across apps; one game in at most max(1, floor(0.34 x the app's slips)) slips on 3+ game slates. Slips are stored as built, with the pairing seed md5(rule|date), in nba_research.x2_fwd_port_slips (created with the first stored slips) and flagged skip_small_slate on 1-2 game dates. They are graded with the official app rules from x2_settle_legs. Definitions are in x2_fwd_rules; R1-R75 are unchanged (fingerprint 0bbe35f0f1daceea392350bcbac6cf08 before and after).
+
+Dry runs (mechanics only, not evidence; x2_fwd_dryrun and x2_fwd_port_slips_dry): 2026-12-26 (run 52000054461) and 2026-12-25 (run 52000676302, every slip graded). No player twice and no slip with two legs of one game or team.
+
+What to watch: the game cap squeezes the later sets. On both dry dates R84 (E10) built only F2 and U1 slips, the same composition as E6, and R85 (E14) built no F3, U2 or P2 slip. This follows the written rule (the cap is per app and sets are built in listed order). F3 also had few candidates (3 on 12-26).
+
+The Fliff pass selects R40-R43, R65-R68, R78, R79 and R83-R85 after the board lands. It has not yet run live on an early slate.
