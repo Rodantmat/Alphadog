@@ -831,7 +831,11 @@ def q(sql, args=None):
         try:
             with conn.cursor() as cur:
                 cur.execute(sql, args)
-                return pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
+                d = pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
+            for c in d.columns.intersection(["line", "mult", "price", "pid", "pm", "min10", "stat_actual", "pw", "v", "u", "va", "vr", "nq", "fr",
+                                             "e", "pp", "sm", "tmv", "nk_id", "prop_id"]):
+                d[c] = pd.to_numeric(d[c], errors="coerce").astype(float)     # empty or all-null pulls came back as objects
+            return d
         except psycopg.errors.QueryCanceled:
             log("statement limit, retry", i)
             time.sleep(120)
