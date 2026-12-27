@@ -22,7 +22,7 @@ PROP = {"points": "points", "rebounds": "rebounds", "assists": "assists", "three
         "turnovers": "turnovers", "blocks_steals": "stocks", "points_rebounds": "pts_reb", "points_assists": "pts_ast",
         "rebounds_assists": "reb_ast", "points_rebounds_assists": "pra"}
 STAKE = {"prizepicks": 5., "underdog": 2., "fliff": 10., "sleeper": 5., "betr": 2.}
-BE = {"prizepicks": .5503, "underdog": .5358, "sleeper": .5376, "fliff": .5405, "betr": .5503}
+BE = {"prizepicks": .5503, "underdog": .5358, "sleeper": 1.0, "fliff": 1.0, "betr": .5503}   # sleeper / fliff: mult is the leg's decimal price
 MULT_APPS = ["underdog", "sleeper", "fliff"]
 DEV_END = "2026-01-31"
 RNG = np.random.default_rng(9)
