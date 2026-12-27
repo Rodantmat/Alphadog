@@ -227,3 +227,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Probe (run 52128406947, ext/kipclin_fichas.txt, 21 distributor sheets, nothing loaded): barcodes on 4 sheets (5 codes; 4 are in products, all lacking ingredients); usable text mostly generic class lists; parser picks wrong sections on Berhlan/Blancox layouts. Not scaled.
 - ProColombia sheets not probed yet (export catalogue; search result showed INCI but no barcode).
 - Autopilot re-dispatched 15:13 (last GitHub cron run was 09:26); OCR and crawls active.
+
+## 2026-12-27 20:25 UTC
+- eanimg-wide 52122014847: success, 1,316 rows loaded.
+- Found: ean_image_probe did not read the refused/blocked lists, so learned templates asked saludmarket.com.co (registry 'blocked'; 403 seen earlier), farmalisto.com.co and farmacosta.com.co (refused_hosts). Run 52166141421 cancelled.
+- Fixed: probe skips refused/blocked sites (www/subdomain aware), stops a host at the first 403/429 (object-storage XML 403 = missing file); hosts added to refused_hosts.txt. Tested with fake responses. Links already stored were NOT removed (owner to decide).

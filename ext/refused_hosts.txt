@@ -37,3 +37,7 @@ resources.sanborns.com.mx
 www.farmalisto.com.co
 www.acidmantle.com.co
 cafelabastilla.com
+saludmarket.com.co
+www.saludmarket.com.co
+farmalisto.com.co
+farmacosta.com.co
