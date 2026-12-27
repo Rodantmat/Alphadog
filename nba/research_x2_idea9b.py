@@ -681,7 +681,11 @@ def risk(app, rows_by_day, label, alldays, only=None):
 def elected(L, P, F):
     """published/elected rankings (and two rebuilt ones) with and without a consistency veto/filter, plus random-drop null."""
     key = ["app", "d", "nk", "prop", "line", "side"]; cols = key + ["team", "game_id", "mult", "status", "rk"]
+    L = L.copy(deep=False); L.attrs = {}  # attrs holds a DataFrame and breaks merges between L-derived frames
     S = L.drop_duplicates(key)[key + SIGS]
+    uv = L[(L.app == "underdog") & (L.side == "U") & L.p_win.notna()]
+    uv = uv.assign(sc=uv.p_win * uv.m).sort_values(["d", "sc"], ascending=[True, False]).drop_duplicates(["d", "nk"]).copy()
+    uv["rk"] = uv.groupby("d").cumcount() + 1; uv["status"] = uv.st; uv["mult"] = uv.m
     sds = {s: S[s].std() for s in SIGS}
     P = P.copy(); P["d"] = P.d.astype(str).str[:10]; F = F.copy(); F["d"] = F.d.astype(str).str[:10]
     tmap = L.drop_duplicates(["d", "nk"]).set_index(["d", "nk"]).team
