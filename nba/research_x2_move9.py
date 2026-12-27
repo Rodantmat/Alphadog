@@ -825,5 +825,104 @@ def slips(L, FM, P, pick):
             log("slips", c["app"], c["side"], c["ranker"], label)
 
 
+# ------------------------------------------------------------------ run fixes (run 1 hit the statement limit on the 3-table join)
+def q(sql, args=None):
+    for i in range(4):
+        try:
+            with conn.cursor() as cur:
+                cur.execute(sql, args)
+                return pd.DataFrame(cur.fetchall(), columns=[c.name for c in cur.description])
+        except psycopg.errors.QueryCanceled:
+            log("statement limit, retry", i)
+            time.sleep(120)
+    raise RuntimeError("query kept hitting the statement limit")
+
+
+def load_legs():
+    """three plain index reads per app and month, joined here instead of in the database."""
+    conn.execute("SET statement_timeout = '1800s'")
+    names = q(f"SELECT nk_id, name_key nk FROM {S}x2_final2_names"); props = q(f"SELECT prop_id, prop FROM {S}x2_final2_props")
+    K = ["d", "nk", "prop", "line", "side"]
+    out = []
+    for app, code in APPS.items():
+        start = "2024-10-01" if app in ("prizepicks", "underdog") else "2025-10-01" if app == "betr" else "2026-10-01"
+        types = ["regular", "lower_payout", "higher_payout"] if app == "underdog" else ["regular"]
+        special = [0, 3] if app == "prizepicks" else [0]
+        for a, b in months(start):
+            if a[5:7] in ("07", "08", "09"):
+                continue
+            d = q(f"""SELECT game_date::text d, name_key nk, prop, line::float8 line, side::text side, mult::float8 mult, team, opp, game_id,
+              player_id pid, is_home, p_mkt::float8 pm, min10::float8 min10, stat_actual::float8 stat_actual FROM {S}x2_legs
+              WHERE app=%s AND game_date BETWEEN %s AND %s AND is_alt IS NOT TRUE AND line_type = ANY(%s) AND line>0 AND coalesce(defect,0)=0
+                AND prediction_market IS NOT TRUE AND coalesce(side_status,1)=1 AND coalesce(special,0) = ANY(%s) AND playable IS NOT FALSE""",
+                  (app, a, b, types, special))
+            if not len(d):
+                continue
+            st = q(f"""SELECT game_date::text d, name_key nk, prop, line::float8 line, side::text side, status::text st FROM {S}x2_settle_legs
+                       WHERE app=%s AND game_date BETWEEN %s AND %s""", (app, a, b))
+            d = d.merge(st.drop_duplicates(K), on=K)
+            sc = q(f"""SELECT game_date::text d, nk_id, prop_id, line::float8 line, side::text side, p_win::float8 pw FROM {S}x2_final2_scores
+                       WHERE app=%s AND game_date BETWEEN %s AND %s""", (code, a, b))
+            if len(sc):
+                sc = sc.merge(names, on="nk_id").merge(props, on="prop_id")
+                d = d.merge(sc[K + ["pw"]].drop_duplicates(K), on=K, how="left")
+            else:
+                d["pw"] = np.nan
+            d["app"] = app; out.append(d)
+        log("legs", app, sum(len(x) for x in out if x.app.iat[0] == app))
+    L = pd.concat(out, ignore_index=True).drop_duplicates(["app"] + K)
+    L = L[L.st.isin(["W", "L", "V", "T"])].copy()
+    dq = []
+    for a, b in months("2024-10-01"):
+        if a[5:7] in ("07", "08", "09"):
+            continue
+        w = S7.QUERIES["disc"][0].replace("app NOT IN ('prizepicks','pick6')", "app = ANY(ARRAY['underdog','sleeper','betr','fliff','fliff_sb'])")
+        w = w.replace("WHERE app", f"WHERE game_date BETWEEN '{a}' AND '{b}' AND app")
+        dq.append(q(w + " SELECT game_date::text d, name_key nk, prop, line::float8 line FROM t"))
+    disc = pd.concat(dq, ignore_index=True)
+    log("discounted keys", len(disc))
+    disc["x"] = 1; disc["app"] = "prizepicks"
+    L = L.merge(disc.drop_duplicates(["app", "d", "nk", "prop", "line"]), on=["app", "d", "nk", "prop", "line"], how="left")
+    L = L[L.x.isna()].drop(columns="x")
+    L = L[~((L.app == "prizepicks") & ((L.line % 1) == 0))].reset_index(drop=True)
+    return L
+
+
+def load_pp_pulls():
+    d = q("""SELECT left(start_time,10) d, player, stat, line::float8 line, run_file FROM nba_market.pp_board_row
+             WHERE league=7 AND odds='standard' AND stat = ANY(%s)""", (list(PPS),))
+    d["prop"] = d.stat.map(PPS)
+    d["fetched_at"] = pd.to_datetime(d.run_file.str.extract(r"(\d{8}T\d{6})")[0], format="%Y%m%dT%H%M%S", utc=True)
+    d["app"] = "prizepicks"
+    log("prizepicks pulls", len(d))
+    return d
+
+
+FLUSHED = [0]
+
+
+def flush():
+    """append what is new to the output table, so a later failure keeps the finished stages."""
+    with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as c, c.cursor() as cur:
+        if not FLUSHED[0]:
+            cur.execute(f"DROP TABLE IF EXISTS {S}x2_move9_out")
+            cur.execute(f"CREATE TABLE {S}x2_move9_out (id serial, section text, data jsonb)")
+        rows = OUT[FLUSHED[0]:]
+        with cur.copy(f"COPY {S}x2_move9_out (section, data) FROM STDIN") as cp:
+            for r in rows:
+                cp.write_row(r)
+        FLUSHED[0] += len(rows)
+
+
+def log(*a):
+    print(f"[{time.time()-T0:6.0f}s]", *a, flush=True)
+    if a and a[0] == "standalone":
+        for i, c in enumerate(sys._getframe(1).f_locals["cells"]):     # observed cells saved before the shuffle null starts
+            emit("cell0", i=i, **{k: v for k, v in c.items() if k != "j"})
+        os.environ["MAXSEC"] = str(int(min(time.time() - T0 + 7500, 16500)))
+    if a and a[0] in ("panel", "standalone", "details", "slips") and len(OUT) > FLUSHED[0]:
+        flush()
+
+
 if __name__ == "__main__":
     main()
