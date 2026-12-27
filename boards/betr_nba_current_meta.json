@@ -2,18 +2,18 @@
   "ok": true,
   "source": "betr graphql getUpcomingEventsV2, owner token, no browser (proxy)",
   "league": "NBA",
-  "started_at": "2026-12-26T17:34:49Z",
-  "fetched_at": "2026-12-26T17:34:51Z",
-  "legs": 4101,
-  "alt_legs": 2923,
-  "players": 100,
-  "events": 8,
+  "started_at": "2026-12-27T20:05:11Z",
+  "fetched_at": "2026-12-27T20:05:19Z",
+  "legs": 6131,
+  "alt_legs": 4461,
+  "players": 135,
+  "events": 12,
   "board_op": "getUpcomingEventsV2",
   "partial_lobby": false,
   "token_expires_at": "2027-01-20T21:19:26Z",
   "tier_samples": {
     "REGULAR": {
-      "marketId": "1032612252883533225",
+      "marketId": "1032612262883590801",
       "marketStatus": "OPENED",
       "isLive": false,
       "type": "REGULAR",
@@ -21,23 +21,23 @@
       "name": "1st Half Points",
       "key": "1ST_HALF_POINTS",
       "order": 32,
-      "value": 11.5,
+      "value": 6.5,
       "nonRegularPercentage": 0,
       "nonRegularValue": 0.0,
       "currentValue": null,
       "allowedOptions": [
         {
-          "marketOptionId": "1032612262951702959",
+          "marketOptionId": "1032612262951802229",
           "outcome": "MORE"
         },
         {
-          "marketOptionId": "1032612262951702960",
+          "marketOptionId": "1032612262951802230",
           "outcome": "LESS"
         }
       ]
     },
     "MINI_BOOSTED": {
-      "marketId": "1032612242883510943",
+      "marketId": "1032612262883581060",
       "marketStatus": "OPENED",
       "isLive": false,
       "type": "MINI_BOOSTED",
@@ -47,20 +47,20 @@
       "order": 35,
       "value": 0.5,
       "nonRegularPercentage": 0,
-      "nonRegularValue": 2.5,
+      "nonRegularValue": 1.5,
       "currentValue": null,
       "allowedOptions": [
         {
-          "marketOptionId": "1032612252951658236",
+          "marketOptionId": "1032612262951771978",
           "outcome": "MORE"
         }
       ]
     },
-    "EDGE_2": {
-      "marketId": "1032612242883472539",
+    "EDGE_1": {
+      "marketId": "1032612262883580641",
       "marketStatus": "OPENED",
       "isLive": false,
-      "type": "EDGE_2",
+      "type": "EDGE_1",
       "label": "3PT Made",
       "name": "3PT Made",
       "key": "THREE_POINTERS_MADE",
@@ -71,13 +71,13 @@
       "currentValue": null,
       "allowedOptions": [
         {
-          "marketOptionId": "1032612242951609543",
+          "marketOptionId": "1032612262951768320",
           "outcome": "MORE"
         }
       ]
     },
     "SUPER_BOOSTED": {
-      "marketId": "1032612242883485723",
+      "marketId": "1032612262883590570",
       "marketStatus": "OPENED",
       "isLive": false,
       "type": "SUPER_BOOSTED",
@@ -91,13 +91,13 @@
       "currentValue": null,
       "allowedOptions": [
         {
-          "marketOptionId": "1032612252951615432",
+          "marketOptionId": "1032612262951800361",
           "outcome": "MORE"
         }
       ]
     },
     "EDGE_4": {
-      "marketId": "1032612242883485672",
+      "marketId": "1032612262883590636",
       "marketStatus": "OPENED",
       "isLive": false,
       "type": "EDGE_4",
@@ -107,17 +107,17 @@
       "order": 4,
       "value": 0.5,
       "nonRegularPercentage": 0,
-      "nonRegularValue": 4.5,
+      "nonRegularValue": 1.5,
       "currentValue": null,
       "allowedOptions": [
         {
-          "marketOptionId": "1032612252951615381",
+          "marketOptionId": "1032612262951800443",
           "outcome": "MORE"
         }
       ]
     },
     "BOOSTED": {
-      "marketId": "1032612242883485675",
+      "marketId": "1032612262883590637",
       "marketStatus": "OPENED",
       "isLive": false,
       "type": "BOOSTED",
@@ -127,37 +127,37 @@
       "order": 4,
       "value": 0.5,
       "nonRegularPercentage": 0,
-      "nonRegularValue": 8.5,
+      "nonRegularValue": 3.5,
       "currentValue": null,
       "allowedOptions": [
         {
-          "marketOptionId": "1032612252951615384",
+          "marketOptionId": "1032612262951800444",
           "outcome": "MORE"
         }
       ]
     },
     "BOOSTED_4": {
-      "marketId": "1032612242883485668",
+      "marketId": "1032612262883581068",
       "marketStatus": "OPENED",
       "isLive": false,
       "type": "BOOSTED_4",
-      "label": "Assists",
-      "name": "Assists",
-      "key": "ASSISTS",
-      "order": 4,
+      "label": "Double Doubles",
+      "name": "Double Doubles",
+      "key": "DOUBLE_DOUBLE",
+      "order": 23,
       "value": 0.5,
       "nonRegularPercentage": 0,
-      "nonRegularValue": 10.5,
+      "nonRegularValue": 0.5,
       "currentValue": null,
       "allowedOptions": [
         {
-          "marketOptionId": "1032612252951615376",
+          "marketOptionId": "1032612262951771990",
           "outcome": "MORE"
         }
       ]
     },
     "EDGE_3": {
-      "marketId": "1032612242883485768",
+      "marketId": "1032612262883580748",
       "marketStatus": "OPENED",
       "isLive": false,
       "type": "EDGE_3",
@@ -167,91 +167,31 @@
       "order": 2,
       "value": 0.5,
       "nonRegularPercentage": 0,
-      "nonRegularValue": 20.5,
+      "nonRegularValue": 9.5,
       "currentValue": null,
       "allowedOptions": [
         {
-          "marketOptionId": "1032612252951615477",
+          "marketOptionId": "1032612262951768480",
           "outcome": "MORE"
         }
       ]
     },
-    "EDGE_1": {
-      "marketId": "1032612242883485648",
+    "EDGE_2": {
+      "marketId": "1032612262883592809",
       "marketStatus": "OPENED",
       "isLive": false,
-      "type": "EDGE_1",
-      "label": "Pts+Reb+Ast",
-      "name": "Pts+Rebs+Asst",
-      "key": "POINTS_REBOUNDS_ASSISTS",
-      "order": 5,
-      "value": 0.5,
-      "nonRegularPercentage": 0,
-      "nonRegularValue": 37.5,
-      "currentValue": null,
-      "allowedOptions": [
-        {
-          "marketOptionId": "1032612252951615341",
-          "outcome": "MORE"
-        }
-      ]
-    },
-    "NUKE": {
-      "marketId": "NmIxNGViZTVjYmVjMWZlOWY5MzViMmYzOjY0OGEwNzZiNmNkNWU1Mjc0MGEzZmRmNDpQT0lOVFNfQVNTSVNUUzozMC41Ok5VS0U=",
-      "marketStatus": "OPENED",
-      "isLive": false,
-      "type": "NUKE",
-      "label": "Pts+Ast",
-      "name": "PTS+AST",
-      "key": "POINTS_ASSISTS",
-      "order": 7,
-      "value": 0.5,
-      "nonRegularPercentage": 0,
-      "nonRegularValue": 30.5,
-      "currentValue": null,
-      "allowedOptions": [
-        {
-          "marketOptionId": "NmIxNGViZTVjYmVjMWZlOWY5MzViMmYzOjY0OGEwNzZiNmNkNWU1Mjc0MGEzZmRmNDpQT0lOVFNfQVNTSVNUUzozMC41Ok5VS0U6TU9SRQ==",
-          "outcome": "MORE"
-        }
-      ]
-    },
-    "ANCHOR": {
-      "marketId": "NmIxNGViZTVjYmVjMWZlOWY5MzViMmY2OjY0OGEwNzczNmNkNWU1Mjc0MGEzZmYyZDpQT0lOVFM6MTEuNTpBTkNIT1I=",
-      "marketStatus": "OPENED",
-      "isLive": false,
-      "type": "ANCHOR",
+      "type": "EDGE_2",
       "label": "Points",
       "name": "Points",
       "key": "POINTS",
       "order": 2,
       "value": 0.5,
       "nonRegularPercentage": 0,
-      "nonRegularValue": 11.5,
+      "nonRegularValue": 10.5,
       "currentValue": null,
       "allowedOptions": [
         {
-          "marketOptionId": "NmIxNGViZTVjYmVjMWZlOWY5MzViMmY2OjY0OGEwNzczNmNkNWU1Mjc0MGEzZmYyZDpQT0lOVFM6MTEuNTpBTkNIT1I6TU9SRQ==",
-          "outcome": "MORE"
-        }
-      ]
-    },
-    "SPECIAL": {
-      "marketId": "NmIxNGViZTVjYmVjMWZlOWY5MzViMmY3OjY4NWQzYjdhNDRlMzYwMDMwNzMwZGM2YzpQT0lOVFM6MjcuNTpTUEVDSUFM",
-      "marketStatus": "OPENED",
-      "isLive": false,
-      "type": "SPECIAL",
-      "label": "Points",
-      "name": "Points",
-      "key": "POINTS",
-      "order": 2,
-      "value": 29.5,
-      "nonRegularPercentage": -7,
-      "nonRegularValue": 27.5,
-      "currentValue": null,
-      "allowedOptions": [
-        {
-          "marketOptionId": "NmIxNGViZTVjYmVjMWZlOWY5MzViMmY3OjY4NWQzYjdhNDRlMzYwMDMwNzMwZGM2YzpQT0lOVFM6MjcuNTpTUEVDSUFMOk1PUkU=",
+          "marketOptionId": "1032612262951807499",
           "outcome": "MORE"
         }
       ]
