@@ -154,6 +154,25 @@ def flush():
                     APPLIED[src] += 1
 
 
+# sites that refused us (lists in the database and ext/refused_hosts.txt, plus these) are never visited
+ALSO_SKIP = {"mercadolibre.com.co", "pricesmart.com", "sumimascotas.com", "agrocampo.com.co", "todoaseo.com.co", "saludmarket.com.co",
+             "farmaciatana.com", "krika.co", "zapatoca.com.co"}
+
+
+def bare(host):
+    host = host.lower().strip()
+    return host[4:] if host.startswith("www.") else host
+
+
+def skip_refused(rows, bad):
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "refused_hosts.txt")
+    with open(path, encoding="utf-8") as f:
+        listed = [ln for ln in f if ln.strip() and not ln.startswith("#")]
+    bad = {bare(h) for h in list(bad) + listed + list(ALSO_SKIP)}
+    keep = [r for r in rows if not any(h == b or h.endswith("." + b) for h in [bare(urlsplit(r[2]).hostname or "")] for b in bad)]
+    return keep, len(rows) - len(keep)
+
+
 def main():
     only = sys.argv[2].split(",") if MODE == "apply" else None
     n = int(sys.argv[3] if MODE == "apply" and len(sys.argv) > 3 else (sys.argv[2] if MODE == "probe" else 100000))
@@ -169,6 +188,9 @@ def main():
     with psycopg.connect(os.environ["DATABASE_URL"]) as con:
         lo, hi = (1 if only else int(os.environ.get("LO", "50"))), (10 ** 9 if only else int(os.environ.get("HI", "1000000000")))
         rows = con.execute(q, (only, only, n, lo, hi)).fetchall()
+        bad = {r[0] for r in con.execute("select host from cpdb.refused_hosts union select domain from cpdb.domain_registry where status='blocked'")}
+    rows, left_out = skip_refused(rows, bad)
+    print("pages left out (sites that refused us):", left_out, flush=True)
     by = collections.defaultdict(list)
     for s, e, l in rows:
         by[s].append((e, l))
