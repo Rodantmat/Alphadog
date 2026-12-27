@@ -6,6 +6,8 @@ import numpy as np, pandas as pd
 from scipy.stats import nbinom
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 T0 = time.time()
+_td = pd.to_datetime
+pd.to_datetime = lambda x, *a, **k: _td(x, *a, **k).astype("datetime64[ns]")
 G_NULL = int(os.environ.get("GN", "40"))
 def log(*a): print(f"[{time.time()-T0:5.0f}s]", *a, flush=True)
 def out(tag, *a): print("#" + tag, *a, flush=True)
