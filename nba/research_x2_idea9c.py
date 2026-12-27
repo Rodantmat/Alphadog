@@ -47,14 +47,20 @@ def load_legs(c):
     for m in months:
         a, z = f"{m}-01", str(pd.Period(m, "M") + 1) + "-01"
         rng = lambda t: f"{t}game_date>='{a}' AND {t}game_date<'{z}'"
-        L.append(q(c, f"""SELECT l.game_date d, l.app, l.player_id pid, l.name_key nk, l.prop, l.line, l.side, coalesce(l.mult,1) mult, l.won, l.void::int vd,
-          l.p_mkt, l.team, l.opp, l.is_home::int ih, f.p_win
-          FROM nba_research.x2_legs l LEFT JOIN nba_research.x2_final2_v f ON f.game_date=l.game_date AND f.app=l.app AND f.name_key=l.name_key
-          AND f.prop=l.prop AND f.line=l.line AND f.side=l.side AND {rng('f.')}
+        x = q(c, f"""SELECT l.game_date d, l.app, l.player_id pid, l.name_key nk, l.prop, l.line, l.side, coalesce(l.mult,1) mult, l.won, l.void::int vd,
+          l.p_mkt, l.team, l.opp, l.is_home::int ih
+          FROM nba_research.x2_legs l
           WHERE {rng('l.')} AND l.app IN ('prizepicks','underdog','betr','sleeper','fliff') AND l.line>0 AND l.is_alt IS NOT TRUE AND l.playable IS NOT FALSE
             AND l.defect IS NULL AND coalesce(l.special,0) IN (0,5) AND coalesce(l.side_status,1)=1 AND l.prediction_market IS NOT TRUE AND l.player_id IS NOT NULL
-            AND (l.line_type='regular' OR (l.app='underdog' AND l.line_type IN ('higher_payout','lower_payout')))"""))
-        log("legs", m, len(L[-1]))
+            AND (l.line_type='regular' OR (l.app='underdog' AND l.line_type IN ('higher_payout','lower_payout')))""")
+        s = q(c, f"""SELECT s.app, s.game_date d, n.name_key nk, p.prop, s.line, s.side::text side, s.p_win FROM nba_research.x2_final2_scores s
+          JOIN nba_research.x2_final2_names n USING (nk_id) JOIN nba_research.x2_final2_props p USING (prop_id) WHERE s.app IN (0,1,2,3,4) AND {rng('s.')}""")
+        s["app"] = s.app.map(dict(enumerate(["prizepicks", "underdog", "sleeper", "betr", "fliff"])))
+        K = ["d", "app", "nk", "prop", "lk", "side"]
+        for y in (x, s): y["lk"] = (y.line.astype(float) * 100).round().astype("int64")
+        x = x.merge(s.drop(columns="line").drop_duplicates(K), on=K, how="left").drop(columns="lk")
+        L.append(x)
+        log("legs", m, len(x), int(x.p_win.notna().sum()))
     L = pd.concat(L, ignore_index=True)
     L["d"] = L.d.astype(str).str[:10]
     w = L.won.map({"t": 1.0, "f": 0.0, True: 1.0, False: 0.0, 1: 1.0, 0: 0.0})
