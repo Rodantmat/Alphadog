@@ -1106,7 +1106,12 @@ def analyse(c, L, slate, disc, fs, E, Y, W):
 def main():
     import research_x2_final as F
     c, L, slate, disc, fs, E, Y, W = load()
-    R, Z, wr = analyse(c, L, slate, disc, fs, E, Y, W)
+    if os.environ.get("ONLY") == "elected":
+        _, CL = FV.prep(L, disc, fs)
+        R = jumps(add_value(features(CL, E, Y, W), FV.breakevens()))
+        Z, wr = se_matrix(R), width_rank(R)
+    else:
+        R, Z, wr = analyse(c, L, slate, disc, fs, E, Y, W)
     if "elected" not in SKIP:
         elected(R, Z, wr, os.environ["DATABASE_URL"])
     emit("nvar", **NVAR)
