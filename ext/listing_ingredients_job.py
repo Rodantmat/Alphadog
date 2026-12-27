@@ -18,6 +18,12 @@ BAD_SOURCE = {"dl_dermaexpress_com_mx"}
 BAD_KEY = re.compile(r"(?i)principio|activo|material|nutri|allergen|alergen|label|receta")
 
 _H = r"(?:(?:lista|listado) (?:completa )?de )?(?P<%s>ingredientes(?: completos)?|ingredients|inci)"
+# a spec field whose NAME is the heading (VTEX "Componentes"): its value is the list itself, with no heading inside
+LIST_KEY = re.compile(r"(?i)^\s*(componentes|ingredientes?|composici[oó]n|inci)\s*:?\s*$")
+NAMED_FIELDS = False  # --named-fields switches this on
+# analysis tables filed under such a field are not ingredient lists
+ANALYSIS = re.compile(r"\b(min|max|minimo|maximo|humedad|cenizas?|fibra cruda|proteina cruda|grasa cruda)\b")
+
 # "Ingredientes:" anywhere, or the word alone on its own line
 HEAD = re.compile(r"(?:\b" + _H % "h" + r"[ \t]*:|(?:^|(?<=\n))[ \t]*" + _H % "g" + r"[ \t]*(?=\n|$))")
 # a heading that only announces highlighted / active ingredients never counts
@@ -192,7 +198,13 @@ def best_per_ean(rows):
     for r in rows:
         if r["source"] in BAD_SOURCE or BAD_KEY.search(r["k"]) or not r.get("v"):
             continue
-        got, reason = extract(r["v"])
+        v = r["v"]
+        if NAMED_FIELDS and LIST_KEY.match(r["k"]) and not HEAD.search(fold(v)):
+            if ANALYSIS.search(fold(v)):
+                why["analysis_table"] += 1
+                continue
+            v = "Ingredientes: " + v
+        got, reason = extract(v)
         why[reason] += 1
         if got:
             by[r["ean"]].append((got, r["source"], r["k"]))
@@ -215,7 +227,8 @@ CROSS JOIN LATERAL (
   SELECT e.key, CASE WHEN jsonb_typeof(e.value) = 'array' THEN e.value->>0 ELSE e.value #>> '{}' END
   FROM jsonb_each(CASE WHEN jsonb_typeof(l.specs) = 'object' THEN l.specs ELSE '{}' END) e
   WHERE jsonb_typeof(e.value) IN ('string', 'array') AND e.key <> 'labels') x
-WHERE coalesce(p.ingredients, '') = '' AND coalesce(l.specs->>'matched_by', '') = '' AND x.v ~* 'ingredient|inci'
+WHERE coalesce(p.ingredients, '') = '' AND coalesce(l.specs->>'matched_by', '') = ''
+  AND (x.v ~* 'ingredient|inci' OR x.k ~* '^ *(componentes|ingredientes?|composici[oó]n|inci) *:? *$')
 """
 
 
@@ -224,7 +237,10 @@ def main():
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--input", nargs="*")
     ap.add_argument("--show", type=int, default=0)
+    ap.add_argument("--named-fields", action="store_true")
     a = ap.parse_args()
+    global NAMED_FIELDS
+    NAMED_FIELDS = NAMED_FIELDS or a.named_fields
     if a.input:
         rows = [r for f in a.input for r in json.load(open(f, encoding="utf-8"))["rows"]]
     else:
