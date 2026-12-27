@@ -123,3 +123,10 @@ By probability, LESS pays from about .56 up in 2025-26 and .55 up in 2026-27, no
 
 ## 9. Baseline refit differences (open item of X2_BASELINE_V2)
 Bundles of 2025-03 and 2026-11 fitted again on four runs. With AVX-512 available: identical. With it switched off: 563 and 590 of 88,336 stored numbers differ, at most 7.5e-15 absolute and 9e-14 relative; no model text differs. Priced probabilities over a month of legs (67,818 and 256,792 lines, both layers): 0 difference as stored, 1.8e-14 before rounding. It does not matter. Proposed tolerance for refit_check: relative 1e-9 on numbers, model texts identical.
+
+## 10. Changes of 2026-12-25 and 12-26 (added 2026-12-27 UTC; supersede anything above that says otherwise)
+
+- **Playability columns (12-25):** `x2_daily_final` / `x2_daily_final2` carry `side_status`, `special`, `prediction_market`, `evidence_ts`, plus `play_ok` (status 1, special 0, not prediction market, not alternate, board before tip) and `play_rank` (rank by score among `play_ok` rows per date, app, side). Written after scoring; earlier columns unchanged. NULL = not classified when scored; `x2_legs` is authoritative. Definitions: X2_LEGS_DAILY.md section 10.
+- **Value form of the Underdog rule:** rank by `p_win` x multiplier (`x2_daily_final2`, Lower, non-alternate main lines, special 0, not prediction market, no 1H combo, top 10), frozen as tracker rule R80 (UDF2R7-UV). The multiplier-line set R77 uses `p_win` - 0.5345/multiplier > 0.03. Paper tracking only.
+- **Defect patch (12-26, X2_DEFECT7_R1.md):** `line` <= 0 is unscoreable (no probability, no score, `play_ok` false, out of future monthly training); discounted PrizePicks "regular" rows get `special` = 6 (dates from 12-27), so `play_ok` is false. No line, price or probability changes. Historical rows are marked in column `defect`.
+- **Later studies on this score:** X2_UDF2R7_R1.md, X2_F2VAL8_R1.md, X2_UDCAL8_R1.md (the last keeps raw f2.1 `p_win` x multiplier for Underdog, no recalibration).
