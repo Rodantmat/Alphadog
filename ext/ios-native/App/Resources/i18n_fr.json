@@ -15,5 +15,13 @@
 "near.failed": "Impossible d'obtenir votre position.",
 "near.retry": "Réessayer",
 "near.other": "Dans un autre ?",
-"near.osm": "Magasins : © les contributeurs d'OpenStreetMap"
+"near.osm": "Magasins : © les contributeurs d'OpenStreetMap",
+"near.chosen": "Prix chez {s}",
+"near.alike": "Dans un magasin similaire, {s} : {p}.",
+"near.similar": "Produits similaires là-bas",
+"near.pick": "Dans quel magasin êtes-vous ?",
+"near.level.area": "Vous n’êtes pas dans un magasin connu. Dans votre quartier (jusqu’à 1,5 km) :",
+"near.level.city": "Aucun magasin à côté de vous. Dans votre secteur de la ville :",
+"near.noprice_area": "Aucun magasin proche n’a de prix récent pour ce produit.",
+"near.instore": "Êtes-vous dans l’un d’eux ?"
 }

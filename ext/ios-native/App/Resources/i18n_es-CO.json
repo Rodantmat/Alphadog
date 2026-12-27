@@ -15,5 +15,13 @@
 "near.failed": "No pudimos obtener tu ubicación.",
 "near.retry": "Intentar de nuevo",
 "near.other": "¿Estás en otra?",
-"near.osm": "Tiendas: © colaboradores de OpenStreetMap"
+"near.osm": "Tiendas: © colaboradores de OpenStreetMap",
+"near.chosen": "Precio en {s}",
+"near.alike": "En una tienda parecida, {s}: {p}.",
+"near.similar": "Productos parecidos allí",
+"near.pick": "¿En qué tienda estás?",
+"near.level.area": "No estás dentro de una tienda conocida. En tu barrio (hasta 1,5 km):",
+"near.level.city": "No tenemos una tienda junto a ti. En tu zona de la ciudad:",
+"near.noprice_area": "Ninguna tienda cercana tiene un precio actual de este producto.",
+"near.instore": "¿Estás en una de estas?"
 }

@@ -9,6 +9,7 @@ import * as wa from "./auth/webauthn.js";
 import { productHandler, fitHandler } from "./product.js";
 import { searchHandler } from "./search.js";
 import { alternativesHandler } from "./alternatives.js";
+import { similarHandler } from "./similar.js";
 import { scanMissHandler } from "./scanmiss.js";
 import { contributeHandler } from "./contribute.js";
 import { reportHandler } from "./report.js";
@@ -52,6 +53,7 @@ export function createHandler(deps) {
       if (m === "GET" && (a = path.match(rx(`/api/(?:product|p)/${EAN}`)))) r = await productHandler(ctx, a[1]);
       else if (m === "POST" && (a = path.match(rx(`/api/product/${EAN}/fit`)))) { await rateLimit(sql, `fit:${ip.slice(0, 16)}`, 120, 60); r = await fitHandler(ctx, a[1], await body()); }
       else if (m === "GET" && path === "/api/store-points") r = await storePointsHandler(ctx);
+      else if (m === "GET" && (a = path.match(rx(`/api/similar/${EAN}`)))) { memoryLimit(`sim:${ip.slice(0, 16)}`, 60, 60_000); r = await similarHandler(ctx, a[1]); }
       else if (m === "GET" && path === "/api/search") { memoryLimit(`s:${ip.slice(0, 16)}`, 60, 60_000); r = await searchHandler(ctx, url); }
       else if (m === "GET" && (a = path.match(rx(`/api/(?:alternatives|alt)/${EAN}`)))) r = await alternativesHandler(ctx, a[1], url);
       else if (m === "POST" && path === "/api/scan-miss") r = await scanMissHandler(ctx, await body(), req);

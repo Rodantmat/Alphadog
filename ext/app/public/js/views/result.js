@@ -6,7 +6,7 @@ import * as api from '../api.js';
 import { bandOf, BAND_ICON, level, benefitLevel, matchProfile, fromServerPersonal, DAILY, sodiumLimit, scoreState, confidenceOf, whoCapApplied } from '../score.js';
 import { flagLabel, optEmoji, parseFlagKey } from '../options.js';
 import { storeName, uniqueStores } from '../stores.js';
-import { nearbyChains, compareHere, COARSE_M } from '../nearby.js';
+import { compareHere, locate, similarStore, pricesAround, similarAt, CHAINS } from '../nearby.js';
 import { openSheet, scoreRing, bandWord, thumb, noteBox, disclaimer, emptyState } from './common.js';
 
 let additives = null;
@@ -205,7 +205,7 @@ export async function renderResult(sh, vm, ctx, fromScan) {
 
   /* --- precio / tiendas --- */
   const priceCard = renderPrice(vm);
-  const nearCard = renderNearby(vm);
+  const nearCard = renderNearby(vm, ctx, sel > 0);
   const whereCard = renderWhere(vm);
 
   /* --- alternativas --- */
@@ -339,39 +339,80 @@ let storePoints = null;
 async function loadStorePoints() { if (!storePoints) { const j = await (await fetch('/api/store-points')).json(); if (!j.points) throw new Error('no points'); storePoints = j.points; } return storePoints; }
 const nearOn = () => { try { return localStorage.getItem('ads.near') === '1'; } catch { return false; } };
 /** "Price where you are": asks for location only after a tap; afterwards it runs by itself. */
-function renderNearby(vm) {
-  if (!vm.price || !('geolocation' in navigator)) return h('div', { hidden: true });
+function renderNearby(vm, ctx, restricted) {
+  const prices = vm.price ? vm.price.stores : [];
   const body = h('div', null);
   const card = h('section', { class: 'card', 'aria-labelledby': 'near-h' }, h('h2', { id: 'near-h' }, icon('i-store'), t('near.title')), body);
-  const say = (key, retry) => mount(body, h('p', { class: 'small muted' }, t(key)), retry ? h('button', { class: 'link', type: 'button', onclick: run }, t('near.retry')) : null);
-  const show = (found, i) => {
-    const { chain, m } = found[i], c = compareHere(vm.price.stores, chain), name = storeName(chain);
-    const rows = [h('p', { class: 'small' }, t('near.here', { s: name, m }))];
+  let simReq = null;
+  const loadSimilar = () => (simReq ||= api.fetchSimilar(vm.ean).then((r) => (r.ok ? r.data.items || [] : [])).catch(() => []));
+  const muted = (text) => h('p', { class: 'small muted' }, text);
+  const chip = (chain, fn) => h('button', { class: 'store more', type: 'button', onclick: fn }, storeName(chain));
+  // similar products are not checked against the person's restrictions, so none are suggested when any are set
+  const similar = (chains) => {
+    const box = h('div', null);
+    if (!restricted) loadSimilar().then((items) => {
+      const found = similarAt(items, chains);
+      if (found.length) mount(box, muted(t('near.similar')), h('ul', { class: 'list' }, found.map((a) => h('li', null, h('button', { class: 'lrow', type: 'button', onclick: () => openProduct(a.ean, ctx) },
+        h('div', { class: 't' }, h('b', null, cleanName(a.name)), h('span', { class: 'small muted' }, [a.brand, a.quantity, storeName(a.store)].filter(Boolean).join(' · '))), h('b', { class: 'v', style: 'color:var(--ink)' }, fmtCOP(a.price)))))));
+    });
+    return box;
+  };
+  const picker = (label) => h('div', null, muted(t(label)), h('div', { class: 'stores' }, CHAINS.map((c) => chip(c, () => atStore([{ chain: c, m: null }], 0)))));
+  const finish = (rows, retry) => mount(body, ...rows, retry ? h('button', { class: 'link', type: 'button', onclick: run }, t('near.retry')) : null, muted(t('near.osm')));
+  const problem = (key) => finish([muted(t(key)), picker('near.pick')], true);
+
+  function atStore(found, i) {
+    const { chain, m } = found[i], c = compareHere(prices, chain), name = storeName(chain);
+    const rows = [h('p', { class: 'small' }, m === null ? t('near.chosen', { s: name }) : t('near.here', { s: name, m }))];
     if (c.here) {
       rows.push(h('div', { class: 'pricehead' }, h('span', { class: 'price-main' }, fmtCOP(c.here.price))));
       rows.push(c.isCheapest ? h('p', { class: 'pill-good' }, icon('i-check'), t('near.cheapest')) : h('p', null, t('near.more', { x: fmtCOP(c.diff), s: storeName(c.cheapest.store), p: fmtCOP(c.cheapest.price) })));
-      rows.push(h('p', { class: 'small muted' }, t('near.online', { d: daysTxt(c.here.days) })));
+      rows.push(muted(t('near.online', { d: daysTxt(c.here.days) })));
     } else {
       rows.push(h('p', null, t('near.noprice', { s: name })));
-      if (c.cheapest) rows.push(h('p', null, t('near.best', { p: fmtCOP(c.cheapest.price), s: storeName(c.cheapest.store) })));
+      const alike = similarStore(prices, chain);
+      if (alike) rows.push(h('p', null, t('near.alike', { p: fmtCOP(alike.price), s: storeName(alike.store) })));
+      if (c.cheapest && (!alike || alike.store !== c.cheapest.store)) rows.push(h('p', null, t('near.best', { p: fmtCOP(c.cheapest.price), s: storeName(c.cheapest.store) })));
+      rows.push(similar([chain]));
     }
-    if (found.length > 1) rows.push(h('p', { class: 'small muted' }, t('near.other')), h('div', { class: 'stores' }, found.map((f, k) => (k === i ? null : h('button', { class: 'store more', type: 'button', onclick: () => show(found, k) }, storeName(f.chain))))));
-    rows.push(h('p', { class: 'small muted' }, t('near.osm')));
-    mount(body, ...rows);
-  };
+    if (m !== null && found.length > 1) rows.push(muted(t('near.other')), h('div', { class: 'stores' }, found.map((f, k) => (k === i ? null : chip(f.chain, () => atStore(found, k))))));
+    finish(rows, m === null);
+  }
+
+  function around(level, chains) {
+    const list = pricesAround(prices, chains);
+    const rows = [muted(t('near.level.' + level))];
+    if (list.length) {
+      rows.push(h('ul', { class: 'list' }, list.slice(0, 5).map((s) => h('li', null, h('div', { class: 'lrow' }, h('div', { class: 't' }, h('b', null, storeName(s.store)), h('span', { class: 'small muted' }, [s.m === null ? null : fmtDist(s.m), t('price.seen', { d: daysTxt(s.days) })].filter(Boolean).join(' · '))), h('b', { class: 'v', style: 'color:var(--ink)' }, fmtCOP(s.price)))))));
+      const best = prices.filter((s) => s.status !== 'stale').sort((a, b) => a.price - b.price)[0];
+      if (best && best.price < list[0].price) rows.push(h('p', null, t('near.best', { p: fmtCOP(best.price), s: storeName(best.store) })));
+    } else {
+      rows.push(h('p', null, t('near.noprice_area')));
+      const best = prices.filter((s) => s.status !== 'stale').sort((a, b) => a.price - b.price)[0];
+      if (best) rows.push(h('p', null, t('near.best', { p: fmtCOP(best.price), s: storeName(best.store) })));
+      rows.push(similar(chains.map((c) => c.chain)));
+    }
+    rows.push(muted(t('near.instore')), h('div', { class: 'stores' }, chains.slice(0, 8).map((c) => chip(c.chain, () => atStore([{ chain: c.chain, m: null }], 0)))));
+    finish(rows, true);
+  }
+
   function run() {
-    say('near.locating');
+    mount(body, muted(t('near.locating')));
+    if (!('geolocation' in navigator)) return problem('near.failed');
     navigator.geolocation.getCurrentPosition(async (g) => {
       try { localStorage.setItem('ads.near', '1'); } catch { /* private mode */ }
       const pos = { lat: g.coords.latitude, lon: g.coords.longitude, accuracy: g.coords.accuracy };
-      if (pos.accuracy > COARSE_M) return say('near.coarse', true);
-      try { const found = nearbyChains(await loadStorePoints(), pos); if (found.length) show(found, 0); else say('near.none', true); } catch { say('near.failed', true); }
-    }, (e) => say(e && e.code === 1 ? 'near.denied' : 'near.failed', true), { enableHighAccuracy: true, maximumAge: 60000, timeout: 12000 });
+      try {
+        const r = locate(await loadStorePoints(), pos);
+        if (r.level === 'store') atStore(r.chains, 0); else if (r.level === 'none') problem('near.none'); else around(r.level, r.chains);
+      } catch { problem('near.failed'); }
+    }, (e) => problem(e && e.code === 1 ? 'near.denied' : 'near.failed'), { enableHighAccuracy: true, maximumAge: 60000, timeout: 12000 });
   }
   if (nearOn()) run();
-  else mount(body, h('button', { class: 'link', type: 'button', onclick: run }, icon('i-store'), t('near.cta')), h('p', { class: 'small muted' }, t('near.privacy')));
+  else mount(body, h('button', { class: 'link', type: 'button', onclick: run }, icon('i-store'), t('near.cta')), muted(t('near.privacy')));
   return card;
 }
+const fmtDist = (m) => (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`);
 function storesBtn(vm) { return h('button', { class: 'link', type: 'button', onclick: () => storesDrawer(vm) }, icon('i-store'), t('price.all')); }
 function renderWhere(vm) {
   const names = uniqueStores(vm.stores && vm.stores.length ? vm.stores : (vm.price ? vm.price.stores.map((s) => s.store) : []));

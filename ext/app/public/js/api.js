@@ -60,6 +60,10 @@ export async function fetchAlternatives(ean, mode) {
   if (r.ok && r.data) return { ok: true, data: r.data };
   return { ok: false, missing: missing(r), offline: !!r.offline };
 }
+export async function fetchSimilar(ean) {
+  const r = await get(`/api/similar/${ean}`);
+  return r.ok && r.data ? { ok: true, data: r.data } : { ok: false };
+}
 export async function scanMiss(ean, note) {
   const r = await post('/api/scan-miss', { ean, note: note || undefined });
   if (!r.ok) { const q = JSON.parse(localStorage.getItem('ads.queue') || '[]'); if (!q.includes(ean)) q.push(ean); localStorage.setItem('ads.queue', JSON.stringify(q)); }

@@ -28,4 +28,20 @@ final class NearbyTests: XCTestCase {
         let d = Data(#"{"points":[["d1",4.6,-74.1],["bad"]]}"#.utf8)
         XCTAssertEqual(NearbyLogic.parse(d).map { $0.chain }, ["d1"])
     }
+
+    func testFallsBackFromStoreToNeighbourhoodToCity() {
+        let pts = [StorePoint(chain: "olimpica", lat: 4.65, lon: -74.06), StorePoint(chain: "d1", lat: 4.66, lon: -74.06)]
+        XCTAssertEqual(NearbyLogic.locate(pts, lat: 4.6501, lon: -74.06, accuracy: 10).0, .store)
+        XCTAssertEqual(NearbyLogic.locate(pts, lat: 4.654, lon: -74.06, accuracy: 10).0, .area)
+        let approx = NearbyLogic.locate(pts, lat: 4.6501, lon: -74.06, accuracy: 3000)
+        XCTAssertEqual(approx.0, .city)
+        XCTAssertNil(approx.1.first?.meters)
+        XCTAssertEqual(NearbyLogic.locate(pts, lat: 6.25, lon: -75.56, accuracy: 10).0, .none)
+    }
+
+    func testSimilarProductsAtAStore() {
+        let data = Data(#"{"items":[{"ean":"1","name":"A","stores":[{"store":"ara","price":900}]},{"ean":"2","name":"B","stores":[{"store":"d1","price":800}]}]}"#.utf8)
+        let found = NearbyLogic.similarAt(NearbyLogic.parseSimilar(data), chains: ["ara"])
+        XCTAssertEqual(found.map { $0.ean }, ["1"])
+    }
 }
