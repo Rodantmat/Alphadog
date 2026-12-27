@@ -765,6 +765,8 @@ def lead_betr():
     M9, L, feats, binary, fams, pools7, slate = m9_world()
     import research_x2_slate7 as S7
     A = L[(L.app == "betr") & L.pw.notna()].copy()
+    A["team"] = A.team.fillna("?").astype(str)
+    A["game"] = A.game.where(A.game.map(lambda g: isinstance(g, str) and g != ""), "solo~" + A.team)
     for d in A.d.unique():
         slate.setdefault(d, int(A[A.d == d].game.nunique()))
     def pool_of(B_, col=None, w=0.0, both=False):
