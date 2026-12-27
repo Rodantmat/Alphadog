@@ -208,3 +208,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
   - Helpers reported a few fetches on refused/disallowed paths (Carulla /s once; some brand pages before the block showed); nothing from them was stored.
   - To check: more spec keys/sources with unread named fields; Kroma crawl status.
 
+
+## 2026-12-27 07:35 UTC check
+- Since 01:29 UTC: listings 977,994 -> 981,906; products 191,291 -> 191,363; ingredients 29,769 -> 31,513 (only +9 since 04:47); nutrition 12,810 -> 12,834.
+- OCR run 52043839247 (first with colsubsidio/locatel front pictures): no crash seen; shard 0 DONE ing 6 + second reader 7 (earlier shards gave 31 and 62). Front-picture reads with ingredients: colsubsidio 95/1875, locatel 139/4780; 0 and 1 download errors. 5 stored values spot-checked against product names: plausible, nothing reverted.
+- Why flat: 118,825 of 159,850 products without ingredients already have a photo read, so re-reading gives little; new photos/sources are needed. 102 of 270 products with an ingredient read since 01:40 still have none (check which gate rejects them before touching any gate).
+- Re-dispatched cpdb-autopilot (last tick 02:22): started OCR, webdisc, gemfinder, brandmatch. eanimg-auto 52043856288 still in its crawl step after 5 h; eanimg-wide waits for it.
