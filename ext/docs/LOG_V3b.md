@@ -191,3 +191,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Crawl, autopilot, load green. OCR run 51993474044 (18:58 UTC, includes 6f6035a) in progress; DONE line not yet available. So far 68 ingredient reads from 3,361 real reads; priority hosts 5 of 78. Refused hosts (farmacosta, flamingo, zenu) are skipped as intended (logged as download).
 - Listings 971,703; products 191,290; ingredients 29,733; nutrition 12,808.
 - Suspect nutrition: 917 rows. Tried putting them first in PICK; read-only test showed only 2 of 600 picks (shard 0) are suspect, so they have almost no eligible unread picture. Change NOT applied. They need new label photos (picture-search credits return Jan 1) or an evidence-based change to the first-picture rule.
+
+## 2026-12-27 01:29 UTC check
+- Crawl, autopilot, load green. OCR run 52019881696 in progress.
+- Run 51993474044 DONE ing 10 + 21 = 31 (previous run 62, earlier 71 and 98). colsubsidio/locatel non-first photos were largely read in the previous window (406 reads then, 82 now); likely pool depletion, not proven.
+- Listings 977,994; products 191,291; ingredients 29,769; nutrition 12,810.
+- Front (first) pictures of colsubsidio/locatel already read by other paths: 11 of 371 real reads had ingredients (3%), above the run average (1.5%). ocr_batch.py PICK now includes them (8,614 unread, 7,786 products without ingredients; expected ~200-250 lists). Quality gates and shared-picture skip unchanged. 71 tests pass.

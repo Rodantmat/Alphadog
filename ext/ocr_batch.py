@@ -64,7 +64,9 @@ WITH need AS (
   WHERE u.url !~* '-\\d{2,3}x\\d{2,3}\\.(jpe?g|png|webp)'
     -- never logos, favicons, banners, menus, placeholders (they never carry a label)
     AND u.url !~* '(favicon|logo|banner|_menu|menu_|icon|placeholder|sin[-_]?imagen|no[-_]?image|loader|sprite)'
-    AND (u.ord >= 2 OR l.source IN ('off','obf','opf','opff','dsld','web_found','img_search','img_api','ean_cdn') OR l.source LIKE 'dl\\_%%' OR l.source LIKE 'intl\\_%%' OR l.specs->>'matched_by' = 'brand_match')
+    AND (u.ord >= 2 OR l.source IN ('off','obf','opf','opff','dsld','web_found','img_search','img_api','ean_cdn') OR l.source LIKE 'dl\\_%%' OR l.source LIKE 'intl\\_%%' OR l.specs->>'matched_by' = 'brand_match'
+         -- front pictures of these two stores carry an ingredient list about 3 percent of the time (11 of 371 read, 2026-12-27)
+         OR u.url LIKE 'https://colsubsidio.vteximg.com.br/%%' OR u.url LIKE 'https://locatelcolombia.vteximg.com.br/%%')
 ), fresh AS (
   SELECT i.* FROM imgs i
   WHERE NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = i.ean AND r.image_url = i.url)
