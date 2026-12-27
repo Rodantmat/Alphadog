@@ -14,6 +14,7 @@ import { contributeHandler } from "./contribute.js";
 import { reportHandler } from "./report.js";
 import * as prof from "./profile.js";
 import { appConfigHandler } from "./appconfig.js";
+import { storePointsHandler } from "./stores.js";
 
 const EAN = "(\\d{6,14})", UUID = "([0-9a-f-]{36})";
 const rx = (p) => new RegExp(`^${p}$`);
@@ -50,6 +51,7 @@ export function createHandler(deps) {
       // ---------------- public read API
       if (m === "GET" && (a = path.match(rx(`/api/(?:product|p)/${EAN}`)))) r = await productHandler(ctx, a[1]);
       else if (m === "POST" && (a = path.match(rx(`/api/product/${EAN}/fit`)))) { await rateLimit(sql, `fit:${ip.slice(0, 16)}`, 120, 60); r = await fitHandler(ctx, a[1], await body()); }
+      else if (m === "GET" && path === "/api/store-points") r = await storePointsHandler(ctx);
       else if (m === "GET" && path === "/api/search") { memoryLimit(`s:${ip.slice(0, 16)}`, 60, 60_000); r = await searchHandler(ctx, url); }
       else if (m === "GET" && (a = path.match(rx(`/api/(?:alternatives|alt)/${EAN}`)))) r = await alternativesHandler(ctx, a[1], url);
       else if (m === "POST" && path === "/api/scan-miss") r = await scanMissHandler(ctx, await body(), req);

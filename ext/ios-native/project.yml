@@ -7,8 +7,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.1.4"
-    CURRENT_PROJECT_VERSION: "6"
+    MARKETING_VERSION: "1.2.0"
+    CURRENT_PROJECT_VERSION: "7"
     ENABLE_USER_SCRIPT_SANDBOXING: NO
 targets:
   AlphaDog:
@@ -35,6 +35,7 @@ targets:
         CFBundleName: AlphaDog
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSLocationWhenInUseUsageDescription: Para mostrarte el precio en la tienda donde estás. Tu ubicación no sale del teléfono
         NSCameraUsageDescription: Para escanear códigos de barras y fotografiar la tabla nutricional y los ingredientes
         UILaunchScreen:
           UIColorName: LaunchBG

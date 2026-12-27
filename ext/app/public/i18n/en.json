@@ -560,5 +560,22 @@
 "welcome.scan": "Scan now",
 "welcome.sub": "Scan and understand what you're buying.",
 "where.more": "+{n} more",
-"where.title": "Where to find it"
+"where.title": "Where to find it",
+"near.title": "Price where you are",
+"near.cta": "See the price at this store",
+"near.privacy": "Your location is used only on your phone; it is not sent or stored.",
+"near.locating": "Looking for the closest store…",
+"near.here": "You are near {s} ({m} m)",
+"near.online": "Chain's online price, seen {d}. The shelf price may differ.",
+"near.cheapest": "This is the lowest price we have.",
+"near.more": "It costs {x} more here than at {s} ({p}).",
+"near.noprice": "We have no current {s} price for this product.",
+"near.best": "Cheapest we have: {p} at {s}.",
+"near.none": "We found no known store near you.",
+"near.coarse": "Approximate location cannot tell which store you are in. Turn on Precise Location.",
+"near.denied": "Location permission is off. You can turn it on in your phone settings.",
+"near.failed": "We could not get your location.",
+"near.retry": "Try again",
+"near.other": "In a different one?",
+"near.osm": "Stores: © OpenStreetMap contributors"
 }

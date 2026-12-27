@@ -174,7 +174,7 @@ struct ResultView: View {
         if p.isFood { sealsCard(p) }          // Res. 810/2492 only applies to food
         whyCard(p)
         if p.isFood { goodBadCard(p) }
-        if let pr = p.price { priceCard(p, pr) } else { Card { CardTitle("tag.fill", tr("price.title")); Text(tr("price.none")).foregroundColor(Theme.muted) } }
+        if let pr = p.price { priceCard(p, pr); NearbyCard(price: pr) } else { Card { CardTitle("tag.fill", tr("price.title")); Text(tr("price.none")).foregroundColor(Theme.muted) } }
         whereCard(p)
         // The server does not know a guest's profile, so (as on the web) no swaps are offered when the product clashes with it.
         if store.config.showAlternatives && p.score != nil && ["malo", "regular"].contains(gBand) && per.rows.isEmpty && !per.hardFail {

@@ -560,5 +560,22 @@
 "welcome.scan": "Escanear ahora",
 "welcome.sub": "Escanea y entiende qué estás comprando.",
 "where.more": "+{n} más",
-"where.title": "Dónde encontrarlo"
+"where.title": "Dónde encontrarlo",
+"near.title": "Precio donde estás",
+"near.cta": "Ver el precio en esta tienda",
+"near.privacy": "Tu ubicación se usa solo en tu teléfono; no se envía ni se guarda.",
+"near.locating": "Buscando la tienda más cercana…",
+"near.here": "Estás cerca de {s} (a {m} m)",
+"near.online": "Precio en línea de la cadena, visto {d}. En la tienda puede ser distinto.",
+"near.cheapest": "Es el precio más bajo que tenemos.",
+"near.more": "Aquí cuesta {x} más que en {s} ({p}).",
+"near.noprice": "No tenemos un precio actual de {s} para este producto.",
+"near.best": "El más barato que tenemos: {p} en {s}.",
+"near.none": "No encontramos una tienda conocida cerca de ti.",
+"near.coarse": "Con la ubicación aproximada no podemos saber en qué tienda estás. Activa «Ubicación precisa».",
+"near.denied": "No hay permiso de ubicación. Puedes activarlo en los ajustes del teléfono.",
+"near.failed": "No pudimos obtener tu ubicación.",
+"near.retry": "Intentar de nuevo",
+"near.other": "¿Estás en otra?",
+"near.osm": "Tiendas: © colaboradores de OpenStreetMap"
 }

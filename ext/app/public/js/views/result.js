@@ -6,6 +6,7 @@ import * as api from '../api.js';
 import { bandOf, BAND_ICON, level, benefitLevel, matchProfile, fromServerPersonal, DAILY, sodiumLimit, scoreState, confidenceOf, whoCapApplied } from '../score.js';
 import { flagLabel, optEmoji, parseFlagKey } from '../options.js';
 import { storeName, uniqueStores } from '../stores.js';
+import { nearbyChains, compareHere, COARSE_M } from '../nearby.js';
 import { openSheet, scoreRing, bandWord, thumb, noteBox, disclaimer, emptyState } from './common.js';
 
 let additives = null;
@@ -204,6 +205,7 @@ export async function renderResult(sh, vm, ctx, fromScan) {
 
   /* --- precio / tiendas --- */
   const priceCard = renderPrice(vm);
+  const nearCard = renderNearby(vm);
   const whereCard = renderWhere(vm);
 
   /* --- alternativas --- */
@@ -223,7 +225,7 @@ export async function renderResult(sh, vm, ctx, fromScan) {
   const rest = (vm.alerts || []).filter((a) => a.type !== 'retiro');
   const inv = rest.length ? renderInvima({ alerts: rest }) : null;
   const colA = h('div', null, verdict, alertCard, sealCard, whyCard, gbCard);
-  const colB = h('div', null, altCard, priceCard, whereCard);
+  const colB = h('div', null, altCard, priceCard, nearCard, whereCard);
   mount(sh.body, h('div', { class: 'stack' }, head, offline, topInv,
     h('div', { class: 'rcols' }, colA, colB),
     h('div', { class: 'stack-s' }, nutSec, ingSec, inv, more),
@@ -331,6 +333,43 @@ function renderPrice(vm) {
     card.append(h('div', { class: 'rangelbl' }, h('span', null, t('price.range', { a: fmtCOP(pr.min), b: fmtCOP(pr.max) })), h('span', null, t('price.avg', { c: fmtCOP(pr.avg), n: nStores }))));
   } else card.append(h('p', { class: 'small muted' }, t('price.one_store', { n: nStores })));
   card.append(storesBtn(vm));
+  return card;
+}
+let storePoints = null;
+async function loadStorePoints() { if (!storePoints) { const j = await (await fetch('/api/store-points')).json(); if (!j.points) throw new Error('no points'); storePoints = j.points; } return storePoints; }
+const nearOn = () => { try { return localStorage.getItem('ads.near') === '1'; } catch { return false; } };
+/** "Price where you are": asks for location only after a tap; afterwards it runs by itself. */
+function renderNearby(vm) {
+  if (!vm.price || !('geolocation' in navigator)) return h('div', { hidden: true });
+  const body = h('div', null);
+  const card = h('section', { class: 'card', 'aria-labelledby': 'near-h' }, h('h2', { id: 'near-h' }, icon('i-store'), t('near.title')), body);
+  const say = (key, retry) => mount(body, h('p', { class: 'small muted' }, t(key)), retry ? h('button', { class: 'link', type: 'button', onclick: run }, t('near.retry')) : null);
+  const show = (found, i) => {
+    const { chain, m } = found[i], c = compareHere(vm.price.stores, chain), name = storeName(chain);
+    const rows = [h('p', { class: 'small' }, t('near.here', { s: name, m }))];
+    if (c.here) {
+      rows.push(h('div', { class: 'pricehead' }, h('span', { class: 'price-main' }, fmtCOP(c.here.price))));
+      rows.push(c.isCheapest ? h('p', { class: 'pill-good' }, icon('i-check'), t('near.cheapest')) : h('p', null, t('near.more', { x: fmtCOP(c.diff), s: storeName(c.cheapest.store), p: fmtCOP(c.cheapest.price) })));
+      rows.push(h('p', { class: 'small muted' }, t('near.online', { d: daysTxt(c.here.days) })));
+    } else {
+      rows.push(h('p', null, t('near.noprice', { s: name })));
+      if (c.cheapest) rows.push(h('p', null, t('near.best', { p: fmtCOP(c.cheapest.price), s: storeName(c.cheapest.store) })));
+    }
+    if (found.length > 1) rows.push(h('p', { class: 'small muted' }, t('near.other')), h('div', { class: 'stores' }, found.map((f, k) => (k === i ? null : h('button', { class: 'store more', type: 'button', onclick: () => show(found, k) }, storeName(f.chain))))));
+    rows.push(h('p', { class: 'small muted' }, t('near.osm')));
+    mount(body, ...rows);
+  };
+  function run() {
+    say('near.locating');
+    navigator.geolocation.getCurrentPosition(async (g) => {
+      try { localStorage.setItem('ads.near', '1'); } catch { /* private mode */ }
+      const pos = { lat: g.coords.latitude, lon: g.coords.longitude, accuracy: g.coords.accuracy };
+      if (pos.accuracy > COARSE_M) return say('near.coarse', true);
+      try { const found = nearbyChains(await loadStorePoints(), pos); if (found.length) show(found, 0); else say('near.none', true); } catch { say('near.failed', true); }
+    }, (e) => say(e && e.code === 1 ? 'near.denied' : 'near.failed', true), { enableHighAccuracy: true, maximumAge: 60000, timeout: 12000 });
+  }
+  if (nearOn()) run();
+  else mount(body, h('button', { class: 'link', type: 'button', onclick: run }, icon('i-store'), t('near.cta')), h('p', { class: 'small muted' }, t('near.privacy')));
   return card;
 }
 function storesBtn(vm) { return h('button', { class: 'link', type: 'button', onclick: () => storesDrawer(vm) }, icon('i-store'), t('price.all')); }

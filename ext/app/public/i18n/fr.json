@@ -560,5 +560,22 @@
 "welcome.scan": "Scanner maintenant",
 "welcome.sub": "Scanne et comprends ce que tu achètes.",
 "where.more": "+{n} de plus",
-"where.title": "Où le trouver"
+"where.title": "Où le trouver",
+"near.title": "Prix là où vous êtes",
+"near.cta": "Voir le prix dans ce magasin",
+"near.privacy": "Votre position reste sur votre téléphone ; elle n'est ni envoyée ni conservée.",
+"near.locating": "Recherche du magasin le plus proche…",
+"near.here": "Vous êtes près de {s} (à {m} m)",
+"near.online": "Prix en ligne de l'enseigne, vu {d}. En magasin il peut différer.",
+"near.cheapest": "C'est le prix le plus bas que nous ayons.",
+"near.more": "Ici c'est {x} de plus que chez {s} ({p}).",
+"near.noprice": "Nous n'avons pas de prix actuel chez {s} pour ce produit.",
+"near.best": "Le moins cher que nous ayons : {p} chez {s}.",
+"near.none": "Aucun magasin connu près de vous.",
+"near.coarse": "La position approximative ne permet pas de savoir dans quel magasin vous êtes. Activez la position exacte.",
+"near.denied": "La localisation n'est pas autorisée. Activez-la dans les réglages du téléphone.",
+"near.failed": "Impossible d'obtenir votre position.",
+"near.retry": "Réessayer",
+"near.other": "Dans un autre ?",
+"near.osm": "Magasins : © les contributeurs d'OpenStreetMap"
 }
