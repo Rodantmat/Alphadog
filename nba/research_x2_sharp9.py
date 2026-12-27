@@ -673,6 +673,50 @@ def select_stage(T, ex, V):
 STRUCTS = [("power", k) for k in range(2, 7)] + [("flex", k) for k in range(2, 7)]
 
 
+def ud_as_paid(T, V):
+    """Underdog 2-pick: paid 3x before 2026-02-20, 3.5x after (the other tables use today's)."""
+    am = T.app.values == "underdog"
+    value, mask = V["pw"]
+    for side in ("both", "U"):
+        idx12 = topn(T, value, mask & am, 12, side)
+        for p in ("dev", "val", "test2627"):
+            o = slips_eval(T, idx12, "underdog", "power", 2, T.per.values == p)
+            if not o:
+                continue
+            paid = []
+            for d, stake, net, won in o:
+                gross = net + stake
+                if str(d) < "2026-02-20":
+                    gross *= 3.0 / 3.5        # void-refund slips are rare here and are scaled too (conservative)
+                paid.append((d, stake, gross - stake, won))
+            emit("ud_as_paid", side=side, period=p, structure="power2", **risk(paid, STAKE["underdog"]))
+
+
+def sample_slips(T, V):
+    """three slips with every leg, to check by hand against raw rows."""
+    for app, struct, size, p in (("underdog", "flex", 4, "test2627"), ("prizepicks", "flex", 3, "val"), ("betr", "power", 2, "test2627")):
+        value, mask = V["pw"]
+        i = topn(T, value, mask & (T.app.values == app), 12, "both")
+        i = i[T.per.values[i] == p]
+        if not len(i):
+            continue
+        d0 = sorted(set(T.d.values[i]))[len(set(T.d.values[i])) // 2]
+        pool, slip = [j for j in i if T.d.values[j] == d0], []
+        for j in pool:
+            if len(slip) < size and not any(T.team.values[j] == T.team.values[x] for x in slip):
+                slip.append(j)
+        if len(slip) < size:
+            continue
+        legs = [dict(status={"N": "V"}.get(T.st.values[j], T.st.values[j]), team=str(T.team.values[j]), game_id=str(T.game_id.values[j]),
+                     mult=float(T.mlt_.values[j]) if app in MULT_APPS and T.mlt_.values[j] == T.mlt_.values[j] else 1.0,
+                     side="more" if T.side.values[j] == "O" else "less", player="p%d" % j, line_type="standard") for j in slip]
+        emit("sample_slip", app=app, structure=f"{struct}{size}", d=str(d0), payout=float(SE.settle_slip(app, struct, legs, mode="conservative")),
+             legs=[dict(nk=str(T.nk.values[j]), prop=str(T["prop"].values[j]), line=float(T.line.values[j]), side=str(T.side.values[j]),
+                        status=str(T.st.values[j]), pw=float(T.pw.values[j]), mult=float(T.mlt_.values[j]) if T.mlt_.values[j] == T.mlt_.values[j] else None,
+                        plad=float(T.plad.values[j]) if T.plad.values[j] == T.plad.values[j] else None, nr=float(T.nr.values[j]) if T.nr.values[j] == T.nr.values[j] else None)
+                   for j in slip])
+
+
 def slips_eval(T, idx, app, structure, k, mask):
     """greedy slips of k from each day's ranked top legs (distinct team). rows (day, stake units, net, winning slips)."""
     i = idx[mask[idx]]
