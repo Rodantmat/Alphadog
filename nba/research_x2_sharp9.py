@@ -108,22 +108,29 @@ MONTHS = [(f"{y}-{m:02d}-01", f"{y + (m == 12)}-{m % 12 + 1:02d}-01") for y, m i
 
 def load_legs():
     parts = []
+    apps = "('prizepicks','underdog','sleeper','fliff','betr')"
+    order = ["prizepicks", "underdog", "sleeper", "betr", "fliff"]     # app ids of x2_final2_scores
+    k = ["d", "app", "nk", "prop", "line", "side"]
     for a, b in MONTHS:
-        d = copy_df(f"""SELECT l.game_date::text d, l.app, l.name_key nk, l.prop, l.line, l.side, coalesce(l.line_type,'') ltype, l.is_alt::int alt,
-          l.playable::int pl, l.mult AS mlt_, l.p_mkt, l.n_books, l.team, l.game_id, l.side_status ss, coalesce(l.special,0) sp,
-          l.prediction_market::int pm, s.status st, f.p_win pw, extract(epoch from l.commence_time)::bigint tip
-          FROM nba_research.x2_legs l
-          JOIN nba_research.x2_settle_legs s ON s.game_date=l.game_date AND s.app=l.app AND s.name_key=l.name_key AND s.prop=l.prop
-               AND s.line=l.line AND s.side=l.side
-          LEFT JOIN nba_research.x2_final2_v f ON f.game_date=l.game_date AND f.app=l.app AND f.name_key=l.name_key AND f.prop=l.prop
-               AND f.line=l.line AND f.side=l.side
-          WHERE l.game_date>='{a}' AND l.game_date<'{b}' AND s.game_date>='{a}' AND s.game_date<'{b}' AND l.line>0
-            AND l.app IN ('prizepicks','underdog','sleeper','fliff','betr')
-            AND l.prop IN ({",".join("'%s'" % v for v in PROP.values())})""",
+        rng = f"game_date>='{a}' AND game_date<'{b}'"
+        d = copy_df(f"""SELECT game_date::text d, app, name_key nk, prop, line, side, coalesce(line_type,'') ltype, is_alt::int alt,
+          playable::int pl, mult AS mlt_, p_mkt, n_books, team, game_id, side_status ss, coalesce(special,0) sp,
+          prediction_market::int pm, extract(epoch from commence_time)::bigint tip
+          FROM nba_research.x2_legs WHERE app IN {apps} AND {rng} AND line>0 AND prop IN ({",".join("'%s'" % v for v in PROP.values())})""",
                     dtype={"nk": str, "game_id": str, "team": str})
+        if not len(d):
+            continue
+        s = copy_df(f"SELECT game_date::text d, app, name_key nk, prop, line, side, status st FROM nba_research.x2_settle_legs WHERE app IN {apps} AND {rng}", dtype={"nk": str})
+        f = copy_df(f"""SELECT s.game_date::text d, s.app aid, n.name_key nk, p.prop, s.line, s.side::text side, s.p_win pw
+          FROM nba_research.x2_final2_scores s JOIN nba_research.x2_final2_names n USING (nk_id) JOIN nba_research.x2_final2_props p USING (prop_id)
+          WHERE s.app IN (0,1,2,3,4) AND s.{rng.replace(" AND game_date", " AND s.game_date")}""", dtype={"nk": str})
+        f["app"] = f.aid.map(dict(enumerate(order)))
+        for x in (d, s, f):
+            x["line"] = x.line.astype(float).round(2)
+        d = d.merge(s.drop_duplicates(k), on=k).merge(f[k + ["pw"]].drop_duplicates(k), on=k, how="left")
         if len(d):
             parts.append(d)
-            log("legs", a, len(d))
+            log("legs", a, len(d), "pw", int(d.pw.notna().sum()))
     L = pd.concat(parts, ignore_index=True)
     L = L.drop_duplicates(["d", "app", "nk", "prop", "line", "side"]).reset_index(drop=True)
     L["line"] = L.line.astype(float).round(2)
