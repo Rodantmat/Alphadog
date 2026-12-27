@@ -1095,6 +1095,8 @@ def main():
     V = variants(T, P, ex)
     best = select_stage(T, ex, V)
     safe(structures_stage, T, V, best)
+    safe(ud_as_paid, T, V)
+    safe(sample_slips, T, V)
     write_out()
     del T, V, P, ex
     safe(parlay_stage, legs, lad)
