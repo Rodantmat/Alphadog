@@ -647,7 +647,8 @@ def spot(L):
 _ma = pd.merge_asof
 def _ma2(a, b, **k):
     a = a.copy(); b = b.copy()
-    for c in k.get("by", []):
+    by = k.get("by", [])
+    for c in ([by] if isinstance(by, str) else by):
         if c != "pid": a[c] = a[c].astype(object); b[c] = b[c].astype(object)
     return _ma(a, b, **k)
 pd.merge_asof = _ma2
