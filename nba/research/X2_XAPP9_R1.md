@@ -4,7 +4,31 @@ Research only, paper, NBA. Script: nba/research_x2_xapp9.py (stage default; STAG
 
 ## Verdict (batch 1)
 NO GAIN. No rule passes selection -> validation -> 2026-27 with an interval that excludes zero, and none clearly beats the existing ranker. A better line helps and a worse line hurts, but the edge does not clear break-even.
-Batch 2 (disagreement as a veto on the rankers, equal-line price gap) is running; see the section at the end.
+Batch 2 (veto and price gap, below) does not change this.
+
+## Batch 2: disagreement as a veto on the rankers, price gap at equal lines
+134 veto x app tests (drop legs with a worse line, keep only strictly best, keep or drop by price against each app at the same line). Change = veto ROI minus no-veto ROI, mean over 24 cells (value and p_win rankers x top 2/5/10/20 x sides). Null: the same number of legs removed at random per day and side, 60 draws. Table nba_research.x2_xapp9_b.
+- Null p <= .05: 10 of 134 (about 7 expected by chance); 8 of them raise ROI in selection, 5 in both selection and validation.
+- Among vetoes keeping >=15% of legs, only 3 gain over 0.3 point in selection and stay positive in validation: PrizePicks all lines keep only legs equal to the median (+0.4 / +0.7 points, p .13); Sleeper price not below Fliff (+1.3 / +1.6, p .33); Sleeper drop legs better than books by >=1 (+0.8 / +0.5, p .05, removes 3%).
+- Largest robust relative gain: Sleeper keeps only legs paying at least the Fliff sportsbook price (+5.7 / +5.7 points, p < .02, keeps 7%). Top-10 flat ROI stays negative (-3 to -5%), so it is not playable.
+- PrizePicks keep-only-equal-to-median, top10 both sides: 2026-27 +6.8 [1.8, 11.6] but validation -2.9 [-7, 2]. Not adopted.
+- Published Fliff set, keep only legs not worse than median: first half -7.6 points (dropped legs +47.7%), second half +4.9 [0.4, 8.8]. Sign flips.
+- Slips (value top10, veto against no veto, every structure): differences swing from about -70 to +50 ROI points with no sign that holds across seasons.
+
+## Exhaustion ledger
+| angle | data | variants | best result, 95% | shuffle null | verdict |
+|---|---|---|---|---|---|
+| Line gap v median of apps | 3 seasons | thresholds .5-3, z, relative, by prop group, sides | see best-rule table; validation <= +0.5 | fails validation | NO GAIN |
+| Line gap v sportsbook consensus | 3 seasons | same | UD v books >=1 +4.2 [0.2,8.1] 25-26, -6.4 26-27 | not repeated | NO GAIN |
+| Line gap v each single app, sharpest reference | 3 seasons | 6 references x thresholds, MAE | UD weakest line 26-27 | UD v Betr p .01, fails validation | NO GAIN |
+| Lowest-line Over / highest-line Under | 3 seasons | strictly best, agree counts | legs lose against almost every reference | - | NO GAIN |
+| Price gap at equal lines | 26-27 mostly | devig anchor, price ratio per app, veto | Sleeper relative +5.7, still negative | p < .02 | NO GAIN (playable) |
+| Apps agreeing, app alone | 3 seasons | counts 0-3 | PP >=3 apps Flex-6 +128/+35, validation flat ROI negative | dev p .007 | NO GAIN |
+| Gap as filter or tie-break on rankers | 3 seasons | 15 rank keys, 134 vetoes | about +0.3 to +1.8 points, not separable from 0 | 10/134 at p<=.05 | NO GAIN |
+| Stale line (others moved, app did not) | window/close | closed: X2_TIMING_R1, X2_SHARPMOVE_R1 | negative or interval includes 0 | - | NO GAIN; finer history NOT TESTABLE (no intraday snapshots per app) |
+| Line shopping of current sets | 3 seasons | better line, better price | +0.1 to +2.1 flat ROI points per set | mechanical | SMALL GAIN, leg level only; not a new set |
+| Middles | 3 seasons | gap .5, 1-1.5, 2+ | -2.3 [-6,2] | - | NO GAIN |
+| Structures 2-6, both payout styles | 3 seasons | every app's structures, random controls | noise around the rankers | - | NO GAIN |
 
 ## Already closed before this run (not rerun)
 - X2_TIMING_R1: median-of-other-apps gap 0.5/1/1.5 carries information but does not pay the vig; stale-line rules (morning) negative on PrizePicks and Sleeper; window->close sharp move about +2 to +3 on Underdog, interval includes zero.
