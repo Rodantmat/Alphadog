@@ -994,7 +994,7 @@ def write_out():
     with connect() as c:
         c.execute("CREATE TABLE IF NOT EXISTS nba_research.x2_sharp9_out (run_id text, seq int, section text, payload jsonb, built_at timestamptz default now())")
         rid = os.environ.get("GITHUB_RUN_ID", "local")
-        c.execute("DELETE FROM nba_research.x2_sharp9_out")
+        c.execute("DELETE FROM nba_research.x2_sharp9_out WHERE run_id=%s", (rid,))
         with c.cursor() as cur:
             cur.executemany("INSERT INTO nba_research.x2_sharp9_out (run_id,seq,section,payload) VALUES (%s,%s,%s,%s)",
                             [(rid, i, s, j.replace("NaN", "null").replace("-Infinity", "null").replace("Infinity", "null")) for i, (s, j) in enumerate(OUT)])
