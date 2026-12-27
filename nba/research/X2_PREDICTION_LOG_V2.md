@@ -79,3 +79,8 @@ Continues from the entry '2026-12-26 pre-tip chain' in X2_PREDICTION_LOG.md. Rou
 - slate8 script pushed 23:58, report 00:08. Runner reproduction 52028275368 (23:58-about 00:55 UTC) succeeded and created x2_slate8_out. Coordinator read the portfolio rows for 2026-27: CORE 5.1 slips/day +29.7 [10,51] DD $114; CORE+ 7.3 +28.5 [13,46] $112; PREF 10.2 +30.2 [15,46] $100; ALLPOS 12.7 +23.6 [11,37] $121; V13 12.3 +29.0 [13,46] $141; V18 14.7 +24.5 [12,39] $192; V25 21.0 +19.0 [7,31] $317; V30 25.5 +13.7 [4,24] $353 - all equal to the report. Variant rows: PREF with "player once + skip small slates" 10.4 slips +21.5 [9,34] $105.
 - Final document V4 pushed 00:20 UTC (X2_FINAL_PRODUCT_DRAFT_V4.md, 36 KB, sections 27-36; pointer added to V3). udcal8 and betrtab8 reports and scripts pushed 00:41-01:12 UTC.
 - Open with the owner: election among Core / Core+ / Preferred / Volume 13; per-set game cap; one Chrome tab group for three in-app reads; go-ahead to wire. Tracker rules R76-R85 follow the first slate; rules for the rebuilt options to be added after the election.
+
+### 2026-12-27 04:45 UTC - housekeeping closed (house9)
+- Repro flag of 12-25 traced: 7 PrizePicks demon rows (3 mult_src flags are among the 7 mult_model flags, so not 10 rows). Cause: pp_anchor_rescue rows for these keys were created 16:47:41 UTC, after the legs pre-tip pass ended (16:47:07), so the rebuild has a model factor the capture did not. No forward pick or result affected; rows unchanged, no code change. X2_LEGS_DAILY.md section 12 (commit 4e46cc30, with the 12-26 changes in section 11).
+- Owed notes written: X2_FINAL2.md section 10 (commit 40059bad); X2_FORWARD_REGISTRY.md R76-R85 (commit 87650c2d).
+- Pointer to this file added at the end of X2_PREDICTION_LOG.md (commit 26ff7195).
