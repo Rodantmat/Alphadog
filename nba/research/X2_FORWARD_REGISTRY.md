@@ -202,3 +202,24 @@ Each twin is its parent (same selector, pool, ranking, depth, price) plus one fi
 PrizePicks adj twins: R71 (R48), R72 (R30), R73 (R31), R74 (R32), R75 (R33).
 
 Dry run on 2026-12-25 (not forward evidence): all 19 selected. Thin pools: R63 and R64 had only 6 eligible legs, R61 gave 2 picks and R62 1 (half-point, standard, unadjusted PrizePicks legs are rare).
+
+## R76-R85: election-slate sets and portfolios (registered and frozen 2026-12-26 19:54:31 UTC, first date 2026-12-27; note added 2026-12-27 UTC)
+
+Full definitions: `nba_research.x2_fwd_rules.definition` (the text there governs; the lines below are summaries). All are `port` rules: they store built slips, paper only. Common: window board, pre-tip `x2_daily_final` rows, `side_status` 1, one leg per player, no two legs of one team or game in a slip, reserve ranks only when a cap blocks, on 3+ game slates one game in at most max(1, floor(0.34 x the app's slips)).
+
+| id | code | definition | frozen (UTC) |
+|---|---|---|---|
+| R76 | SL7-U1 | Underdog Lower regular 1.0x, rank p_adj, top 10, random 2-pick Standard $2 | 19:54:31.819 |
+| R77 | SL7-U2 | Underdog Lower multiplier main lines (not 1.0), value p_win - 0.5345/mult > 0.03, U1 players out, top 10, rank-order 2-pick $2 | 19:54:31.828 |
+| R78 | SL7-F1 | Fliff pick'em, the selection of R67, top 5, random cross-game 2-pick Max $10 | 19:54:31.835 |
+| R79 | SL7-F3 | Fliff Lower regular, 1 < mult < 1.5, p_under/(1-p_push) - 1/mult > 0, F2 (R65) players out, top 30, rank-order 2-pick Max $10 | 19:54:31.843 |
+| R80 | UDF2R7-UV | Underdog Lower main lines, rank p_win x mult, top 10, random 2-pick Standard $2 | 19:54:31.850 |
+| R81 | SL7-S1 | Sleeper Lower regular, strict-price published ranking, top 10, random 2-pick Max $5 | 19:54:31.857 |
+| R82 | SL7-P5 | PrizePicks half-point both sides, score = mean Sleeper/Fliff de-vigged probability, top 10, 3-pick Power (P5a) and 4-pick Flex (P5b), $5 | 19:54:31.864 |
+| R83 | GCAP7-E6 | portfolio F2 + U1, a player in at most one slip a day across apps | 19:54:31.871 |
+| R84 | GCAP7-E10 | portfolio F2 + F3 + U1 + U2, same caps | 19:54:31.878 |
+| R85 | GCAP7-E14 | portfolio F2 + F3 + U1 + U2 + S1 + P5a + P2 (P2 = PrizePicks Lower half-point, rank p_adj, top 10, 5-pick Flex) | 19:54:31.886 |
+
+- R76-R85 were registered after the first slate (12-25) and do not cover it.
+- Dry runs: E10 built only F2 and U1 slips; E14 built no F3 / U2 / P2 slips (per-app cap with sets built in listed order). To review; the definitions are unchanged.
+- Rules for the rebuilt options (X2_SLATE8_R1.md) come after the owner's election.
