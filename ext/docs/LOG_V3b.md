@@ -232,3 +232,7 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - eanimg-wide 52122014847: success, 1,316 rows loaded.
 - Found: ean_image_probe did not read the refused/blocked lists, so learned templates asked saludmarket.com.co (registry 'blocked'; 403 seen earlier), farmalisto.com.co and farmacosta.com.co (refused_hosts). Run 52166141421 cancelled.
 - Fixed: probe skips refused/blocked sites (www/subdomain aware), stops a host at the first 403/429 (object-storage XML 403 = missing file); hosts added to refused_hosts.txt. Tested with fake responses. Links already stored were NOT removed (owner to decide).
+
+## 2026-12-27 21:25 UTC
+- Checked the other scheduled fetchers: gemini_source_finder did not read the refused/blocked lists (gemfinder-auto ran 21:01 without them); ocr_batch/ocr_second read only the txt file, not registry 'blocked'. Fixed all three and tested with fake responses (no requests to listed sites; source finder stops a site at 401/403/429).
+- 21:17 check: OCR 52170924533 running (15:13 run succeeded), discovery-auto running, autopilot re-dispatched, waiting queue 163 (no second reader). Ingredients 31,646 (+76), nutrition 12,852 (+1), products 191,572. eanimg-wide 27000 still running.

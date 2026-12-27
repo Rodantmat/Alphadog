@@ -21,13 +21,47 @@ BLOCK = re.compile(r"rappi|mercadolibre|amazon\.|facebook|instagram|tiktok|youtu
 robots = {}
 
 
+REFUSED = set()   # sites that refused or blocked us: never asked (ext/refused_hosts.txt, cpdb.refused_hosts, registry)
+
+
+def site(h):
+    return (h or "").lower().split("@")[-1].split(":")[0].rstrip(".").removeprefix("www.")
+
+
+def refused(u):
+    h = site(urlparse(u).netloc)
+    return any(h == b or h.endswith("." + b) for b in REFUSED)
+
+
+def load_refused(cur):
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "refused_hosts.txt")) as f:
+            REFUSED.update(site(x.strip()) for x in f if x.strip() and not x.startswith("#"))
+    except OSError:
+        pass
+    for sql in ("SELECT host FROM cpdb.refused_hosts", "SELECT domain FROM cpdb.domain_registry WHERE status='blocked'"):
+        cur.execute(sql)   # fails loudly: better no run than asking a site that said no
+        REFUSED.update(site(r[0]) for r in cur.fetchall() if r[0])
+
+
+def note_refusal(u, status):
+    if status in (401, 403, 429):
+        REFUSED.add(site(urlparse(u).netloc))   # stop asking this site for the rest of the run
+
+
 def allowed(u):
+    if refused(u):
+        return False
     host = urlparse(u).scheme + "://" + urlparse(u).netloc
     if host not in robots:
         rp = urllib.robotparser.RobotFileParser()
         try:
             r = S.get(host + "/robots.txt", timeout=15)
             txt = r.text if r.status_code == 200 else ""
+            note_refusal(u, r.status_code)
+            if r.status_code in (401, 403, 429):
+                robots[host] = None
+                return False
         except requests.RequestException:
             txt = ""
         if re.search(r"user-agent:\s*(claudebot|anthropic-ai|ccbot|gptbot)\s*\n\s*disallow:\s*/\s*$", txt, re.I | re.M):
@@ -98,6 +132,9 @@ def vtex_lookup(u, ean):
     for v in dict.fromkeys([ean, ean.lstrip("0")]):
         try:
             r = S.get(api, params={"fq": f"alternateIds_Ean:{v}"}, timeout=25); time.sleep(1)
+            note_refusal(api, r.status_code)
+            if refused(api):
+                return None
             js = r.json() if r.status_code in (200, 206) else []
         except (requests.RequestException, ValueError):
             js = []
@@ -117,13 +154,14 @@ def vtex_lookup(u, ean):
         m = re.search(r"(?:ingredientes|ingredients|composici[oó]n)\s*:?\s*(.{15,1500})", desc, re.I | re.S)
         ing = m.group(1).strip() if m else None
     imgs = [im.get("imageUrl") for it in p.get("items") or [] for im in it.get("images") or [] if im.get("imageUrl")]
-    return ing, nut, list(dict.fromkeys(imgs))[:10], p.get("productName")
+    return ing, nut, [x for x in dict.fromkeys(imgs) if not refused(x)][:10], p.get("productName")
 
 
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); cur = con.cursor()
     cur.execute("""CREATE TABLE IF NOT EXISTS cpdb.source_finder (ean text PRIMARY KEY, asked_at timestamptz, urls text[], used text[], queries int)""")
     cur.execute("""CREATE TABLE IF NOT EXISTS cpdb.found_domains (domain text PRIMARY KEY, hits int DEFAULT 0, first_seen timestamptz DEFAULT now())""")
+    load_refused(cur)
     cur.execute("""SELECT p.ean, p.name, p.brand FROM cpdb.products p
                    WHERE (p.ingredients IS NULL OR p.nutrition IS NULL) AND NOT (left(p.ean,1)='2' AND length(p.ean)=13)
                      AND NOT EXISTS (SELECT 1 FROM cpdb.source_finder s WHERE s.ean=p.ean)
@@ -174,7 +212,8 @@ def main():
                         r = S.get(u, timeout=30); time.sleep(1)
                     except requests.RequestException:
                         continue
-                    if r.status_code != 200:
+                    note_refusal(u, r.status_code); note_refusal(r.url, r.status_code)
+                    if refused(r.url) or r.status_code != 200:
                         continue
                     ctype = r.headers.get("content-type", "")
                     if "pdf" in ctype:
@@ -201,7 +240,7 @@ def main():
                     stats["pages"] += 1; stats["ing"] += bool(ing); stats["nut_text"] += bool(nut); stats["label_imgs"] += bool(imgs)
                     used.append(u)
                     rec = {"source": "web_found", "source_sku_id": f"{ean}|{u[:200]}", "source_product_id": ean, "ean": ean,
-                           "name": name, "brand": brand, "categories": [], "link": u, "images": [x for x in dict.fromkeys(imgs)][:6],
+                           "name": name, "brand": brand, "categories": [], "link": u, "images": [x for x in dict.fromkeys(imgs) if not refused(x)][:6],
                            "description": None, "specs": {"ingredients_text": ing, "nutrition_text": nut, "found_by": "gemini_grounded_search"},
                            "measurement_unit": None, "unit_multiplier": None, "price_cop": None, "seller": urlparse(u).netloc, "crawled_at": now}
                     f.write(json.dumps(rec, ensure_ascii=False) + "\n")

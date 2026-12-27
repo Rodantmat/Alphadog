@@ -134,6 +134,7 @@ def read(job):
 
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    ob.load_refused(con)
     cur = con.cursor()
     ob.build_vocab(cur)
     cur.execute(PICK, (NSH, SHARD, MAXP))

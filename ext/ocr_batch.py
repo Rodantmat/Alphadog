@@ -130,13 +130,30 @@ HOST_FAILS = {}   # per worker process: host -> consecutive download failures (d
 REFUSED = set()
 
 
+def site(h):
+    return (h or "").strip().lower().split("@")[-1].split(":")[0].rstrip(".").removeprefix("www.")
+
+
+def load_refused(con=None):
+    """Sites that refused or blocked us: ext/refused_hosts.txt plus, with a connection, the database lists."""
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "refused_hosts.txt"), encoding="utf-8") as f:
+        REFUSED.update(site(ln) for ln in f if ln.strip() and not ln.startswith("#"))
+    if con is not None:
+        for r in con.execute("SELECT host FROM cpdb.refused_hosts UNION SELECT domain FROM cpdb.domain_registry WHERE status='blocked'").fetchall():
+            REFUSED.add(site(r[0]))
+    REFUSED.discard("")
+
+
+def is_refused(h):
+    h = site(h)
+    return any(h == b or h.endswith("." + b) for b in REFUSED)
+
+
 def fetch(url):
     host = url.split("/")[2] if "://" in url else ""
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "refused_hosts.txt")
     if not REFUSED:
-        with open(path, encoding="utf-8") as f:
-            REFUSED.update(ln.strip().lower() for ln in f if ln.strip() and not ln.startswith("#"))
-    if host.lower() in REFUSED:          # sites that refused us are never asked again
+        load_refused()
+    if is_refused(host):          # sites that refused us are never asked again
         return None
     if HOST_FAILS.get(host, 0) >= 5:          # host gave 5 failures in a row: skip it for the rest of this batch
         return None
@@ -480,6 +497,7 @@ def _ocr_text_is(cur, ean, ing):
 
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    load_refused(con)
     cur = con.cursor()
     cur.execute("""CREATE OR REPLACE FUNCTION cpdb.unaccent_safe(t text) RETURNS text LANGUAGE sql IMMUTABLE AS
         $$ SELECT translate(t, 'áéíóúüñÁÉÍÓÚÜÑàèìòùâêîôûç', 'aeiouunAEIOUUNaeiouaeiouc') $$""")
