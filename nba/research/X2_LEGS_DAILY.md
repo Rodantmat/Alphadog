@@ -113,3 +113,30 @@ Backfilled 2026-10-20..2026-12-25 from the raw board history (not copied from `x
 **Official settlement.** Grade mode writes `x2_settle_legs` for graded dates after 2026-12-23 (functions of `research_x2_settle.py`), re-settling the last 6 days each run. Check: 12-23 recomputed, 52,135 rows, 0 differences from the stored rows (mode `settlecheck`, writes no settlement).
 
 Run log of this change: `nba_research.x2_chainfix_log`.
+
+## 11. Changes of 2026-12-26 (added 2026-12-27 UTC)
+
+- **Fliff pick'em second pass on early slates** (modes `fliffwait` / `fliffcheck`, job `fliff`): production stores that board minutes before the first tip, after the main pass. The job waits for it (gives up 60 s before tip), adds only `fliff` rows, scores Fliff and runs the tracker for Fliff rules. Rows a pre-tip pass inserts after the slate's first tip carry `late_insert` = true (12-26: 1,764 Fliff rows, no picks made from them). Replays on 12-23 and 12-25 matched; the live path has not run on a real early slate yet.
+- **Grading also on P2A completion**: the workflow runs mode `grade` when "NBA P2A Results (last night)" completes, besides the 15:13 UTC cron (on 12-26 that cron fired 4 h 12 min late). To be verified on 12-27.
+- **Discounted PrizePicks lines**: `special` = 6 for dates from 12-27 on (X2_DEFECT7_R1.md), so `play_ok` is false.
+- **Period-combo grader** (pushed 23:44 UTC 12-26): Underdog 1st-quarter / 1st-half combos had no stat mapping. Graded from the repo quarter files. `x2_settle_legs` got the added columns `combo_status` / `combo_actual` / `combo_src`; `status` is not changed. **Readers use `coalesce(combo_status, status)`.** Test run (grade, 12-25): 30 legs filled in `x2_legs`, 60 settlement rows given `combo_status`, 201 left without period data. Forward picks unchanged (12-25: 307; 12-26: 413).
+
+## 12. Repro mismatch of 2026-12-25 (10 PrizePicks flags): traced, explained, closed (2026-12-27 UTC)
+
+Run-log stage `repro` (16:09 and 23:46 UTC 12-26): 17,940 of 17,940 legs matched; `mult_src` differs on 3 rows and `mult_model` on 7. They are **7 rows, not 10** (the 3 are among the 7). All are PrizePicks demons, side O.
+
+| player | prop | line | stored mult / mult_src / mult_model | rebuilt mult_src / mult_model |
+|---|---|---|---|---|
+| Giannis Antetokounmpo | threes_made | 1.5 | NULL / missing / NULL | modelled / 2.753 |
+| Giannis Antetokounmpo | threes_made | 2.5 | NULL / missing / NULL | modelled / 5.764 |
+| Neemias Queta | threes_made | 1.5 | NULL / missing / NULL | modelled / 2.753 |
+| Jose Alvarado | points | 9.5 | 2.5 / captured / NULL | captured / 3.058 |
+| Jose Alvarado | points | 14.5 | 6.074 / captured / NULL | captured / 5.764 |
+| Tyler Kolek | points | 9.5 | 2.833 / captured / NULL | captured / 3.058 |
+| Tyler Kolek | points | 14.5 | 6.942 / captured / NULL | captured / 5.764 |
+
+("rebuilt" values: read from today's `nba_market.pp_leg_price`, the builder's source; the differing rows equal the run log's counts.)
+
+**Cause.** `mult_model` is the factor of view `pp_leg_price`, which takes a missing anchor line from `nba_market.pp_anchor_rescue`. The rescue rows of these 7 keys were created 2026-12-25 16:47:41 UTC; the legs pre-tip pass ran 16:42:19 to 16:47:07. At capture they had no anchor, so no model factor; the rebuild sees the rescue. It is input arriving after the capture, not a change of the payout model (current model version dated 2026-09-21).
+
+**Effect.** None on picks or results. The 7 rows are `special` = 2, which no playable rule accepts, and none is in `x2_fwd_picks` for 12-25. `mult`, `line`, `won` and the settlement are equal; `mult_src` / `mult_model` are descriptive. They are in `x2_daily_final2` as scored specials (scored from the stored `mult`; the 3 with `mult` NULL have no break-even there). Stored rows were not changed and no code was changed. A slate where the anchor rescue runs after the legs pass can show the same flag again; check `pp_anchor_rescue.created_at` first.
