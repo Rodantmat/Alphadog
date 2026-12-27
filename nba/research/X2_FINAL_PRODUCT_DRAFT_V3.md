@@ -1,3 +1,5 @@
+Continued in X2_FINAL_PRODUCT_DRAFT_V4.md (round 8, 2026-12-26): sections 27+ supersede section 19 (verdict) and section 20 (slate) where they differ
+
 # X2 FINAL PRODUCT - LIVING DRAFT, V3 (round 7)
 
 Continues `X2_FINAL_PRODUCT_DRAFT.md` (file 1, frozen) and `_V2.md`; the three are one document. Sections 19-26 supersede V2's verdict (section 10) and sections 11-13 where they differ. Written 2026-12-26. Research only, paper only, NBA. Nothing here places a bet or changes a live system.
