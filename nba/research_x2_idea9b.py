@@ -45,11 +45,12 @@ def load():
     for m in months:
         a, z = f"{m}-01", str(pd.Period(m, "M") + 1) + "-01"
         rng = lambda t: f"{t}game_date>='{a}' AND {t}game_date<'{z}'"
+        key = ["d", "app", "nk", "prop", "line", "side"]
+        FS = q(c, f"SELECT game_date d, app, name_key nk, prop, line, side, p_win FROM nba_research.x2_final2_v WHERE {rng('')}").drop_duplicates(key)
+        SS = q(c, f"SELECT game_date d, app, name_key nk, prop, line, side, status FROM nba_research.x2_settle_legs WHERE {rng('')}").drop_duplicates(key)
         L.append(q(c, f"""SELECT l.game_date d, l.app, l.player_id pid, l.name_key nk, l.prop, l.line, l.side, l.mult, l.won, l.void::int vd, l.p_mkt,
-          l.n_books, l.team, l.game_id, l.spread, l.total, l.min5, l.min10, f.p_win, s.status
+          l.n_books, l.team, l.game_id, l.spread, l.total, l.min5, l.min10
           FROM nba_research.x2_legs l
-          LEFT JOIN nba_research.x2_final2_v f ON f.game_date=l.game_date AND f.app=l.app AND f.name_key=l.name_key AND f.prop=l.prop AND f.line=l.line AND f.side=l.side AND {rng('f.')}
-          LEFT JOIN nba_research.x2_settle_legs s ON s.game_date=l.game_date AND s.app=l.app AND s.name_key=l.name_key AND s.prop=l.prop AND s.line=l.line AND s.side=l.side AND {rng('s.')}
           WHERE {rng('l.')} AND l.app IN ('prizepicks','underdog','betr','sleeper','fliff') AND l.line>0 AND l.is_alt IS NOT TRUE AND l.playable IS NOT FALSE
             AND l.defect IS NULL AND coalesce(l.special,0) IN (0,5) AND coalesce(l.side_status,1)=1 AND l.prediction_market IS NOT TRUE
             AND (l.line_type='regular' OR (l.app='underdog' AND l.line_type IN ('higher_payout','lower_payout')))"""))
