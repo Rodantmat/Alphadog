@@ -98,7 +98,7 @@ enum NearbyLogic {
             let m = distance(lat, lon, p.lat, p.lon)
             if m <= reach && m < (best[p.chain] ?? .infinity) { best[p.chain] = m }
         }
-        return best.map { NearChain(chain: $0.key, meters: Int($0.value.rounded())) }.sorted { ($0.meters, $0.chain) < ($1.meters, $1.chain) }
+        return best.map { ($0.key, $0.value) }.sorted { ($0.1, $0.0) < ($1.1, $1.0) }.map { NearChain(chain: $0.0, meters: Int($0.1.rounded())) }
     }
 
     /// Prices older than 14 days ("stale") are never used.
