@@ -849,14 +849,14 @@
       "id": 1641723,
       "full_name": "Kobe Bufkin",
       "last_comma_first": "Bufkin, Kobe",
-      "roster_status": 1,
+      "roster_status": 0,
       "from_year": "2023",
       "to_year": "2026",
       "player_code": "kobe_bufkin",
-      "team_id": 1610612762,
-      "team_city": "Utah",
-      "team_name": "Jazz",
-      "team_abbreviation": "UTA"
+      "team_id": null,
+      "team_city": "",
+      "team_name": "",
+      "team_abbreviation": ""
     },
     {
       "id": 1643415,
@@ -2599,6 +2599,19 @@
       "team_city": "Memphis",
       "team_name": "Grizzlies",
       "team_abbreviation": "MEM"
+    },
+    {
+      "id": 1642935,
+      "full_name": "Chucky Hepburn",
+      "last_comma_first": "Hepburn, Chucky",
+      "roster_status": 1,
+      "from_year": "2025",
+      "to_year": "2026",
+      "player_code": "chucky_hepburn",
+      "team_id": 1610612762,
+      "team_city": "Utah",
+      "team_name": "Jazz",
+      "team_abbreviation": "UTA"
     },
     {
       "id": 1629639,
