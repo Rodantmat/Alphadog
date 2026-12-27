@@ -97,3 +97,9 @@ Continues from the entry '2026-12-26 pre-tip chain' in X2_PREDICTION_LOG.md. Rou
 - Paper-track (tracker rules after election): Sleeper blend ranker; Fliff catch-and-shoot boost; PP anchor Cut boost; game cap 50% versions; Betr b2b-star / opp-star-questionable; seasonal watches.
 - Full detail: nba/research/X2_FINAL_PRODUCT_DRAFT_V5.md (sections 37-44), X2_LEDGER9_R1.md, the 15 X2_*9*_R1.md docs. Coordinator notes: /home/claude/r9/RESULTS9.md.
 - Housekeeping closed earlier (house9): 12-25 repro flag = 7 PrizePicks demon rows, timing only.
+
+## 2026-12-27 20:28 UTC - pre-tip chain for the 12-27 slate (12 games, first tip 20:30 UTC)
+- Everything ran by itself: legs job 20:01 UTC (run 52163658080, success), Fliff pick'em second pass landed 20:16:27 (2,404 rows; first live proof of the chain8 fix), scoring 20:11 (run 52164992115) and a second scoring run 20:26.
+- x2_legs 12-27: betr 7,144; fliff 2,404; fliff_sb 3,360; prizepicks 12,392; sleeper 5,696; underdog 8,552; side_status filled on all.
+- x2_fwd_picks 12-27: 638 picks, 0 late, created 20:24:14-20:25:54 UTC: betr 51 (7 rules), fliff 156 (14), fliff_sb 10 (1), prizepicks 232 (24), sleeper 38 (7), underdog 151 (16).
+- Margin to first tip only about 4 minutes on this early slate (production P3 starts 30 min before tip). Production not touched. Seen, not touched: 'NBA Friend Page Run' failed 19:34 UTC.
