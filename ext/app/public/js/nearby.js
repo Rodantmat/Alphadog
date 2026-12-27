@@ -47,7 +47,7 @@ export function locate(points, pos) {
 /** Chains of the same kind of store: a price there is the closest substitute when one has none. */
 export const FORMATS = {
   discount: ['d1', 'ara', 'isimo'],
-  market: ['exito', 'carulla', 'olimpica', 'jumbo', 'metro', 'alkosto', 'makro', 'surtimax', 'superinter', 'mercacentro', 'mercaldas', 'megatiendas', 'lavaquita'],
+  market: ['exito', 'carulla', 'olimpica', 'jumbo', 'alkosto', 'makro', 'surtimax', 'superinter', 'mercacentro', 'mercaldas', 'megatiendas', 'lavaquita'],
   pharmacy: ['larebaja', 'cruzverde', 'farmatodo', 'pasteur', 'cafam', 'colsubsidio', 'locatel', 'unoa'],
 };
 export const CHAINS = Object.values(FORMATS).flat();

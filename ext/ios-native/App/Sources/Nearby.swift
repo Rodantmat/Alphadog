@@ -21,7 +21,7 @@ enum NearbyLogic {
     /// Chains of the same kind of store: a price there is the closest substitute when one has none.
     static let formats: [[String]] = [
         ["d1", "ara", "isimo"],
-        ["exito", "carulla", "olimpica", "jumbo", "metro", "alkosto", "makro", "surtimax", "superinter", "mercacentro", "mercaldas", "megatiendas", "lavaquita"],
+        ["exito", "carulla", "olimpica", "jumbo", "alkosto", "makro", "surtimax", "superinter", "mercacentro", "mercaldas", "megatiendas", "lavaquita"],
         ["larebaja", "cruzverde", "farmatodo", "pasteur", "cafam", "colsubsidio", "locatel", "unoa"],
     ]
     static var allChains: [String] { formats.flatMap { $0 } }
