@@ -220,3 +220,10 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - "Ingredients read but empty" (108 products since 01:40): all flagged ingredients_low_quality; 8 samples were garbled or marketing text. Gate unchanged.
 - First-reader yield since 07:30: 6 ingredient lists in 5,812 reads. Second reader is far more productive (shard 0 of 52043839247: ing 7, nut 10 from 800 products); 1,507 products were waiting for it, so cpdb-ocr-second was dispatched (400 x 4 shards).
 - Text methods (listing_ingredients, page_ingredients) are already on the autopilot. No new source added yet; next candidate to verify: maker technical sheets / brand product pages (DATA_PLAN_NONFOOD 3.x, row 4).
+
+## 2026-12-27 15:15 UTC check
+- cpdb-ocr-second 52089562710: 1,158 products -> ing 27, nut 23.
+- Brand-page adapters (crawler/brand_sites.py, config/brand_sites.json) and cosmetic/cleaning sheets (DATA_PLAN_NONFOOD B, C) were never built; only food sheets (ficha_tecnica, ficha_colombina).
+- Probe (run 52128406947, ext/kipclin_fichas.txt, 21 distributor sheets, nothing loaded): barcodes on 4 sheets (5 codes; 4 are in products, all lacking ingredients); usable text mostly generic class lists; parser picks wrong sections on Berhlan/Blancox layouts. Not scaled.
+- ProColombia sheets not probed yet (export catalogue; search result showed INCI but no barcode).
+- Autopilot re-dispatched 15:13 (last GitHub cron run was 09:26); OCR and crawls active.
