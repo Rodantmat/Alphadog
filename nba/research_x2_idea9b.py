@@ -643,6 +643,113 @@ def spot(L):
     for r in L[(L.T_map.notna()) & (L.pr == "fg3m") & L.p_win.notna()].head(3).itertuples():
         out("SPOT", r.d, r.app, r.nk, r.prop, r.line, r.side, r.st, f"p_win={r.p_win:.3f} base_mean={r.bm:.2f} z_pts={r.z_pts:.2f} IM_base_m10={r.IM_base_m10:.2f} min10={r.min10}")
 
+# ---------------------------------------------------------------- fixes: merge dtypes, Fliff distinct games, more elected sets
+_ma = pd.merge_asof
+def _ma2(a, b, **k):
+    a = a.copy(); b = b.copy()
+    for c in k.get("by", []):
+        if c != "pid": a[c] = a[c].astype(object); b[c] = b[c].astype(object)
+    return _ma(a, b, **k)
+pd.merge_asof = _ma2
+
+DG = [False]  # True: every leg from a different game (Fliff same-game price not mapped)
+def build(rows_by_day, k):
+    for d, rows in rows_by_day.items():
+        pool = list(rows)
+        while len(pool) >= k:
+            if DG[0]:
+                s = []
+                for r in pool:
+                    if r[2] not in {x[2] for x in s}: s.append(r)
+                    if len(s) == k: break
+                if len(s) < k or len({r[1] for r in s}) < 2: break
+            else:
+                s = pool[:k]
+                if len({r[1] for r in s}) < 2:
+                    alt = next((r for r in pool[k:] if r[1] != s[0][1]), None)
+                    if alt is None: break
+                    s = s[:k - 1] + [alt]
+            for r in s: pool.remove(r)
+            yield d, s
+
+_risk0 = risk
+def risk(app, rows_by_day, label, alldays, only=None):
+    DG[0] = app == "fliff"
+    _risk0(app, rows_by_day, label, alldays, only)
+
+def elected(L, P, F):
+    """published/elected rankings (and two rebuilt ones) with and without a consistency veto/filter, plus random-drop null."""
+    key = ["app", "d", "nk", "prop", "line", "side"]; cols = key + ["team", "game_id", "mult", "status", "rk"]
+    S = L.drop_duplicates(key)[key + SIGS]
+    sds = {s: S[s].std() for s in SIGS}
+    P = P.copy(); P["d"] = P.d.astype(str).str[:10]; F = F.copy(); F["d"] = F.d.astype(str).str[:10]
+    tmap = L.drop_duplicates(["d", "nk"]).set_index(["d", "nk"]).team
+    F["team"] = tmap.reindex(pd.MultiIndex.from_arrays([F.d, F.nk])).values
+    sets = []
+    for app, sts in (("underdog", [("standard", 2), ("flex", 4)]), ("prizepicks", [("flex", 4), ("power", 3)]), ("betr", [("flex", 4)])):
+        for sd in sorted(P[P.app == app].side.dropna().unique()):
+            sets.append((f"port2-{app}-{sd}", app, P[(P.app == app) & (P.side == sd)], sts, app))
+    sets.append(("fliff-pub", "fliff", F[F.app == "fliff"], [("max", 2)], "fliff"))
+    sets.append(("sleeper-pub", "sleeper", F[F.app == "sleeper"], [("max", 2)], "sleeper"))
+    f = L[(L.app == "fliff") & (L.side == "U") & (L.m < 1.5) & L.p_win.notna()]
+    f = f.sort_values(["d", "p_win"], ascending=[True, False]).drop_duplicates(key).copy()
+    f["rk"] = f.groupby("d").cumcount() + 1; f["status"] = f.st; f["mult"] = f.m
+    sets.append(("rebuilt-fliff-favU", "fliff", f[cols], [("max", 2)], "fliff"))
+    A = L[L.app.isin(["sleeper", "fliff"]) & L.mult.notna()]
+    w = A.groupby(["app", "d", "nk", "prop", "line", "side"]).mult.first().unstack("side").dropna(subset=["O", "U"])
+    po = ((1 / w.O) / (1 / w.O + 1 / w.U)).groupby(["d", "nk", "prop", "line"]).mean().rename("po").reset_index()
+    a = L[(L.app == "prizepicks") & (L.line % 1 != 0)].drop_duplicates(key).merge(po, on=["d", "nk", "prop", "line"])
+    a["pa"] = np.where(a.side == "O", a.po, 1 - a.po)
+    a = a.sort_values(["d", "pa"], ascending=[True, False]).copy()
+    a["rk"] = a.groupby("d").cumcount() + 1; a["status"] = a.st; a["mult"] = 1.0
+    sets.append(("rebuilt-pp-anchor", "prizepicks", a[cols], [("power", 3), ("flex", 4)], "sleeper"))
+    n = 0; rng = np.random.default_rng(9)
+    for name, app, X, sts, per_app in sets:
+        if len(X) < 200: out("EL", name, "too few rows", len(X)); continue
+        X = X.merge(S, on=key, how="left"); X["st"] = X.status.astype(str).str.upper().str[:1].replace({"H": "W", "P": "T", "N": "V"})
+        X = X[X.st.isin(["W", "L", "V", "T"])].sort_values(["d", "rk"])
+        X["mm"] = X.mult.fillna(1.0) if app in ("underdog", "fliff", "sleeper") else 1.0
+        match = X[SIGS].notna().any(axis=1).mean()
+        days = sorted(X.d.unique()); PR = periods(per_app)
+        def rows(df): return {d: [(r.st, r.team, r.game_id, r.mm, r.side, r.nk) for r in g.drop_duplicates("nk").head(10).itertuples()] for d, g in df.groupby("d")}
+        for st in sts:
+            try:
+                def run(df_):
+                    DG[0] = app == "fliff"
+                    return pd.DataFrame([(d, settle_slips(app, st[0], sl, d)) for d, sl in build(rows(df_), st[1])], columns=["d", "r"])
+                def per(df, a_, b_): x = df[(df.d >= a_) & (df.d <= b_)]; return (x.r.mean() - 1, len(x))
+                base = [per(run(X), p[1], p[2]) for p in PR]
+                res = []
+                for s in SIGS:
+                    zz = X[s] / (sds[s] or 1)
+                    for rn, keep in (("veto.5", ~(zz < -.5)), ("veto1", ~(zz < -1)), ("gt0", zz > 0), ("veto0", ~(zz < 0))):
+                        n += 1
+                        df = run(X[keep])
+                        if len(df) < 30: continue
+                        v = [per(df, p[1], p[2]) for p in PR]
+                        res.append((v[0][0] if v[0][1] >= 30 else -9, s, rn, v, keep))
+                out("EL", name, st, f"signal match {100*match:.0f}% unfiltered:", " ".join(f"{p[0]}={100*base[i][0]:.1f}(n={base[i][1]})" for i, p in enumerate(PR)))
+                if not res: continue
+                res.sort(key=lambda r: -r[0])
+                for r in res[:3]:
+                    out("EL", name, st, "best-dev filter", r[1], r[2], " ".join(f"{p[0]}={100*r[3][i][0]:.1f}(n={r[3][i][1]})" for i, p in enumerate(PR)))
+                live = [i for i in range(len(PR)) if base[i][1] > 0]
+                better = [r for r in res if all(r[3][i][0] > base[i][0] for i in live)]
+                out("EL", name, st, f"filters beating unfiltered in every period: {len(better)} of {len(res)}")
+                best = res[0]; obs = sum(best[3][i][0] - base[i][0] for i in live[1:]); rate = float(best[4].mean())
+                null = []
+                for _ in range(100):
+                    df = run(X[rng.random(len(X)) < rate])
+                    v = [per(df, p[1], p[2]) for p in PR]
+                    null.append(sum(v[i][0] - base[i][0] for i in live[1:]))
+                null = np.nan_to_num(np.array(null), nan=-9)
+                out("ELNULL", name, st, best[1], best[2], f"keep={rate:.2f} out-of-dev improvement={100*obs:+.1f} random-drop p={float((null >= obs).mean()):.2f}")
+                risk(app, rows(X[best[4]]), f"EL-{name}-filtered", days, only=[st])
+                risk(app, rows(X), f"EL-{name}-unfiltered", days, only=[st])
+            except Exception as e:
+                out("ERR", name, st, repr(e)[:150])
+    out("COUNT", "elected-set filter variants", n)
+
 def main():
     L, B, G, TG, P, F = load()
     G["pid"] = pd.to_numeric(G.pid, errors="coerce"); G = G[G.pid.notna()].copy(); G["pid"] = G.pid.astype(int)
