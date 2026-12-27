@@ -1317,14 +1317,24 @@ def main():
     log("B done", total)
     for r in test_c(spec, None, SCREEN, slate, elected):
         emit("C", r)
+    so = os.environ.get("SETONLY") == "1"
+    tab = "nba_research.x2_match9_" + ("set" if so else "out")
+    if so:
+        OUT += [("B_all", json.dumps(S7.clean(dict(pool=n_, **r)))) for n_, R in SCREEN.items() for r in R]
     c = SE.conn()
-    c.execute("CREATE TABLE IF NOT EXISTS nba_research.x2_match9_out (section text, row_no int, data jsonb)")
-    c.execute("DELETE FROM nba_research.x2_match9_out")
-    with c.cursor() as cur, cur.copy("COPY nba_research.x2_match9_out FROM STDIN") as cp:
+    c.execute(f"CREATE TABLE IF NOT EXISTS {tab} (section text, row_no int, data jsonb)")
+    c.execute(f"DELETE FROM {tab}")
+    with c.cursor() as cur, cur.copy(f"COPY {tab} FROM STDIN") as cp:
         for i, (s, j) in enumerate(OUT):
             cp.write_row((s, i, j))
     log("wrote", len(OUT))
 
 
 if __name__ == "__main__":
+    if os.environ.get("SETONLY") == "1":
+        _sf, _pd, _mp = splits_for, periods, make_pools
+        splits_for = lambda d, have, one: _sf(d, have, True)
+        periods = lambda Zt, days, slate, one, have=None: _pd(Zt, days, slate, True, have)
+        make_pools = lambda L, e: {k: v for k, v in _mp(L, e).items() if k.startswith("SET|")}
+        test_a = lambda *a, **k: []
     main()
