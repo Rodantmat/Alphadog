@@ -339,3 +339,5 @@ Realignment: the original order (rank x prop line bands, trailings, layering, si
 - DEFECT: production stored the Fliff pick'em board only at 17:56:20 UTC, after the legs job had read the boards: no 'fliff' pick'em rows in x2_legs / x2_daily_final for 12-26; R40-R43 and R65-R68 = input_missing. Stream chain8 started 18:05 UTC to fix (wait for / second pass on the Fliff board), make grading robust (the 15:13 UTC cron did not fire; grade for 12-25 was dispatched by hand 16:08 UTC, x2_settle_legs has 17,940 rows for 12-25), apply the tested defect7 patch, add tracker rules for the election-slate sets, finish owed docs.
 - For the owner (production, not touched): on an early slate the whole build starts 30 minutes before first tip, and the Fliff board landed 3.5 minutes before tip; picks were ready 2.5 minutes before tip.
 - Next slate 2026-12-27: 12 games, first tip 20:30 UTC.
+
+**This file is at its size limit. The log continues in `X2_PREDICTION_LOG_V2.md`; the two are one document.**
