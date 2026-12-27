@@ -655,6 +655,8 @@ def main():
             "IM%", round(100 * x.IM_base_m10.notna().mean()), "T%", round(100 * x.T_map.notna().mean()), "TR%", round(100 * x.TR_cov.notna().mean()), "G%", round(100 * x.G_same.notna().mean()))
     spot(L)
     for f, a in ((increment, (L,)), (quintiles, (L,)), (coherence, (L,)), (award65, (L, G, TG)), (regime, (L, TG)), (elected, (L, P, F)), (candidates, (L,)), (run_search, (L,))):
+        only = os.environ.get("ONLY")
+        if only and f.__name__ not in only.split(","): continue
         try: f(*a)
         except Exception:
             import traceback; traceback.print_exc()
