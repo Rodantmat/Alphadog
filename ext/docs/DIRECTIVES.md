@@ -7,8 +7,8 @@ Re-read every hour; all work must stay aligned with this file.
 3. Gather **all data and photos**: barcode, name, brand, categories, ingredients, nutrition facts, warning seals, and anything else important.
 4. Storage must be **free**:
    - Code + docs: public GitHub repo `Rodantmat/colombia-product-db` (free Actions minutes).
-   - Facts: his DigitalOcean database, staying under ~5 GB.
-   - Photos: never stored in the database, only links. **Each product keeps 3 photo link sources, each falling back to the next.** UPDATED 2026-12-23 00:56 (owner): NO photo storage on Cloudflare R2 ("D2"), too expensive; keep the links, and store photo files somewhere else (the D: drive backup below).
+   - Facts: his DigitalOcean database. Cap raised to **10 GB** (owner, 2026-12-21).
+   - Photos: never stored in the database, only links. **Each product keeps 3 photo link sources, each falling back to the next.** UPDATED 2026-12-23 late night (owner; replaces the earlier same-day "no R2" line): **photo storage is paid Cloudflare R2** (bucket cpdb-photos), phone/tablet resolution; the app reads from R2 and new pictures go there; laptop picture copies deleted.
    - A **full backup copy on his computer** (D: drive) that he can upload elsewhere.
 5. Stay within his paid plans: Cloudflare $5/month, GitHub $4/month, no extra costs. Gemini runs on his Paid Tier 2 billing account (usage is billed; measure cost before big runs).
 6. After the ingredient/nutrition database exists: internal scoring and app features (later phase).
@@ -57,3 +57,41 @@ Re-read every hour; all work must stay aligned with this file.
     informal, appealing - never formal/boring.
 30. (15:14) DECIDED: green = Esmeralda #107A57; name es-CO "AlphaDog - Salud" (en AlphaDog Health);
     login hero line: "Lo que la etiqueta no te dice, te lo decimos nosotros." Assets in brand/ (BRAND.md).
+
+# Added 2026-12-18 to 2026-12-26 (owner). Appended from his chat messages on 2026-12-26.
+## Data
+31. Full nutrition facts and full ingredients for every product they apply to - "no exceptions, no excuses". Then every diet, allergy and condition filter applied to all.
+32. No Gemini for reading label pictures: our own OCR/parsing (Claude's own power welcome, at scale). Gemini is for insight, ideas and a second opinion.
+33. A blocked source is not a dead end: find the same data somewhere else. (Standing limit: never work around a block, captcha, 403 or robots rule.)
+34. Scope includes cleaning, personal care, supplements/vitamins, pet food and pharmacy; same level of care as food; every category scored.
+35. Run many things in parallel, always: as many OCR runs as safe, plus every other technique. "Forever work", never drop or stop a method, improve it. When a source goes flat (no growth), adjust it or find another.
+36. Paid search keys run in parallel without repeating products or wasting queries.
+37. Price data and price analysis (average, range, cheapest store) are a main differential.
+38. Data must be sharp. Any apparent issue: mine a new picture or source. Suspect data is hidden and validated first. Failed items get a retry or another source; nothing left behind.
+39. Every probe/source also collects pictures; save them with a trackable code.
+40. Report growth as percentages (products, nutrition, ingredients, photos, sources) whenever asked; keep it tracked.
+41. 2026-12-26: growth looked flat - adjust and improve to cover what is left; keep mining label photos for products still lacking ingredients/nutrition, in parallel with all other techniques; maximize everything; document and realign with all directives.
+## App and business
+42. Native iPhone app (SideStore, free Apple ID), not a wrapped web app; tested before he installs; updates reach the app by themselves.
+43. Test build with no login for now; login comes next. No freemium gating in the test build.
+44. "Better options" = very similar products (same type) and the healthiest.
+45. Unknown or incomplete product: ask the user for photos of the nutrition table and ingredients.
+46. Public launch idea: Colombia app stores, freemium; a full free month first, then measure and price (5 scans a day and photo-contribution credits were discussed).
+47. Company: Flipping Magic LLC, flippingmagic.sales@gmail.com, phone +57 (321) 229-1565 (app only), customers' rights respected; no lawyer - disclaimers and agreements.
+## Working rules
+48. Chat in English. No extra spend beyond Cloudflare $5 and GitHub $4 (R2 photo storage approved). Check free budgets yourself.
+49. If another chat is using the computer, stop and wait. Check it yourself; do not ask him.
+
+# Compliance check, 2026-12-26 (open = not done)
+| Directives | State |
+|---|---|
+| 1-3, 31 data coverage | In progress: 191,291 products; ingredients 29,769 (15.6%); nutrition 12,810 (6.7%) - far from "every product" |
+| 4 photos on R2 | Done. Full backup on D: of the data: **open** |
+| 5, 48 budgets | Held |
+| 7, 27 continuous, research passes | Running; research 3-clean-pass tracker not finished |
+| 9-19, 24-25, 28-30 app | Test build live (web + iPhone), 4 languages, scan, scoring, price, disclaimer; login off by his choice (43) |
+| 20, 46 free/paid | Not built (future) |
+| 21 recipes | Not built (future) |
+| 32-36, 41 mining | Running: OCR, store pages, barcode-named pictures, galleries (probe), source scouting |
+| 40 growth report | ext/docs/GROWTH.md last entry is 2026-12-23: **stale** |
+| 46-47 consent and policy inside the app | **open** (needs his deploy approval) |
