@@ -1,5 +1,7 @@
 # X2 FINAL PRODUCT - LIVING DRAFT, V4 (round 8)
 
+> Continued in `X2_FINAL_PRODUCT_DRAFT_V5.md` (round 9, sections 37-44: exhaustion round closed 2026-12-27, nothing adopted, slate of section 36 unchanged). The five files are one document.
+
 Continues `X2_FINAL_PRODUCT_DRAFT.md` (file 1), `_V2.md` and `_V3.md`; the four are one document. **Sections 27 on supersede section 19 (verdict) and section 20 (election slate) of V3 where they differ.** Written 2026-12-26 about 19:00 Bogota (00:00 UTC 12-27). Research only, paper only, NBA. Nothing here places a bet or changes a production system.
 
 **Marks.** C = checked (coordinator's read of the store, or this writer's read-only SQL, appendix E). S = stream's number, not re-derived. J = judgement, not a computed test. Unless a table says otherwise, a section's numbers are S from the doc it names (all docs are `nba/research/X2_*`). ROI is percent of stake, `[a, b]` = 95% interval. To Nov 8 / from Nov 9 are the two bar windows; H1 / H2 = halves of 2026-27. Stakes: PrizePicks $5, Underdog $2, Fliff $10, Sleeper $5, Betr $2. 2026-27 has been read many times: none of it is untouched test data.
