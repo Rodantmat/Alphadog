@@ -1056,11 +1056,13 @@ def _elect_call(i):
     return f(a[i])
 
 
-def save(c):
+def save(c, t="x2_idea9a_out"):
+    if os.environ.get("ONLY") == "elected":
+        t = "x2_idea9a_el"
     with c.cursor() as cur:
-        cur.execute(f"DROP TABLE IF EXISTS {NS}x2_idea9a_out")
-        cur.execute(f"CREATE TABLE {NS}x2_idea9a_out (id serial, section text, data jsonb)")
-        with cur.copy(f"COPY {NS}x2_idea9a_out (section, data) FROM STDIN") as cp:
+        cur.execute(f"DROP TABLE IF EXISTS {NS}{t}")
+        cur.execute(f"CREATE TABLE {NS}{t} (id serial, section text, data jsonb)")
+        with cur.copy(f"COPY {NS}{t} (section, data) FROM STDIN") as cp:
             for r in OUT:
                 cp.write_row(r)
     log("saved", len(OUT))
