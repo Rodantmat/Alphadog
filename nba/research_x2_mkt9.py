@@ -8,6 +8,7 @@ import numpy as np, pandas as pd, psycopg
 from scipy.stats import norm, nbinom, poisson
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import research_x2_settle as SE
+pd.DataFrame.lt = property(lambda self: self["lt"])  # the column "lt" (line type), not the less-than method
 
 T0 = time.time()
 NNULL = int(os.environ.get("NNULL", "5"))
