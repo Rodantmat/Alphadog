@@ -784,7 +784,160 @@ def day_abstain(D, M, res, out):
                     out.append(("abstain", row))
 
 
+# ------------------------------------------------------------------ batch 2: multiplier exponent / caps / floors / walk-forward choice vs the elected rankers
+def b2_run(D, slate, pub, out, nperm=200, G=20):
+    D["mon"] = D.d.str[:7]
+    pw, m, c = D.pw.values.astype(float), D.m.values.astype(float), D.c.values.astype(float)
+    pb = np.where(np.isfinite(D.p_base.values.astype(float)), D.p_base.values.astype(float), pw)
+    r = m / c
+    S = {}
+    grid = [(w, al) for w in (0, .25, .5, .75, 1) for al in (0, .25, .5, .75, 1, 1.5)]
+    for w, al in grid:
+        S[f"g_w{w}_a{al}"] = ((1 - w) * pw + w * pb) * r ** al
+    for w in (0, .5):
+        v = ((1 - w) * pw + w * pb) * r
+        for cap in (1.75, 2.0, 2.5):
+            S[f"cap{cap}_w{w}"] = np.where(m <= cap, v, np.nan)
+        for fl in (.45, .5, .55):
+            S[f"floor{fl}_w{w}"] = np.where(pw >= fl, v, np.nan)
+    for nm, col in (("anc", "anc"), ("mkt", "pk")):
+        q = D[col].values.astype(float)
+        S["blend_" + nm] = (pw + np.where(np.isfinite(q), q, pw)) / 2 * r
+    S["base"] = S.pop("g_w0_a1")
+    S["random"] = np.random.default_rng(5).random(len(D))
+    key = D[["d", "nk", "prop", "line", "side"]].assign(l2=lambda t: t.line.astype(float).round(2), i=np.arange(len(D)), A=D.A.values)
+    res = {}
+    for a in ("UD", "SL", "FL"):
+        app = APPS[a][0]
+        for sides in ("U", "UO"):
+            P = D[(D.A == a) & D.side.isin(list(sides))]
+            if not len(P):
+                continue
+            pubv = np.full(len(D), np.nan)
+            pp = pub[pub.app == app]
+            if len(pp):
+                j = key[(key.A == a) & key.side.isin(list(sides))].merge(pp.assign(l2=pp.line.astype(float).round(2))[["d", "name_key", "prop", "l2", "side", "rk"]],
+                                                                         left_on=["d", "nk", "prop", "l2", "side"], right_on=["d", "name_key", "prop", "l2", "side"])
+                pubv[j.i.values] = 1000 - j.rk.values
+                P = P[P.d.isin(set(D.d.values[j.i.values]))]                    # common days with the published list
+            days = sorted(P.d.unique())
+            if len(days) < 10:
+                continue
+            V = {k: v for k, v in S.items()}
+            if len(pp):
+                V["pub"] = pubv
+            names = list(V)
+            sel = {N: {k: picks(P, V[k][P.index.values], N) for k in names} for N in (5, 10)}
+            # walk-forward by day: the grid cell with the best past top-10 ROI, and the average exponent / weight of the five best
+            gn = ["base" if (w, al) == (0, 1) else f"g_w{w}_a{al}" for w, al in grid]
+            tot = np.zeros((len(gn), len(days))); cnt = np.zeros((len(gn), len(days)))
+            di = pd.Series(np.arange(len(days)), index=days)
+            for g_, k in enumerate(gn):
+                ix = sel[10][k]
+                np.add.at(tot[g_], di[D.d.values[ix]].values, D.ret.values[ix]); np.add.at(cnt[g_], di[D.d.values[ix]].values, 1)
+            wf1, wf5 = np.full(len(D), np.nan), np.full(len(D), np.nan)
+            pdv = D.d.values[P.index.values]
+            for t in range(14, len(days)):
+                roi = tot[:, :t].sum(1) / np.maximum(cnt[:, :t].sum(1), 1)
+                o = np.argsort(-roi, kind="stable")
+                ix = P.index.values[pdv == days[t]]
+                wf1[ix] = S[gn[o[0]]][ix]
+                w5, a5 = np.mean([grid[i][0] for i in o[:5]]), np.mean([grid[i][1] for i in o[:5]])
+                wf5[ix] = ((1 - w5) * pw[ix] + w5 * pb[ix]) * r[ix] ** a5
+                if t in (14, len(days) - 1):
+                    out.append(("b2_wf", dict(app=a, sides=sides, day=days[t], best=gn[o[0]], w5=round(float(w5), 2), a5=round(float(a5), 2))))
+            V["wf_day"], V["wf_avg"] = wf1, wf5
+            for N in (5, 10):
+                for k in ("wf_day", "wf_avg"):
+                    sel[N][k] = picks(P, V[k][P.index.values], N)
+                for k, ix in sel[N].items():
+                    t = D.loc[ix, ["d", "ret", "y"]]
+                    row = dict(app=a, sides=sides, N=N, model=k, mult=round(float(m[ix].mean()), 3) if len(ix) else None)
+                    for pn, lo, hi in PERIODS:
+                        u = t[(t.d >= lo) & (t.d <= hi)]
+                        if len(u):
+                            g = u.groupby("d").ret.agg(["sum", "size"])
+                            row[pn] = [len(u), len(g), round(float(u.ret.mean()) * 100, 1), round(float(u.y.mean()) * 100, 1)] + dayboot(None, g["sum"].values, g["size"].values)
+                            for ref in ("base", "pub"):
+                                if ref in sel[N] and k != ref:
+                                    z = paired(D, ix, sel[N][ref], lo, hi)
+                                    if z:
+                                        row[f"vs{ref}_{pn}"] = z
+                    out.append(("b2_leg", row))
+                res[(a, sides, N)] = dict(sel[N])
+            T = P.assign(rid=np.arange(len(P)))
+            code, mm, less = FV.arrays(T)
+            structs = [("std", 2), ("flex", 4)] if a == "UD" else [("max", 2), ("max", 3)]
+            da = np.array(days)
+            for k_, v in V.items():
+                vv = v[P.index.values]
+                pool = FV.make_pool(T, vv, days, slate)
+                if not len(pool["rows"]):
+                    continue
+                for st, k in structs:
+                    g, d, legs = FV.build(pool, 10, k, 1, G, 0)
+                    if not len(g):
+                        continue
+                    ret = FV.pay(app, st, code[legs], mm[legs], less[legs])
+                    nd, stake = len(days), FV.STAKE[app]
+                    ix = g.astype(np.int64) * nd + d
+                    N_ = np.bincount(ix, stake * (ret - 1), G * nd).reshape(G, nd)
+                    S_ = np.bincount(ix, minlength=G * nd).reshape(G, nd) * stake
+                    W_ = np.bincount(ix, (ret > 1 + 1e-9).astype(float), G * nd).reshape(G, nd)
+                    row = dict(app=a, sides=sides, model=k_, st=f"{st}{k}")
+                    for pn, lo, hi in PERIODS:
+                        ok = (da >= lo) & (da <= hi) & (S_.mean(0) > 0)
+                        if ok.sum() < 5:
+                            continue
+                        eq = np.cumsum(N_[:, ok], 1)
+                        dds = (np.maximum.accumulate(np.maximum(eq, 0), 1) - eq).max(1)
+                        lr = [np.sort(FV.runs(N_[i, ok][S_[i, ok] > 0] < 0))[::-1] for i in range(G)]
+                        row[pn] = dict(days=int(ok.sum()), spd=round(float(S_[:, ok].mean() / stake), 2), roi=round(float(N_[:, ok].sum() / S_[:, ok].sum()) * 100, 1),
+                                       ci=dayboot(None, N_.mean(0)[ok], S_.mean(0)[ok]), dd=round(float(np.median(dds))), dd95=round(float(np.quantile(dds, .95))),
+                                       run=float(np.median([x[0] for x in lr])), run2=float(np.median([x[1] if len(x) > 1 else 0 for x in lr])),
+                                       drought=float(np.median([FV.runs(W_[i, ok][S_[i, ok] > 0] == 0).max() for i in range(G)])),
+                                       losepct=round(float((N_[:, ok][S_[:, ok] > 0] < 0).mean()) * 100))
+                    out.append(("b2_slip", row))
+            log("batch2", a, sides, len(days))
+    for ref in ("base", "pub"):
+        rr = {k: {("base" if n == ref else ("was_base" if n == "base" else n)): ix for n, ix in s.items() if n != "random"} for k, s in res.items() if ref in s}
+        tmp = []
+        null_test(D, rr, tmp, nperm)
+        out += [("b2_null_" + ref, v) for _, v in tmp]
+
+
+def save(out, name):
+    import research_x2_final as Fin
+    c = Fin.conn()
+    tb = NS + name
+    with c.cursor() as cur:
+        cur.execute(f"DROP TABLE IF EXISTS {tb}")
+        cur.execute(f"CREATE TABLE {tb} (section text, data jsonb)")
+        with cur.copy(f"COPY {tb} (section, data) FROM STDIN") as cp:
+            for s, d in out:
+                cp.write_row((s, json.dumps(d, default=float).replace("NaN", "null")))
+    log("saved", tb, len(out))
+
+
+def batch2():
+    import research_x2_final as Fin
+    FV.lib()
+    orig = pd.period_range
+    pd.period_range = lambda a, b, freq=None: orig("2026-10", b, freq=freq)      # real multipliers exist from 2026-27 only
+    L, slate, disc = load()
+    pd.period_range = orig
+    D, _ = features(L, slate, disc)
+    c = Fin.conn()
+    pub = Fin.q(c, f"SELECT d, app, name_key, prop, line, side::text side, rk FROM {NS}x2_fs_picks WHERE variant='A_pub' AND app IN ('sleeper','fliff')")
+    pub["d"] = pub.d.astype(str).str[:10]
+    out = []
+    b2_run(D, slate, pub, out)
+    save(out, "x2_meta9_b2")
+
+
 def main():
+    if os.environ.get("BATCH2") == "1":
+        return batch2()
     FV.lib()
     FV.check_settlement(200)
     L, slate, disc = load()
