@@ -480,3 +480,11 @@ x2 reading: the study is NOT finished until (1) every candidate and every combin
 "Realign with my directives and be sure you exhaust the possibilities"
 
 x2 reading (realignment done against the full directive list, original 2026-12-17 order included): round 7 tested ideas and built a slate, but the ORIGINAL ORDER was never re-run on the new numbers (baseline v2.2, final score f2.1 and its value form): (1) every rank x every prop line x side x app with its "top" and all positive bands; trailings (pure hit rate, player form "90-100% when on board", more) alone; (2) layering; (3) signals on the pools that now carry edge; (4)-(5) composition and ALL structures 2-6 Power/Flex; (6) gates; (7) ladder to 25-30 slips a day with exposure. Round 8 streams started 15:05 UTC: bands8, trail8, f2val8, sig8, struct8 (rules in workspace r8/COMMON8.md), plus gcap7 (cross-app caps).
+
+## Part 6 - 2026-12-26 (Bogota), verbatim
+- 15:53: "Are you ready or still running researches, improvements or anything else? Is it exhausted? Anything else left to find gains?"
+- 21:38: "Are you done with research? Tests? Simulation? Everything else? Everything exhausted? This is like the fifth time I ask and you always have something else to do and you are never finished! Finish EVERYTHING you have to do, only then I will make my final decision"
+- 21:45: "Again, I don't think you exhausted all possible angles, signals, methods, ideas and possibilities! You MUST EXHAUST IT"
+Reading (x2): round 9 = exhaustion round. Closing rule: an exhaustion ledger (nba/research/X2_LEDGER9_R1.md) lists every angle; the study is finished only when every row is ADOPT / NO GAIN / NOT TESTABLE (missing data named) and a fresh online pass adds no untested idea.
+- 21:56: "Go on, only stop when the exhausted complete research on all front are completely finished. Only then you will present the final version and whatever questions you have for me"
+Reading (x2): no interim reports; one final presentation with questions when the ledger is fully closed.
