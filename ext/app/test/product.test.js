@@ -80,8 +80,27 @@ describe("handlers", () => {
     const res = await productHandler(ctx, "7702011074294");
     expect(res.headers.get("cache-control")).toMatch(/private/); expect((await res.json()).personal.hard_fail).toBe(true);
   });
+  const gaps = (sql) => sql.calls.filter((c) => /insert into cpdb\.scan_misses/.test(c.text)).map((c) => c.values);
+  it("records an unknown barcode automatically (barcode and reason only)", async () => {
+    const sql = sqlFor(false).on(/insert into cpdb\.scan_misses/, []);
+    await productHandler({ sql, user: null }, "7702011074294");
+    expect(gaps(sql)).toEqual([["7702011074294", "auto:unknown"]]);
+  });
+  it("records a found product with missing data", async () => {
+    const sql = sqlFor().on(/insert into cpdb\.scan_misses/, []).on(/from cpdb\.products where ean in/, [{ ...prod, ingredients: null, nutrition: null }]);
+    expect((await productHandler({ sql, user: null }, "7702011074294")).status).toBe(200);
+    expect(gaps(sql)).toEqual([["7702011074294", "auto:no_data:ingredientes,tabla nutricional"]]);
+  });
+  it("does not record complete products or codes with a bad check digit", async () => {
+    const full = sqlFor(); await productHandler({ sql: full, user: null }, "7702011074294"); expect(gaps(full)).toEqual([]);
+    const bad = sqlFor(false); await productHandler({ sql: bad, user: null }, "7702011074295"); expect(gaps(bad)).toEqual([]);
+  });
+  it("still answers when recording fails", async () => {
+    const sql = sqlFor(false).on(/insert into cpdb\.scan_misses/, () => { throw new Error("db down"); });
+    expect((await productHandler({ sql, user: null }, "7702011074294")).status).toBe(404);
+  });
   it("unknown product -> 404 with scan-miss hint", async () => {
-    const res = await productHandler({ sql: sqlFor(false), user: null }, "7702011074294");
+    const res = await productHandler({ sql: sqlFor(false).on(/insert into cpdb\.scan_misses/, []), user: null }, "7702011074294");
     expect(res.status).toBe(404); expect(await res.json()).toMatchObject({ found: false, hint: "scan_miss" });
   });
   it("invalid ean -> 400", async () => { await expect(productHandler({ sql: sqlFor() }, "12")).rejects.toMatchObject({ status: 400 }); });

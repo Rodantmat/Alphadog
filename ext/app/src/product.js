@@ -7,6 +7,7 @@ import { buildPriceBlock, PRICE_RULES } from "./price.js";
 import { buildSeals } from "./seals.js";
 import { parsePgArray } from "./lib/db.js";
 import { buildWhy, whyStatus } from "./why.js";
+import { recordGap } from "./scanmiss.js";
 
 /** Valid GTIN (8/12/13/14) check digit. */
 export function gtinValid(d) {
@@ -137,11 +138,13 @@ export async function productHandler(ctx, eanRaw) {
   const digits = String(eanRaw).replace(/\D/g, "");
   if (!gtinValid(digits) && !/^\d{6,14}$/.test(digits)) throw bad("invalid_ean");
   const p = await loadProduct(ctx.sql, digits);
+  if (!p) await recordGap(ctx.sql, digits, null);
   if (!p) return json({ found: false, ean: digits, gtin_valid: gtinValid(digits), hint: "scan_miss" }, 404, { "cache-control": "public, max-age=60" });
   const bundle = await fetchProductBundle(ctx.sql, p);
   let profile = null, consent = false;
   if (ctx.user) { const pr = await ctx.loadProfile(); profile = pr.profile; consent = pr.healthConsent; }
   const body = buildProductResponse(p, bundle, { profile, healthConsent: consent });
+  if (body.data_quality.can_contribute) await recordGap(ctx.sql, p.ean, body.data_quality.missing);
   return json(body, 200, { "cache-control": ctx.user ? "private, no-store" : "public, max-age=300, s-maxage=300" });
 }
 

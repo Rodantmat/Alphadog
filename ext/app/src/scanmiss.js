@@ -17,3 +17,18 @@ export async function scanMissHandler(ctx, body, req) {
     on conflict (ean) do update set n = cpdb.scan_misses.n + 1, last_seen = now(), note = coalesce(cpdb.scan_misses.note, excluded.note) returning n`;
   return json({ queued: true, ean, times_seen: Number(row?.n) || 1, message: "Gracias. Lo revisaremos y te avisamos cuando esté." }, 202);
 }
+
+/** Records a scanned barcode that we could not fully answer, so mining can target it. Stores the barcode, a counter and what was
+ *  missing: no user id, no IP, no photo. Best effort: a failure here never breaks the product answer. */
+export async function recordGap(sql, ean, missing) {
+  if (!gtinValid(ean)) return;
+  const note = missing ? `auto:no_data:${missing.join(",")}` : "auto:unknown";
+  try {
+    await sql`insert into cpdb.scan_misses (ean, note) values (${ean}, ${note})
+      on conflict (ean) do update set n = cpdb.scan_misses.n + 1, last_seen = now(),
+        status = case when cpdb.scan_misses.status = 'resolved' then 'new' else cpdb.scan_misses.status end,
+        note = case when cpdb.scan_misses.note is null or cpdb.scan_misses.note like 'auto:%' then excluded.note else cpdb.scan_misses.note end`;
+  } catch (e) {
+    console.error("scan_gap_error", e?.name, e?.code);
+  }
+}
