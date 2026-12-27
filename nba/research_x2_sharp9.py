@@ -602,7 +602,17 @@ def select_stage(T, ex, V):
                     i = sel[k][pm(p)[sel[k]] & graded[sel[k]]]
                     if len(i) >= 60:
                         v = boot_ratio(D[i], r[i], np.ones(len(i)), 1000)
-                        emit("anchor_top10", app=app, ranker=name, side=side, period=p, n=len(i), hit=float(win[i].mean()), roi=v[0], lo=v[1], hi=v[2])
+                        out = dict(app=app, ranker=name, side=side, period=p, n=len(i), hit=float(win[i].mean()), roi=v[0], lo=v[1], hi=v[2])
+                        b0 = sel.get((app, "pw", side, 10))
+                        if name != "pw" and b0 is not None:   # paired by day against the f2.1 top 10
+                            j = b0[pm(p)[b0] & graded[b0]]
+                            u, inv = np.unique(np.r_[D[i], D[j]], return_inverse=True)
+                            a_ = np.bincount(inv[:len(i)], r[i], len(u)); an = np.bincount(inv[:len(i)], None, len(u))
+                            b_ = np.bincount(inv[len(i):], r[j], len(u)); bn = np.bincount(inv[len(i):], None, len(u))
+                            ix = RNG.integers(0, len(u), (1500, len(u)))
+                            ds = a_[ix].sum(1) / np.maximum(an[ix].sum(1), 1) - b_[ix].sum(1) / np.maximum(bn[ix].sum(1), 1)
+                            out.update(diff=float(a_.sum() / max(an.sum(), 1) - b_.sum() / max(bn.sum(), 1)), dlo=float(np.quantile(ds, .025)), dhi=float(np.quantile(ds, .975)))
+                        emit("anchor_top10", **out)
         emit("nvar", app=app, select_on=sel_p, eligible=len(rows))
         for rank, (v, k) in enumerate(rows[:6]):
             base = sel.get((app, "pw", k[2], k[3]))
