@@ -84,3 +84,16 @@ Continues from the entry '2026-12-26 pre-tip chain' in X2_PREDICTION_LOG.md. Rou
 - Repro flag of 12-25 traced: 7 PrizePicks demon rows (3 mult_src flags are among the 7 mult_model flags, so not 10 rows). Cause: pp_anchor_rescue rows for these keys were created 16:47:41 UTC, after the legs pre-tip pass ended (16:47:07), so the rebuild has a model factor the capture did not. No forward pick or result affected; rows unchanged, no code change. X2_LEGS_DAILY.md section 12 (commit 4e46cc30, with the 12-26 changes in section 11).
 - Owed notes written: X2_FINAL2.md section 10 (commit 40059bad); X2_FORWARD_REGISTRY.md R76-R85 (commit 87650c2d).
 - Pointer to this file added at the end of X2_PREDICTION_LOG.md (commit 26ff7195).
+
+## 2026-12-27 12:17 UTC - grading of the 12-26 slate (forward tracker, day 2)
+- Graded by itself at 11:46:5x UTC inside the daily scoring job after production P2A; picks 413 (12-26) and 307 (12-25) intact. Legs grade + x2_settle_legs for 12-26 also ran by itself (first proof of the P2A-triggered grading): W 11,343 / L 14,337 / T 106 / V 617 / N 216.
+- 12-26 hit-miss by app (all rules pooled, voids excluded): betr 33-14; fliff 23-17; fliff_sb 5-5; prizepicks 126-74; sleeper 8-13; underdog 27-54.
+- Two days: betr 53-31; fliff 59-42; fliff_sb 13-7; prizepicks 196-122; sleeper 17-18; underdog 56-82. Two days prove nothing.
+- Round 9 (exhaustion round) running since 02:50 UTC: see /home/claude/r9/RESULTS9.md; all streams NO GAIN so far; LEADS9 pending.
+
+## 2026-12-27 12:50 UTC - ROUND 9 (exhaustion round) CLOSED
+- Owner order 12-26 21:45/21:56 Bogota: exhaust everything, then present final version + questions. 16 streams in 5 waves (ledger, 2 online passes, 13 test streams); six session restarts survived.
+- Result: NOTHING ADOPTED. Six-option slate (V4 section 36) unchanged and reproduced exactly; passes random-portfolio control (0 of 1,000 draws as good) and shuffle nulls (p .001). f2.1 and the Underdog value rule kept. UV Flex-4 numbers stand under the exact one-loss rule.
+- Paper-track (tracker rules after election): Sleeper blend ranker; Fliff catch-and-shoot boost; PP anchor Cut boost; game cap 50% versions; Betr b2b-star / opp-star-questionable; seasonal watches.
+- Full detail: nba/research/X2_FINAL_PRODUCT_DRAFT_V5.md (sections 37-44), X2_LEDGER9_R1.md, the 15 X2_*9*_R1.md docs. Coordinator notes: /home/claude/r9/RESULTS9.md.
+- Housekeeping closed earlier (house9): 12-25 repro flag = 7 PrizePicks demon rows, timing only.
