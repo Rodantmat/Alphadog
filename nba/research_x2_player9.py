@@ -806,6 +806,7 @@ def main():
     c.execute("SET statement_timeout='900s'")
     c.execute("SET max_parallel_workers_per_gather=0")
     # elected pools first (cheap), through the slate7 / slate8 loaders
+    c.execute("SET enable_nestloop=off")   # hash joins for the pool loaders: same rows; nested loops take hours on the shared DB
     udv = L8.raw_udv(c)
     L8.GR.update(L8.raw_grades(c))
     pools, slate = L8.load("drop", c, udv)
