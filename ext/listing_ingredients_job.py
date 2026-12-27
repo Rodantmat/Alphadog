@@ -20,7 +20,7 @@ BAD_KEY = re.compile(r"(?i)principio|activo|material|nutri|allergen|alergen|labe
 _H = r"(?:(?:lista|listado) (?:completa )?de )?(?P<%s>ingredientes(?: completos)?|ingredients|inci)"
 # a spec field whose NAME is the heading (VTEX "Componentes"): its value is the list itself, with no heading inside
 LIST_KEY = re.compile(r"(?i)^\s*(componentes|ingredientes?|composici[oó]n|inci)\s*:?\s*$")
-NAMED_FIELDS = False  # --named-fields switches this on
+NAMED_FIELDS = True  # checked on 80 dry-run samples, 2026-12-27
 # analysis tables filed under such a field are not ingredient lists
 ANALYSIS = re.compile(r"\b(min|max|minimo|maximo|humedad|cenizas?|fibra cruda|proteina cruda|grasa cruda)\b")
 
@@ -200,7 +200,7 @@ def best_per_ean(rows):
             continue
         v = r["v"]
         if NAMED_FIELDS and LIST_KEY.match(r["k"]) and not HEAD.search(fold(v)):
-            if ANALYSIS.search(fold(v)):
+            if ANALYSIS.search(fold(v)) or re.search("[\U0001F300-\U0001FAFF]", v):  # emoji lists are adverts
                 why["analysis_table"] += 1
                 continue
             v = "Ingredientes: " + v

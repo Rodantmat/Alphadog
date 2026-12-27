@@ -23,3 +23,7 @@ def test_analysis_table_is_rejected():
 
 def test_cut_off_value_is_rejected():
     assert not run("Componentes", "Agua, azúcar, harina de trigo, leche en polvo, sal, conservante sorbato de")
+
+
+def test_emoji_advert_is_rejected():
+    assert not run("Componentes", "🌿 Extracto de perejil, 🌿 Extracto de quinua, 🌿 Miel de abeja pura, 🌿 Extracto de arroz.")
