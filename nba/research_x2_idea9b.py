@@ -708,6 +708,7 @@ def elected(L, P, F):
     a = a.sort_values(["d", "pa"], ascending=[True, False]).copy()
     a["rk"] = a.groupby("d").cumcount() + 1; a["status"] = a.st; a["mult"] = 1.0
     sets.append(("rebuilt-pp-anchor", "prizepicks", a[cols], [("power", 3), ("flex", 4)], "sleeper"))
+    sets.append(("rebuilt-uv", "underdog", uv[cols], [("standard", 2), ("flex", 4)], "underdog"))
     n = 0; rng = np.random.default_rng(9)
     for name, app, X, sts, per_app in sets:
         if len(X) < 200: out("EL", name, "too few rows", len(X)); continue
