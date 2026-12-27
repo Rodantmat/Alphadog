@@ -752,7 +752,8 @@ def elected(L, P, F):
 
 def main():
     L, B, G, TG, P, F = load()
-    G["pid"] = pd.to_numeric(G.pid, errors="coerce"); G = G[G.pid.notna()].copy(); G["pid"] = G.pid.astype(int)
+    G["pid"] = pd.to_numeric(G.pid.astype(str).str.replace("nba_", "", regex=False), errors="coerce"); G = G[G.pid.notna()].copy(); G["pid"] = G.pid.astype(int)  # game-log ids are nba_<id>
+    out("COV", "game log rows", len(G))
     log("loaded", len(L), len(B), len(G), len(TG), len(P), len(F))
     out("COV", "legs player ids found in game log", f"{100*L.pid.dropna().astype(int).isin(set(G.pid)).mean():.1f}%", "status", L.status.value_counts(dropna=False).head(8).to_dict())
     L, B, mu = prepare(L, B)
