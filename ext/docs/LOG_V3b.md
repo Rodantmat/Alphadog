@@ -214,3 +214,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - OCR run 52043839247 (first with colsubsidio/locatel front pictures): no crash seen; shard 0 DONE ing 6 + second reader 7 (earlier shards gave 31 and 62). Front-picture reads with ingredients: colsubsidio 95/1875, locatel 139/4780; 0 and 1 download errors. 5 stored values spot-checked against product names: plausible, nothing reverted.
 - Why flat: 118,825 of 159,850 products without ingredients already have a photo read, so re-reading gives little; new photos/sources are needed. 102 of 270 products with an ingredient read since 01:40 still have none (check which gate rejects them before touching any gate).
 - Re-dispatched cpdb-autopilot (last tick 02:22): started OCR, webdisc, gemfinder, brandmatch. eanimg-auto 52043856288 still in its crawl step after 5 h; eanimg-wide waits for it.
+
+## 2026-12-27 09:40 UTC check
+- Autopilot 09:26 ran; OCR 52075780058 and crawls (eanimg-wide, imgapi-auto, discovery-auto) active.
+- "Ingredients read but empty" (108 products since 01:40): all flagged ingredients_low_quality; 8 samples were garbled or marketing text. Gate unchanged.
+- First-reader yield since 07:30: 6 ingredient lists in 5,812 reads. Second reader is far more productive (shard 0 of 52043839247: ing 7, nut 10 from 800 products); 1,507 products were waiting for it, so cpdb-ocr-second was dispatched (400 x 4 shards).
+- Text methods (listing_ingredients, page_ingredients) are already on the autopilot. No new source added yet; next candidate to verify: maker technical sheets / brand product pages (DATA_PLAN_NONFOOD 3.x, row 4).
