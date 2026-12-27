@@ -15,7 +15,7 @@ from listing_ingredients_job import extract, similar
 import vocab_gate
 
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
-MODE = sys.argv[1]
+MODE = sys.argv[1] if len(sys.argv) > 1 else ""
 LOCK = threading.Lock()
 FOUND = collections.defaultdict(list)   # ean -> [(list, source, kind)]
 VTEX = re.compile(r'"name":"Ingredientes:?","(?:originalName":"[^"]*",")?values":\{"type":"json","json":\["((?:[^"\\]|\\.)*)"\]')
@@ -206,4 +206,5 @@ def main():
     print("APPLIED", sum(APPLIED.values()), dict(APPLIED), flush=True)
 
 
-main()
+if __name__ == "__main__":
+    main()

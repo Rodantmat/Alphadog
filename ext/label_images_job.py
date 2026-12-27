@@ -154,6 +154,8 @@ def stage_gallery(con, n):
               FROM cpdb.listings l JOIN t USING (ean)
               WHERE cardinality(l.images) = 1 AND l.images[1] LIKE '%%/wp-content/uploads/%%' AND l.link LIKE 'https://%%')
         SELECT source, link, tot FROM c WHERE rn <= %s AND tot >= 100""", (n,)).fetchall()
+    import page_ingredients_job as pj  # same refused-site list, so a site that said no is never asked
+    kept, _ = pj.skip_refused([(s, t, link) for s, link, t in rows], {r[0] for r in con.execute("SELECT host FROM cpdb.refused_hosts UNION SELECT domain FROM cpdb.domain_registry WHERE status = 'blocked'").fetchall()})
     by = {}
     for s, link, tot in rows:
         by.setdefault((s, tot), []).append(link)
