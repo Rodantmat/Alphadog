@@ -1086,10 +1086,10 @@ def stage_struct8():
             out = []
             for app in ("prizepicks", "betr", "fliff", "sleeper"):
                 for a, b in S8.month_starts():
-                    q = ST.CTL_Q.replace("l.app IN ('prizepicks','betr','fliff','sleeper')", f"l.app='{app}' AND s.app='{app}'").replace(
+                    q, cols = ST.CTL_Q
+                    w = q.replace("l.app IN ('prizepicks','betr','fliff','sleeper')", f"l.app='{app}' AND s.app='{app}'").replace(
                         f"l.game_date<='{ST.END}'", f"l.game_date<='{ST.END}' AND l.game_date>='{a}' AND l.game_date<'{b}' AND s.game_date>='{a}' AND s.game_date<'{b}'")
-                    q = q.replace("s.status st", "coalesce(s.combo_status,s.status) st")
-                    w, cols = q, "a,d,nk,prop,line,coalesce(m::text,'1'),coalesce(team,''),coalesce(g::text,''),st"
+                    w = w.replace("s.status st", "coalesce(s.combo_status,s.status) st")
                     with conn.cursor() as cur:
                         cur.execute("SET max_parallel_workers_per_gather = 0")
                         cur.execute(f"{w} SELECT concat_ws('|',{cols}) FROM t")
