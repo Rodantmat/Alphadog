@@ -884,6 +884,16 @@ def elected(R, Z, wr, conn_url):
     conn = psycopg.connect(conn_url, autocommit=True)
     conn.execute("SET statement_timeout = '900s'")
     conn.execute("SET max_parallel_workers_per_gather = 0")
+    W_ = "app{} AND side='U' AND game_date>='{{a}}' AND game_date<'{{b}}'"
+    E8.SQL_UDV = ("WITH l AS MATERIALIZED (SELECT game_date,name_key,prop,line,side,mult,team,game_id FROM nba_research.x2_legs WHERE "
+                  + W_.format("='underdog'") + " AND playable IS NOT FALSE AND is_alt IS NOT TRUE AND line_type IN ('regular','lower_payout','higher_payout')"
+                  " AND line>0 AND (game_date<'2026-07-01' OR (side_status=1 AND special=0 AND prediction_market IS NOT TRUE))),"
+                  " s AS MATERIALIZED (SELECT game_date,name_key,prop,line,side,status,combo_status FROM nba_research.x2_settle_legs WHERE " + W_.format("='underdog'") + "),"
+                  " f AS MATERIALIZED (SELECT game_date,nk_id,prop_id,line,side,p_win FROM nba_research.x2_final2_scores WHERE " + W_.format("=1") + ")"
+                  " SELECT concat_ws('|',l.game_date,l.name_key,l.prop,l.line,coalesce(l.mult,1),coalesce(l.team,''),coalesce(l.game_id,''),coalesce(s.combo_status,s.status),coalesce(round(f.p_win::numeric,6)::text,''))"
+                  " FROM l JOIN s ON s.game_date=l.game_date AND s.name_key=l.name_key AND s.prop=l.prop AND s.line=l.line AND s.side=l.side"
+                  " JOIN nba_research.x2_final2_names n ON n.name_key=l.name_key JOIN nba_research.x2_final2_props p ON p.prop=l.prop"
+                  " JOIN f ON f.game_date=l.game_date AND f.nk_id=n.nk_id AND f.prop_id=p.prop_id AND f.line=l.line AND f.side=l.side")
     udv = E8.raw_udv(conn)
     E8.GR.update(E8.raw_grades(conn))
     pools, slate = E8.load("drop", conn, udv)
