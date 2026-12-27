@@ -34,6 +34,8 @@ COSMETIC_SHOPS = ("dl_magnacosmetics_co", "dl_loi_com_uy")
 
 def page_lists(text, src=""):
     got, kind, why = _page_lists(text)
+    if got:  # a heading word repeated as the first item is not an ingredient
+        got = re.sub(r"(?i)^\s*(ingredientes|ingredients|inci)\s*[,:;.\-]\s*", "", got)
     if got:  # trailing highlight / analysis blocks are not part of the list
         got = re.sub(r"(?i)\.?\s*(ingredientes destacados|an[aá]lisis garantizado)\s*:.*$", ".", got, flags=re.S)
     if got and (GENERIC.search(got) or (src in COSMETIC_SHOPS and COSMETIC_SUMMARY.search(got))):
