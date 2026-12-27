@@ -54,6 +54,7 @@ def load():
           WHERE {rng('l.')} AND l.app IN ('prizepicks','underdog','betr','sleeper','fliff') AND l.line>0 AND l.is_alt IS NOT TRUE AND l.playable IS NOT FALSE
             AND l.defect IS NULL AND coalesce(l.special,0) IN (0,5) AND coalesce(l.side_status,1)=1 AND l.prediction_market IS NOT TRUE
             AND (l.line_type='regular' OR (l.app='underdog' AND l.line_type IN ('higher_payout','lower_payout')))"""))
+        L[-1] = L[-1].merge(FS, on=key, how="left").merge(SS, on=key, how="left")
         cols = ",".join(f"mean[{i+1}] m_{n}, phi[{i+1}]/1000.0 f_{n}" for n, i in ids)
         B.append(q(c, f"""SELECT DISTINCT ON (game_date,player_id) game_date d, player_id pid, exp_min, p_play, {cols}
           FROM nba_research.x2_baseline_v2_rows WHERE {rng('')} ORDER BY game_date, player_id, (coalesce(status,'')='X'), (layer<>'D')"""))
