@@ -928,5 +928,129 @@ def log(*a):
         flush()
 
 
+# ------------------------------------------------------------------ the elected sets (ELECTED=1): every condition on their own ranked pools
+EW = [("dev", "2024-07-01", "2026-01-31"), ("val", "2026-02-01", "2026-06-30"), ("t26", "2026-10-01", "2027-06-30"),
+      ("h1", "2026-10-01", "2026-11-24"), ("h2", "2026-11-25", "2027-06-30"), ("26a", "2026-10-01", "2026-11-08"), ("26b", "2026-11-09", "2027-06-30")]
+
+
+def main_elected():
+    """keep / drop / first (tie-break to the front) of each condition on the pool of each elected set, settled as its own slips."""
+    globals()["flush"] = lambda: None                                   # leaves x2_move9_out as it is
+    pools, slate, _ = S7.load()
+    OUT.clear(); S7.OUT.clear()
+    L = load_legs(); L = attach_moves(L); L = attach_history(L); L = attach_news(L); L = L.reset_index(drop=True)
+    C = conditions(L); names = list(C); FM = np.stack([C[k][1] for k in names])
+    at = {(a, d, nk, prop, round(float(ln), 2), s): i for i, (a, d, nk, prop, ln, s) in enumerate(L[["app", "d", "nk", "prop", "line", "side"]].values)}
+    log("elected panel", len(L))
+
+    def settle_set(sd, pool, days):
+        use = {sd.pool: pool}
+        if sd.exclude:
+            use[sd.exclude[0]] = pools[sd.exclude[0]]
+        _, Z, _, _ = S7.run([("x", sd)], use, slate, 10, days)
+        return {e: {k: Z[e][k].sum(0) for k in "SNCW"} for e in ("today", "paid")}
+
+    def windows(Z, days, era="today"):
+        dd = np.array(days); out = {}
+        for w, a, b in EW:
+            m = (dd >= a) & (dd <= b)
+            s = Z[era]["S"][:, m].sum() if m.any() else 0
+            if s > 0:
+                out[w] = [float(Z[era]["N"][:, m].sum() / s), float(Z[era]["C"][:, m].sum() / len(Z[era]["C"]))]
+        return out
+
+    def full(sd, pool, days, **tag):
+        Z = settle_set(sd, pool, days); dd = np.array(days); one = np.array([slate.get(x, 0) <= 1 for x in days])
+        for era in (("today", "paid") if sd.app == "underdog" else ("today",)):
+            z = Z[era]
+            for per, a, b in S7.PER:
+                m = (dd >= a) & (dd <= b)
+                if m.any() and (z["S"][:, m] > 0).any():
+                    r = S7.summarize(dd[m], one[m], z["S"][:, m], z["N"][:, m], z["C"][:, m], z["W"][:, m])
+                    if r:
+                        emit("el_risk", era=era, per=per, **tag, **r)
+
+    for sname, sd in S7.defs().items():
+        raw = pools.get(sd.pool, {})
+        days = sorted(raw)
+        if not days:
+            emit("el_match", set=sname, legs=0); continue
+        rows = {d: np.array([at.get((l.app, d, l.nk, l.prop, round(l.line, 2), l.side), -1) for l in raw[d]], dtype=int) for d in days}
+        allr = np.concatenate([rows[d] for d in days])
+        new = [d for d in days if d >= "2026-10-01"]
+        oldr = np.concatenate([rows[d] for d in days if d < "2026-10-01"] or [np.zeros(0, int)])
+        newr = np.concatenate([rows[d] for d in new] or [np.zeros(0, int)])
+        emit("el_match", set=sname, legs=len(allr), match=float((allr >= 0).mean()), match26=float((newr >= 0).mean()) if len(newr) else None,
+             match_old=float((oldr >= 0).mean()) if len(oldr) else None, days=len(days), days26=len(new))
+        base = {False: windows(settle_set(sd, raw, days), days)}
+        if new:
+            base[True] = windows(settle_set(sd, raw, new), new)
+        emit("el_base", set=sname, win=base[False], win26=base.get(True))
+        res = []
+        for j, cond in enumerate(names):
+            flag = {d: np.where(rows[d] >= 0, FM[j][rows[d]], False) for d in days}
+            has_old = any(flag[d].any() for d in days if d < "2026-10-01")
+            dl = days if has_old else new
+            if not dl or not any(flag[d].any() for d in dl):
+                continue
+            for mode in ("keep", "drop", "first"):
+                pool = {}
+                for d in dl:
+                    f = flag[d]; ls = raw[d]
+                    if mode == "keep":
+                        pool[d] = [l for l, x in zip(ls, f) if x]
+                    elif mode == "drop":
+                        pool[d] = [l for l, x in zip(ls, f) if not x]
+                    else:
+                        pool[d] = [l for l, x in zip(ls, f) if x] + [l for l, x in zip(ls, f) if not x]
+                if not any(pool.values()):
+                    continue
+                if all([l.key for l in pool[d][:sd.n]] == [l.key for l in raw[d][:sd.n]] for d in dl):
+                    continue                                                # the set would pick the same legs
+                win = windows(settle_set(sd, pool, dl), dl)
+                ref = base[not has_old]
+                gain = {w: win[w][0] - ref[w][0] for w in win if w in ref}
+                res.append((cond, mode, has_old, win, gain))
+                emit("elected", set=sname, cond=cond, mode=mode, fam=C[cond][0], hist=has_old, win=win, gain=gain)
+        # walk-forward: the best variant of the first window, read on the second
+        for tag, a, b, hist in (("dev>val", "dev", "val", True), ("h1>h2", "h1", "h2", None)):
+            cs = [r for r in res if (hist is None or r[2]) and a in r[4] and b in r[4] and r[3][a][1] >= 8]
+            if not cs:
+                continue
+            cs.sort(key=lambda r: -r[4][a])
+            top = cs[:10]
+            emit("el_wf", set=sname, split=tag, variants=len(cs), pick=f"{top[0][1]} {top[0][0]}", first_gain=top[0][4][a], confirm_gain=top[0][4][b],
+                 confirm_roi=top[0][3][b][0], confirm_slips=top[0][3][b][1], top10_confirm_gain=float(np.mean([r[4][b] for r in top])),
+                 top10_pos=int(sum(r[4][b] > 0 for r in top)))
+        # full risk rows: variants that improve every window they have, best worst-case gain first
+        good = [r for r in res if all(w in r[4] and r[4][w] > 0 for w in (("h1", "h2") + (("dev", "val") if r[2] else ()))) and r[3]["t26"][1] >= 20]
+        good.sort(key=lambda r: -min(r[4][w] for w in ("h1", "h2") + (("dev", "val") if r[2] else ())))
+        emit("el_good", set=sname, n=len(good), of=len(res))
+        full(sd, raw, days, set=sname, variant="plain")
+        for r in good[:3]:
+            cond, mode = r[0], r[1]; j = names.index(cond)
+            pool = {}
+            for d in (days if r[2] else new):
+                f = np.where(rows[d] >= 0, FM[j][rows[d]], False); ls = raw[d]
+                on = [l for l, x in zip(ls, f) if x]; off = [l for l, x in zip(ls, f) if not x]
+                pool[d] = on if mode == "keep" else off if mode == "drop" else on + off
+            full(sd, pool, days if r[2] else new, set=sname, variant=f"{mode} {cond}")
+        _store()
+        log("elected", sname, len(res), len(good))
+    _store(); log("DONE elected")
+
+
+def _store():
+    with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as c, c.cursor() as cur:
+        if not getattr(_store, "n", 0):
+            cur.execute(f"DROP TABLE IF EXISTS {S}x2_move9_elected")
+            cur.execute(f"CREATE TABLE {S}x2_move9_elected (id serial, section text, data jsonb)")
+        rows = OUT[getattr(_store, "n", 0):]
+        with cur.copy(f"COPY {S}x2_move9_elected (section, data) FROM STDIN") as cp:
+            for r in rows:
+                cp.write_row(r)
+        _store.n = len(OUT)
+
+
 if __name__ == "__main__":
-    main()
+    main_elected() if os.environ.get("ELECTED") else main()
