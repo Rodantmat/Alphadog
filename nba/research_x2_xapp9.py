@@ -697,5 +697,189 @@ def main():
     c.close()
 
 
+# ------------------------------------------------------------------ batch 2 (STAGE=b): disagreement as a veto on the existing rankers, price gap at equal lines
+NPB = int(os.environ.get("NPB", "10" if SMOKE else "60"))
+
+
+def price_gaps(L):
+    """same line, same side: own decimal price / other app's price - 1 (positive = own app pays more)."""
+    K = ["d", "nk", "prop", "line", "side"]
+    for a in ("underdog", "sleeper", "fliff", "fliff_sb"):
+        P = L[(L.app == a) & (L.m > 0)][K + ["m"]].copy()
+        P["x"] = P.m * (1.78 if a == "underdog" else 1.0)          # UD modifier on the 3-pick per-leg base
+        P = P.groupby(K).x.mean().rename("px_" + a).reset_index()
+        n0 = len(L)
+        L = L.merge(P, on=K, how="left")
+        assert len(L) == n0
+    own = np.where(L.app == "underdog", L.m * 1.78, np.where(L.app.isin(["sleeper", "fliff"]), L.m, np.nan))
+    for a in ("underdog", "sleeper", "fliff", "fliff_sb"):
+        L["pr_" + a] = np.where((L.app == a) | ((L.app == "fliff") & (a == "fliff_sb")), np.nan, own / L["px_" + a] - 1)
+    return L
+
+
+def vetoes(Y):
+    a = Y.app.iloc[0]
+    nz = lambda x: np.nan_to_num(x.astype(float), nan=0.0)
+    gm, gsb = nz(Y.gmed.values), nz(Y.gsb.values)
+    f = {"no_app_better_line": Y.against.values == 0, "not_worse_median": gm >= 0, "not_worse_sb": gsb >= 0,
+         "not_worse_med_and_sb": (gm >= 0) & (gsb >= 0), "drop_worse_by1_med": gm > -1, "drop_worse_by1_sb": gsb > -1,
+         "drop_better_by1_med": gm < 1, "drop_better_by1_sb": gsb < 1, "only_equal_med": np.abs(gm) < 1e-9,
+         "has_other_app": Y.nref.values > 0, "two_other_apps": Y.nref.values >= 2,
+         "strictly_best": (Y.agree.values >= 1) & (Y.agree.values == Y.nref.values),
+         "not_alone_and_not_worse": (Y.nref.values > 0) & (Y.against.values == 0)}
+    for r in REFS + ["fliff_sb"]:
+        if r != a and np.isfinite(Y["g_" + r].values.astype(float)).mean() > .03:
+            f[f"not_worse_{r}"] = nz(Y["g_" + r].values) >= 0
+    for r in ("underdog", "sleeper", "fliff", "fliff_sb"):
+        col = Y["pr_" + r].values.astype(float)
+        if np.isfinite(col).mean() > .03:
+            f[f"price_not_below_{r}"] = nz(col) >= 0
+            f[f"drop_price_below_{r}_8pct"] = nz(col) > -.08
+            for t in (.03, .08, .15):
+                f[f"price_above_{r}>={t}"] = nz(col) >= t
+    return f
+
+
+def cellset(Y):
+    val, pw = Y.val.values.astype(float), Y.pw.values.astype(float)
+    return [(f"{kn}|top{N}|{side}", -k, N, side) for kn, k in (("val", val), ("pw", pw)) for N in (2, 5, 10, 20) for side in ("B", "O", "U")]
+
+
+def paired(d1, p1, d0, p0, B=1500, seed=9):
+    if not len(d1) or not len(d0):
+        return None
+    u = np.unique(np.r_[d1, d0])
+
+    def agg(d, p):
+        i = np.searchsorted(u, d)
+        return np.bincount(i, p, minlength=len(u)), np.bincount(i, minlength=len(u))
+    s1, n1 = agg(d1, p1)
+    s0, n0 = agg(d0, p0)
+    r = np.random.default_rng(seed).integers(0, len(u), (B, len(u)))
+    bs = s1[r].sum(1) / np.maximum(n1[r].sum(1), 1) - s0[r].sum(1) / np.maximum(n0[r].sum(1), 1)
+    return [float(p1.mean() - p0.mean()), float(np.quantile(bs, .025)), float(np.quantile(bs, .975)), float(p1.mean()), int(len(p1))]
+
+
+def veto_app(args):
+    g, Y = args
+    Y = Y.reset_index(drop=True)
+    Y["dc"] = pd.factorize(Y.d, sort=True)[0]
+    Y["pc"] = pd.factorize(Y.nk)[0]
+    a, b = sel_periods(g)
+    pm = period_masks(Y)
+    per = [("24-25", pm["24-25"]), ("25-26", pm["25-26"]), ("26-27", pm["26-27"]), ("sel", pm[a]), ("conf", pm[b])]
+    prof, dv = Y.profit.values, Y.d.values
+    cells = cellset(Y)
+    V = vetoes(Y)
+    side = Y.side.values
+    picks = lambda mask, c: select(Y, mask if c[3] == "B" else mask & (side == c[3]), c[1], c[2])
+    every = np.ones(len(Y), bool)
+    base = {c[0]: picks(every, c) for c in cells}
+    grp = Y.groupby(["d", "side"]).ngroup().values
+    order = np.lexsort((np.arange(len(Y)), grp))
+    rng = np.random.default_rng(3)
+
+    def avg_diff(mask, m):
+        out = []
+        for c in cells:
+            i1, i0 = picks(mask, c), base[c[0]]
+            i1, i0 = i1[m[i1]], i0[m[i0]]
+            if len(i1) >= 40 and len(i0) >= 40:
+                out.append(prof[i1].mean() - prof[i0].mean())
+        return (float(np.mean(out)) if out else None), len(out), (float(np.mean([x > 0 for x in out])) if out else None)
+
+    res = []
+    for name, mask in V.items():
+        mask = np.asarray(mask, bool)
+        rec = dict(app=g, veto=name, kept_share=float(mask.mean()), per={}, head={})
+        for pn, m in per:
+            d, n, up = avg_diff(mask, m)
+            rec["per"][pn] = [d, n, up]
+        if rec["per"]["sel"][0] is None:
+            continue
+        ge = 0
+        for _ in range(NPB):
+            perm = np.lexsort((rng.random(len(Y)), grp))
+            sh = np.empty(len(Y), bool)
+            sh[order] = mask[perm]                    # same number of legs removed per day and side, chosen at random
+            d = avg_diff(sh, pm[a])[0]
+            ge += d is not None and d >= rec["per"]["sel"][0]
+        rec["null_p"] = ge / NPB
+        for c in cells:
+            if c[0] not in ("val|top10|U", "val|top10|B", "val|top2|U", "val|top5|U", "val|top10|O"):
+                continue
+            i1, i0 = picks(mask, c), base[c[0]]
+            rec["head"][c[0]] = {pn: paired(dv[i1[m[i1]]], prof[i1[m[i1]]], dv[i0[m[i0]]], prof[i0[m[i0]]]) for pn, m in per}
+        res.append(rec)
+    return g, res
+
+
+def stage_b():
+    c, L0, SB, slate, fs = load()
+    L = price_gaps(prep(L0, SB))
+    del L0
+    X = cands(L)
+    c.close()
+    log("candidates", len(X))
+    allres = {}
+    with mp.get_context("fork").Pool(3) as p:
+        for g, res in p.imap_unordered(veto_app, [(g, Y) for g, Y in X.groupby("grp")]):
+            allres[g] = res
+            for r in res:
+                emit("veto", **r)
+            log(g, "vetoes", len(res))
+    # published Fliff / Sleeper sets: kept legs vs dropped legs under each veto
+    for a in ("fliff", "sleeper"):
+        F = fs[fs.app == a].copy()
+        F["line"] = F.line.astype(float).round(2)
+        Y = X[X.grp == a].reset_index(drop=True)
+        key = set(zip(F.d, F.nk, F["prop"], F.line, F.side))
+        inset = np.array([t in key for t in zip(Y.d, Y.nk, Y["prop"], Y.line, Y.side)])
+        for name, mask in vetoes(Y).items():
+            mask = np.asarray(mask, bool)
+            for pn, a1, a2 in (("h1", "2026-07-01", HALF), ("h2", HALF + "z", "2027"), ("26-27", "2026-07-01", "2027")):
+                m = inset & (Y.d.values.astype(str) >= a1) & (Y.d.values.astype(str) <= a2)
+                k, o = np.flatnonzero(m & mask), np.flatnonzero(m & ~mask)
+                al = np.flatnonzero(m)
+                if len(k) < 30 or len(o) < 30:
+                    continue
+                emit("pubveto", app=a, veto=name, per=pn, kept=paired(Y.d.values[k], Y.profit.values[k], Y.d.values[al], Y.profit.values[al]),
+                     dropped_n=len(o), dropped_roi=float(Y.profit.values[o].mean()))
+    # slips: the two vetoes best on the selection window per app, against the same ranker without veto
+    jobs, pools = [], {}
+    for g, res in allres.items():
+        Y = X[X.grp == g].reset_index(drop=True)
+        Y["dc"] = pd.factorize(Y.d, sort=True)[0]
+        Y["pc"] = pd.factorize(Y.nk)[0]
+        V = vetoes(Y)
+        good = sorted([r for r in res if r["kept_share"] >= .15], key=lambda r: -r["per"]["sel"][0])[:2]
+        for tag, mask in [("base", np.ones(len(Y), bool))] + [(r["veto"], np.asarray(V[r["veto"]], bool)) for r in good]:
+            for side in ("B", "U"):
+                mk = mask if side == "B" else mask & (Y.side.values == side)
+                ix = select(Y, mk, -Y.val.values.astype(float), 10)
+                if len(ix) < 40:
+                    continue
+                pid = f"{g}|{tag}|{side}"
+                pools[pid] = pool_of(Y, ix)
+                for structure, k in STRUCTS["prizepicks" if g == "pp_all" else g]:
+                    jobs.append((g, f"veto:{tag}:{side}", pid, structure, k, 10))
+    GL["pools"] = pools
+    GL["days"], GL["slate"] = sorted(d for d in slate if "2024-07-01" <= d <= END), slate
+    log("slip jobs", len(jobs))
+    with mp.get_context("fork").Pool(4) as p:
+        for r in p.imap_unordered(slip_cell, jobs, chunksize=1):
+            OUT.extend(r)
+    import psycopg
+    c = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    with c.cursor() as cur:
+        cur.execute(f"DROP TABLE IF EXISTS {NS}x2_xapp9_b")
+        cur.execute(f"CREATE TABLE {NS}x2_xapp9_b (id serial, section text, data jsonb)")
+        with cur.copy(f"COPY {NS}x2_xapp9_b (section, data) FROM STDIN") as cp:
+            for r in OUT:
+                cp.write_row(r)
+    log("saved", len(OUT))
+    c.close()
+
+
 if __name__ == "__main__":
-    main()
+    stage_b() if os.environ.get("STAGE") == "b" else main()
