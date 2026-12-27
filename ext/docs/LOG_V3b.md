@@ -203,4 +203,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
   - Store photo galleries: ~170 WooCommerce pages had a gallery, none had a second picture. Method closed. The test asked saludmarket (a refused site) once, got 403 and stopped; the test now skips refused sites.
   - Food: most pictures of products lacking data are already read; growth needs new pictures or text sources. Three helpers researching store brands, beauty brands, food makers.
   - DIRECTIVES.md updated to item 49 with a compliance table.
+- 2026-12-27 04:10 UTC: found that spec fields NAMED for the list (Carulla/Medipiel/D1 "Componentes") were never read. Fixed (80 dry-run samples checked, emoji adverts and analysis tables rejected): +1,029 lists. Ingredients 31,154; nutrition 12,828. Store-page run 2: +18.
+  - Helper scouting: Exito/Carulla/Olimpica/Megatiendas/Mercacentro, Magna already covered. New: samycosmetics.com (VTEX, robots allows) - crawl "samy" dispatched; check listings + ingredients after it ends. Food makers: sites that refused robots (Corona, Doria, Tosh, Zenu, Jet) stay skipped.
+  - Helpers reported a few fetches on refused/disallowed paths (Carulla /s once; some brand pages before the block showed); nothing from them was stored.
+  - To check: more spec keys/sources with unread named fields; Kroma crawl status.
 
