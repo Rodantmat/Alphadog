@@ -197,3 +197,10 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Run 51993474044 DONE ing 10 + 21 = 31 (previous run 62, earlier 71 and 98). colsubsidio/locatel non-first photos were largely read in the previous window (406 reads then, 82 now); likely pool depletion, not proven.
 - Listings 977,994; products 191,291; ingredients 29,769; nutrition 12,810.
 - Front (first) pictures of colsubsidio/locatel already read by other paths: 11 of 371 real reads had ingredients (3%), above the run average (1.5%). ocr_batch.py PICK now includes them (8,614 unread, 7,786 products without ingredients; expected ~200-250 lists). Quality gates and shared-picture skip unchanged. 71 tests pass.
+- 2026-12-27 03:30 UTC growth push (owner: growth flat; mine more label photos; realign):
+  - Store-page ingredients: probed 232 hosts, applied 10 sources: +330 lists (ingredients 29,769 -> 30,104; nutrition 12,819). 7 more sources applying; all added to the periodic list. Heading word repeated as first item is now removed.
+  - First pictures of Colsubsidio/Locatel now OCR-eligible (about 3% yield measured); effect not yet verified.
+  - Store photo galleries: ~170 WooCommerce pages had a gallery, none had a second picture. Method closed. The test asked saludmarket (a refused site) once, got 403 and stopped; the test now skips refused sites.
+  - Food: most pictures of products lacking data are already read; growth needs new pictures or text sources. Three helpers researching store brands, beauty brands, food makers.
+  - DIRECTIVES.md updated to item 49 with a compliance table.
+
