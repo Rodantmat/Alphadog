@@ -349,7 +349,7 @@ def parse(text):
         if {"energy_kcal", "fat_g", "carbohydrates_g", "protein_g"} <= {r[0] for r in before}:
             rows = before
         else:
-            rows = [r for r in rows if not re.search(r"menos de|2000|2500", t[r[2]:r[2] + 60])]
+            rows = [r for r in rows if not re.search(r"menos de\s*[|]?\s*\d{2,}|2000\s*[|]?\s*2500", t[r[2]:r[2] + 60])]
     if len({r[0] for r in rows}) < 3:
         return out
     h100 = [x.start() for x in P100.finditer(t)]
