@@ -40,6 +40,24 @@ def single(text, name):
     return None
 
 
+MIXED = re.compile(r"sabor|mezcla|con\b|\by\b|\+|surtid|combo|bebida|galleta|salsa|sopa|snack|barra|crema|helado|dulce de|relleno|preparad|vinagre|instantane|aromatiz|saboriz|mix|flavou?r|sauce|drink", re.I)
+STOPW = {"de", "del", "la", "el", "en", "al", "natural", "puro", "pura", "organico", "organica", "organic", "seleccionado", "seleccionada", "entero", "entera", "molido", "molida", "seco", "seca", "ground", "whole", "grain"}
+
+
+def named(text, name):
+    """'Cúrcuma molida' for a product called 'Badia cúrcuma molida 56 g': one plain clause whose every word is in the product's name."""
+    raw = " ".join(re.sub(r"100\s*%", " ", str(text or "")).split()).strip(" .*_-:")
+    raw = re.sub(r"^(ingredientes?|ingredients?)\W*", "", raw, flags=re.I)
+    if not 3 <= len(raw) <= 45 or re.search(r"[,;/()\[\]\d:|&]|\by\b|\band\b", raw, re.I) or MIXED.search(plain(name)):
+        return None
+    w = [x for x in re.findall(r"[a-z]{3,}", plain(raw))]
+    core = [x for x in w if x not in STOPW]
+    have = re.findall(r"[a-z]{3,}", plain(name))
+    if not core or len(w) > 5 or not all(any(h[:5] == x[:5] for h in have) for x in core):
+        return None
+    return raw[0].upper() + raw[1:]
+
+
 def main():
     import psycopg
     apply_ = "--apply" in sys.argv
@@ -54,8 +72,16 @@ def main():
         s = single(t, name)
         if s:
             got.setdefault(ean, (name, s))
+    store = con.execute(r"""select l.ean, p.name, coalesce(l.specs->>'ingredients_text', l.specs->'Componentes'->>0, l.specs->'Ingredientes'->>0)
+        from cpdb.listings l join cpdb.products p using (ean) join cpdb.product_flags f using (ean)
+        where p.ingredients is null and f.domain = 'food'
+          and length(coalesce(l.specs->>'ingredients_text', l.specs->'Componentes'->>0, l.specs->'Ingredientes'->>0)) between 3 and 90""").fetchall()
+    for ean, name, t in store:
+        s = single(t, name) or named(t, name)
+        if s:
+            got.setdefault(ean, (name, s))
     print("SINGLE", "APPLY" if apply_ else "DRY", json.dumps({"reads": len(rows), "products": len(got)}), flush=True)
-    for e, v in list(got.items())[:40]:
+    for e, v in list(got.items())[::max(1, len(got) // 60)]:
         print("  ONE", e, v, flush=True)
     if apply_:
         for e, (_, s) in got.items():

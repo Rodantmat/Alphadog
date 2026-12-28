@@ -11,6 +11,7 @@ import requests, psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # ext/ocr_reader.py (improved copy)
 import ocr_reader  # noqa: E402
 from nutrition_sanity import sanitize_per100  # noqa: E402
+from single_ingredient import single, named  # noqa: E402
 from match_guards import barcode_mismatch, bad_images  # noqa: E402
 
 SHARD, NSH, MAXP = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
@@ -460,11 +461,15 @@ def recheck(cur):
     cur.execute("""SELECT p.ean, p.name, p.ingredients, p.nutrition, f.domain FROM cpdb.products p LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
                    WHERE p.nutrition->>'source' = 'ocr-v1'
                       OR EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean=p.ean AND r.model='ocr-v1' AND r.result->>'ingredients' = p.ingredients)""")
-    fixed = 0
-    for ean, name, ing, nut, dom in cur.fetchall():
+    fixed, rows = 0, cur.fetchall()
+    cur.execute("CREATE TABLE IF NOT EXISTS cpdb.cleared_log (ean text, ingredients text, nutrition jsonb, at timestamptz DEFAULT now())")
+    for ean, name, ing, nut, dom in rows:
         bad_ing = ing is not None and not good_ingredients(ing, lane_for(dom, name)) and _ocr_text_is(cur, ean, ing)
+        if bad_ing and (single(ing, name) or named(ing, name)):
+            bad_ing = False                     # one-ingredient foods are right with one word
         bad_nut = nut is not None and nut.get("source") == "ocr-v1" and not plausible(dict(nut.get("per_100") or {}), name)
-        if bad_ing or bad_nut:
+        if bad_ing or bad_nut:                  # nothing disappears without a trace
+            cur.execute("INSERT INTO cpdb.cleared_log (ean, ingredients, nutrition) VALUES (%s,%s,%s)", (ean, ing if bad_ing else None, json.dumps(nut) if bad_nut else None))
             cur.execute("""UPDATE cpdb.products SET ingredients = CASE WHEN %s THEN NULL ELSE ingredients END,
                            nutrition = CASE WHEN %s THEN NULL ELSE nutrition END, updated_at=now() WHERE ean=%s""",
                         (bad_ing, bad_nut, ean)); fixed += 1
