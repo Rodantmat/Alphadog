@@ -141,7 +141,7 @@ def main():
     apply_ = len(sys.argv) > 1 and sys.argv[1] == "1"
     db = os.environ["DATABASE_URL"]
     with psycopg.connect(db) as con:
-        rows = con.execute("SELECT ean, coalesce(ingredients,'')='', nutrition IS NULL FROM cpdb.products "
+        rows = con.execute("SELECT ean, coalesce(ingredients,'')='', cpdb.nut_missing(nutrition) FROM cpdb.products "
                            "WHERE ean ~ '^[0-9]{8,14}$' AND NOT (length(ean)=13 AND left(ean,1)='2')").fetchall()
     wanted = {key(e): e for e, a, b in rows if (a or b) and len(key(e)) >= 7 and gtin_ok(e)}
     need = {e: (a, b) for e, a, b in rows}
@@ -190,9 +190,11 @@ def main():
         items = sorted(best_n.items())
         for i in range(0, len(items), 100):
             for ean, r in items[i:i + 100]:
-                if con.execute("SELECT 1 FROM cpdb.products WHERE ean=%s AND nutrition IS NULL FOR UPDATE", (ean,)).fetchone():
-                    new = json.dumps({"per_100": r["nut"], "source": r["source"]})
-                    con.execute("INSERT INTO cpdb.nutrition_fill_log (ean, old_nutrition, new_nutrition, source) VALUES (%s,NULL,%s,%s)", (ean, new, r["source"] + ":full_dump"))
+                new = json.dumps({"per_100": r["nut"], "source": r["source"]})
+                # an empty slot takes any table; a table the app cannot score is replaced only by one it can
+                if con.execute("SELECT 1 FROM cpdb.products WHERE ean=%s AND (nutrition IS NULL OR (cpdb.nut_missing(nutrition) "
+                               "AND coalesce(nutrition->>'quality','') <> 'suspect' AND NOT cpdb.nut_missing(%s::jsonb))) FOR UPDATE", (ean, new)).fetchone():
+                    con.execute("INSERT INTO cpdb.nutrition_fill_log (ean, old_nutrition, new_nutrition, source) SELECT ean, nutrition, %s, %s FROM cpdb.products WHERE ean=%s", (new, r["source"] + ":full_dump", ean))
                     con.execute("UPDATE cpdb.products SET nutrition=%s, updated_at=now() WHERE ean=%s", (new, ean))
                     nn += 1
             con.commit()

@@ -15,6 +15,9 @@ Every write is logged with the old value in cpdb.nutrition_fill_log (source jumb
   python ext/nutrition_specs_job.py [--dry] [--show N]        (DATABASE_URL)
 """
 import collections, json, os, re, sys
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from nut_rules import nut_missing  # noqa: E402
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from nutrition_sanity import sanitize_per100
@@ -165,7 +168,7 @@ WITH c AS (
   SELECT DISTINCT ON (l.ean) l.ean, l.specs, p.name, p.category
   FROM cpdb.listings l JOIN cpdb.products p ON p.ean = l.ean
   WHERE l.source IN ('jumbo','metro','intl_jumbocolombia_com') AND l.specs ? 'Energía (kCal)'
-    AND (p.nutrition IS NULL OR (p.nutrition->'per_100' IS NULL AND p.nutrition->'energy_kcal' IS NULL))
+    AND cpdb.nut_missing(p.nutrition)
   ORDER BY l.ean, l.source, l.crawled_at DESC)
 SELECT c.ean, c.specs, c.name, c.category,
        coalesce((SELECT jsonb_agg(r.result) FROM cpdb.label_reads r WHERE r.ean = c.ean), '[]'::jsonb)
@@ -205,11 +208,13 @@ def main():
             if dry:
                 continue
             with con.transaction():
-                old = con.execute("SELECT nutrition FROM cpdb.products WHERE ean=%s AND (nutrition IS NULL OR "
-                                  "(nutrition->'per_100' IS NULL AND nutrition->'energy_kcal' IS NULL)) FOR UPDATE", (ean,)).fetchone()
+                old = con.execute("SELECT nutrition FROM cpdb.products WHERE ean=%s AND cpdb.nut_missing(nutrition) "
+                                  "AND coalesce(nutrition->>'quality','') <> 'suspect' FOR UPDATE", (ean,)).fetchone()
                 if old is None:
                     continue
                 merged = {**(old[0] or {}), **new}
+                if isinstance((old[0] or {}).get("per_100"), dict) and nut_missing(merged):
+                    continue       # a table the app cannot score is replaced only by one it can
                 con.execute("INSERT INTO cpdb.nutrition_fill_log (ean, old_nutrition, new_nutrition, source, applied_at) "
                             "VALUES (%s,%s,%s,%s,now())",
                             (ean, None if old[0] is None else Jsonb(old[0]), Jsonb(merged), "jumbo_specs:" + rule))

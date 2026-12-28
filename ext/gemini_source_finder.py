@@ -163,7 +163,7 @@ def main():
     cur.execute("""CREATE TABLE IF NOT EXISTS cpdb.found_domains (domain text PRIMARY KEY, hits int DEFAULT 0, first_seen timestamptz DEFAULT now())""")
     load_refused(cur)
     cur.execute("""SELECT p.ean, p.name, p.brand FROM cpdb.products p
-                   WHERE (p.ingredients IS NULL OR p.nutrition IS NULL) AND NOT (left(p.ean,1)='2' AND length(p.ean)=13)
+                   WHERE (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition)) AND NOT (left(p.ean,1)='2' AND length(p.ean)=13)
                      AND NOT EXISTS (SELECT 1 FROM cpdb.source_finder s WHERE s.ean=p.ean)
                    ORDER BY CASE WHEN coalesce(p.category,'') ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|carne|embutido|enlatado|salsa|condimento|cafe|arroz|pasta|harina|leche|yogur|queso|jugo|gaseosa|chocolate|helado|congelado|suplement|vitamin|formula infantil|compota|mascota'
                                  OR coalesce(p.name,'') ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolate|cafe|atun|avena|harina|bebida|gaseosa|snack|arequipe|mermelada|vitamina|proteina'

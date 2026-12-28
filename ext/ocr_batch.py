@@ -69,7 +69,9 @@ WITH need AS (
          OR u.url LIKE 'https://colsubsidio.vteximg.com.br/%%' OR u.url LIKE 'https://locatelcolombia.vteximg.com.br/%%')
 ), fresh AS (
   SELECT i.* FROM imgs i
-  WHERE NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = i.ean AND r.image_url = i.url)
+  -- a failed download or reader error is not a read: tried again 2 days apart, 3 tries in all
+  WHERE NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = i.ean AND r.image_url = i.url
+                    AND NOT (r.result ? 'error' AND r.read_at < now() - interval '2 days' AND coalesce((r.result->>'tries')::int, 1) < 3))
 ), tried AS (
   -- products whose earlier photos showed no label text go to the back of the queue (front-of-pack only)
   SELECT r.ean, count(*) n_fail FROM cpdb.label_reads r JOIN need2 USING (ean)
@@ -558,7 +560,9 @@ def main():
                     stats["nut_rejected"] += 1
                     r["nutrition_rejected"] = True
                 cur.execute("""INSERT INTO cpdb.label_reads (ean, image_url, model, result) VALUES (%s,%s,%s,%s)
-                    ON CONFLICT (ean, image_url) DO UPDATE SET result=EXCLUDED.result, model=EXCLUDED.model, read_at=now()""",
+                    ON CONFLICT (ean, image_url) DO UPDATE SET model=EXCLUDED.model, read_at=now(),
+                      result=EXCLUDED.result || CASE WHEN EXCLUDED.result ? 'error'
+                        THEN jsonb_build_object('tries', coalesce((cpdb.label_reads.result->>'tries')::int, 1) + 1) ELSE '{}'::jsonb END""",
                             (ean, url, MODEL, json.dumps(r, ensure_ascii=False).replace("\\u0000", "")))
                 if barcode_mismatch(ean, r.get("ocr_text")):   # the label of another product: keep the read, fill nothing
                     cur.execute("UPDATE cpdb.label_reads SET result = result || '{\"barcode_mismatch\": true}' WHERE ean=%s AND image_url=%s", (ean, url))

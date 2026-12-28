@@ -156,7 +156,7 @@ def probe_templates(host, eans, found, stats):
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     rows = con.execute("""select ean, name from cpdb.products
-        where ean ~ '^\\d{8,14}$' and (ingredients is null or nutrition is null or nutrition = '{}'::jsonb)
+        where ean ~ '^\\d{8,14}$' and (ingredients is null or cpdb.nut_missing(nutrition))
         order by (category ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|congelad|panader|carnes|fruver|bebe') desc,
                  n_sources desc, ean offset %s limit %s""", (OFFSET, COUNT)).fetchall()
     names = dict(rows); eans = [r[0] for r in rows]

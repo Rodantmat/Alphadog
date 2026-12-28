@@ -88,7 +88,7 @@ def main():
         print("nothing to do"); return
     rows = q("""select ean, name, coalesce(category,'') from cpdb.products p
         where ean ~ '^\\d{8,14}$' and length(coalesce(name,'')) >= 6
-          and (ingredients is null or nutrition is null or nutrition = '{}'::jsonb)
+          and (ingredients is null or cpdb.nut_missing(nutrition))
           and not exists (select 1 from cpdb.img_search_log s where s.ean = p.ean)
           and not exists (select 1 from cpdb.source_finder f where f.ean = p.ean)
           and not exists (select 1 from cpdb.listings l where l.ean = p.ean and l.source in ('img_search','img_api','web_found'))

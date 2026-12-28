@@ -1,0 +1,31 @@
+name: cpdb-ocr-tool
+# One-off reader tools that need the OCR libraries (audits, re-reads). cmd runs from the repo root.
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: "label for this run"
+        required: true
+      cmd:
+        description: "command, e.g. python ext/gate_audit.py 400"
+        required: true
+run-name: cpdb-ocr-tool ${{ inputs.id }}
+permissions:
+  contents: read
+jobs:
+  tool:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ext
+      - name: Install OCR
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-spa >/dev/null
+          pip install -q requests "psycopg[binary]" pytesseract opencv-python-headless numpy rapidocr rapidocr_onnxruntime onnxruntime
+      - name: Run
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CMD: ${{ inputs.cmd }}
+        run: bash -c "$CMD"

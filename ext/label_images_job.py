@@ -107,7 +107,7 @@ def dump_worker(src, want, q):
 def stage_dumps(con, limit, write):
     run_id = f"off-{os.environ.get('GITHUB_RUN_ID', 'local')}"
     rows = con.execute("""SELECT p.ean FROM cpdb.products p JOIN cpdb.product_flags f ON f.ean = p.ean
-                          WHERE f.domain IN ('food','pet','supplement') AND p.nutrition IS NULL""").fetchall()
+                          WHERE f.domain IN ('food','pet','supplement') AND cpdb.nut_missing(p.nutrition)""").fetchall()
     want = {e.lstrip("0"): e for (e,) in rows if exact_code(e)}
     print(json.dumps({"products_without_nutrition": len(rows), "with_exact_barcode": len(want)}), flush=True)
     q = mp.Queue()
@@ -148,7 +148,7 @@ def gallery_of(html):
 def stage_gallery(con, n):
     rows = con.execute("""
         WITH t AS (SELECT p.ean FROM cpdb.products p JOIN cpdb.product_flags f ON f.ean = p.ean
-                   WHERE f.domain IN ('food','pet','supplement') AND p.nutrition IS NULL),
+                   WHERE f.domain IN ('food','pet','supplement') AND cpdb.nut_missing(p.nutrition)),
         c AS (SELECT l.source, l.link, count(*) OVER (PARTITION BY l.source) tot,
                      row_number() OVER (PARTITION BY l.source ORDER BY random()) rn
               FROM cpdb.listings l JOIN t USING (ean)
