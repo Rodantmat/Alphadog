@@ -341,7 +341,9 @@ async function saveSelectedSlips(){
       if(Object.keys(realMultFlexTiers).length===0)realMultFlexTiers=null;
     }
     const computedMult=recomputeMultiplier(orig.source_key,orig.entry_mode,keptLegs.length,keptLegs);
-    return {...orig, legs:keptLegs, slip_size:keptLegs.length, slip_type:keptLegs.length+'-pick',
+    // X2 slips: mark the legs when a multiplier field was really typed (not the pre-filled estimate) - the grader then uses his number
+    const x2Typed=orig.x2&&Array.from(realMultInputs).some(inp=>inp.value&&inp.value!==inp.defaultValue);
+    return {...orig, legs:x2Typed?keptLegs.map(l=>({...l,x2_typed:true})):keptLegs, slip_size:keptLegs.length, slip_type:keptLegs.length+'-pick',
       estimated_multiplier:computedMult||orig.estimated_multiplier,
       real_multiplier:realMult,
       real_multiplier_flex_tiers:realMultFlexTiers,
