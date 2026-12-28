@@ -104,7 +104,7 @@ function markPP(l, ix) {
   else if (res) { l.pp_now = want; l.live_now = "ok"; }
   else {
     const same = cand.find(r => near(r.line, line));
-    const fav = !same || same.odds !== "standard" ? favLine(l, cand.filter(r => r.odds === want)) : null;
+    const fav = !same || same.odds !== "standard" ? favLine(l, cand.filter(r => r.odds === want)) || tolLine(l, cand.filter(r => r.odds === want)) : null;
     if (fav && want === "standard") { adjustTo(l, fav); l.pp_now = "standard"; l.live_now = "adjusted";
       const tip = (l.link && l.link.tip_utc) || l.official_game_time_utc || null;
       l.link = { ids: { odds_type: want, projection_id: fav.id }, line: fav.line, side: sideOf(l) === "less" ? "u" : "o", tip_utc: tip };
