@@ -82,17 +82,24 @@ MK = {"points": "points", "rebounds": "rebounds", "assists": "assists", "threes"
 
 # ------------------------------------------------------------------ extracts
 def q_legs(a, b, disc):
-    apps = ",".join(f"('{n}',{c})" for n, c in CODE.items())
-    df = q(f"""SELECT l.game_date::text d, l.app, l.name_key nk, l.player_id pid, l.prop, l.line::float8 line, l.side, l.mult::float8 m, l.team, l.game_id,
- l.p_mkt::float8 p_mkt, coalesce(s.combo_status,s.status) st, f.p_win::float8 p_win
- FROM nba_research.x2_legs l JOIN (VALUES {apps}) ac(app,code) ON ac.app=l.app
- JOIN nba_research.x2_settle_legs s ON s.game_date=l.game_date AND s.app=l.app AND s.name_key=l.name_key AND s.prop=l.prop AND s.line=l.line AND s.side=l.side
- JOIN nba_research.x2_final2_names n ON n.name_key=l.name_key JOIN nba_research.x2_final2_props p ON p.prop=l.prop
- JOIN nba_research.x2_final2_scores f ON f.app=ac.code AND f.game_date=l.game_date AND f.nk_id=n.nk_id AND f.prop_id=p.prop_id AND f.line=l.line AND f.side=l.side
- WHERE l.game_date>='{a}' AND l.game_date<'{b}' AND s.game_date>='{a}' AND s.game_date<'{b}' AND f.game_date>='{a}' AND f.game_date<'{b}'
- AND l.is_alt IS NOT TRUE AND l.line_type IN ('regular','lower_payout','higher_payout') AND l.line>0 AND l.playable IS NOT FALSE
- AND coalesce(f.defect,0)=0 AND f.p_win IS NOT NULL
- AND (l.game_date<'2026-07-01' OR (l.side_status=1 AND l.special=0 AND l.prediction_market IS NOT TRUE))""")
+    apps = ",".join(f"'{n}'" for n in CODE)
+    rng_ = f"game_date>='{a}' AND game_date<'{b}'"
+    L = q(f"""SELECT game_date::text d, app, name_key nk, player_id pid, prop, line::float8 line, side, mult::float8 m, team, game_id, p_mkt::float8 p_mkt
+ FROM nba_research.x2_legs WHERE app IN ({apps}) AND {rng_} AND is_alt IS NOT TRUE AND line_type IN ('regular','lower_payout','higher_payout')
+ AND line>0 AND playable IS NOT FALSE AND (game_date<'2026-07-01' OR (side_status=1 AND special=0 AND prediction_market IS NOT TRUE))""")
+    if not len(L):
+        return L
+    S_ = q(f"""SELECT game_date::text d, app, name_key nk, prop, line::float8 line, side, coalesce(combo_status,status) st
+ FROM nba_research.x2_settle_legs WHERE app IN ({apps}) AND {rng_}""")
+    F = q(f"""SELECT f.game_date::text d, f.app code, n.name_key nk, p.prop, f.line::float8 line, f.side::text side, f.p_win::float8 p_win
+ FROM nba_research.x2_final2_scores f JOIN nba_research.x2_final2_names n USING (nk_id) JOIN nba_research.x2_final2_props p USING (prop_id)
+ WHERE f.app IN (0,1,2,3,4) AND f.game_date>='{a}' AND f.game_date<'{b}' AND coalesce(f.defect,0)=0 AND f.p_win IS NOT NULL""")
+    F["app"] = F.code.map({c: n for n, c in CODE.items()})
+    for t in (L, S_, F):
+        t["line"] = t.line.round(2)
+        t["side"] = t.side.str.strip()
+    key = ["d", "app", "nk", "prop", "line", "side"]
+    df = L.merge(S_.drop_duplicates(key), on=key).merge(F.drop(columns=["code"]).drop_duplicates(key), on=key)
     if len(df):
         df = df.drop_duplicates(["d", "app", "nk", "prop", "line", "side"])
         bad = (df.app == "prizepicks") & pd.Series([(r.d, r.nk, r.prop, r.line) in disc for r in df.itertuples()], index=df.index)
