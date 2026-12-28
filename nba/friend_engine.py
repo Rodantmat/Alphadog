@@ -1186,6 +1186,47 @@ def grade():
         conn.rollback()
 
 
+def grade_saved_x2(conn, sid, d, legs, today):
+    """a saved copy of an X2_ slip (main_ui/x2_pages.js x2Save). If the owner's row still has exactly these legs and is graded, its stored profit is
+    used; if the row changed after the save (or was dropped), the frozen legs are settled with the same function (final_slips_build.x2_grade_legs).
+    -> 1 graded, 0 left pending (retried next run). Never touches another saved slip."""
+    try:
+        with conn.transaction():      # savepoint: a failure here cannot undo the other slips
+            import final_slips_build as B
+            gl = [x["g"] for x in legs]
+            app, tag = APP_KEY, gl[0]["x2"]
+            key = lambda l: (l["nk"], l["x2prop"], round(float(l["line"]), 2), "O" if l["side"] == "Over" else "U")
+            status = "coalesce(combo_status, status)::text" if conn.execute(
+                "select 1 from information_schema.columns where table_schema='nba_research' and table_name='x2_settle_legs' and column_name='combo_status'").fetchone() else "status::text"
+            settled = {(nk, pr, round(float(ln), 2), sd): s for nk, pr, ln, sd, s in conn.execute(
+                f"select name_key, prop, line::float8, side::text, {status} from nba_research.x2_settle_legs where game_date=%s and app=%s and name_key = any(%s)",
+                (d, app, [l["nk"] for l in gl])).fetchall()}
+            row = conn.execute("select status, profit::float, legs from nba_score.final_slips where game_date=%s and app=%s and cand=%s", (d, app, tag["cand"])).fetchone()
+            same = False
+            if row and row[0] == "graded" and row[1] is not None:
+                rl = row[2] if isinstance(row[2], list) else json.loads(row[2])
+                same = sorted(map(key, rl)) == sorted(map(key, gl))
+            if same:
+                profit = row[1]
+            else:
+                if (today - d).days < B.X2_PERIOD_WAIT_D and any(settled.get(key(l)) == "N" for l in gl):
+                    log(f"saved {d} {tag['cand']}: a leg is not gradable yet")
+                    return 0
+                g = B.x2_grade_legs(app, tag["structure"], gl, settled)
+                if g is None:
+                    log(f"saved {d} {tag['cand']}: no x2 settlement row yet")
+                    return 0
+                profit = g[2]
+            for x, l in zip(legs, gl):
+                x["hit"] = {"W": 1, "L": 0}.get(settled.get(key(l)))
+            conn.execute("UPDATE nba_friend.saved SET legs=%s::jsonb, status='graded', hits=%s, payout=%s, profit=%s, graded_at=now() WHERE id=%s",
+                         (json.dumps(legs), sum(x["hit"] == 1 for x in legs), profit + 1.0, profit, sid))
+            return 1
+    except Exception as e:  # noqa: BLE001
+        log(f"saved X2 slip {sid} not graded: {type(e).__name__}: {e}")
+        return 0
+
+
 def grade_saved(conn, today):
     """owner 2026-11-11 (from 11-12): the slips Jon SAVED on his page (nba_friend.saved - his own legs, swaps, X'd legs, Flex / Power) are graded here;
     a leg with no box score (did not play) or a push stays hit=None and is voided by the app's own payout rule. Friend tier only (Jessi has no save table)."""
