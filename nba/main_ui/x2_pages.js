@@ -12,6 +12,7 @@ const CODE = { UVF4: "A", UV2: "B", PP4F: "C", PP3P: "D", F2: "E", F3: "F", S1: 
 export const JESSI_X2_APPS = ["prizepicks", "sleeper", "fliff"];
 export const JON_X2_APPS = ["prizepicks", "underdog", "sleeper", "fliff"];
 const TOP_N = 4, UD_CAP = 7, STEP = 25;
+export const JESSI_MAX = 3;   // owner 2026-11-18 "$3 max per app", confirmed 2026-12-27 23:43: Jessi's bet follows his ladder but never goes above $3
 const DROP_STATUS = ["dropped", "cancelled", "removed", "pulled"];
 const PROP = { threes_made: "3-pointers made", points_q1: "1Q points", rebounds_q1: "1Q rebounds", assists_q1: "1Q assists", points_h1: "1H points",
   pra_h1: "1H pts+rebs+asts", pra: "pts+rebs+asts", pts_reb: "pts+rebs", pts_ast: "pts+asts", reb_ast: "rebs+asts", stocks: "steals+blocks" };
@@ -151,10 +152,11 @@ export async function x2Jessi(sql, cfg, today, labels, order, save) {
   const lad = ladder(dayDollars(all.filter(s => s.d < today && graded(s))), cfg.maxUnit);
   const unit = all.reduce((u, s) => (s.d === today && s.stake > u ? s.stake : u), 0) || lad.unit;   // today's rows fix today's unit
   const done = mine.filter(s => s.d < today && graded(s));
+  const hers = u => Math.min(u, JESSI_MAX), won = s => hers(s.stake || 1) * s.profit;   // her own bet on the slip
   const units = {};
-  for (const a of order) units[a] = { unit, capped: lad.capped, acc: r2(done.filter(s => s.app === a).reduce((t, s) => t + dollars(s), 0)), units_won: r2(lad.acc), next_at: lad.next_at, down_below: lad.down_below };
+  for (const a of order) units[a] = { unit: hers(unit), capped: lad.capped || unit >= JESSI_MAX, acc: r2(done.filter(s => s.app === a).reduce((t, s) => t + won(s), 0)), units_won: r2(lad.acc), next_at: lad.next_at, down_below: lad.down_below };
   const gm = await games(sql, today, today), now = Date.now();
-  const list = mine.filter(s => s.d === today && s.show).map(s => ({ s, v: Object.assign(viewSlip(s, labels, gm, now), { bet: s.stake || unit }) }));
+  const list = mine.filter(s => s.d === today && s.show).map(s => ({ s, v: Object.assign(viewSlip(s, labels, gm, now), { bet: hers(s.stake || unit) }) }));
   if (save) await remember(sql, "nba_jessi", today, list);
   return { slips: list.map(x => x.v), units, since };
 }
