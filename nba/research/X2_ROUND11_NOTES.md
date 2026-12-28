@@ -116,12 +116,26 @@
 - ~15 min after our 21:19 capture 13% of PP picks have no standard line and 5% moved; by ~20 min before tip 28% and 13%. Mostly steals/blocks/threes at low lines, re-typed our way.
 - 3-Power ROI 33 -> 25 and 4-Flex 34 -> 28 if placed near tip with the publisher's fallback (intervals include 0). Gone legs hit 64.8, survivors 58.6 (not significant). UD and Fliff: 2-5% gone, no matter.
 - Idea: log PP board at +5/+15/+60 min to measure the placing window (needs owner OK).
+## RESTATE11 - done 12-28. Agent's figures, not re-checked
+- 13 rejected or weak sets re-judged with the price restored: none rescued. UV 3-pick Standard and 5-Flex now fail (second half turns negative).
+- PAPER: Sleeper blend 2-pick (SL2) +22 raw 26-27, both halves positive, expectation +3 [-11,+17]; Sleeper S1 -4 [-18,+10]; Betr 3-pick +13 raw, expectation -17 [-34,-1]. No live Sleeper or Betr set justified.
+- Next: BLEND11 (SL2 blend on Betr, rule fixed first, 25-26 season available).
+## PERMOD11 - done 12-28. Agent's figures, not re-checked. NO GAIN
+- New period model: better log loss (50/50 -19.0e-4 [-27.1,-11.1], both halves) but worse picks: UV2 25.4 -> 16.3, UVF4 64.5 -> 40.2. Added top-10 legs hit 50.3, dropped 55.9. Keep current p_win for period legs. Period claims >= 65% overclaim -7.1 [-13.1,-1.9] (seen after looking).
+- PATTERN: a more accurate probability has not meant better picks in 26-27 (DRIFT11, PERMOD11, Sleeper blend). Bears on the open repair decision -> PARADOX11.
+## PARADOX11 - done 12-28 ~09:3x UTC. Agent's figures, not re-checked. Recommendation to restore the price STANDS
+- Price reversal of last month is ordinary luck (p .11; a better version shows worse ROI in 38% of 28-day windows). Price is no worse in the top 20; claimed edge realised equal or better in all four periods. The period model is truly worse in its tail: stays rejected.
+- Keep / restore all / full-game only: pooled ROI 10.6 / 17.5 / 18.2; 26-27 28.3 / 29.3 / 34.7; chance best 15 / 35 / 50% (judgement). Full-game only was found after looking and has no patch: PAPER.
+- New gate for any probability change: log loss on the top 20 and positive-value legs, not only on all legs.
+## BLEND11 - done 12-28. Agent's figures, not re-checked. NOT CONFIRMED: Sleeper blend is luck
+- Same rule on six untouched cells (Betr 25-26, 26-27; UD and PP 24-25, 25-26): slips +2.1 [-3.2,+7.4], blend ROI -0.9; legs +1.2 [-0.9,+3.4]. Fails the pre-set tests. SL2 dropped from PAPER.
+- Cause on Sleeper: long multipliers (>= 2.1x) claim 47.2, hit 37.2 (seen after looking, one season).
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
 2 POOL11 hierarchical pooling of residual edge; which live sets are real; when to retire or scale a set - CLOSED (no ranking gain; pause rule PAPER, needs owner)
 3 OFFER11 which legs get offered: selection, rounding, who copies whom, first listing, thin menus - CLOSED (no gain)
 4 PROXY11 PP anchor and Fliff favourites rebuilt from sportsbooks on 24-25 and 25-26, and playoffs - CLOSED (stand-ins fail; 4 of 6 sets have 60 days only)
-5 Gemini new-angle pass (quota error 429 at 05:15 UTC 12-28, retry each check); 429 again 06:12 and 07:28 UTC (3 models) - OPEN
+5 Gemini new-angle pass (quota error 429 at 05:15 UTC 12-28, retry each check); 429 again 06:12 and 07:28 UTC (3 models), 09:09 UTC - OPEN
 6 COMBO11 joint model of two stats of one player (copula) for combo props - CLOSED (no gain)
 7 PERIOD11 quarter-1 / first-half markets as their own rank family (small lines, separate model); plus period combos from parts - STOPPED (was stuck on a web permission prompt; main questions answered by coord/ud.py, ATTRIB11, PERBASE11; period model for combos still OPEN)
 8 Rank by probability that p_win is right (conformal selection), not by p_win - CLOSED (uncertainty penalty no gain, IDEA9A)
@@ -154,4 +168,10 @@
 35 LINEMON11 app's own line move after our pick (lowered vs raised) as an edge monitor without outcomes, per set - CLOSED (no gain; place PP first)
 36 ODDSFAIL11 odds step fails completely -> X2 slips blocked until 60 min before tip: small fallback - READY, owner OK needed, not urgent
 37 PPGONE11 what PrizePicks does to our picks before tip (27% gone or re-typed): direction, timing, results if not placeable - CLOSED (no rule; place at once)
-38 PERMOD11 a proper model for first-half and first-quarter legs (half of the Underdog picks, no book price): rotation, period shares, joint combos - RUNNING
+38 PERMOD11 a proper model for first-half and first-quarter legs (half of the Underdog picks, no book price): rotation, period shares, joint combos - CLOSED (no gain)
+39 RESTATE11 Sleeper, Betr and other rejected or weak sets were judged on scores that lacked the book price since 11-22: re-judge with the price restored - CLOSED (none rescued; Sleeper blend PAPER)
+40 BLEND11 Sleeper blend rule (mean of p_win and baseline) applied unchanged to Betr and to the other apps' past seasons - CLOSED (not confirmed; Sleeper blend dropped)
+41 PARADOX11 why more accurate probabilities do not give better picks in 26-27: selection, multiplier, noise; what should the ranking target be; bears on the price repair - CLOSED (luck; restore stands)
+42 price for full-game legs only against all legs: forward paper comparison once the price is restored - OPEN (after owner decision)
+43 TRACK11 separate paper tracker for the open PAPER ideas (4-pick Standard, price on full-game legs only, max 2 a set, PP closing health line, Sleeper long-multiplier shrink), own table, no touch on live files - RUNNING (prepare only)
+44 SLMULT11 Sleeper long-multiplier overclaim: fixed shrink, forward only - part of 43
