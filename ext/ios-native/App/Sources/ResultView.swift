@@ -858,7 +858,17 @@ struct AlternativesCard: View {
 
     private func load() async {
         loading = true; offline = false; failed = false
-        let (r, off) = await API.alternatives(ean, mode: mode)
+        var (r, off) = await API.alternatives(ean, mode: mode)
+        // The server does not know a guest's profile: every swap is checked against it before it is shown.
+        if var res = r, store.profile.filterCount(consent: store.consent) > 0 {
+            var safe: [AltItem] = []
+            for a in res.items {
+                if let fit = await API.fetchFit(a.ean, profile: store.profile, consent: store.consent),
+                   !fit.hardFail, fit.rows.isEmpty, fit.unknown.isEmpty { safe.append(a) }
+            }
+            res.items = safe
+            r = res
+        }
         offline = off; failed = (r == nil && !off); result = r
         loading = false
     }

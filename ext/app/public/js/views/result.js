@@ -433,6 +433,16 @@ function storesDrawer(vm) {
 }
 
 /* ---------- alternativas (GET /api/alternatives/:ean?mode=easy|score) ---------- */
+/** Keeps only the swaps that were checked against the profile and have no clash and nothing left unknown. */
+export async function safeSwaps(items, fit) {
+  const ok = await Promise.all(items.map(async (a) => {
+    const f = await fit(a.ean).catch(() => null);
+    if (!f || !f.personal) return false;
+    const pm = fromServerPersonal(f.personal);
+    return !pm.hardFail && !pm.rows.length && !pm.unknown.length;
+  }));
+  return items.filter((_, i) => ok[i]);
+}
 async function loadAlternatives(vm, card, ctx, sh, pm, sel) {
   let mode = sessionStorage.getItem('ads.altmode') || 'easy';
   const signedIn = !!store.user();
@@ -445,7 +455,12 @@ async function loadAlternatives(vm, card, ctx, sh, pm, sel) {
     if (!signedIn && sel && (pm.hardFail || pm.rows.length)) { if (!CONFIG.authEnabled) { card.hidden = true; return; } mount(body, h('p', { class: 'muted' }, t('alt.need_account'))); return; }
     const r = await api.fetchAlternatives(vm.ean, mode); if (current !== sh) return;
     if (!r.ok) { mount(body, h('p', { class: 'muted' }, t('alt.' + (r.missing ? 'soon' : r.offline ? 'offline' : 'err')))); return; }
-    const items = r.data.alternatives || [];
+    let items = r.data.alternatives || [];
+    // Sin cuenta el servidor no conoce tu perfil: cada cambio propuesto se revisa contra tus filtros antes de mostrarlo.
+    if (!signedIn && sel && items.length) {
+      items = await safeSwaps(items, (ean) => api.fetchFit(ean, store.profile(), !!store.consent()));
+      if (current !== sh) return;
+    }
     if (!r.data.shown && !items.length) { mount(body, h('p', null, r.data.reason === 'already_good' ? t('alt.already_good') : t('alt.empty'))); return; }
     if (!items.length) { mount(body, h('p', null, t('alt.empty'))); return; }
     const list = h('div', { class: 'carousel', role: 'list', tabindex: '0', 'aria-label': t('alt.title') }, items.map((a) => altCard(a, ctx)));
