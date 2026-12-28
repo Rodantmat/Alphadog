@@ -56,7 +56,7 @@ def split_cand(cand):
 def load(c, d):
     """builder-set rows of the slate (legacy U4/UV*/P2/SL4/FL4/BT4 handled separately)."""
     cols = "app,cand,structure,legs,legs_orig,stake,payout_note,board_built_at,built_at,status,hits,voids,profit,graded_at,recheck"
-    rows = c.execute(f"select {cols} from nba_score.final_slips where game_date=%s order by app,cand", (d,)).fetchall()
+    rows = c.execute(f"select {cols} from nba_score.final_slips where game_date=%s and left(cand,3)<>'X2_' order by app,cand", (d,)).fetchall()
     out = []
     for r in rows:
         x = dict(zip(cols.split(","), r)); x["set"], x["stage"], x["idx"] = split_cand(x["cand"]); out.append(x)
