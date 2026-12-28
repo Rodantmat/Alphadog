@@ -3,24 +3,25 @@
   "script_version": "alphadog-prizepicks-nba-producer-v1.0.0",
   "sport": "nba",
   "league_id": 7,
-  "fetched_at": "2026-12-27T20:02:50Z",
+  "fetched_at": "2026-12-28T21:17:59Z",
   "egress": {
-    "ip": "47.89.158.90",
-    "city": "Virginia Beach",
-    "region": "Virginia",
+    "ip": "72.199.241.56",
+    "hostname": "ip72-199-241-56.sd.sd.cox.net",
+    "city": "San Diego",
+    "region": "California",
     "country": "US",
-    "loc": "36.8529,-75.9780",
-    "org": "AS45102 Alibaba (US) Technology Co., Ltd.",
-    "postal": "23451",
-    "timezone": "America/New_York",
+    "loc": "32.7157,-117.1647",
+    "org": "AS22773 Cox Communications, LLC",
+    "postal": "92101",
+    "timezone": "America/Los_Angeles",
     "readme": "https://ipinfo.io/missingauth"
   },
   "proxy_used": true,
-  "rows": 9681,
-  "row_count": 9681,
+  "rows": 3871,
+  "row_count": 3871,
   "total_pages": 1,
-  "future_pickable": 9681,
-  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
+  "future_pickable": 3871,
+  "chosen_url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
   "candidates": [
     {
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
@@ -33,26 +34,29 @@
       "url": "https://api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 403,
-      "bytes": 5663,
+      "bytes": 480,
       "error": "blocked"
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=1000&single_stat=true",
       "attempt": 1,
-      "http_status": 403,
-      "bytes": 94,
-      "error": "blocked"
+      "http_status": 200,
+      "bytes": 4544699,
+      "total_pages": 1,
+      "ok": true,
+      "rows": 3871,
+      "future_pickable": 3871
     },
     {
       "url": "https://partner-api.prizepicks.com/projections?league_id=7&per_page=5000",
       "attempt": 1,
       "http_status": 200,
-      "bytes": 11321859,
+      "bytes": 4544677,
       "total_pages": 1,
       "ok": true,
-      "rows": 9681,
-      "future_pickable": 9681
+      "rows": 3871,
+      "future_pickable": 3871
     }
   ],
-  "github_run_id": "52163654551"
+  "github_run_id": "52387251384"
 }
