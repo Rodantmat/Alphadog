@@ -77,6 +77,24 @@ def tips_for(conn, d):
     return t, (min(t.values()) if t else None)
 
 
+def injury_status(conn, d, asof):
+    """pid -> latest report status <= asof (same source and name matching as below), for the X2 branch."""
+    snap = {}
+    for pn, st, ts in conn.execute("""select distinct on (player_name) player_name, status, snapshot_ts from nba_daily.injury_report_snapshots
+        where game_date=%s and snapshot_ts<=%s and status<>'NOT_YET_SUBMITTED' order by player_name, snapshot_ts desc""", (d, asof)):
+        if "," in pn: last, first = pn.split(",", 1)
+        else: first, last = pn.rsplit(" ", 1) if " " in pn else ("", pn)
+        snap[key(last) + key(first)] = st
+    plr = {pid: (key(ln) + key(fn), key(fn) + key(ln))
+           for pid, fn, ln in conn.execute("select replace(player_id,'nba_',''), first_name, last_name from nba_ref.players")}
+    force = set(filter(None, os.environ.get("FORCEOUT", "").split(",")))
+
+    def status(pid):
+        if pid in force and (DRY or TEST): return "Out"
+        return next((snap[k] for k in plr.get(pid, ()) if k in snap), None)
+    return status
+
+
 def process_date(conn, d, asof, now, Tfor):
     """Tfor(slip dict) -> T label or None. Returns (n_processed, n_changed)."""
     if not DRY:
@@ -89,6 +107,13 @@ def process_date(conn, d, asof, now, Tfor):
     stw = "" if (os.environ.get("ANYSTATUS") and DRY) else "and status='pending'"
     rows = conn.execute(f"select app, cand, structure, legs, {sel_cols} from {TBL} where game_date=%s {stw} order by app, cand", (d,)).fetchall()
     allc = bool(os.environ.get("ALLCANDS"))
+    if any(r[1].startswith("X2_") for r in rows):          # X2_ rows follow their own plan (x2_fallback.py); every other row: unchanged
+        rows = [r for r in rows if not r[1].startswith("X2_")]
+        try:
+            import x2_fallback
+            x2_fallback.process(conn, TBL, d, asof, now, Tfor, injury_status(conn, d, asof), DRY)
+        except Exception as e:  # noqa: BLE001 - the X2 branch must never stop the other rows
+            print(f"::warning::X2 recheck of {d} failed: {type(e).__name__}: {e}"[:400])
     slips = [dict(app=a, cand=c, st=s, legs=l, orig=json.loads(json.dumps(l)), lo=lo, rc=rc if isinstance(rc, list) else [], set=re.sub(r"_\d+$", "", c)) for a, c, s, l, lo, rc in rows]
     slips = [s for s in slips if allc or s["set"] in SETS]
     for s in slips: s["T"] = Tfor(s)
