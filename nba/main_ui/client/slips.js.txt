@@ -166,6 +166,7 @@ function x2Reset(slip,slipIdx){
   if(still.length)x2Apply(slip,slipIdx,still);
 }
 function takeBestPoolLeg(keptLegs,slip,removed){
+  if(slip&&slip.final_slip&&String(slip.final_slip.cand||'').startsWith('X2_')){slip._legGoneDrop=true;return null}   // no bank was read: never a generic sub
   {const rule=legGoneRule(slip);
    if(rule==='drop'){slip._legGoneDrop=true;return null}
    if(rule==='shrink'){slip._legGoneShrink=true;return null}}
