@@ -86,7 +86,10 @@ export function withFinalRows(eng, rows) {
 export function finalAdvice(s, unit) {
   const w = Number(s.stake || 0), st = (Math.round(w * 100) / 100).toFixed(2);
   if (s.role !== "PRIMARY") return { label: `SHADOW ${st}u - tracked only, do not place`, play_usd: null };
-  const app = APP_NAME[s.app] || "Underdog", kind = s.book ? `FINAL BOOK ${s.book}` : "FINAL PRIMARY", usd = FLAT_USD[s.app] || FLAT_USD.underdog;
+  const x2 = isX2Cand(s.cand);
+  const app = APP_NAME[s.app] || "Underdog", kind = s.book ? `FINAL BOOK ${s.book}` : "FINAL PRIMARY";
+  const usd = x2 ? Number(s.stake || 0) : FLAT_USD[s.app] || FLAT_USD.underdog;
+  if (x2 && !(usd > 0)) return { label: `${kind} - no stake stored, do not place`, play_usd: null };
   if (app === "Underdog" && (!unit || !unit.udPlay)) return { label: `${kind} $${usd.toFixed(2)} (paper - Underdog play is off)`, play_usd: null };
   return { label: `${kind} PLAY $${usd.toFixed(2)} (flat, ${app})`, play_usd: usd };
 }
