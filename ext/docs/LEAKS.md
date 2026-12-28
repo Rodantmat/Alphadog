@@ -26,3 +26,11 @@ Biggest open gap: L8, food with no table whose stores only publish front picture
 | L15 raw rows not kept | Only parsed values were stored, so a better parser needed the photo again | second reader stores every printed row in `v6.lines` | from now on |
 | L16 maker pages | Coca-Cola Colombia publishes every table as text | `maker_cocacola.py`, weekly | 127 tables, 119 lists |
 Zooming into the table was tested and did not help (same misses): not used.
+| L17 best-seller photos never opened | The queue ranked by photo site; 9,109 second-or-later photos of 1,181 widely sold foods were never read | `wide_reader.py`, ordered by number of stores, 8 shards, never idle | about 1 in 5 shows a label |
+| L18 ingredient reader | About 1,700 label photos searched, 3 lists kept (list ran into the next text, one-letter slips) | `ing_lines_job.refine`: natural end, letter repair, same order in two readings | first 46 photos: 6 clean lists, all right |
+| L19 new stores went flat | Search engine answers 429 after 7 queries; 29 new sites a day | `cc_discovery.py`: Common Crawl's public index of .co addresses | 886 new sites, 485 usable |
+| L20 store probe one at a time | A time-out lost the whole list | 16 side by side, saved as they finish | 860 sites in under an hour |
+| L21 every load rebuilt all products | 12 minutes a load, readers blocked | `patch_loader.py`: only products changed in 3 days | |
+| L22 old code overwrote a shared function | A run started before the fix put the faulty nut_missing() back; counts fell from 10,226 to 630, data intact | run stopped, function restored, daily check C2 | |
+| L23 wrong section | One word decided: olives in toiletries, tonic water and Ginebras coffee in alcohol, coffee capsules in medicines | food names that start with a food; tests in tests_new/test_domain_lead.py | about 700 moved |
+| L24 recheck cleared one-word lists silently | 'Orégano' is a complete list | kept, and everything cleared goes to cpdb.cleared_log | |

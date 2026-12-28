@@ -5,6 +5,7 @@ import listing_ingredients_job as j
 
 def run(k, v):
     j.NAMED_FIELDS = True
+    j.VOCAB = set("hojuela avena maiz jarabe proteina soya salvado trigo sal agua azucar harina leche polvo conservante sorbato".split())
     return j.best_per_ean([{"ean": "1", "source": "carulla", "k": k, "v": v}])[0]
 
 

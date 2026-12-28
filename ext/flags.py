@@ -429,6 +429,8 @@ LEAD_OTHER = re.compile(r"^(?:orquidea|tulipan|alstroemeria|girasoles x|rosas x|
 def domain_of(p):
     g = (p.get("invima_group") or "").upper()
     name = norm(p.get("name") or "")
+    if re.search(r"^(?:alimento )?(?:whiskas|pedigree|felix|cat chow|dog chow|gatsy|chunky|purina|royal canin|dogourmet|ringo|oh maigat|monello)\b", name):
+        return "pet"
     if LEAD_OTHER.search(name):
         return "other"
     cat0 = norm(p.get("category") or "")

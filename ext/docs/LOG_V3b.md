@@ -285,3 +285,8 @@ Scoreable foods 8,988 -> 9,676; ingredients 31,737 -> 33,079; widely sold foods 
 Re-read: 546 of 10,087 products. Of the first 377 (the hardest, most-sold): 214 show a table, 34 solved by the reader alone, 163 photos have no table at all -> need other pictures.
 Bench 72/77 right, 0 wrong (old parser 31/77). Consensus on 272 known tables: 95-98 % per nutrient, added sugars 93 %.
 Picture copy: 364,931 links in our storage; 8,234 on sites that refuse us, 18,597 unusable, 4,928 robots. 384 'stopped' rows cleared for a new try.
+### 2026-12-28 07:10 UTC - continuous mining widened
+Scoreable foods 9,676 -> 10,908; ingredients 33,079 -> 33,169; widely sold complete 1,870 -> 2,090 of 7,107.
+Running: second reader 12 shards (rv3, ingredients too), best-seller photos 8 shards, 10 store crawls (240 stores), heartbeat every 20 min.
+Gemini source finder: stopped since 2026-12-23, project monthly spending cap reached (owner's setting). Serper credits used up; Brave and SerpApi reset 1 January.
+91 pet snacks were in food for about 10 minutes (07:52-08:02 local tool time) after the section rule; corrected, test added.
