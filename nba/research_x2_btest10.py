@@ -472,7 +472,7 @@ def drift_eval(label, app, picks, Cb, k, structure, slate):
     for d, pid, nk, prop, line, side, m, ev, ct, ts in picks:
         if d not in later:
             continue
-        ts2 = later[d]
+        ts2 = next_ts(Cb).get((d, ev), later[d])
         if ct is None or ts2 is None or (ct - ts2).total_seconds() < 300:
             cnt["started before later snapshot"] = cnt.get("started before later snapshot", 0) + 1
             continue
