@@ -24,7 +24,7 @@ export async function finalSlipRows(sql, slate, primaryOnly, x2 = false) {
   const live = slate.mode === "live";   // live slate: only rows built on the slate's PT date from a same-day board (no backfills); replay shows all
   if (primaryOnly && !live) return [];   // the default screen never adds final rows to a replay
   const rows = await q(sql, `SELECT app, strategy, cand, k, size, structure, legs_json, stake::float stake, role, status, hits, payout::float payout, fresh, payout_note
-                 FROM nba_score.final_slips_screen WHERE game_date = $1::date ${live ? "AND fresh" : ""} ${primaryOnly ? "AND (role = 'PRIMARY' OR payout_note LIKE 'PLAY/%')" : ""} ORDER BY app, strategy, k`, [slate.date]);
+                 FROM nba_score.final_slips_screen WHERE game_date = $1::date ${x2Where(x2)} ${live ? "AND fresh" : ""} ${primaryOnly ? "AND (role = 'PRIMARY' OR payout_note LIKE 'PLAY/%')" : ""} ORDER BY app, strategy, k`, [slate.date]);
   const all = rows.map(playRow);
   return primaryOnly ? capPrimary(all) : all;
 }
