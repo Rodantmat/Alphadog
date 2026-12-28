@@ -235,6 +235,13 @@ function handleLegToggle(slipIdx,legIdx,isChecked){
   if(!slipUnchecked.has(slipIdx))slipUnchecked.set(slipIdx,new Set());
   const subs=slipSubs.get(slipIdx);
   const un=slipUnchecked.get(slipIdx);
+  if(slip.x2){   // X2: its own plan (x2Apply); a leg unchecked by hand is not offered again while it stays unchecked
+    const leg=slip.legs[legIdx];if(!leg)return;
+    if(!slip._x2Banned)slip._x2Banned=new Set();
+    if(!isChecked){if(leg._x2sub)slip._x2Banned.add(String(leg.board_row_id));x2Apply(slip,slipIdx,[legIdx]);un.add(legIdx)}
+    else{if(leg._x2sub)slip._x2Banned.delete(String(leg.board_row_id));un.delete(legIdx);x2Reset(slip,slipIdx)}
+    applySlipSourceFilter();return;
+  }
   if(!isChecked){
     un.add(legIdx);
     // A leg was just unchecked. If we have not already substituted for THIS leg, pull the best
