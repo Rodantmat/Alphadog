@@ -40,7 +40,7 @@ def single(text, name):
     return None
 
 
-MIXED = re.compile(r"sabor|mezcla|con\b|\by\b|\+|surtid|combo|bebida|galleta|salsa|sopa|snack|barra|crema|helado|dulce de|relleno|preparad|vinagre|instantane|aromatiz|saboriz|mix|flavou?r|sauce|drink", re.I)
+MIXED = re.compile(r"ponqu|\bdona|leche|syrup|sirope|torta|magdalena|\bpan\b|queso|cacao hunters|triturad|condimento|sabor|mezcla|con\b|\by\b|\+|surtid|combo|bebida|galleta|salsa|sopa|snack|barra|crema|helado|dulce de|relleno|preparad|vinagre|instantane|aromatiz|saboriz|mix|flavou?r|sauce|drink", re.I)
 STOPW = {"de", "del", "la", "el", "en", "al", "natural", "puro", "pura", "organico", "organica", "organic", "seleccionado", "seleccionada", "entero", "entera", "molido", "molida", "seco", "seca", "ground", "whole", "grain"}
 
 
@@ -70,6 +70,9 @@ def main():
     got = {}
     for ean, name, t in rows:
         s = single(t, name)
+        kinds = r"cargamanto|bola roja|calima|nima|caraota|cabecita|zaragoza|blanquillo|sabanero"
+        if s and re.search(kinds, plain(s)) and re.search(kinds, plain(s)).group() not in plain(name):
+            s = None                                              # the label of another bean
         if s:
             got.setdefault(ean, (name, s))
     store = con.execute(r"""select l.ean, p.name, coalesce(l.specs->>'ingredients_text', l.specs->'Componentes'->>0, l.specs->'Ingredientes'->>0)
