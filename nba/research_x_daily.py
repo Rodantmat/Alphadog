@@ -23,7 +23,7 @@ LEGACY_RE = r"^(U4|UV[0-9]+|P2|SL4|FL4|BT4)$"
 
 
 def cset_of(cand):
-    if re.match(LEGACY_RE, cand): return "LEGACY"
+    if re.match(LEGACY_RE, cand) or cand.startswith("X2_"): return "LEGACY"   # X2_ rows: dollar stakes, graded by their own rules - not mixed in
     m = re.match(r"^([A-Z0-9]+?)(?:_(?:S2|F4|F5))?_[0-9]+$", cand)
     return m.group(1) if m else "OTHER"
 
