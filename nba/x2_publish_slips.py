@@ -16,7 +16,12 @@ import psycopg
 
 T0 = time.time()
 K_STD = 25 / 14                                  # production stores a standard PrizePicks / Underdog leg as 1.7857142857; x2 stores 1.0
-STAKE = {"prizepicks": 5.0, "underdog": 2.0, "fliff": 10.0, "sleeper": 5.0}   # owner's flat dollars (final_slips.js FLAT_USD)
+STAKE = {"prizepicks": 1.0, "underdog": 1.0, "fliff": 1.0, "sleeper": 1.0}   # replay weight only (1 unit per slip); NOT the stake written
+SHORT = {"prizepicks": "pp", "underdog": "ud", "fliff": "fliff", "sleeper": "sleeper"}   # app keys of nba/unit_per_app.py
+UD_CAP = 7                                       # owner 2026-12-27 19:53 Bogota: Underdog up to 7 slips a day
+JESSI_APPS, JON_APPS = ("prizepicks", "sleeper", "fliff"), ("prizepicks", "sleeper", "fliff", "underdog")
+TOP_N = 4                                        # owner 11-18: Jessi best 4 per app; Jon Tier 1 = best 4 per app, rest Tier 2
+BEST = ("UVF4", "UV2", "PP4F", "PP3P", "F2", "F3", "S1")   # "best first" across sets: published 2026-27 set ROI, then slip number (proposed)
 PROP_PROD = {"fantasy_points": "fantasy_score", "1h_pts_+_rebs_+_asts": "pra_h1", "to_record_a_double_double": "double_double",
              "to_record_a_triple_double": "triple_double"}
 # our set -> (tracker rule, production cand prefix, payout table reference)
@@ -49,6 +54,51 @@ def fw():
 
 def seed_of(rid, d):
     return int(hashlib.md5(f"{rid}|{d}".encode()).hexdigest()[:8], 16)
+
+
+def units(conn, d):
+    """the owner's unit in dollars per app for slate d: production's own function (stake_unit linear ladder, read only)."""
+    import datetime as dt
+    import unit_per_app as U
+    day = dt.date.fromisoformat(d)
+    out = {}
+    for app, short in SHORT.items():
+        u = U.unit_for(conn, short, day)
+        if u is None:
+            raise RuntimeError("stake_unit.per_app is off: no unit to write")
+        out[app] = float(u)
+    return out
+
+
+def jessi_unit(conn, d):
+    """same arithmetic as ladderAll() in nba/alphadog-v2-nba-jessi.js, over the days before d (read only)."""
+    cum = conn.execute("SELECT coalesce(sum(profit),0)::float FROM nba_jessi.slips WHERE status='graded' AND game_date >= "
+                       "(SELECT season_start FROM nba_jessi.season LIMIT 1) AND game_date < %s", (d,)).fetchone()[0]
+    return 1 + int(max(0.0, cum) // 25), round(cum, 2)
+
+
+def profiles(rows, junit):
+    """Jessi and Jon get the owner's own slips (same legs, no variant leg), limited by their apps and page rules."""
+    order = sorted(rows, key=lambda r: (r["app"], BEST.index(r["set_name"]), int(r["cand"].rsplit("_", 1)[1])))
+    k = {}
+    for r in order:
+        a = r["app"]; k[a] = k.get(a, 0) + 1
+        pr = {"owner": {"stake": r["stake"], "src": "unit_per_app.unit_for (stake_unit linear)"}}
+        if a in JESSI_APPS and k[a] <= TOP_N:
+            pr["jessi"] = {"rank": k[a], "stake": junit[0], "src": f"jessi ladderAll, {junit[1]} units accumulated"}
+        if a in JON_APPS:
+            pr["jon"] = {"rank": k[a], "tier": 1 if k[a] <= TOP_N else 2}          # no stake shown on Jon's page
+        r["profiles"] = pr
+    return rows
+
+
+def cap_underdog(rows, other=0):
+    """at most UD_CAP Underdog slips a day, counting `other` rows already there; the best sets are kept first."""
+    ud = sorted((r for r in rows if r["app"] == "underdog"), key=lambda r: (BEST.index(r["set_name"]), r["cand"]))
+    drop = {r["cand"] for r in ud[max(0, UD_CAP - other):]}
+    if drop:
+        log("underdog cap", UD_CAP, "dropped", sorted(drop))
+    return [r for r in rows if r["cand"] not in drop]
 
 
 def as_dict(l):
@@ -115,6 +165,7 @@ class Mapper:
     def __init__(self, conn, d):
         import final_slips_build as B
         self.B, self.d, self.conn = B, d, conn
+        self.units = units(conn, d)
         self.names = B.names_map(conn)
         self.ev = B.event_index(conn, d)
         self.teams = B.team_map(conn, d)
@@ -164,8 +215,8 @@ class Mapper:
                 head = "PRIMARY" if app == "underdog" else "PLAY"
                 note = f"{head}/X2{'-FALLBACK' if key == 'S1' else ''} books=X2 set={key}" + (f" rule={rid}" if rid else " slate8") + f" pay={ref}"
                 out.append(dict(game_date=self.d, app=app, cand=f"{prefix}_{i}", structure=st, legs=[self.leg(app, l) for l in s["legs"]],
-                                stake=STAKE[app], payout_note=note, set_name=key, research_structure=s["structure"]))
-        return out
+                                stake=self.units[app], payout_note=note, set_name=key, research_structure=s["structure"]))
+        return profiles(cap_underdog(out), jessi_unit(self.conn, self.d))
 
 
 # ------------------------------------------------------------------ dry grader (official app rules, research_x2_settle.settle_slip)
@@ -201,6 +252,7 @@ DDL = ["""CREATE TABLE IF NOT EXISTS nba_research.x2_pub_dry (game_date date NOT
  structure text NOT NULL, legs jsonb NOT NULL, stake double precision NOT NULL DEFAULT 1, payout_note text, board_built_at timestamptz,
  built_at timestamptz NOT NULL DEFAULT now(), status text NOT NULL DEFAULT 'pending', hits int, voids int, profit double precision,
  graded_at timestamptz, legs_orig jsonb, recheck jsonb, set_name text, src text, PRIMARY KEY (game_date, app, cand))""",
+       "ALTER TABLE nba_research.x2_pub_dry ADD COLUMN IF NOT EXISTS profiles jsonb",
        """CREATE TABLE IF NOT EXISTS nba_research.x2_pub_dry_legs (game_date date, cand text, leg_no int, app text, set_name text, player_id text,
  player text, name_key text, x2_prop text, prod_prop text, line real, side text, x2_mult real, prod_mult double precision, team text,
  event_id text, settle text, src text, PRIMARY KEY (game_date, app, cand, leg_no))"""]
@@ -217,6 +269,8 @@ def write_dry(conn, d, rows, src, built_at, settled):
                          "CASE WHEN %s='graded' THEN now() END,%s,%s)",
                          (d, r["app"], r["cand"], r["structure"], json.dumps([{k: v for k, v in o.items() if k != "x2"} for o in r["legs"]]),
                           r["stake"], r["payout_note"], built_at, built_at, status, hits, voids, profit, status, r["set_name"], src))
+            conn.execute("UPDATE nba_research.x2_pub_dry SET profiles=%s WHERE game_date=%s AND app=%s AND cand=%s",
+                         (json.dumps(r["profiles"]), d, r["app"], r["cand"]))
             for n, o in enumerate(r["legs"], 1):
                 x = o["x2"]
                 conn.execute("INSERT INTO nba_research.x2_pub_dry_legs VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
@@ -244,14 +298,14 @@ def publish_live(conn, d):
         raise SystemExit("x2 scoring has no 'live ok' run for the date yet. Nothing written.")
     built, why, _ = build_daily(d, F.Days())
     built.update(stored_port(conn, d))                      # research = production: the tracker's stored slips win where they exist
-    apps = cfg.get("apps") or list(STAKE)
+    apps = cfg.get("apps") or list(SHORT)
     bt = conn.execute("SELECT max(computed_at) FROM nba_research.x2_daily_runs WHERE game_date=%s AND stage IN ('live','live_fliff')", (d,)).fetchone()[0]
     done = {(a, c.rsplit("_", 1)[0]) for a, c in conn.execute("SELECT app, cand FROM nba_score.final_slips WHERE game_date=%s AND cand LIKE 'X2%%'",
                                                              (d,)).fetchall()}                       # read once, before any insert
+    have = conn.execute("SELECT count(*) FROM nba_score.final_slips WHERE game_date=%s AND app='underdog'", (d,)).fetchone()[0]
+    new = [r for r in mp.rows(built) if (r["app"], SETS[r["set_name"]][1]) not in done]
     n = 0
-    for r in mp.rows(built):
-        if (r["app"], SETS[r["set_name"]][1]) in done:
-            continue
+    for r in cap_underdog(new, have):
         if r["app"] not in apps or any(o["pid"] is None or o["player"] is None or o["team"] is None for o in r["legs"]):
             log("skipped", r["cand"]); continue
         n += conn.execute("INSERT INTO nba_score.final_slips(game_date,app,cand,structure,legs,payout_note,board_built_at,stake) "
