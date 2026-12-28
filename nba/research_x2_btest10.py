@@ -386,6 +386,7 @@ def stage_late():
         C = {k: v for k, v in C.items() if k[0] in days_both}
         Wd = {k: v for k, v in W.items() if k[0] in days_both}
         slate = slate_of(Wd, C)
+        emit("gap", app=app, **(gap_min(Wd, C) or {}))
         wpm = {(x[0], x[1], x[2]) for x in Wd}
         isnew = lambda k, e: (k[0], k[1], k[2]) not in wpm
         ismoved = lambda k, e: k in Wd and abs(Wd[k]["line"] - e["line"]) > 1e-9
