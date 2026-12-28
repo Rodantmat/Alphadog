@@ -6,7 +6,19 @@ import { q } from "./common.js";
 export const FLAT_USD = { prizepicks: 5, underdog: 2, sleeper: 5, fliff: 10, betr: 2 };
 export const UD_DAY_SLIPS = 5;   // the earlier 1.5u a day at 0.3u a slip = 5 slips, i.e. $10 at $2 a slip
 const APP_NAME = { prizepicks: "PrizePicks", underdog: "Underdog", sleeper: "Sleeper", fliff: "Fliff", betr: "Betr" };
-export async function finalSlipRows(sql, slate, primaryOnly) {
+// X2 SWITCH (2026-12-27): classification_config['x2_live'] {"on": true} - only the X2_ rows show (older rows stay recorded, hidden, and do not
+// use the Underdog cap), Underdog up to 7, the stake is the row's own dollar stake. Off or absent: exactly as before (X2_ rows never show).
+export const X2_UD_DAY_SLIPS = 7;
+export async function x2On(sql) {
+  try {
+    const r = (await q(sql, "SELECT config_json, now() AS read_at FROM nba_config.classification_config WHERE config_key='x2_live'", [], 4000))[0];   // now(): never cached
+    const c = r && (typeof r.config_json === "string" ? JSON.parse(r.config_json) : r.config_json);
+    return !!(c && c.on === true);
+  } catch (_e) { return false; }
+}
+const x2Where = x2 => x2 ? "AND left(cand, 3) = 'X2_' AND payout_note NOT LIKE 'DROPPED/%'" : "AND left(cand, 3) <> 'X2_'";
+export const isX2Cand = c => String(c || "").startsWith("X2_");
+export async function finalSlipRows(sql, slate, primaryOnly, x2 = false) {
   const has = (await q(sql, "SELECT to_regclass('nba_score.final_slips_screen') IS NOT NULL ok"))[0];
   if (!has || !has.ok) return null;
   const live = slate.mode === "live";   // live slate: only rows built on the slate's PT date from a same-day board (no backfills); replay shows all
