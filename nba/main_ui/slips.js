@@ -723,6 +723,20 @@ async function buildHighHit(sql, cfg, url, version) {
   let unmatched = 0;
   const slips = [];
   const ljOf = s => (typeof s.legs_json === "string" ? JSON.parse(s.legs_json) : s.legs_json || []);
+  // X2: the stored legs (game, team) and each slip's own bank; a failed read leaves the slips without a bank (the client then never swaps)
+  let x2Rows = new Map(); const x2Match = new Map(), x2Bank = new Map();
+  if (x2) {
+    try { x2Rows = await x2Stored(sql, slate.date); } catch (e) { notes.push("X2 leg banks could not be read: " + String(e && e.message || e)); }
+    try {
+      for (const g of await q(sql, "SELECT away_team_id a, home_team_id h, away_team_tricode at, home_team_tricode ht FROM nba_calendar.games WHERE game_date = $1::date", [slate.date], 4000))
+        for (const t of [g.a, g.h]) x2Match.set(String(t).replace("nba_", ""), g.at + "@" + g.ht);
+    } catch (_e) { /* the leg then shows no matchup */ }
+  }
+  const x2Extra = (app, st) => {
+    const m = x2Match.get(String(st.team || "").replace("nba_", ""));
+    return { x2gm: st.x2gm == null ? null : String(st.x2gm), x2team: st.team == null ? null : String(st.team),
+      ...(X2_TOL[app] ? { x2_tol: X2_TOL[app] } : {}), ...(m ? { matchup: m, game_label: m.replace("@", " @ ") } : {}) };
+  };
   eng.sl = [...(eng.sl || []), ...(eng.fl || []), ...(eng.bt || [])];   // Sleeper + Fliff + Betr (live only; the replays carry none) - each row keeps its own app
   const pb = await placeByMap(sql, slate.date, [...eng.pp, ...eng.ud, ...eng.sl].flatMap(s => ljOf(s).map(x => ({
     pid: x.player_id ? String(x.player_id) : null, name: x.player_id ? null : String(x.player || "").toLowerCase() }))));
