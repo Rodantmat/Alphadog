@@ -218,6 +218,8 @@ def check_field(v, name="", domain="food"):
         t = t[:m.start()].strip(" .,;:-"); f = fold(t)
     if VAGUE.search(f) or PROSE.search(re.sub(r"para (?:hornear|masa|panes?|preservar|conservar)|mejorador para \w+", "", f)) or ANALYSIS.search(f) or NOT_FULL.search(f):
         return None, "vague_or_prose"
+    if re.search(r"(?:^|[ ,(])(?:de|del|y|e|o|con|sin|la|el|los|las|en|para|por)$", f.rstrip(" .,;:-")):
+        return None, "cut_off"                              # ends on a joining word: the rest of the list is missing
     if len(t) > 3500 or abs(t.count("(") - t.count(")")) > 1:
         return None, "brackets"
     if t.count("(") == t.count(")") + 1:
