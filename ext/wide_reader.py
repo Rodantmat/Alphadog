@@ -23,8 +23,8 @@ WITH w AS (
 SELECT w.ean, w.name, w.domain, w.ni, (w.nn AND w.domain IN ('food','pet','supplement')), w.st,
        array_agg(DISTINCT u.url) FILTER (WHERE r.ean IS NULL AND (u.ord > 1 OR l.source LIKE 'dl\_%%' OR l.source IN ('ean_cdn','img_api','img_search','web_found','off'))) fresh,
        array_agg(DISTINCT u.url) FILTER (WHERE r.ean IS NOT NULL) known
-FROM w JOIN cpdb.listings l USING (ean), unnest(l.images) WITH ORDINALITY u(url, ord)
-LEFT JOIN cpdb.label_reads r ON r.ean = l.ean AND r.image_url = u.url
+FROM w JOIN cpdb.listings l USING (ean) CROSS JOIN LATERAL unnest(l.images) WITH ORDINALITY u(url, ord)
+LEFT JOIN cpdb.label_reads r ON r.ean = w.ean AND r.image_url = u.url
 WHERE u.url IS NOT NULL
 GROUP BY 1,2,3,4,5,6
 HAVING count(*) FILTER (WHERE r.ean IS NULL AND (u.ord > 1 OR l.source LIKE 'dl\_%%' OR l.source IN ('ean_cdn','img_api','img_search','web_found','off'))) > 0
