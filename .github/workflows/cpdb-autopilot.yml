@@ -68,7 +68,7 @@ jobs:
         run: |
           . "$RUNNER_TEMP/due.sh"
           if due discovery-auto 3; then
-            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=discovery-auto -f cmd="python ../ext/discovery_loop.py ../out 150 10 5000"
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=discovery-auto -f cmd="python ../ext/discovery_loop.py ../out 150 35 5000"
             echo "discovery loop started" >> $GITHUB_STEP_SUMMARY
           fi
       - name: Barcode-named image probe daily (rolling slice of 20k products)
@@ -185,9 +185,9 @@ jobs:
       - name: More site crawlers in parallel while stores are waiting
         run: |
           . "$RUNNER_TEMP/due.sh"
-          for x in b c d; do
+          for x in b c d e f g h; do
             if due discovery-$x 5; then
-              gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=discovery-$x -f cmd="python ../ext/discovery_loop.py ../out 200 12 5000"
+              gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=discovery-$x -f cmd="python ../ext/discovery_loop.py ../out 200 35 5000"
               echo "discovery-$x started" >> $GITHUB_STEP_SUMMARY
             fi
           done
