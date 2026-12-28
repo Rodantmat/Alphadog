@@ -506,3 +506,10 @@ Reading (x2): Underdog cap 7 slips/day; Jessi and Jon get the owner's exact slip
 - 21:09: "Show the backtest day by day for this season printed in the screen, no file, no excel. Lines days, columns are slip amount , ROI, profit, accumulated, win or lose day, how many full hits and any other important aspect I am not seeing it. Full season, no exceptions, no collapsing, no skipping"
 - 21:13: "Use $1 a slip with the $1 increase each time it accumulates $25, if drops $25 it decrease a $1"
 Reading (x2): stake ladder goes up $1 per $25 step and down $1 per $25 drop from the last step, minimum $1. A cap on the ladder was suggested by x2 and is NOT decided by the owner.
+- 22:59: "Now see if any variation avoid losing days, drawdowns and increase ROI"
+- 23:01: "Deploy those strategies now, on, live and ready to be placed and recorded. If any improvements come up we will adjust. Reset the counts on the daily txt messages and be sure all the ui, txt messages and everything else is wired properly. Keep going with the improvement effort as well"
+- 23:03: "I will place no slips today 27t but I want it already ready for tomorrow. Be sure the system is properly wired, old slips gone, new slips everywhere, grading, txt messages and screen and everything else"
+- 23:43: "Jon and Jessi, respect the previous caps I gave. What about a gradual ladder? Grow when reach accumulated 25/50/100/200/400/800. Try with flat each time, also try 1/2/4/8/16 or any variation of it. For now we keep the 1 per 25 accumulated no caps (that is what we have now right?"
+Reading (x2): owner ladder +$1 per $25, no cap, stays live. Jessi: best 4 per app and at most $3 a slip. Jon: Tier 1 = best 4 per app, rest Tier 2, no stake.
+- 23:54: "My levels doubling, highest earning and lower drawdown than what we got now." -> live: levels 25/50/100/200/400/800, bets 1/2/4/8/16/32/64, stepping down below a level. Jessi follows it up to $3.
+- 23:55: "If we put caps, does it improve ?" (answered with numbers; no cap set)
