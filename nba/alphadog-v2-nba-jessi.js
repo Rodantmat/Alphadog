@@ -6,11 +6,12 @@
 import { withPg, q } from "./main_ui/common.js";
 import { overlayLive } from "./main_ui/livecheck.js";
 import { oldSlipsOn } from "./main_ui/old_slips.js";
+import { x2Config, x2Jessi, x2JessiPage } from "./main_ui/x2_pages.js";
 import LOGO_B64 from "./main_ui/client/logo.png.b64.txt";
 
 const TOP_N = 4;   // owner 2026-11-18: only the 4 strongest slips per app, best first, no tiers
 const UNIT_MAX = 3, UNIT_CAP_FROM = "2026-11-18";   // owner 2026-11-18 14:15 PT "limit her slips at $3 max per app": the unit never goes above $3 on any app, from this date on
-const VERSION = "alphadog-v2-nba-jessi-v1.5.0";   // v1.5.0 (2026-12-22): old strategy slips off. prior: v1.4.0 (owner 2026-11-24 15:08 PT): leg-gone rule like the owner - shrink / drop / sub from the strategy's own next legs, then her pool. // prior: v1.3.0 v1.3.0 (owner 2026-11-24 11:51 PT): reset from 2026-11-24, stakes like the owner - one unit for all apps, $1, +$1 every 25 units won, same steps down, no cap. // prior: v1.2.2: no PrizePicks goblin/demon in the sub bank. // prior:   // v1.2.0 (owner 2026-11-10): every leg has a checkbox - untick it and a sub from her pool comes in; started / off-board legs swap themselves. //   // v1.1.5: unconfirmed legs are missing; tip-offs filled. //   // v1.1.4 (owner 2026-11-10): subs also come from the app pairing list (best hit-chance legs), live-checked. // v1.1.3 prior;   // v1.1.2 (owner 2026-11-07): Sleeper pairings re-resolved against the live board, Fliff pairings listed without a link. // v1.1.0 (owner 2026-11-07): FLIFF added (PrizePicks, Sleeper, Fliff)
+const VERSION = "alphadog-v2-nba-jessi-v1.6.0";   // v1.6.0 (2026-12-27): while x2_live is on, the owner's X2_ slips (main_ui/x2_pages.js). prior: v1.5.0 (2026-12-22): old strategy slips off. prior: v1.4.0 (owner 2026-11-24 15:08 PT): leg-gone rule like the owner - shrink / drop / sub from the strategy's own next legs, then her pool. // prior: v1.3.0 v1.3.0 (owner 2026-11-24 11:51 PT): reset from 2026-11-24, stakes like the owner - one unit for all apps, $1, +$1 every 25 units won, same steps down, no cap. // prior: v1.2.2: no PrizePicks goblin/demon in the sub bank. // prior:   // v1.2.0 (owner 2026-11-10): every leg has a checkbox - untick it and a sub from her pool comes in; started / off-board legs swap themselves. //   // v1.1.5: unconfirmed legs are missing; tip-offs filled. //   // v1.1.4 (owner 2026-11-10): subs also come from the app pairing list (best hit-chance legs), live-checked. // v1.1.3 prior;   // v1.1.2 (owner 2026-11-07): Sleeper pairings re-resolved against the live board, Fliff pairings listed without a link. // v1.1.0 (owner 2026-11-07): FLIFF added (PrizePicks, Sleeper, Fliff)
 const APP_LABEL = { prizepicks: "PrizePicks", sleeper: "Sleeper", fliff: "Fliff" };
 const APP_ORDER = ["prizepicks", "sleeper", "fliff"];
 // the unit ladder (owner 2026-11-01): rung n starts at UPX x n(n-1)/2 of accumulated dollars ($2 at UPX, $3 at 3 UPX, $4 at 6 UPX ...), the same points going down.
@@ -118,7 +119,8 @@ async function data(env, token, save = true) {
       const pl = typeof sn.payload === "string" ? JSON.parse(sn.payload) : sn.payload;
       date = sn.d; out.generated_slips.push(...(pl.slips || [])); out.backup_pool.push(...(pl.pool || []));
     }
-    if (!(await oldSlipsOn(sql))) out.generated_slips = [];   // owner 2026-12-22: old strategies off (pairings below stay; history and grading stay)
+    const x2 = await x2Config(sql);
+    if (x2.on || !(await oldSlipsOn(sql))) out.generated_slips = [];   // owner 2026-12-22: old strategies off (pairings below stay; history and grading stay)
     if (date && date === today) {
       try {
         const pr = await q(sql, "SELECT app, kind, p::float p, leg FROM nba_jessi.pairs WHERE game_date = $1::date ORDER BY app, rank", [today], 6000);
@@ -180,7 +182,15 @@ async function data(env, token, save = true) {
       if (!s._pairs) continue;
       pairs[s.source_key] = s.legs.filter(l => !isBad(l) && !(startedMs(l) != null && startedMs(l) <= now) && (legUrls(l) || s.source_key === "fliff")).map(l => Object.assign(mapLeg(l), { p: l.p, kind: l.kind || "standard", url: legUrls(l) })).slice(0, PAIR_SHOW[s.source_key] * 2);
     }
-    return { ok: true, version: VERSION, date, today, checked_at: new Date().toISOString(), order: APP_ORDER, labels: APP_LABEL, units, slips, pairs, pool: cpool };
+    const res = { ok: true, version: VERSION, date, today, checked_at: new Date().toISOString(), order: APP_ORDER, labels: APP_LABEL, units, slips, pairs, pool: cpool };
+    // X2 (owner 2026-12-27): slips and her stake ladder come from his X2_ rows; old rows stay recorded and hidden
+    if (x2.on) {
+      const { since, ...x } = await x2Jessi(sql, x2, today, APP_LABEL, APP_ORDER, save);
+      const before = ladderAll(hist.filter(r => r.d < since));   // her results up to the switch-on date stay on the page
+      for (const a of APP_ORDER) x.units[a].past = before[a].acc;
+      Object.assign(res, x, { date: today, pool: [], x2: true });
+    }
+    return res;
   });
 }
 
@@ -261,8 +271,9 @@ export default {
           icons: [{ src: "/icon.png", sizes: "192x192", type: "image/png", purpose: "any" }] }), { headers: { "content-type": "application/manifest+json", "cache-control": "no-store" } });
       }
       if (m[2] === "/data") { const d = await data(env, m[1], !url.searchParams.has("nosave")); return d ? json(d) : notFound(); }
-      if (!(await withPg(env, sql => tokenOk(sql, m[1])))) return notFound();
-      return new Response(PAGE.replaceAll("{{T}}", m[1]), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+      let on = false;
+      if (!(await withPg(env, async sql => { const t = await tokenOk(sql, m[1]); if (t) on = (await x2Config(sql)).on; return t; }))) return notFound();
+      return new Response((on ? x2JessiPage(PAGE) : PAGE).replaceAll("{{T}}", m[1]), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
     } catch (err) { return json({ ok: false, error: String(err && err.message || err).slice(0, 200) }, 500); }
   }
 };
