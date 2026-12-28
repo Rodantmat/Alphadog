@@ -517,7 +517,7 @@ async function slipsFingerprint(sql, slate, version) {
      (SELECT coalesce(max(snapshot_ts)::text, '') FROM nba_daily.injury_report_snapshots WHERE game_date = $1::date),
      (SELECT count(*) || ':' || coalesce(max(built_at)::text, '') FROM nba_score.final_hp_derived WHERE game_date = $1::date),
      (SELECT md5(string_agg(config_key || config_json::text, ',' ORDER BY config_key)) FROM nba_config.classification_config
-       WHERE config_key IN ('nba_main_ui', 'stake_unit', 'sleeper_live', 'fliff_live', 'betr_live', 'sleeper_payout', 'prop_reliability_audit_latest')),
+       WHERE config_key IN ('nba_main_ui', 'stake_unit', 'sleeper_live', 'fliff_live', 'betr_live', 'sleeper_payout', 'prop_reliability_audit_latest', 'x2_live')),
      (SELECT md5(string_agg(rule_key || rule_json::text, ',' ORDER BY rule_key)) FROM nba_config.pp_slip_rules),
      (SELECT md5(coalesce(string_agg(strategy || state || live_cap, ',' ORDER BY strategy), '')) || coalesce(max(updated_at)::text, '') FROM nba_score.live_strategy_state),
      (SELECT coalesce(max(updated_at)::text, '') FROM nba_score.live_unit_history),
