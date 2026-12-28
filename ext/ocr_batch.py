@@ -494,8 +494,7 @@ def recheck(cur):
                               **({"completed": res["completed"]} if res.get("completed") else {})})
         ing = res.get("ingredients") if need_ing and good_ingredients(res.get("ingredients"), lane_for(dom, name)) else None
         if nut or ing:
-            cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s), nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect'
-                                            OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
+            cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s), nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect' OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
                                        ELSE nutrition END,
                            updated_at=now() WHERE ean=%s""", (ing, nut, nut, ean)); filled += 1
     print("rescore: filled", filled, "products from stored reads", flush=True)
@@ -580,8 +579,7 @@ def main():
                 if ing or nut:
                     # a table tagged 'suspect' (failed the strict checks) is replaced by a strict-passing re-read
                     cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s),
-                        nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect'
-                                            OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
+                        nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect' OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
                                        ELSE nutrition END, updated_at=now() WHERE ean=%s""", (ing, nut, nut, ean))
                     stats["ing"] += bool(ing); stats["nut"] += bool(nut)
                 stats["reg"] += bool(r.get("registro_sanitario"))

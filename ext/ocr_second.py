@@ -159,8 +159,7 @@ def main():
                     continue
                 if ing or nut:
                     cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s),
-                        nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect'
-                                            OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
+                        nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect' OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
                                        ELSE nutrition END, updated_at=now() WHERE ean=%s""",
                                 (ing, *[json.dumps(nut, ensure_ascii=False) if nut else None] * 2, ean))
                 if v.get("error") != "download":

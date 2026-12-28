@@ -162,3 +162,10 @@ jobs:
             gh workflow run cpdb-photos-copy.yml -R "$R" -f limit=60000
             echo "picture copy started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Leak audit daily (data held but not shown, work skipped, scripts with their own rule)
+        run: |
+          . "$RUNNER_TEMP/due.sh"
+          if due leakaudit-auto 24; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=leakaudit-auto -f cmd="python ../ext/leak_audit.py"
+            echo "leak audit started" >> $GITHUB_STEP_SUMMARY
+          fi
