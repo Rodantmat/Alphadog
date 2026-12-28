@@ -16,6 +16,16 @@ export async function x2On(sql) {
     return !!(c && c.on === true);
   } catch (_e) { return false; }
 }
+// the stake rule in words, for the note on the screen: x2_live.ladder {levels, bets}, else +$1 per $25
+export async function x2LadderText(sql) {
+  try {
+    const r = (await q(sql, "SELECT config_json, now() AS read_at FROM nba_config.classification_config WHERE config_key='x2_live'", [], 4000))[0];
+    const t = r && ((typeof r.config_json === "string" ? JSON.parse(r.config_json) : r.config_json) || {}).ladder;
+    if (t && Array.isArray(t.levels) && t.levels.length && Array.isArray(t.bets) && t.bets.length === t.levels.length + 1)
+      return `$${t.bets[0]} to start, ` + t.levels.map((x, i) => `$${t.bets[i + 1]} from $${x}`).join(", ") + " accumulated; back down when it falls under a level";
+  } catch (_e) { /* the default rule */ }
+  return "+$1 per $25 won, -$1 per $25 lost, never under $1";
+}
 const x2Where = x2 => x2 ? "AND left(cand, 3) = 'X2_' AND payout_note NOT LIKE 'DROPPED/%'" : "AND left(cand, 3) <> 'X2_'";
 export const isX2Cand = c => String(c || "").startsWith("X2_");
 export async function finalSlipRows(sql, slate, primaryOnly, x2 = false) {
