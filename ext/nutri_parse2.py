@@ -17,7 +17,7 @@ from statistics import median
 L = [
     (None, r"(?:calorias|energia|kcal|calor\.?)\s*(?:de|provenientes de|desde)\s*(?:la\s*)?gras\w*|calories from fat"),
     (None, r"gras\w*\s*(?:acid\w*\s*)?(?:poli|mono|poly)\W{0,2}\s*i?n?sat\w*|(?:poli|mono)\W?insat\w*|omega\s*-?\s*\d|a\W?g\W? (?:mono|poli)\w*"),
-    ("saturated_fat_g", r"gras\w*\s*(?:acid\w*\s*)?s?at\w*\.?|gras\w*\W{0,2}satur\w*|acidos grasos sat\w*|satur?ated fat|sat\.? fat|\bsaturad[ao]s?"),
+    ("saturated_fat_g", r"gras\w*?[\s_|.\-]*(?:acid\w*\s*)?s\W?at\w*\.?|gras\w*\s+at\w*|acidos grasos sat\w*|satur?ated fat|\bsat\.? fat|\bsaturad[ao]s?"),
     ("trans_fat_g", r"gras\w*\s*(?:acid\w*\s*)?tr?ans\w*|acidos grasos trans|trans fat|gras\w*\.?\s*trans"),
     ("fat_g", r"gra[sz5]\w*\W{0,3}t[o0]t\w*|total fat|gasa total|lipidos(?: totales)?|materia grasa|\bgrasas?\b(?! de| veg| no| hidro| en)"),
     (None, r"coleste\w*|colest\b\.?|cholesterol"),
@@ -57,7 +57,10 @@ def pre(text):
     t = re.sub(r"(\d)\s*[.,]\s*[oO](?=\s*(?:g|mg|ug)\b)", r"\1.0", t)
     t = re.sub(r"(\d)\s*[.,]\s+(\d{1,2})(?=\s*(?:g|mg)\b)", r"\1.\2", t)
     t = re.sub(r"(\d)\.(\d{3})(?=\s*(?:mg|kcal|calor))", r"\1\2", t)          # 1.200 mg
-    t = re.sub(r"(\d(?:[.,]\d+)?)\s*(?:9)(?=\s*\|)", r"\g<0>", t)
+    t = re.sub(r"\b1[0o]{2}\s?[9q]\b(?!\s*(?:g|mg|kcal))", "100 g", t)               # '(100 9)', 'por 1009' : the g read as 9
+    t = re.sub(r"(porci|taza|unid|cuch|barra|sobre|gallet|paquete|vaso|tajada|envase|porzi|size)([^()\n]{0,40})\((\d{1,3})\s?[9q]\)", r"\1\2(\3 g)", t)
+    t = re.sub(r"(\d)\s?(?:q|y|a|o)\b(?=\s*(?:[,.;|)(]|\d|[a-z]{4,}|$))", r"\1 g", t)      # '19 q', '0 y': the g read as another letter
+    t = re.sub(r"(?<![\d.,])o\s?(m?[g9])\b", lambda m: "0 " + m.group(1).replace("9", "g"), t)     # 'Og', 'Omg', 'O9'
     t = re.sub(r"\d+(?:\.{2,}|'|\.\d+\.)\d+", " 9999.999 ", t)            # '6..6', "66'6", '1.2.3': unreadable, never half a number
     return t
 
@@ -78,21 +81,6 @@ def to_unit(key, v, u):
 
 
 DV = {"fat_g": 65.0, "saturated_fat_g": 20.0, "carbohydrates_g": 300.0, "sodium_mg": 2400.0, "protein_g": 50.0, "fiber_g": 25.0}
-
-
-def dv_proof(t, one):
-    """Old labels print each amount twice: as grams and as % of a fixed daily value. Keys whose two figures agree are proven."""
-    ok, ms = [], list(LAB.finditer(t))
-    for i, m in enumerate(ms):
-        key = L[next(j for j in range(len(L)) if m.group(f"g{j}") is not None)][0]
-        if key not in DV or key in ok or not one.get(key):
-            continue
-        seg = t[m.end():ms[i + 1].start() if i + 1 < len(ms) else m.end() + 60]
-        for p in re.findall(r"(\d{1,3})\s*%", seg)[:2]:
-            want = one[key] / DV[key] * 100
-            if float(p) >= 1 and abs(float(p) - want) <= max(1.0, 0.05 * want):
-                ok.append(key); break
-    return ok
 
 
 def rows_of(t):
@@ -126,51 +114,166 @@ def rows_of(t):
     return out
 
 
-def fix9(key, raw, u, other, ratio):
-    """'22g' read as '229': when the unit is missing and the number ends in 9, prefer the reading that fits the other column."""
-    v = f(raw)
-    if u or not key.endswith("_g") or not re.fullmatch(r"\d+(?:[.,]\d+)?9", raw) or len(raw) < 2:
-        return v
-    alt = f(raw[:-1].rstrip(".,") or "0")
-    if other and ratio:
-        exp = other * ratio
-        return min((v, alt), key=lambda c: abs(c - exp))
-    return alt if v > 100 or (len(raw.split(".")[-1]) == 2 and ("." in raw or "," in raw)) else v
+def cands(key, tok):
+    """Every reasonable meaning of one printed number, with a cost: [(value in our unit, cost, half of its last digit)]."""
+    v, u, lt, raw = tok
+    s = raw.replace(",", ".")
+    if v == BAD:
+        return []
+    out = []
 
-
-def table(rows, order100first, ratio, columns=False):
-    a, b = {}, {}
-    for key, vals, _ in rows:
-        if columns and len(vals) == 1 and vals[0][0] != 0:
-            continue                                        # two columns and one number: no telling which one it is
+    def add(txt, unit, cost):
+        if re.fullmatch(r"0\d+", txt):
+            txt = "0." + txt[1:]                                    # '04 g' = 0.4: labels never print a leading zero without its point
+        x = float(txt)
+        res = 10.0 ** -(len(txt.split(".")[1]) if "." in txt else 0)
         if key == "energy_kcal":
-            vals = [v for v in vals if v[1] not in ("g", "gr", "mg", "mcg", "ug")]
-            if any(v[1] == "kj" for v in vals) and any(v[1] in ("kcal", "") for v in vals):
-                vals = [v for v in vals if v[1] != "kj"]
+            k = 1 / 4.184 if unit == "kj" else 1.0
+        elif key == "sodium_mg":
+            k = 1000.0 if unit in ("g", "gr") and x < 10 else 1.0
         else:
-            vals = [v for v in vals if v[1] not in ("kcal", "kj", "%", "ug", "mcg")]
-        if not vals or key in a or key in b:
+            k = 0.001 if unit == "mg" else 1.0
+        if lt and x <= 1:
+            out.append((0.0, cost, res * k)); return
+        out.append((round(x * k, 5), cost, res * k / 2))
+        if "." not in txt and len(txt) >= 2 and unit != "mg":
+            out.append((round(x * k / 10, 5), cost + 2.0, res * k / 20))       # lost decimal point
+    if key == "energy_kcal":
+        if u in ("g", "gr", "mg", "mcg", "ug", "%"):
+            return []
+        add(s, u, 0.0)
+    elif key == "sodium_mg":
+        if u in ("%", "kcal", "cal", "kj", "mcg", "ug"):
+            return []
+        add(s, u or "mg", 0.0 if u else 0.6)
+    else:
+        if u in ("%", "kcal", "cal", "kj", "mcg", "ug"):
+            return []
+        if u:
+            add(s, u, 0.0)
+        else:
+            if len(s) >= 2 and s[-1] == "9" and s[-2] != ".":
+                add(s[:-1], "g", 0.3)                               # '39' is '3 g': the unit read as a 9
+            add(s, "g", 1.0 if s[-1] == "9" and len(s) >= 2 else 0.5)
+    return out
+
+
+def limit(key, grams):
+    """Nothing in grams g of food can exceed this."""
+    return 9.05 * grams + 5 if key == "energy_kcal" else 400.0 * grams if key == "sodium_mg" else 1.02 * grams + 0.5
+
+
+def pair(key, x, y, sg):
+    """Best (per 100, per portion) meaning of two printed numbers for a portion of sg grams -> (a, b, cost, proven)."""
+    best = None
+    for a, ca, ra in cands(key, x):
+        if a > limit(key, 100):
             continue
-        x = vals[0]; y = vals[1] if len(vals) > 1 else None
-        fx = to_unit(key, f(x[3]), x[1] or ("mg" if key == "sodium_mg" else "g")) if key != "energy_kcal" else to_unit(key, x[0], x[1])
-        fy = (to_unit(key, f(y[3]), y[1] or ("mg" if key == "sodium_mg" else "g")) if key != "energy_kcal" else to_unit(key, y[0], y[1])) if y else None
-        if key.endswith("_g"):
-            r1 = ratio if order100first else (1 / ratio if ratio else None)
-            nx = fix9(key, x[3], x[1], fy, r1); ny = fix9(key, y[3], y[1], nx, 1 / r1 if r1 else None) if y else None
-            if not x[1]:
-                fx = nx
-            if y and not y[1]:
-                fy = ny
-        first, second = (a, b) if order100first else (b, a)
-        if x[0] == BAD:
-            fx = None
-        if y and y[0] == BAD:
-            fy = None
-        if fx is not None:
-            first[key] = round(0.0 if x[2] and fx <= 1 else fx, 4)
-        if y and fy is not None:
-            second[key] = round(0.0 if y[2] and fy <= 1 else fy, 4)
-    return a, b
+        for b, cb, rb in cands(key, y):
+            want = a * sg / 100.0
+            tol = rb * 1.15 + ra * sg / 100.0 + 0.02 * b + (0.03 * b if key == "energy_kcal" else 0)
+            d = abs(want - b)
+            c = ca + cb + (0.0 if d <= tol else min(6.0, 1.0 + 6.0 * abs(log((want + 0.02) / (b + 0.02)))))
+            if best is None or c < best[2]:
+                best = (a, b, c, d <= tol and a > 0)
+    return best
+
+
+def two_columns(prs, sg, h_first100=True, known=True):
+    """prs: {key: (tok, tok)} -> (per100, per_portion, proven, cost) choosing which column is the 100 g one."""
+    res = []
+    for flip in (False, True) if known else ((False,) if h_first100 else (True,)):
+        a, b, ok, tot = {}, {}, [], 0.0
+        for k, (x, y) in prs.items():
+            p = pair(k, y, x, sg) if flip else pair(k, x, y, sg)
+            if p is None:
+                continue
+            tot += min(p[2], 4.0)
+            clean = (y if flip else x)
+            if p[3] or p[2] < 1.0 or (p[0] == 0 and p[1] == 0):
+                a[k], b[k] = p[0], p[1]
+                if p[3]:
+                    ok.append(k)
+            elif clean[1] and clean[0] != BAD:                       # the two columns disagree: keep the 100 g figure only if it was printed whole
+                q = cands(k, clean)
+                if q and q[0][1] == 0:
+                    a[k] = q[0][0]
+        res.append((tot + (0.5 if flip == h_first100 else 0.0), a, b, ok))
+    tot, a, b, ok = min(res, key=lambda r: r[0])
+    return a, b, ok, tot
+
+
+def portion_of(prs):
+    """Portion weight implied by the two columns when it is not printed (or misread): several rows must agree."""
+    rr = []
+    for k, (x, y) in prs.items():
+        if k != "trans_fat_g" and (x[1] or k == "energy_kcal") and (y[1] or k == "energy_kcal") and x[0] not in (0, BAD) and y[0] not in (0, BAD):
+            cx, cy = cands(k, x), cands(k, y)
+            if cx and cy and cx[0][0] and cy[0][0] and cy[0][0] >= 1:
+                rr.append(100.0 * cy[0][0] / cx[0][0])
+    if len(rr) < 3:
+        return None
+    m = median(rr)
+    return round(m, 1) if sum(abs(r - m) <= 0.06 * m for r in rr) >= max(3, 0.6 * len(rr)) else None
+
+
+def one_column(rows, t, grams=100.0):
+    """One number per nutrient: the daily-value percentage printed beside it and the energy sum pick the meaning -> (values, proven)."""
+    ms = list(LAB.finditer(t))
+    opt, ok = {}, set()
+    for key, vals, pos in rows:
+        if key in ok:
+            continue
+        cs = cands(key, vals[0]) if vals[0][1] != "kj" or len(vals) == 1 else (cands(key, vals[1]) or cands(key, vals[0]))
+        cs = [c for c in cs if c[0] <= limit(key, grams)]
+        if not cs:
+            continue
+        if key in DV:
+            i = next((i for i, m in enumerate(ms) if m.start() == pos), None)
+            seg = t[pos:ms[i + 1].start() if i is not None and i + 1 < len(ms) else pos + 80]
+            for p in [float(p) for p in re.findall(r"(\d{1,3})\s*%", seg)[:2]]:
+                hit = [c for c in cs if c[0] > 0 and p >= 1 and abs(p - c[0] / DV[key] * 100) <= max(1.0, 0.06 * p, c[2] / DV[key] * 100 + 0.5)]
+                if hit:
+                    cs = [min(hit, key=lambda c: c[1])]; ok.add(key); opt.pop(key, None); break
+                if p >= 5:                                          # off by 3x or more from its own percentage: misread
+                    cs = [c for c in cs if c[0] and 1 / 3 < p / (c[0] / DV[key] * 100) < 3] or cs[:0]
+            if not cs:
+                continue
+        opt[key] = opt[key] + [(c[0], c[1] + 0.6, c[2]) for c in cs] if key in opt else cs
+    pick = {k: min(v, key=lambda c: c[1]) for k, v in opt.items()}
+    M = ("energy_kcal", "fat_g", "carbohydrates_g", "protein_g")
+    if all(k in opt for k in M):
+        best = None
+        for e in opt[M[0]][:6]:
+            for fa in opt[M[1]][:6]:
+                for c in opt[M[2]][:6]:
+                    for p in opt[M[3]][:6]:
+                        est = 9 * fa[0] + 4 * c[0] + 4 * p[0]
+                        d = abs(est - e[0])
+                        cost = e[1] + fa[1] + c[1] + p[1] + (0 if d <= max(10, 0.06 * e[0]) else min(8.0, 1 + 20.0 * d / max(est, e[0], 1)))
+                        if best is None or cost < best[0]:
+                            best = (cost, (e, fa, c, p))
+        pick.update(dict(zip(M, best[1])))
+    out = {k: c[0] for k, c in pick.items()}
+    for part, whole in (("saturated_fat_g", "fat_g"), ("trans_fat_g", "fat_g"), ("sugars_g", "carbohydrates_g"), ("fiber_g", "carbohydrates_g"), ("added_sugars_g", "sugars_g")):
+        if part in out and whole in out and out[part] > out[whole] + 0.3:
+            fit = [c for c in opt[part] if c[0] <= out[whole] + 0.3]
+            if fit:
+                out[part] = min(fit, key=lambda c: c[1])[0]
+            else:
+                out.pop(part)
+    return out, sorted(ok & set(out))
+
+
+def toks_ok(key, vals):
+    v = [x for x in vals if x[1] not in ("%", "ug", "mcg")]
+    if key == "energy_kcal":
+        v = [x for x in v if x[1] not in ("g", "gr", "mg")]
+        if any(x[1] == "kj" for x in v) and any(x[1] in ("kcal", "") for x in v):
+            v = [x for x in v if x[1] != "kj"]
+    else:
+        v = [x for x in v if x[1] not in ("kcal", "kj", "cal")]
+    return v
 
 
 def finish(d):
@@ -212,85 +315,90 @@ def parse(text):
             rows = [r for r in rows if not re.search(r"menos de|2000|2500", t[r[2]:r[2] + 60])]
     if len({r[0] for r in rows}) < 3:
         return out
-    # ---- sections: '... (Por 100 g): ...  ... (Porción): ...' or two full lists one after the other
     h100 = [x.start() for x in P100.finditer(t)]
     hpor = [x.start() for x in PPOR.finditer(t)] + [x.start() for x in re.finditer(r"\(\s*porci[o0]n\s*\)|informacion nutricional\s*(?:por\s*)?porci[o0]n", t)]
+    rows = [(k, toks_ok(k, v), p) for k, v, p in rows]
+    rows = [r for r in rows if r[1]]
     keys = [r[0] for r in rows]
-    two = [r for r in rows if len([v for v in r[1] if v[1] not in ("%", "kj")]) >= 2]
-    n1 = len(rows) - len(two)
+    two = {}
+    for k, v, _ in rows:
+        if len(v) >= 2 and k not in two:
+            two[k] = (v[0], v[1])
     rep = sorted({k for k in keys if keys.count(k) >= 2})
-    if len(rep) >= 3 and n1 >= len(two):
-        # split where the labels start again
+    first100 = not (hpor and h100 and min(hpor) < min(h100) and False)
+
+    def put(prs, order100, known):
+        g = sg
+        est = portion_of(prs) if order100 else None
+        if g is None or (est and abs(est - g) > 0.12 * g and not (100 * 100.0 / est) * 0.88 < g < (100 * 100.0 / est) * 1.12):
+            g = est
+            if g:
+                out["serving_g"], out["serving_size"], out["serving_g_estimated"] = g, f"({g:g} g)", True
+        if not g:
+            return False
+        a, b, ok, _ = two_columns(prs, g, order100, known)
+        if len(a) >= 3:
+            out["nutrition_per_100"] = finish(a); out["proven"] = ok
+        if len(b) >= 3:
+            out["nutrition_per_serving"] = finish(b)
+        return len(a) >= 3
+    # sections: '(Por 100 g): ...  (Porción): ...', two full lists one after the other
+    if len(rep) >= 3 and len(two) <= len(rows) - len(two):
         seen, cut = set(), None
         for i, r in enumerate(rows):
             if r[0] in seen and r[0] in rep and len(seen) >= 3:
                 cut = i; break
             seen.add(r[0])
         if cut:
-            s1, s2 = rows[:cut], rows[cut:]
-            a1, _ = table(s1, True, None); a2, _ = table(s2, True, None)
-            p1, p2 = s1[0][2], s2[0][2]
+            d1, d2 = {}, {}
+            for k, v, _ in rows[:cut]:
+                d1.setdefault(k, v[0])
+            for k, v, _ in rows[cut:]:
+                d2.setdefault(k, v[0])
+            prs = {k: (d1[k], d2[k]) for k in d1 if k in d2}
+            p1, p2 = rows[0][2], rows[cut][2]
             near = lambda hs, p, lo: max([h for h in hs if lo <= h <= p + 25] or [-1])
-            f100, f_por = near(h100, p1, 0), near(hpor, p1, 0)
-            g100, gpor = near(h100, p2, s1[-1][2]), near(hpor, p2, s1[-1][2])
-            first100 = None
-            if g100 > gpor:
-                first100 = False
-            elif gpor > g100 or f100 > f_por:
-                first100 = True
-            if first100 is None and sg and sg != 100:
-                rr = [a1[k] / a2[k] for k in a1 if a2.get(k)]
-                first100 = bool(rr) and float(median(rr)) * (sg / 100) > 0.7 and float(median(rr)) * (sg / 100) < 1.4
-            if first100 is not None:
-                a, b = (a1, a2) if first100 else (a2, a1)
-                if len(a) >= 3:
-                    out["nutrition_per_100"] = finish(a)
-                if len(b) >= 3:
-                    out["nutrition_per_serving"] = finish(b)
-                return out
-    ratio = 100.0 / sg if sg else None
-    if len(two) >= max(3, 0.45 * len(rows)):
-        a, b = table(rows, True, ratio, True)
-        rr = [a[k] / b[k] for k in a if b.get(k) and a[k] and k != "trans_fat_g"]
-        med = float(median(rr)) if rr else None
-        flip = False
-        if med and ratio and abs(ratio - 1) > 0.08:
-            flip = abs(log(med * ratio)) < abs(log(med / ratio))
-        elif med and h100 and hpor:
-            flip = min(hpor) < min(h100) and med < 1
-        if not (h100 or hpor) and not (med and ratio and min(abs(log(med * ratio)), abs(log(med / ratio))) < 0.15):
-            return out                                              # two numbers per row but nothing says what they are
-        if flip:
-            a, b = table(rows, False, ratio, True)
-        if ratio:                                                   # a lost decimal point shows as a 10x break of the ratio
-            for k in list(a):
-                if b.get(k) and a[k]:
-                    q = (a[k] / b[k]) / ratio
-                    if 8.3 < q < 12:
-                        a[k] = round(a[k] / 10, 4)
-                    elif 8.3 < 1 / q < 12:
-                        b[k] = round(b[k] / 10, 4)
-        if len(a) >= 3:
-            out["nutrition_per_100"] = finish(a)
-        if len(b) >= 3:
-            out["nutrition_per_serving"] = finish(b)
-        return out
-    # ---- one value per nutrient
-    one, _ = table(rows, True, None)
+            f1, fp, g1, gp = near(h100, p1, 0), near(hpor, p1, 0), near(h100, p2, rows[cut - 1][2]), near(hpor, p2, rows[cut - 1][2])
+            order = False if g1 > gp else True if (gp > g1 or f1 > fp) else None
+            if order is not None or sg:
+                put(prs, order is not False, order is None or sg is not None)
+                a = out.get("nutrition_per_100")
+                if a is not None:                                   # nutrients read in one list only: the 100 g list's own clean figures
+                    src = rows[:cut] if order is not False else rows[cut:]
+                    extra, _ = one_column(src, t)
+                    for k, v in extra.items():
+                        a.setdefault(k, v)
+                    return out
+    if len(two) >= 3 and len(two) >= 0.4 * len(set(keys)) and not re.search(r"valor(?:es)? diario", t[:rows[-1][2]]):
+        if not (h100 or sg):
+            return out
+        put(two, first100, sg is not None)
+        a = out.get("nutrition_per_100")
+        if a is not None:
+            for k, v, _ in rows:
+                if k not in a and len(v) == 1 and cands(k, v[0]) and cands(k, v[0])[0][0] == 0:
+                    a[k] = 0.0
+            return out
+        if h100 and hpor:
+            return out
+    if sg and len(two) >= 2 and not (h100 and hpor):                # headings lost, but two columns that fit the portion
+        _, _, okp, _ = two_columns(two, sg, True, True)
+        if len(okp) >= 2 and len(okp) >= 0.6 * len(two):
+            put(two, True, True)
+            return out
+    # one value per nutrient
+    one, ok = one_column(rows, t, sg if sg and not (h100 and not hpor) else 100.0)
     if len(one) < 3:
         return out
     one = finish(one)
+    porlab = re.search(r"calorias de (?:la )?grasa|valor(?:es)? diario|%\s*vd|colesterol|colest|cantidad\s*(?:por|/)\s*porci", t)
     only100 = bool(h100) and not [h for h in hpor if not re.match(r".{0,40}envase", t[h:h + 60])]
-    # 'Tamaño por porción: ... (100 g)' is a portion, not a heading
-    if only100 and not (sg == 100):
+    if h100 and hpor and len(two) >= 2:
+        return out                                                  # two-column label of which too little was read
+    if only100 and sg != 100:
         out["nutrition_per_100"] = one
-    elif sg and hpor and not h100:
-        out["nutrition_per_serving"] = one; out["proven_dv"] = dv_proof(t, one)
-        out["nutrition_per_100"] = {k: round(v * 100.0 / sg, 2) for k, v in one.items()}
-        out["per_100_derived_from_serving"] = True
-    elif sg and re.search(r"calorias de (?:la )?grasa|valor(?:es)? diario|%\s*vd|colesterol|colest", t) and not h100:
-        out["proven_dv"] = dv_proof(t, one)
-        out["nutrition_per_serving"] = one                          # the pre-2021 label: always per portion
+    elif sg and not only100 and (hpor or porlab) and not (h100 and not porlab):
+        out["nutrition_per_serving"], out["proven"] = one, ok
         out["nutrition_per_100"] = {k: round(v * 100.0 / sg, 2) for k, v in one.items()}
         out["per_100_derived_from_serving"] = True
     return out

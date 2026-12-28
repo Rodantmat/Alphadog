@@ -56,8 +56,8 @@ def reading(r):
             p = num(s.get(k))
             if p and v and abs(v * g / 100 - p) <= max(0.06 * p, 0.6 if k.endswith("_mg") or k == "energy_kcal" else 0.055):
                 proven.add(k)
-    proven |= {k for k in r.get("proven_dv") or [] if k in vals}
-    dv = set(r.get("proven_dv") or [])
+    proven |= {k for k in r.get("proven") or [] if k in vals}
+    dv = set(r.get("proven") or []) if r.get("per_100_derived_from_serving") else set()
     if len(dv & {"fat_g", "carbohydrates_g", "sodium_mg", "saturated_fat_g", "protein_g"}) >= 3 and all(k in vals for k in MACRO):
         est = 9 * vals["fat_g"] + 4 * vals["carbohydrates_g"] + 4 * vals["protein_g"]
         if abs(est - vals["energy_kcal"]) <= 0.08 * max(est, vals["energy_kcal"], 1):
