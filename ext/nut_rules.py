@@ -22,6 +22,8 @@ def not_significant(text):
     for m in _NSIG.finditer(" ".join(str(text or "").split())):
         for item in re.split(r",|;|\s+y\s+|\s+e\s+|\s+ni\s+|\s+and\s+|\s+or\s+", m.group(1)):
             item = item.strip().lower()
+            if len(item) > 32 or re.search(r"\d", item):
+                break                  # the list is over: what follows is other label text, never read as a nutrient
             if re.search(r"calor[ií]as|calories", item):
                 continue
             for key, rx in _NSIG_MAP:
