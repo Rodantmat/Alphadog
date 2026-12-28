@@ -22,9 +22,9 @@ jobs:
       - name: Schedule helper (GitHub cron only fires every few hours, so time windows were missed; run by hours since last start)
         run: |
           cat > "$RUNNER_TEMP/due.sh" <<'SH'
-          # due <crawl id> <hours>: true if that job last started >= hours ago; at most 2 starts per tick
+          # due <crawl id> <hours>: true if that job last started >= hours ago; at most 4 starts per tick
           due() {
-            [ "$(cat "$RUNNER_TEMP/started" 2>/dev/null | wc -l)" -lt 2 ] || return 1
+            [ "$(cat "$RUNNER_TEMP/started" 2>/dev/null | wc -l)" -lt 4 ] || return 1
             # one listing per tick, deep enough for the weekly jobs (about 90 crawl runs a day; 300 reached only 3-5 days back)
             runs="$RUNNER_TEMP/crawl_runs.json"
             [ -s "$runs" ] || gh run list -R "$R" -w cpdb-crawl.yml -L 1500 --json displayTitle,createdAt > "$runs" || { rm -f "$runs"; return 1; }
@@ -172,6 +172,28 @@ jobs:
           if due consensus-auto 6; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=consensus-auto -f cmd="python ../ext/consensus_job.py apply; python ../ext/nutrition_complete_job.py --apply"
             echo "consensus started" >> $GITHUB_STEP_SUMMARY
+          fi
+      - name: New Colombian stores from the public web index (reads each published crawl once, newest first), every 12 h
+        run: |
+          . "$RUNNER_TEMP/due.sh"
+          if due ccstores-auto 12; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=ccstores-auto -f cmd="python ../ext/cc_discovery.py"
+            echo "web index store search started" >> $GITHUB_STEP_SUMMARY
+          fi
+      - name: More site crawlers in parallel while stores are waiting
+        run: |
+          . "$RUNNER_TEMP/due.sh"
+          for x in b c d; do
+            if due discovery-$x 5; then
+              gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=discovery-$x -f cmd="python ../ext/discovery_loop.py ../out 200 12 5000"
+              echo "discovery-$x started" >> $GITHUB_STEP_SUMMARY
+            fi
+          done
+      - name: Best-seller photos never opened, always running
+        run: |
+          act=$(gh run list -R "$R" -w cpdb-ocr-wide.yml -L 5 --json status -q '[.[]|select(.status!="completed")]|length')
+          if [ "$act" = 0 ]; then
+            gh workflow run cpdb-ocr-wide.yml -R "$R" -f max_products=5000 -f shards=8 && echo "best-seller photos started" >> $GITHUB_STEP_SUMMARY
           fi
       - name: Official maker pages with full tables, weekly (Coca-Cola Colombia drinks)
         run: |

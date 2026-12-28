@@ -18,6 +18,9 @@ WORDS = re.compile(r"\b(leche|yogur\w*|queso|mantequilla|galletas?|chocolat\w*|c
                    r"cachorro|alimento|purina|royal|tabletas|capsulas|jarabe|gotas|gel|pan|arepas?|salchich\w*|jamon|helado|dulce|arequipe|caramelos?|gomitas|especias|condimento|quinua|chia|stevia)\b", re.I)
 
 
+NOT_OURS = re.compile(r"erotic|sex|moto|biker|hotel|inmobil|muebles|ferrete|autopart|repuesto|zapat|calzado|ropa|joyer|libro|blogspot|wordpress")
+
+
 def get(url, **k):
     for i in range(5):
         try:
@@ -34,7 +37,7 @@ def get(url, **k):
 def block(j):
     base, f, off, ln = j
     r = get(f"{base}{f}", headers={"Range": f"bytes={off}-{off + ln - 1}"})
-    out = collections.defaultdict(lambda: [0, set()])
+    out = collections.defaultdict(lambda: [0, set(), 0, set()])
     if r is None:
         return None
     for l in gzip.decompress(r.content).decode("utf-8", "replace").splitlines():
@@ -54,9 +57,11 @@ def block(j):
             o = out[h]; o[0] += 1
             slug = re.sub(r"[-_/+%0-9]+", " ", unquote(p.path))
             m = {w.lower() for w in WORDS.findall(slug)}
-            if m and len(o[1]) < 40:
-                o[1].add(slug.strip()[-60:])
-    return {h: (n, list(s)) for h, (n, s) in out.items()}
+            if m:
+                o[2] += 1; o[3] |= m
+                if len(o[1]) < 40:
+                    o[1].add(slug.strip()[-60:])
+    return {h: (n, list(s), f, list(w)) for h, (n, s, f, w) in out.items()}
 
 
 def main():
@@ -87,16 +92,18 @@ def main():
     if MAXB:
         jobs = jobs[:: max(1, total // MAXB)][:MAXB]
     print(cid, "blocks with .co addresses:", total, "reading", len(jobs), flush=True)
-    H = collections.defaultdict(lambda: [0, set()]); bad = 0; t0 = time.time()
+    H = collections.defaultdict(lambda: [0, set(), 0, set()]); bad = 0; t0 = time.time()
     with cf.ThreadPoolExecutor(6) as ex:
         for n, o in enumerate(ex.map(block, jobs), 1):
             if o is None:
                 bad += 1; continue
-            for h, (k, s) in o.items():
-                H[h][0] += k; H[h][1].update(s[:40])
+            for h, (k, s, f, w) in o.items():
+                H[h][0] += k; H[h][2] += f; H[h][3].update(w)
+                if len(H[h][1]) < 60:
+                    H[h][1].update(s)
             if n % 200 == 0:
                 print(n, "blocks", len(H), "hosts", f"{time.time()-t0:.0f}s", flush=True)
-    keep = {h: v for h, v in H.items() if len(v[1]) >= 3}
+    keep = {h: v for h, v in H.items() if len(v[1]) >= 3 and len(v[3]) >= 3 and v[2] >= 0.2 * v[0] and not NOT_OURS.search(h)}   # at least a fifth of its products are in our field
     known = {x[0] for x in con.execute("select domain from cpdb.domain_registry").fetchall()}
     new = {h: v for h, v in keep.items() if h not in known}
     print("DONE", json.dumps({"crawl": cid, "blocks": len(jobs), "failed": bad, "hosts_with_products": len(H), "in_our_field": len(keep), "new": len(new)}), flush=True)
@@ -105,7 +112,7 @@ def main():
     if DRY:
         return
     for h, v in new.items():
-        con.execute("insert into cpdb.domain_registry (domain, origin, note) values (%s,'common-crawl',%s) on conflict do nothing", (h, f"cc product pages={v[0]} in field={len(v[1])}"))
+        con.execute("insert into cpdb.domain_registry (domain, origin, note) values (%s,'common-crawl',%s) on conflict do nothing", (h, f"cc product pages={v[0]} in field={v[2]}"))
     if not MAXB:
         con.execute("insert into cpdb.cc_runs values (%s,%s,%s,%s,%s,now()) on conflict do nothing", (cid, total, len(H), len(keep), len(new)))
 
