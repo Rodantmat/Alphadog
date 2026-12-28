@@ -49,22 +49,6 @@
       "year_founded": 1967
     },
     {
-      "team_id": 1610612737,
-      "arena_name": "State Farm Arena",
-      "arena_capacity": "18729",
-      "city": "Atlanta",
-      "owner": "Tony Ressler",
-      "year_founded": 1949
-    },
-    {
-      "team_id": 1610612750,
-      "arena_name": "Target Center",
-      "arena_capacity": "19356",
-      "city": "Minnesota",
-      "owner": "Marc Lore & Alex Rodriguez",
-      "year_founded": 1989
-    },
-    {
       "team_id": 1610612763,
       "arena_name": "FedExForum",
       "arena_capacity": "18119",
@@ -81,20 +65,20 @@
       "year_founded": 1948
     },
     {
-      "team_id": 1610612757,
-      "arena_name": "Moda Center",
-      "arena_capacity": "19980",
-      "city": "Portland",
-      "owner": "Tom Dundon",
-      "year_founded": 1970
+      "team_id": 1610612737,
+      "arena_name": "State Farm Arena",
+      "arena_capacity": "18729",
+      "city": "Atlanta",
+      "owner": "Tony Ressler",
+      "year_founded": 1949
     },
     {
-      "team_id": 1610612752,
-      "arena_name": "Madison Square Garden",
-      "arena_capacity": "19763",
-      "city": "New York",
-      "owner": "Jim Dolan",
-      "year_founded": 1946
+      "team_id": 1610612750,
+      "arena_name": "Target Center",
+      "arena_capacity": "19356",
+      "city": "Minnesota",
+      "owner": "Marc Lore & Alex Rodriguez",
+      "year_founded": 1989
     },
     {
       "team_id": 1610612753,
@@ -121,12 +105,12 @@
       "year_founded": 1976
     },
     {
-      "team_id": 1610612761,
-      "arena_name": "Scotiabank Arena",
-      "arena_capacity": null,
-      "city": "Toronto",
-      "owner": "Lawrence Tanenbaum",
-      "year_founded": 1995
+      "team_id": 1610612752,
+      "arena_name": "Madison Square Garden",
+      "arena_capacity": "19763",
+      "city": "New York",
+      "owner": "Jim Dolan",
+      "year_founded": 1946
     },
     {
       "team_id": 1610612760,
@@ -135,6 +119,30 @@
       "city": "Oklahoma City",
       "owner": "Clay Bennett",
       "year_founded": 1967
+    },
+    {
+      "team_id": 1610612739,
+      "arena_name": "Rocket Arena",
+      "arena_capacity": "20562",
+      "city": "Cleveland",
+      "owner": "Dan Gilbert",
+      "year_founded": 1970
+    },
+    {
+      "team_id": 1610612754,
+      "arena_name": "Gainbridge Fieldhouse ",
+      "arena_capacity": "18345",
+      "city": "Indiana",
+      "owner": "Herb Simon",
+      "year_founded": 1976
+    },
+    {
+      "team_id": 1610612757,
+      "arena_name": "Moda Center",
+      "arena_capacity": "19980",
+      "city": "Portland",
+      "owner": "Tom Dundon",
+      "year_founded": 1970
     },
     {
       "team_id": 1610612741,
@@ -153,60 +161,12 @@
       "year_founded": 1946
     },
     {
-      "team_id": 1610612754,
-      "arena_name": "Gainbridge Fieldhouse ",
-      "arena_capacity": "18345",
-      "city": "Indiana",
-      "owner": "Herb Simon",
-      "year_founded": 1976
-    },
-    {
       "team_id": 1610612756,
       "arena_name": "Mortgage Matchup Center",
       "arena_capacity": null,
       "city": "Phoenix",
       "owner": "Mat Ishbia",
       "year_founded": 1968
-    },
-    {
-      "team_id": 1610612739,
-      "arena_name": "Rocket Arena",
-      "arena_capacity": "20562",
-      "city": "Cleveland",
-      "owner": "Dan Gilbert",
-      "year_founded": 1970
-    },
-    {
-      "team_id": 1610612740,
-      "arena_name": "Smoothie King Center",
-      "arena_capacity": null,
-      "city": "New Orleans",
-      "owner": "Gayle Benson",
-      "year_founded": 2002
-    },
-    {
-      "team_id": 1610612751,
-      "arena_name": "Barclays Center",
-      "arena_capacity": null,
-      "city": "Brooklyn",
-      "owner": "Joe Tsai",
-      "year_founded": 1976
-    },
-    {
-      "team_id": 1610612762,
-      "arena_name": "Delta Center",
-      "arena_capacity": null,
-      "city": "Utah",
-      "owner": "Ryan Smith",
-      "year_founded": 1974
-    },
-    {
-      "team_id": 1610612764,
-      "arena_name": "Capital One Arena",
-      "arena_capacity": "20647",
-      "city": "Washington",
-      "owner": "Ted Leonsis",
-      "year_founded": 1961
     },
     {
       "team_id": 1610612766,
@@ -217,6 +177,38 @@
       "year_founded": 1988
     },
     {
+      "team_id": 1610612761,
+      "arena_name": "Scotiabank Arena",
+      "arena_capacity": null,
+      "city": "Toronto",
+      "owner": "Lawrence Tanenbaum",
+      "year_founded": 1995
+    },
+    {
+      "team_id": 1610612762,
+      "arena_name": "Delta Center",
+      "arena_capacity": null,
+      "city": "Utah",
+      "owner": "Ryan Smith",
+      "year_founded": 1974
+    },
+    {
+      "team_id": 1610612751,
+      "arena_name": "Barclays Center",
+      "arena_capacity": null,
+      "city": "Brooklyn",
+      "owner": "Joe Tsai",
+      "year_founded": 1976
+    },
+    {
+      "team_id": 1610612740,
+      "arena_name": "Smoothie King Center",
+      "arena_capacity": null,
+      "city": "New Orleans",
+      "owner": "Gayle Benson",
+      "year_founded": 2002
+    },
+    {
       "team_id": 1610612746,
       "arena_name": "Intuit Dome",
       "arena_capacity": "19060",
@@ -225,12 +217,12 @@
       "year_founded": 1970
     },
     {
-      "team_id": 1610612749,
-      "arena_name": "Fiserv Forum",
-      "arena_capacity": "17500",
-      "city": "Milwaukee",
-      "owner": "Wesley Edens",
-      "year_founded": 1968
+      "team_id": 1610612764,
+      "arena_name": "Capital One Arena",
+      "arena_capacity": "20647",
+      "city": "Washington",
+      "owner": "Ted Leonsis",
+      "year_founded": 1961
     },
     {
       "team_id": 1610612758,
@@ -239,6 +231,14 @@
       "city": "Sacramento",
       "owner": "Vivek Ranadive",
       "year_founded": 1948
+    },
+    {
+      "team_id": 1610612749,
+      "arena_name": "Fiserv Forum",
+      "arena_capacity": "17500",
+      "city": "Milwaukee",
+      "owner": "Wesley Edens",
+      "year_founded": 1968
     }
   ]
 }
