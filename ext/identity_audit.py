@@ -58,6 +58,15 @@ def same_ing(a, b):
     return len(a & b) / max(1, len(a | b)) >= 0.7
 
 
+def scaled(a, b):
+    """b's table is a's table times one steady factor below 0.8 (per portion stored as per 100)? -> factor or None"""
+    a, b = per(a), per(b)
+    r = sorted(b[k] / a[k] for k in set(a) & set(b) if a[k] > (20 if k in ("energy_kcal", "sodium_mg") else 1.5) and b[k] > 0)
+    if len(r) >= 4 and "energy_kcal" in a and r[-1] / r[0] <= 1.12 and r[len(r) // 2] < 0.8:
+        return round(r[len(r) // 2], 3)
+    return None
+
+
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     P = {}
@@ -109,6 +118,17 @@ def main():
         print("SIZES", label, json.dumps({"agreement": res, "could_gain_table": gain_n, "could_gain_ingredients": gain_i}), flush=True)
         for x in ex:
             print("  DIFF", x, flush=True)
+        if label == "any store name":
+            sc = {}
+            for a, b in pairs:
+                for x, y in ((a, b), (b, a)):
+                    if P[x]["nut"] and P[y]["nut"] and scaled(P[x]["nut"], P[y]["nut"]):
+                        sc.setdefault(y, []).append((x, scaled(P[x]["nut"], P[y]["nut"])))
+            print("SCALED", json.dumps({"tables_that_look_like_per_portion": len(sc)}), flush=True)
+            for y, v in list(sc.items())[:30]:
+                N = P[y]["nut"]
+                print("  PORTION", y, (P[y]["name"] or "")[:40], N.get("source"), "serving", N.get("serving_size") or N.get("serving_g"), "derived", N.get("derived_from_serving"),
+                      per(N).get("energy_kcal"), "vs", per(P[v[0][0]]["nut"]).get("energy_kcal"), v[0], flush=True)
     # B
     bad = []; tot = 0
     for ean, name, ing, nut in con.execute("""select ean, name, ingredients, nutrition from cpdb.products where (ingredients is not null or nutrition is not null)
@@ -120,7 +140,7 @@ def main():
         clash = len({x[0] for x in L}) >= 2 and any(not (me & w) for w in names)      # a listing that is plainly another product
         dump = any(x[0] in ("off", "obf", "opf", "opff", "usda") and not (me & words(x[1])) for x in L)
         if clash or dump:
-            bad.append((ean, name[:40], (ing or "")[:60], [f"{x[0]}:{(x[1] or '')[:30]}" for x in L][:4]))
+            bad.append((ean, (name or '')[:40], (ing or "")[:60], [f"{x[0]}:{(x[1] or '')[:30]}" for x in L][:4]))
     print("INTERNAL", json.dumps({"with_data": tot, "mixed_products": len(bad)}), flush=True)
     for b in bad[:30]:
         print("  MIXED", b, flush=True)
