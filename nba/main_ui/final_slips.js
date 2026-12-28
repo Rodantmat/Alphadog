@@ -98,7 +98,7 @@ export function finalAdvice(s, unit) {
 export async function finalFingerprint(sql, slate, primaryOnly, x2 = false) {
   const r = (await q(sql, `SELECT 'final:' || count(*) || ':' || coalesce(max(built_at)::text, '') || ':' ||
       md5(coalesce(string_agg(app || strategy || k || status || coalesce(hits::text, '') || stake::text || fresh::text || md5(legs_json::text), ',' ORDER BY app, strategy, k), '')) AS f
-      FROM nba_score.final_slips_screen WHERE game_date = $1::date ${primaryOnly ? "AND (role = 'PRIMARY' OR payout_note LIKE 'PLAY/%') AND fresh" : ""}`, [slate.date]))[0];
+      FROM nba_score.final_slips_screen WHERE game_date = $1::date ${x2Where(x2)} ${primaryOnly ? "AND (role = 'PRIMARY' OR payout_note LIKE 'PLAY/%') AND fresh" : ""}`, [slate.date]))[0];
   if (!r || (primaryOnly && r.f.startsWith("final:0:"))) return null;   // no primary row: the default fingerprint stays as it was
   return r.f;
 }
