@@ -465,6 +465,23 @@ def move_class(app, p, c):
     return "same"
 
 
+_TS = {}
+
+
+def next_ts(Cb):
+    if id(Cb) not in _TS:
+        _TS[id(Cb)] = {(key[0], e["ev"]): e["ts"] for key, e in Cb.items()}
+    return _TS[id(Cb)]
+
+
+def gap_min(W, C):
+    a = {(k[0], e["ev"]): e["ts"] for k, e in W.items()}
+    b = {(k[0], e["ev"]): e["ts"] for k, e in C.items()}
+    g = [(b[k] - a[k]).total_seconds() / 60 for k in b if k in a]
+    return dict(events=len(g), median=float(np.median(g)), p10=float(np.quantile(g, .1)), p90=float(np.quantile(g, .9)),
+                over30=float(np.mean([x >= 30 for x in g]))) if g else None
+
+
 def drift_eval(label, app, picks, Cb, k, structure, slate):
     """picks: [(d, pid, nk, prop, line, side, m, ev, ct, ts)]; Cb later board."""
     later = {key[0]: e["ts"] for key, e in Cb.items()}
