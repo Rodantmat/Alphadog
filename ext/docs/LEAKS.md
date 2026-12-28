@@ -43,3 +43,4 @@ Zooming into the table was tested and did not help (same misses): not used.
 | L31 stored lists that run on or stop | Packaging text after the list, or a list cut mid-phrase, or the nutrition table as list | ing_clean_stored.py | 418 trimmed, 302 hidden, old text in the log |
 | L32 out-of-scope store | An adult shop from the web index: 4,778 products, 284 filed as food | moved to cpdb.quarantine_*, store blocked, names checked before loading | |
 | L33 new stores mostly cosmetics | First 250 new stores added 650 foods | food-like store names first | |
+| L34 readers going round in circles | Photos that cannot be opened again, or equal one already read, were never marked finished: ~3,400 products reopened every 20 min, nothing found, 20 heavy searches at once on the database | every ended read is stored; readers start every 3 h | L29 correction: only ~4,150 thumbnails were truly unread copies, 12 tables/lists came out |

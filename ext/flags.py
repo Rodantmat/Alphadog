@@ -444,6 +444,10 @@ def domain_of(p):
         return "pet"
     if re.search(r"^(?:kotex|nosotras|toallas? (?:higienicas?|ultrafinas?|femeninas?)|protectores diarios)\b", name):
         return "personal_care"
+    if re.search(r"\bjohnson'?s?\b", name) and not re.search(r"cera|raid|glade|pledge|ziploc", name):
+        return "personal_care"
+    if re.search(r"\bjarabe (?:para )?(?:la )?tos\b", name):
+        return "medicine"
     if GYM_NAME.search(name) and not re.search(r"shampoo|jabon|crema|camiseta|vaso|shaker|guante", name):
         return "supplement"
     if LEAD_OTHER.search(name):

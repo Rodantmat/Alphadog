@@ -300,3 +300,6 @@ Widely sold foods complete 1,870 of 7,011 -> 2,125 of 7,144. Most new products a
 About 1,520 products moved to their right section (pet, protein powders, sanitary towels, hot-dog bread). 9 store crawls running, about 860 stores still to visit.
 ### 2026-12-28 11:35 UTC
 New loader: five loads finished, no reader blocked. Leaks L29-L33 found and fixed (see LEAKS.md). Running: full-size re-read on 14 machines, eight store crawls with food stores first, photo copy.
+### 2026-12-28 16:00 UTC
+Full-size re-read finished: 4,154 photos, 7 tables, 5 lists (most thumbnails had a full copy already read). Five older web-index snapshots: 231 new addresses, 36 Colombian stores still to visit. Readers' endless loop closed (L34).
+Colanta label PDFs (taken off the site, stored copies): 8 lists, 1 table, exact product matches only.
