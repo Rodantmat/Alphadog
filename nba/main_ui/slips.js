@@ -658,7 +658,8 @@ async function buildHighHit(sql, cfg, url, version) {
   const pricing = pricingFrom(cfg);
   const boardSlate = slate;
   // old strategies switched off (owner 2026-12-22): no engine slip and no replay slip is read; only the final_slips rows below
-  const oldOn = await oldSlipsOn(sql);
+  const x2 = await x2On(sql);
+  const oldOn = !x2 && await oldSlipsOn(sql);   // x2 on: only the X2_ rows, whatever the old-screen switch says
   let eng = oldOn ? await engineSlips(sql, cfg, boardSlate) : { source: boardSlate.mode === "live" ? "live" : "off", pp: [], ud: [], sl: [], fl: [], bt: [] };
   // final slips: today's PRIMARY rows are on the default screen; ?src=final also adds the tracked-only SHADOW rows
   try {
