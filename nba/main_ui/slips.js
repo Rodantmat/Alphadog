@@ -1074,7 +1074,8 @@ async function buildHighHit(sql, cfg, url, version) {
     const mkLeg = (l, app, extra) => ({ ...slipLeg(l, { board_percentile: percentile("underdog", Number(l.score_0_100)), ...riskFor(risk, l.player_name), ...extra }),
       board_row_id: `${slate.date}~${app}~${l.player_id}~${l.canonical_prop_key}~${Number(l.line_value)}~${sideIn(l.selected_side)}`, final_board_row_id: `${slate.date}~${app}~${l.player_id}~${l.canonical_prop_key}~${Number(l.line_value)}~${sideIn(l.selected_side)}`,
       source_key: app, line_type: "regular", is_goblin: 0, is_demon: 0, app_multiplier: null, link: null });
-    const bsnap = (await q(sql, `SELECT max(snapshot_ts) ts FROM nba_market.board_snapshots WHERE bookmaker='betr' AND game_date=$1::date`, [slate.date]))[0];
+    if (x2) { pool.length = 0; pool.push(...x2Bank.values()); }
+    const bsnap = x2 ? null : (await q(sql, `SELECT max(snapshot_ts) ts FROM nba_market.board_snapshots WHERE bookmaker='betr' AND game_date=$1::date`, [slate.date]))[0];
     if (bsnap && bsnap.ts && Date.now() - Date.parse(bsnap.ts) <= 3 * 3600 * 1000) {
       const rows = await q(sql, `SELECT nm.player_id::text pid, b.market_key mk, b.side, b.line::float line FROM nba_market.board_snapshots b
         JOIN nba_ref.player_name_map nm ON nm.norm_name = nba_ref.norm_name(b.player)
