@@ -15,32 +15,32 @@ from statistics import median
 
 # order matters: specific before general. None = a row that must end the previous one but is not stored.
 L = [
-    (None, r"(?:calorias|energia|kcal|calor\.?)\s*(?:de|provenientes de|desde)\s*(?:la\s*)?gras\w*|calories from fat"),
-    (None, r"gras\w*\s*(?:acid\w*\s*)?(?:poli|mono|poly)\W{0,2}\s*i?n?sat\w*|(?:poli|mono)\W?insat\w*|omega\s*-?\s*\d|a\W?g\W? (?:mono|poli)\w*"),
-    ("saturated_fat_g", r"gras\w*?[\s_|.\-]*(?:acid\w*\s*)?s\W?at\w*\.?|gras\w*\s+at\w*|acidos grasos sat\w*|satur?ated fat|\bsat\.? fat|\bsaturad[ao]s?"),
-    ("trans_fat_g", r"gras\w*\s*(?:acid\w*\s*)?tr?ans\w*|acidos grasos trans|trans fat|gras\w*\.?\s*trans"),
-    ("fat_g", r"gra[sz5]\w*\W{0,3}t[o0]t\w*|total fat|gasa total|lipidos(?: totales)?|materia grasa|\bgrasas?\b(?! de| veg| no| hidro| en)"),
-    (None, r"coleste\w*|colest\b\.?|cholesterol"),
-    ("added_sugars_g", r"az\w{0,8}\.?\s*a[nñ]?[nñai]?[aá]?d\w*|a[zs]\w{2,7}\s*(?:anad|afad|afiad|aiad|anid|aad)\w*|added sugars?|az\.?\s*\w{0,2}adid\w*"),
-    (None, r"polialcohol\w*|polioles|alcohol(?:es)? de azucar|sugar alcohol|lactosa|sacarosa|maltodextrina|almidon"),
-    ("sugars_g", r"a[zs][uúi]c\w*(?:\s*tot\w*)?|total sugars?|\bsugars?\b|azticares\w*(?:\s*tot\w*)?"),
-    ("fiber_g", r"fibr\w*(?:\s*(?:diet\w*|aliment\w*|total))?|dietary fiber|\bfiber\b"),
-    ("carbohydrates_g", r"c[ao]rb\w*[.,]?(?:[- ]*\n?\s*dratos)?(?:\s*(?:tot\w*|disp\w*))?|hidratos de carbono(?:\s*(?:tot\w*|disp\w*))?|\bcarb\W{0,3}tot\w*|total carb\w*|glucidos"),
-    ("protein_g", r"pr[o0][t7][ae]?[ei]\w*"),
-    ("sodium_mg", r"s[o0]d[il1]\w{0,2}\b|\bsodium\b"),
+    (None, r"(?:calorias|energia|kcal|calor\.?)\s*(?:de|provenientes de|desde)\s*(?:la\s*)?gras[a-z]*|calories from fat"),
+    (None, r"gras[a-z]*\s*(?:acid[a-z]*\s*)?(?:poli|mono|poly)\W{0,2}\s*i?n?sat[a-z]*|(?:poli|mono)\W?insat[a-z]*|omega\s*-?\s*\d|a\W?g\W? (?:mono|poli)[a-z]*"),
+    ("saturated_fat_g", r"gras[a-z]*?[\s_|.\-]*(?:acid[a-z]*\s*)?s\W?at[a-z]*\.?|gras[a-z]*\s+at[a-z]*|acidos grasos sat[a-z]*|satur?ated fat|\bsat\.? fat|\bsaturad[ao]s?"),
+    ("trans_fat_g", r"gras[a-z]*\s*(?:acid[a-z]*\s*)?tr?ans[a-z]*|acidos grasos trans|trans fat|gras[a-z]*\.?\s*trans"),
+    ("fat_g", r"gra[sz5][a-z]*\W{0,3}t[o0]t[a-z]*|total fat|gasa total|lipidos(?: totales)?|materia grasa|\bgrasas?\b(?! de| veg| no| hidro| en)"),
+    (None, r"coleste[a-z]*|colest\b\.?|cholesterol"),
+    ("added_sugars_g", r"a[a-z]{0,3}cares?\s*a[a-z]{0,4}did[a-z]*|az[a-z]{0,8}\.?\s*a[nñ]?[nñai]?[aá]?d[a-z]*|a[zs][a-z]{2,7}\s*(?:anad|afad|afiad|aiad|anid|aad)[a-z]*|added sugars?|az\.?\s*[a-z]{0,2}adid[a-z]*"),
+    (None, r"polialcohol[a-z]*|polioles|alcohol(?:es)? de azucar|sugar alcohol|lactosa|sacarosa|maltodextrina|almidon"),
+    ("sugars_g", r"a[a-z]{0,3}cares(?:\s*tot[a-z]*)?|a[zs][uúi]c[a-z]*(?:\s*tot[a-z]*)?|total sugars?|\bsugars?\b|azticares[a-z]*(?:\s*tot[a-z]*)?"),
+    ("fiber_g", r"fibr[a-z]*(?:\s*(?:diet[a-z]*|aliment[a-z]*|total))?|dietary fiber|\bfiber\b"),
+    ("carbohydrates_g", r"c[ao]rb[a-z]*[.,]?(?:[- ]*\n?\s*dratos)?(?:\s*(?:tot[a-z]*|disp[a-z]*))?|hidratos de carbono(?:\s*(?:tot[a-z]*|disp[a-z]*))?|\bcarb\W{0,3}tot[a-z]*|total carb[a-z]*|glucidos"),
+    ("protein_g", r"pr[o0][t7][ae]?[ei][a-z]*"),
+    ("sodium_mg", r"s[o0]d[il1][a-z]{0,2}\b|\bsodium\b"),
     ("salt_g", r"\bsal\b(?=\W{0,3}\d)"),
-    ("energy_kcal", r"calor[ií1f]\w*(?:\s*\(?\s*[kx][ce]?[ao]l\)?)?|energ\w*(?:\s*\(?\s*kcal\)?)?|valor (?:energetico|calorico)|contenido (?:energetico|calorico)|calories"),
-    (None, r"vit(?:amina)?\W{0,2}\s*[a-k]\d{0,2}\b|vitam\w*|calcio|hierro|zin[ce]|potas\w*|fosforo|magnesi\w*|yodo|iodo|selenio|cobre|mangan\w*|cromo|niacina|tiamina|"
-           r"riboflavina|folat\w*|acido (?:folico|pantotenico|linol\w*|araquid\w*|docos\w*)|biotina|colina|taurina|inositol|cafeina|l-?carnitina|nucleotid\w*|cloruro|cloro|"
-           r"calcium|iron|potassium|dha\b|ara\b|epa\b|ceniza\w*|humedad|creatina|leucina|isoleucina|valina|glutamina|bcaa\w*|colageno"),
+    ("energy_kcal", r"calor[ií1f][a-z]*(?:\s*\(?\s*[kx][ce]?[ao]l\)?)?|energ[a-z]*(?:\s*\(?\s*kcal\)?)?|valor (?:energetico|calorico)|contenido (?:energetico|calorico)|calories"),
+    (None, r"vit(?:amina)?\W{0,2}\s*[a-k]\d{0,2}(?=\W|\d|o\s|$)|vitam[a-z]*|calcio|hierro|zin[ce]|potas[a-z]*|fosforo|magnesi[a-z]*|yodo|iodo|selenio|cobre|mangan[a-z]*|cromo|niacina|tiamina|"
+           r"riboflavina|folat[a-z]*|acido (?:folico|pantotenico|linol[a-z]*|araquid[a-z]*|docos[a-z]*)|biotina|colina|taurina|inositol|cafeina|l-?carnitina|nucleotid[a-z]*|cloruro|cloro|"
+           r"calcium|iron|potassium|dha\b|ara\b|epa\b|ceniza[a-z]*|humedad|creatina|leucina|isoleucina|valina|glutamina|bcaa[a-z]*|colageno"),
 ]
 LAB = re.compile("|".join(f"(?P<g{i}>{rx})" for i, (_, rx) in enumerate(L)))
 NUM = r"\d{1,4}(?:[.,]\d{1,3})?"
 BAD = 9999.999                                              # a number that was printed but could not be read
 VAL = re.compile(rf"(?P<lt><|menos de|menor a)?\s*(?P<v>{NUM})\s*(?P<u>kcal|cal\b|kj|mcg|ug|mg|gr?\b|g(?=\d|[a-z(|,;]|$)|%)?", re.I)
 P100 = re.compile(r"(?:por|per|en|x|cada)?\s*\(?\s*1[0o]{2}\s*(?:g|gr|gramos|m[l1i]|mililitros|cc)\b\.?\)?|por\s*100\b(?!\s*%)")
-PPOR = re.compile(r"(?:cantidad|aporte)?\s*(?:por|/|x)\s*(?:cada\s*)?p[o0]r[cg]i[o0]n\w*|cantidad\s*(?:por|/)?\s*(?:racion|servicio)|por\s*(?:racion|servicio|envase|unidad|sobre|botella|lata)\b|per serving|amount per serving")
-SERV = re.compile(r"(?:tamano|tam\.?|porci[o0]n|racion|serving size|serving)[^%]{0,70}?[(\[]?\s*(\d{1,4}(?:[.,]\d{1,2})?)\s*(g|gr|gramos|ml|cc)\b")
+PPOR = re.compile(r"(?:cantidad|aporte)?\s*(?:p[oa]r|/|x)\s*(?:cada\s*)?p[o0]r[cg]i[o0]n\w*|cantidad\s*(?:por|/)?\s*(?:racion|servicio)|por\s*(?:racion|servicio|envase|unidad|sobre|botella|lata)\b|per serving|amount per serving")
+SERV = re.compile(r"\b(?:[tl]?amano|tam\.?|porci[o0]n|racion|serving size|serving)[^%]{0,70}?[(\[]?\s*(\d{1,4}(?:[.,]\d{1,2})?)\s*(g|gr|gramos|ml|cc)\b")
 FOOT = re.compile(r"los porcentajes? de|porcentajes? (?:de )?valor\w* diari\w*|calorias por gramo|percent daily|menos de\s*\d+\s*(?:g|mg)\s*(?:menos de)?\s*\d+\s*(?:g|mg)")
 
 
@@ -276,6 +276,33 @@ def toks_ok(key, vals):
     return v
 
 
+def unnamed_rows(t, a, b, g, ok):
+    """Res. 810/2021 fixes the row order: ... added sugars, protein, sodium. When the names of those two rows were not read but their
+    numbers were, they are taken only if both columns agree with the portion and the energy sum then closes."""
+    if not g or "protein_g" in a or not all(k in a for k in ("fat_g", "carbohydrates_g", "energy_kcal")):
+        return
+    ls = t.split("\n")
+    last = [i for i, l in enumerate(ls) if any(m.group(f"g{j}") is not None for m in LAB.finditer(l) for j in range(len(L)) if L[j][0] in ("added_sugars_g", "sugars_g"))]
+    if not last or last[-1] + 1 >= len(ls):
+        return
+    got = []
+    for l in ls[last[-1] + 1:last[-1] + 3]:
+        v = [(f(m.group("v")), (m.group("u") or "").lower(), bool(m.group("lt")), m.group("v")) for m in VAL.finditer(l)]
+        if LAB.search(l) or len(v) != 2 or re.search(r"[a-z]{4,}", l):
+            break
+        got.append(v)
+    if not got or got[0][0][1] not in ("g", "gr"):
+        return
+    p = pair("protein_g", got[0][0], got[0][1], g)
+    if not p or not p[3] or coherent(dict(a, protein_g=p[0])) > 0.05:
+        return
+    a["protein_g"], b["protein_g"] = p[0], p[1]; ok.append("protein_g")
+    if len(got) > 1 and got[1][0][1] == "mg" and "sodium_mg" not in a:
+        p = pair("sodium_mg", got[1][0], got[1][1], g)
+        if p and p[3]:
+            a["sodium_mg"], b["sodium_mg"] = p[0], p[1]; ok.append("sodium_mg")
+
+
 def finish(d):
     d = dict(d)
     if "salt_g" in d:
@@ -298,9 +325,10 @@ def parse(text):
     if len(LAB.findall(t)) < 4:
         return {}
     out = {"label_text": " ".join((text or "").split())[:3000]}
-    m = [x for x in SERV.finditer(t) if not re.search(r"azuc|gras|carb|sodio|prote|fibra|calor", x.group()[:x.start(1) - x.start()]) and 1 <= f(x.group(1)) <= 1000 and not re.search(r"por\s*$|1[0o]{2}\s*(?:g|ml)\s*$", t[max(0, x.start(1) - 5):x.start(1)] if f(x.group(1)) == 100 else "")]
+    m = [x for x in SERV.finditer(t) if not re.search(r"azuc|gras|satur|carb|sodio|prote|fibra|calor|vit", x.group()[:x.start(1) - x.start()]) and 1 <= f(x.group(1)) <= 1000 and not re.search(r"por\s*$|1[0o]{2}\s*(?:g|ml)\s*$", t[max(0, x.start(1) - 5):x.start(1)] if f(x.group(1)) == 100 else "")]
     if not m:                                                       # the portion's words and its weight are apart: '1 taza (240 mL)'
         m = [x for x in re.finditer(r"\d\s*(?:/\s*\d)?\s*[a-z.]{2,14}\s*[|]?\s*\((\d{1,4}(?:[.,]\d{1,2})?)\s*(g|gr|gramos|ml|cc)\)", t) if 1 <= f(x.group(1)) <= 1000]
+    m.sort(key=lambda x: "(" not in x.group())                       # '(38 g)' is the printed form; a loose number only if there is none
     sg = f(m[0].group(1)) if m else None
     if sg:
         out["serving_g"], out["serving_size"] = sg, f"({m[0].group(1)} {'ml' if m[0].group(2) in ('ml', 'cc') else 'g'})"
@@ -330,6 +358,8 @@ def parse(text):
     def put(prs, order100, known):
         g = sg
         est = portion_of(prs) if order100 else None
+        if g is None and est and est > 105:
+            return False                                            # nothing printed says which list is the 100 g one
         if g is None or (est and abs(est - g) > 0.12 * g and not (100 * 100.0 / est) * 0.88 < g < (100 * 100.0 / est) * 1.12):
             g = est
             if g:
@@ -337,6 +367,7 @@ def parse(text):
         if not g:
             return False
         a, b, ok, _ = two_columns(prs, g, order100, known)
+        unnamed_rows(t, a, b, g, ok)
         if len(a) >= 3:
             out["nutrition_per_100"] = finish(a); out["proven"] = ok
         if len(b) >= 3:
@@ -404,22 +435,42 @@ def parse(text):
     return out
 
 
+def trusted(r):
+    """The table proves itself: most of its figures agree with the portion column or the daily values, and the energy sum closes."""
+    d, ok = r.get("nutrition_per_100") or {}, set(r.get("proven") or [])
+    c = coherent(d)
+    if c is None or (c > 0.10 and abs(d["energy_kcal"]) > 40):
+        return False
+    need = [k for k in ("energy_kcal", "fat_g", "saturated_fat_g", "carbohydrates_g", "protein_g", "sodium_mg", "sugars_g") if d.get(k)]
+    if r.get("per_100_derived_from_serving"):
+        need = [k for k in need if k in ("fat_g", "carbohydrates_g", "sodium_mg", "saturated_fat_g")]
+    return not need or sum(k in ok for k in need) >= 0.7 * len(need)
+
+
 KEEP = re.compile(r"porci|100|fuente|significativ|informaci|nutrici|calor|unidad|envase|valor|diari")
 
 
 def side_text(t):
     """A sentence printed next to the table (ingredients, story, address): no nutrient, no heading, no number."""
     n = norm(t)
+    if re.search(r"registro|sanitario|invima|\bnsoc|www\.|\.com|@|\btel\b|\bcalle\b|\bcra\b|carrera|industria col|\bnit\b|fabricad|importad|distribuid", n) and len(LAB.findall(n)) < 2:
+        return True
     return len(re.findall(r"[a-z]", n)) >= 10 and not re.search(r"\d", n) and not LAB.search(n) and not KEEP.search(n)
 
 
-def lines(quads):
-    """OCR boxes -> text in reading order, one printed row per line (follows the page's tilt)."""
-    Q = [(np.asarray(b, dtype=float), t) for b, t, *_ in quads if str(t).strip() and not side_text(str(t))]
-    if not Q:
-        return ""
-    sl = [np.arctan2(b[1][1] - b[0][1], b[1][0] - b[0][0]) for b, t in Q if len(t) >= 6]
-    a = float(np.median(sl)) if sl else 0.0
+ROW_ORDER = ["energy_kcal", "fat_g", "saturated_fat_g", "trans_fat_g", "carbohydrates_g", "fiber_g", "sugars_g", "added_sugars_g", "protein_g", "sodium_mg"]
+
+
+def rows_at(Q, turn):
+    """Boxes -> rows of text, the page turned by `turn` quarter turns and straightened."""
+    long = [(b, t) for b, t in Q if len(t) >= 6]
+    def ang(b):
+        e = b[1] - b[0], b[3] - b[0]                                # the long side of a box is its text direction (up to 180 degrees)
+        d = e[0] if np.hypot(*e[0]) >= np.hypot(*e[1]) else e[1]
+        return np.arctan2(d[1], d[0])
+    base = turn * np.pi / 2
+    dev = [(ang(b) - base + np.pi / 4) % (np.pi / 2) - np.pi / 4 for b, t in long]
+    a = base + (float(np.median(dev)) if dev else 0.0)
     c, s = np.cos(-a), np.sin(-a)
     it = []
     for b, t in Q:
@@ -440,6 +491,29 @@ def lines(quads):
             rows.append(dict(y=r[0], h=r[3], i=[r]))
     rows.sort(key=lambda g: g["y"])
     return "\n".join(" | ".join(q[4] for q in sorted(g["i"], key=lambda q: q[1])) for g in rows)
+
+
+def lines(quads):
+    """OCR boxes -> text in reading order, one printed row per line. The reader turns each box by itself, so a sideways or upside-down
+    photo gives good words in the wrong order: every quarter turn that fits the box shapes is tried and the one that makes a table wins."""
+    Q = [(np.asarray(b, dtype=float), str(t)) for b, t, *_ in quads if str(t).strip() and not side_text(str(t))]
+    if not Q:
+        return ""
+    tall = sum(np.hypot(*(b[3] - b[0])) > np.hypot(*(b[1] - b[0])) for b, t in Q if len(t) >= 5)
+    turns = (1, 3) if tall > 0.5 * max(1, sum(len(t) >= 5 for _, t in Q)) else (0, 2)
+    best = None
+    for i, turn in enumerate(turns):
+        txt = rows_at(Q, turn)
+        r = parse(txt)
+        order, seen = [], set()
+        for k, _, _ in rows_of(pre(txt)):
+            if k in ROW_ORDER and k not in seen:
+                seen.add(k); order.append(ROW_ORDER.index(k))
+        down = sum(1 if y > x else -1 for x, y in zip(order, order[1:]))      # the regulated row order tells which way is up
+        sc = 0.8 * down + 2 * len(r.get("proven") or []) + len(r.get("nutrition_per_100") or {}) + 0.1 * len(rows_of(pre(txt))) - 0.01 * i
+        if best is None or sc > best[0]:
+            best = (sc, txt)
+    return best[1]
 
 
 def parse_boxes(quads):

@@ -9,6 +9,7 @@ import unicodedata
 import cv2
 import numpy as np
 
+import nutri_parse2
 import ocr_reader
 
 HEAD = re.compile(r"ngredi[ea]nt|ingr\.\s*:|composici[oó]n\s*[:;]|composition\s*[:;]|\binci\s*[:;]|formula cualitativa|componentes\s*:")
@@ -204,6 +205,13 @@ def read_nutrition(a):
                 r["per_100_derived_from_serving"] = True
         if sg:
             r["serving_g"] = sg
+        r["lines"] = nutri_parse2.lines(res)[:5000]        # every printed row, kept so a better parser never needs the photo again
+        n2 = nutri_parse2.parse(r["lines"])
+        if n2.get("nutrition_per_100"):
+            keep = dict(n2, lines=r["lines"], label_text=r["label_text"], old_read={k: r.get(k) for k in ("nutrition_per_100", "nutrition_per_serving", "serving_size", "serving_g") if r.get(k)})
+            if nutri_parse2.trusted(n2):
+                return keep
+            r["new_read"] = {k: n2.get(k) for k in ("nutrition_per_100", "nutrition_per_serving", "serving_size", "serving_g", "proven", "per_100_derived_from_serving") if n2.get(k)}
         return r
     finally:
         ocr_reader._RAPID = old
