@@ -115,3 +115,22 @@ jobs:
           MODE: run
           PYTHONHASHSEED: "0"
         run: python -u nba/research_x2_forward.py
+      # X2 slips to the owner screen: writes nba_score.final_slips only when classification_config x2_live is {"on": true}; else prints REFUSED
+      - name: Publish X2 slips
+        if: always() && steps.g.outputs.fwd == '1'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PUB_MODE: LIVE
+          PYTHONHASHSEED: "0"
+        run: python -u nba/x2_publish_slips.py
+      # ready texts for the X2 slips (owner, Jessi, Jon), once a day each; sends nothing unless x2_live is on
+      - name: X2 ready texts
+        if: always() && steps.g.outputs.fwd == '1'
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MODE: x2
+        run: python -u nba/p3_text.py
