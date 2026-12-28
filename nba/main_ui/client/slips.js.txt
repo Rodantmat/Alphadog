@@ -507,6 +507,11 @@ function autoSwapStartedLegs(){
     if(!slipSubs.has(slipIdx))slipSubs.set(slipIdx,new Map());
     if(!slipUnchecked.has(slipIdx))slipUnchecked.set(slipIdx,new Set());
     const subs=slipSubs.get(slipIdx),un=slipUnchecked.get(slipIdx);
+    if(slip.x2){   // all the legs gone now are planned together, as one database recheck does
+      const gone=slip.legs.map((l,i)=>i).filter(i=>!un.has(i)&&(legStarted(slip.legs[i],now)||ppChanged(slip.legs[i],slip)));
+      if(gone.length&&!slip._legGoneDrop){for(const li of gone)autoSwapped.add(slipIdx+'|'+li);x2Apply(slip,slipIdx,gone);changed=true}
+      return;
+    }
     for(let li=0;li<slip.legs.length;li++){   // legs grow as substitutes are appended, so a started substitute is swapped too
       if(un.has(li)||!(legStarted(slip.legs[li],now)||ppChanged(slip.legs[li],slip)))continue;
       un.add(li);autoSwapped.add(slipIdx+'|'+li);changed=true;
