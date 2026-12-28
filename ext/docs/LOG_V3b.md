@@ -303,3 +303,5 @@ New loader: five loads finished, no reader blocked. Leaks L29-L33 found and fixe
 ### 2026-12-28 16:00 UTC
 Full-size re-read finished: 4,154 photos, 7 tables, 5 lists (most thumbnails had a full copy already read). Five older web-index snapshots: 231 new addresses, 36 Colombian stores still to visit. Readers' endless loop closed (L34).
 Colanta label PDFs (taken off the site, stored copies): 8 lists, 1 table, exact product matches only.
+### 2026-12-28 20:10 UTC
+Crawl loss (L35) and water (L36) fixed. Red Bull Colombia page: 9 products (table), fat/protein zero from the maker Mexico page and the calorie sum. Gatorade, Ensure Advance: no official Colombian table found online.

@@ -115,6 +115,25 @@ for d, _ in due:   # claim first, so a parallel discovery run never crawls the s
 ADULT = re.compile(r"vibrador|dildo|consolador|masturbador|anal\b|plug\b|clitor|fetish|bondage|lencer[ií]a|er[oó]tic|sexual|lubricante|bdsm|strap|succionador|body ?stocking|pene\b", re.I)
 
 
+def whole_lines(f):
+    """Rows of a crawl file; a file cut short (time limit, killed writer) keeps every complete row and is rewritten whole."""
+    recs, broken = [], False
+    try:
+        with gzip.open(f, "rt", encoding="utf-8") as g:
+            for l in g:
+                try:
+                    recs.append(json.loads(l))
+                except ValueError:
+                    broken = True
+    except (EOFError, OSError):
+        broken = True
+    if broken:
+        with gzip.open(f, "wt", encoding="utf-8") as g:
+            g.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in recs)
+        print("cut file repaired", f, len(recs), "rows kept", flush=True)
+    return recs
+
+
 def crawl(d, rx):
     sid = "dl_" + re.sub(r"[^a-z0-9]+", "_", d)[:40]
     try:
@@ -126,7 +145,7 @@ def crawl(d, rx):
     if not os.path.exists(f):
         return
     import gzip
-    recs = [json.loads(l) for l in gzip.open(f, "rt", encoding="utf-8")]
+    recs = whole_lines(f)
     adult = sum(bool(ADULT.search(r.get("name") or "")) for r in recs)
     if len(recs) >= 20 and adult >= 0.12 * len(recs):      # out of scope for a family app: never loaded
         os.remove(f); q("update cpdb.domain_registry set status='blocked', note=%s where domain=%s", (f"out of scope: adult shop ({adult} of {len(recs)} names)", d))
@@ -162,7 +181,12 @@ def crawl(d, rx):
 
 if due:
     with ThreadPoolExecutor(len(due)) as ex:
-        list(ex.map(lambda t: crawl(*t), due))
+        def safe(t):                                       # one shop's broken file or odd page must not lose the other 34 stores (2026-12-28: three runs lost)
+            try:
+                crawl(*t)
+            except Exception as e:  # noqa: BLE001
+                print("STORE FAILED", t[0], type(e).__name__, str(e)[:160], flush=True)
+        list(ex.map(safe, due))
 print(json.dumps({"crawled": [d for d, _ in due]}), flush=True)
 
 # ---------- D. learn barcode-named image templates ----------

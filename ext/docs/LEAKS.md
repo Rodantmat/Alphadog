@@ -44,3 +44,5 @@ Zooming into the table was tested and did not help (same misses): not used.
 | L32 out-of-scope store | An adult shop from the web index: 4,778 products, 284 filed as food | moved to cpdb.quarantine_*, store blocked, names checked before loading | |
 | L33 new stores mostly cosmetics | First 250 new stores added 650 foods | food-like store names first | |
 | L34 readers going round in circles | Photos that cannot be opened again, or equal one already read, were never marked finished: ~3,400 products reopened every 20 min, nothing found, 20 heavy searches at once on the database | every ended read is stored; readers start every 3 h | L29 correction: only ~4,150 thumbnails were truly unread copies, 12 tables/lists came out |
+| L35 whole crawl lost by one slow store | A store that reached the 4-hour limit left a cut file; three runs of 35 stores ended without loading | whole_lines() keeps the complete rows, each store fails alone | 192 stores put back in the queue |
+| L36 plain water shown as 'Sin datos' | Water has no table by law | plain_water.py daily, strict names | 185 products now score 100 |
