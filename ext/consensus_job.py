@@ -194,6 +194,11 @@ def main():
             if NEWP:                                       # the new parser alone, value by value, against the known table
                 for b in blobs or []:
                     x = np2.parse(b.get("t") or "").get("nutrition_per_100") or {}
+                    if x and os.environ.get("SHOW") and hash(b["u"]) % 18 == 0 and shown < 40:
+                        w = {k: (x.get(k), truth[k]) for k in nr.REQUIRED + ("fat_g", "carbohydrates_g") if num(truth.get(k)) is not None and (num(x.get(k)) is None or abs(x[k] - truth[k]) > max(0.05 * abs(truth[k]), 5 if k == "sodium_mg" else 3 if k == "energy_kcal" else 0.25))}
+                        if w:
+                            i = re.search(r"(?i)nutricional|calor", b["t"]); shown += 1
+                            print("  WRONG", ean, json.dumps(w), "||", b["t"][max(0, i.start() - 40) if i else 0:][:650].replace("\n", " "), flush=True)
                     o = b["r"].get("nutrition_per_100") or {}
                     for k in F:
                         if num(truth.get(k)) is None or k == "trans_fat_g":
@@ -224,7 +229,7 @@ def main():
         if not got:
             why[info] += 1
             if os.environ.get("SHOW") and info in ("macro_not_settled", "no_reading", "too_many_single_values", "energy_does_not_close") and hash(ean) % 40 == 0 and shown < 45:
-                shown += 1; b = max(blobs, key=lambda b: len(re.findall(r"(?i)calor|gras|carbo|prote|sodi", b.get("t") or "")))
+                shown += 1; b = max(blobs or [{}], key=lambda b: len(re.findall(r"(?i)calor|gras|carbo|prote|sodi", b.get("t") or "")))
                 z = np2.parse(b.get("t") or "")
                 i = re.search(r"(?i)calor|nutricional", b.get("t") or "")
                 print("  MISS", info, ean, (name or "")[:30], json.dumps(z.get("nutrition_per_100")), z.get("serving_g"), "||", (b.get("t") or "")[max(0, i.start() - 60) if i else 0:][:620].replace("\n", " "), flush=True)
