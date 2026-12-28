@@ -1240,6 +1240,9 @@ def grade_saved(conn, today):
             continue
         sbox = box(conn, d)
         legs = legs if isinstance(legs, list) else json.loads(legs)
+        if legs and isinstance((legs[0].get("g") or {}).get("x2"), dict):   # a saved X2_ slip (2026-12-27): x2 settlement, not the box score here
+            n_done += grade_saved_x2(conn, sid, d, legs, today)
+            continue
         gl = []
         for x in legs:
             g = dict(x["g"])
