@@ -11,7 +11,7 @@ from column_audit import conflicts
 import ocr_batch as ob, ocr_block, psycopg  # noqa: E401,E402
 from match_guards import bad_images  # noqa: E402
 
-JUNK = re.compile(r"favicon|logo|banner|_menu|menu_|icon|placeholder|sin[-_]?imagen|no[-_]?image|loader|/sprite|whatsapp|payment|medios-de-pago|\{width\}|/og\.jpg|\.svg|\.gif", re.I)
+JUNK = re.compile(r"favicon|logo|banner|_menu|menu_|icon|placeholder|sin[-_]?imagen|no[-_]?image|loader|/sprite|whatsapp|payment|medios-de-pago|/og\.jpg|\.svg|\.gif", re.I)
 LABEL = re.compile(r"ngredient|composici|nutricional|nutrition|calor[ií]|energ[ií]a|grasa|carbohid|prote[ií]na|\binci\b|contiene", re.I)
 
 PICK = r"""
@@ -33,9 +33,28 @@ ORDER BY (w.domain = 'food') DESC, w.st DESC, md5(w.ean)
 """
 
 
+# RESIZE=1: photos that were read as thumbnails or never opened because the shop's link is a template; now fetched at full size
+RESIZE = os.environ.get("RESIZE") == "1"
+SMALL = r"(\{|%7B)|/cdn/shop/.*_([0-9]{1,2}|[1-7][0-9]{2})x[0-9]{0,4}(_crop_[a-z]+)?(@[0-9]x)?(\.progressive)?\.[a-z]{3,4}|/cdn/shop/.*_(pico|icon|thumb|small|compact|medium|large|grande)\.[a-z]{3,4}|arquivos/ids/[0-9]+-[0-9]+-|wp-content/.*-[0-9]{2,3}x[0-9]{2,3}\."
+PICK_SMALL = r"""
+WITH w AS (
+  SELECT p.ean, p.name, f.domain, p.ingredients IS NULL ni, cpdb.nut_missing(p.nutrition) nn, coalesce(ps.n_stores,0) st
+  FROM cpdb.products p JOIN cpdb.product_flags f USING (ean) LEFT JOIN cpdb.price_summary ps USING (ean)
+  WHERE f.domain IN ('food','pet','supplement','personal_care','cleaning')
+    AND (p.ingredients IS NULL OR (cpdb.nut_missing(p.nutrition) AND f.domain IN ('food','pet','supplement')))
+    AND (hashtext(p.ean) & 2147483647) %% %s = %s)
+SELECT w.ean, w.name, w.domain, w.ni, (w.nn AND w.domain IN ('food','pet','supplement')), w.st,
+       array_agg(r.image_url) FILTER (WHERE r.image_url ~* %s AND NOT r.result ? 'full'),
+       array_agg(r.image_url) FILTER (WHERE (r.image_url !~* %s OR r.result ? 'full') AND NOT r.result ? 'error')
+FROM w JOIN cpdb.label_reads r USING (ean)
+GROUP BY 1,2,3,4,5,6 HAVING count(*) FILTER (WHERE r.image_url ~* %s AND NOT r.result ? 'full') > 0
+ORDER BY (w.domain = 'food') DESC, w.st DESC, md5(w.ean)
+"""
+
+
 def canon(u):
     """One key for all sizes and addresses of a picture; and a rough size rank (bigger = better)."""
-    p = re.sub(r"^https?:", "", u.split("?")[0].lower()).replace("//www.", "//").replace("vtexassets.com", "vteximg.com.br")
+    p = re.sub(r"_(?:\{\w+\}|%7b\w+%7d)x?(?=[._])", "", re.sub(r"^https?:", "", u.split("?")[0].lower())).replace("//www.", "//").replace("vtexassets.com", "vteximg.com.br")
     size = 5000
     m = re.search(r"/ids/(\d+)(?:-(\d+)-(\d+))?/", p)
     if m:
@@ -56,7 +75,7 @@ def choose(fresh, known):
         if JUNK.search(u) or not u.startswith("http"):
             continue
         k, s = canon(u)
-        if k in done or s < 350:
+        if k in done or (s < 350 and not RESIZE):
             continue
         if k not in best or s > best[k][0]:
             best[k] = (s, u)
@@ -77,7 +96,10 @@ def work(job):
             b = real_fetch(u)
             a = None if b is None else ocr_block.decode(b)
             if a is None:
-                res["error"] = "download"; out.append((u, res, None, None)); continue
+                res["error"] = "download"; res["why"] = ob.FETCH_WHY.get(u)
+                if res["why"] in ("host_failing", "refused_host", "403", "429"):
+                    continue                           # the shop was left alone: not read, stays in the queue
+                out.append((u, res, None, None)); continue
             fp = o2.print_of(a)
             if any(int((f0 != fp).sum()) <= 3 and len(b) <= 1.25 * n for f0, n in prints):
                 res.update(gate="same_picture"); out.append((u, res, None, None)); continue
@@ -111,7 +133,10 @@ def main():
     ob.load_refused(con)
     cur = con.cursor()
     cur.execute(ob.NUT_MISSING_SQL); ob.build_vocab(cur)
-    cur.execute(PICK, (int(os.environ.get("MIN_STORES", "2")), o2.NSH, o2.SHARD))
+    if RESIZE:
+        cur.execute(PICK_SMALL, (o2.NSH, o2.SHARD, SMALL, SMALL, SMALL))
+    else:
+        cur.execute(PICK, (int(os.environ.get("MIN_STORES", "2")), o2.NSH, o2.SHARD))
     rows = [(e, n, d, ni, nn, choose(fr, kn)) for e, n, d, ni, nn, st, fr, kn in cur.fetchall()]
     rows = [r for r in rows if r[5]][:o2.MAXP]
     bad = bad_images(cur, [(r[0], u) for r in rows for u in r[5]])
@@ -136,8 +161,8 @@ def main():
                         nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect' OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
                                        ELSE nutrition END, updated_at=now() WHERE ean=%s""",
                                 (ing, *[json.dumps(nut, ensure_ascii=False) if nut else None] * 2, ean))
-                cur.execute("INSERT INTO cpdb.label_reads (ean, image_url, model, result, read_at) VALUES (%s,%s,'ocr-v1',%s::jsonb,now()) ON CONFLICT (ean, image_url) DO NOTHING",
-                            (ean, u, json.dumps(res, ensure_ascii=False).replace("\\u0000", "")))
+                cur.execute("INSERT INTO cpdb.label_reads (ean, image_url, model, result, read_at) VALUES (%s,%s,'ocr-v1',%s::jsonb,now()) " + ("ON CONFLICT (ean, image_url) DO UPDATE SET read_at=now(), result=(cpdb.label_reads.result - 'error' - 'gate' - 'why') || EXCLUDED.result" if RESIZE else "ON CONFLICT (ean, image_url) DO NOTHING"),
+                            (ean, u, json.dumps({**res, **({"full": 1} if RESIZE and ("error" not in res or res.get("why") in ("400", "404", "410", "short")) else {})}, ensure_ascii=False).replace("\\u0000", "")))
             if st["products"] and st["products"] % 25 == 0:
                 print(st, f"{time.time()-t0:.0f}s", flush=True)
     print("DONE", json.dumps(st), f"{time.time()-t0:.0f}s", flush=True)

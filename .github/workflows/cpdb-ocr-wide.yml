@@ -1,4 +1,5 @@
 name: cpdb-ocr-wide
+run-name: cpdb-ocr-wide ${{ inputs.resize == '1' && 'full-size' || '' }}
 # Best sellers first: photos we hold a link to and never opened (ext/wide_reader.py).
 on:
   workflow_dispatch:
@@ -11,6 +12,9 @@ on:
         default: "12"
       dry:
         description: "--dry = print only, write nothing"
+        default: ""
+      resize:
+        description: "1 = re-read thumbnails and template links at full size"
         default: ""
 permissions:
   contents: read
@@ -41,4 +45,5 @@ jobs:
       - name: Wide reader
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          RESIZE: ${{ github.event.inputs.resize }}
         run: python ext/wide_reader.py ${{ matrix.shard }} ${{ strategy.job-total }} ${{ github.event.inputs.max_products }} 320 ${{ github.event.inputs.dry }}

@@ -152,27 +152,62 @@ def is_refused(h):
     return any(h == b or h.endswith("." + b) for b in REFUSED)
 
 
+FETCH_WHY = {}      # url -> why the last download failed (http status, refused, short, network)
+
+
+def full_url(u):
+    """The same picture at reading size. Shops link thumbnails (_75x75, -247x296, ids/123-64-64) or an unfilled template (_{width}x):
+    2026-12-28: 13,623 template links never opened and 38,637 photos read at thumbnail size."""
+    import re
+    host_path, _, q = u.partition("?")
+    if "/cdn/shop/" in host_path or "cdn.shopify.com" in host_path:
+        size = r"_(?:\{(?:width|size)\}x?|%7B(?:width|size)%7Dx?|\d{1,4}x\d{0,4}|x\d{2,4}|pico|icon|thumb|small|compact|medium|large|grande|master)(?:_crop_\w+?)?(?:@\dx)?(?:\.progressive)?(?=\.\w{3,4}$)"
+        path = re.sub(size, "", host_path, flags=re.I)
+        path = re.sub(r"\.progressive(?=\.\w{3,4}$)", "", path)
+        keep = [x for x in q.split("&") if x and not re.match(r"(?:width|height|crop)=", x)]
+        return path + "?" + "&".join(keep + ["width=1600"])          # the shop's own resize parameter; never larger than the original
+    if re.search(r"/arquivos/ids/\d+-", host_path):
+        return re.sub(r"(/arquivos/ids/\d+)-(?:\d+|auto)-(?:\d+|auto)", r"\1", host_path) + (("?" + "&".join(x for x in q.split("&") if x.startswith("v="))) if "v=" in q else "")
+    if "/wp-content/" in host_path:
+        return re.sub(r"-\d{2,4}x\d{2,4}(?=\.\w{3,4}$)", "", host_path) + ("?" + q if q else "")
+    return u
+
+
 def fetch(url):
+    """The picture at full size when the shop has it, else as linked."""
+    big = full_url(url)
+    b = _get(big)
+    if b is None and big != url and "{" not in url and "%7B" not in url and FETCH_WHY.get(big) in ("404", "410", "400", "short"):
+        b = _get(url)
+        FETCH_WHY[url] = FETCH_WHY.get(url) or FETCH_WHY.get(big)
+    elif b is None:
+        FETCH_WHY[url] = FETCH_WHY.get(big)
+    return b
+
+
+def _get(url):
     host = url.split("/")[2] if "://" in url else ""
+    FETCH_WHY.pop(url, None)
     if not REFUSED:
         load_refused()
     if is_refused(host):          # sites that refused us are never asked again
-        return None
+        FETCH_WHY[url] = "refused_host"; return None
     if HOST_FAILS.get(host, 0) >= 5:          # host gave 5 failures in a row: skip it for the rest of this batch
-        return None
+        FETCH_WHY[url] = "host_failing"; return None
     for i in range(2):
         try:
             r = S.get(url, timeout=15)
             if r.status_code == 200 and len(r.content) > 2000:
                 HOST_FAILS[host] = 0
                 return r.content
+            FETCH_WHY[url] = "short" if r.status_code == 200 else str(r.status_code)
             if r.status_code in (403, 429):   # refused or told to slow down: leave this host alone for the rest of the batch
                 HOST_FAILS[host] = 99
                 return None
-            if r.status_code in (404, 410):
+            if r.status_code in (400, 404, 410) or r.status_code == 200:
                 return None
-        except requests.RequestException:
-            pass
+        except requests.RequestException as e:
+            FETCH_WHY[url] = type(e).__name__
         time.sleep(2)
     HOST_FAILS[host] = HOST_FAILS.get(host, 0) + 1
     return None
@@ -438,7 +473,7 @@ def read(job):
         if b is None and HOST_FAILS.get(u.split("/")[2] if "://" in u else "", 0) >= 99:
             continue             # host stopped for this batch: not recorded as read, so it stays in the queue
         if b is None:
-            out.append((ean, u, {"error": "download"}))
+            out.append((ean, u, {"error": "download", "why": FETCH_WHY.get(u)}))
             continue
         try:
             t0 = time.time()

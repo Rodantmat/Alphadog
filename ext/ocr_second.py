@@ -117,7 +117,7 @@ def read(job):
             a = None if b is None else ocr_block.decode(b)
             if a is None:
                 if "rejected" not in v:
-                    v["error"] = "download"
+                    v["error"] = "download"; v["why"] = ob.FETCH_WHY.get(u)
             else:
                 fp = print_of(a)
                 twin = next((o for f0, o, kinds, size in seen if int((f0 != fp).sum()) <= 3 and len(b) <= 1.25 * size and (not has_nut or kinds[1]) and (not has_ing or kinds[0])), None)
