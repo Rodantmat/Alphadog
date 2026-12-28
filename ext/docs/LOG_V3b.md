@@ -290,3 +290,7 @@ Scoreable foods 9,676 -> 10,908; ingredients 33,079 -> 33,169; widely sold compl
 Running: second reader 12 shards (rv3, ingredients too), best-seller photos 8 shards, 10 store crawls (240 stores), heartbeat every 20 min.
 Gemini source finder: stopped since 2026-12-23, project monthly spending cap reached (owner's setting). Serper credits used up; Brave and SerpApi reset 1 January.
 91 pet snacks were in food for about 10 minutes (07:52-08:02 local tool time) after the section rule; corrected, test added.
+### 2026-12-28 08:00 UTC - load step repaired
+One price written "59,500" had stopped a load: 35 new stores, 3,310 barcodes waiting outside the catalog. Fixed, reloaded: products 191,761 -> 194,878.
+Two full rebuilds from runs started on older code held the catalog for 20 minutes each; stopped (their store rows were already saved) and reloaded with the new loader.
+Loader now touches new listings only, also in cpdb-load.yml. Price step 22 min -> 7 s. Unchecked ingredient copy switched off.
