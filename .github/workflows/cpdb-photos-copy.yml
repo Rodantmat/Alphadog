@@ -1,0 +1,33 @@
+name: cpdb-photos-copy
+# Saves product pictures that are not yet in R2 (cpdb-photos). Started daily by cpdb-autopilot; see ext/photo_copy.py.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "max pictures this run"
+        default: "20000"
+      dry:
+        description: "count only (true/false)"
+        default: "false"
+permissions:
+  contents: read
+concurrency:
+  group: cpdb-photos-copy
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: ext
+      - run: pip install requests pillow "psycopg[binary]"
+      - name: Copy pictures
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          LIMIT: ${{ inputs.limit }}
+          DRY: ${{ inputs.dry }}
+        run: |
+          if [ "$DRY" = "true" ]; then python ext/photo_copy.py --dry; else python ext/photo_copy.py "$LIMIT"; fi
