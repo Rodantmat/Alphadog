@@ -9,6 +9,7 @@ import collections, json, os, re, sys
 import psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nut_rules as nr  # noqa: E402
+import nutri_parse2 as np2  # noqa: E402
 
 F = ("energy_kcal", "fat_g", "saturated_fat_g", "trans_fat_g", "carbohydrates_g", "sugars_g", "added_sugars_g", "fiber_g", "protein_g", "sodium_mg")
 MACRO = ("energy_kcal", "fat_g", "carbohydrates_g", "protein_g")
@@ -55,7 +56,13 @@ def reading(r):
             p = num(s.get(k))
             if p and v and abs(v * g / 100 - p) <= max(0.06 * p, 0.6 if k.endswith("_mg") or k == "energy_kcal" else 0.055):
                 proven.add(k)
-    return {"v": vals, "p": proven, "g": g}
+    proven |= {k for k in r.get("proven_dv") or [] if k in vals}
+    dv = set(r.get("proven_dv") or [])
+    if len(dv & {"fat_g", "carbohydrates_g", "sodium_mg", "saturated_fat_g", "protein_g"}) >= 3 and all(k in vals for k in MACRO):
+        est = 9 * vals["fat_g"] + 4 * vals["carbohydrates_g"] + 4 * vals["protein_g"]
+        if abs(est - vals["energy_kcal"]) <= 0.08 * max(est, vals["energy_kcal"], 1):
+            proven |= {"energy_kcal", "protein_g", "sugars_g", "saturated_fat_g"} & set(vals)      # the whole portion label is confirmed by its daily values
+    return {"v": vals, "p": proven, "g": g, "src": r.get("_src")}
 
 
 def consensus(reads, name="", texts=()):
@@ -72,12 +79,12 @@ def consensus(reads, name="", texts=()):
     best = max(([y for y in R if y is x or tie(x, y)] for x in R), key=lambda g: (len(g), sum(len(y["p"]) for y in g), sum(len(y["v"]) for y in g)))
     out, votes = {}, {}
     for k in F:
-        vs = [(y["v"][k], k in y["p"]) for y in best if k in y["v"]]
+        vs = [(y["v"][k], k in y["p"], y["src"] or id(y)) for y in best if k in y["v"]]
         if not vs:
             continue
-        cl = max(([w for w in vs if close(k, w[0], v[0])] for v in vs), key=lambda c: (len(c), sum(p for _, p in c)))
-        n, pr = len(cl), sum(p for _, p in cl)
-        if (n >= 2 and n > 0.5 * len(vs)) or (pr >= 1 and n >= 0.5 * len(vs)):
+        cl = max(([w for w in vs if close(k, w[0], v[0])] for v in vs), key=lambda c: (len({w[2] for w in c}), sum(w[1] for w in c), len(c)))
+        n, pr, tot = len({w[2] for w in cl}), sum(w[1] for w in cl), len({w[2] for w in vs})      # two parsers on one photo are ONE witness
+        if (n >= 2 and n > 0.5 * tot) or (pr >= 1 and n >= 0.5 * tot):
             c = collections.Counter(w[0] for w in cl)
             out[k], votes[k] = c.most_common(1)[0][0], n
     if any(k not in out for k in MACRO):
@@ -109,9 +116,9 @@ def consensus(reads, name="", texts=()):
         out.pop("added_sugars_g")
     if out.get("saturated_fat_g") is not None and out["fat_g"] > 0 and votes.get("saturated_fat_g") == 1 and not any("saturated_fat_g" in y["p"] for y in best):
         return None, "saturated_single"
-    if len(best) == 1:                     # one reading alone: every non-zero value the score needs must prove itself in the portion column
+    if len({y['src'] or id(y) for y in best}) == 1:                     # one reading alone: every non-zero value the score needs must prove itself in the portion column
         need = [k for k in MACRO + ("saturated_fat_g", "sodium_mg", "sugars_g") if out.get(k)]
-        if any(k not in best[0]["p"] for k in need):
+        if any(not any(k in y["p"] for y in best) for k in need):
             return None, "single_reading_unproven"
     if DRY.search(name) and not re.search(r"helad|bebida|crema|liquid|relleno|untar|leche", name, re.I) and out["energy_kcal"] < 300:
         return None, "portion_as_100g"     # biscuits, crisps, chocolate... are never below 300 kcal per 100 g
@@ -127,27 +134,38 @@ def consensus(reads, name="", texts=()):
 
 Q = """
 select p.ean, p.name, p.nutrition,
-  (select jsonb_agg(jsonb_build_object('r', r.result - 'ocr_text' - 'ingredients', 't', left(r.result->>'ocr_text', 2500)))
+  (select jsonb_agg(jsonb_build_object('r', r.result - 'ocr_text' - 'ingredients', 't', left(r.result->>'ocr_text', 4000), 'u', md5(r.image_url)))
    from cpdb.label_reads r where r.ean = p.ean and r.result->>'gate' is null and (r.result->>'barcode_mismatch') is distinct from 'true'
-     and (r.result ? 'nutrition_per_100' or r.result->'v6' ? 'nut_read' or r.result->'v6' ? 'nutrition')
+     and (r.result ? 'nutrition_per_100' or r.result->'v6' ? 'nut_read' or r.result->'v6' ? 'nutrition' or (r.result->>'ocr_text' ~* 'calor|energ' and r.result->>'ocr_text' ~* 'sodi|carbo|prote'))
      and r.image_url not in (select image_url from shared_img))
 from cpdb.products p join cpdb.product_flags f using (ean)
 where f.domain in ('food','supplement','pet') and exists (select 1 from cpdb.label_reads r where r.ean = p.ean and r.result->>'gate' is null
-     and (r.result ? 'nutrition_per_100' or r.result->'v6' ? 'nut_read' or r.result->'v6' ? 'nutrition'))"""
+     and (r.result ? 'nutrition_per_100' or r.result->'v6' ? 'nut_read' or r.result->'v6' ? 'nutrition' or (r.result->>'ocr_text' ~* 'calor|energ' and r.result->>'ocr_text' ~* 'sodi|carbo|prote')))"""
+
+
+NEWP = os.environ.get("NEWP", "1") == "1"
 
 
 def evidence(blobs):
     reads, texts = [], []
     for b in blobs or []:
         r = b["r"]; texts.append(b.get("t") or "")
+        r["_src"] = b["u"] + "a"
         if r.get("nutrition_per_100"):
             reads.append(r)
+        if NEWP and b.get("t"):
+            try:
+                x = np2.parse(b["t"])
+            except Exception as e:  # noqa: BLE001
+                print("  PARSE-ERR", b["u"], repr(e)[:120]); x = {}
+            if x.get("nutrition_per_100"):
+                x["_src"] = b["u"] + "a"; reads.append(x)
         v = r.get("v6") or {}
         if isinstance(v.get("nut_read"), dict):
-            reads.append(v["nut_read"])
+            reads.append(dict(v["nut_read"], _src=b["u"] + "b"))
         elif isinstance(v.get("nutrition"), dict):
             t = v["nutrition"]
-            reads.append({"nutrition_per_100": t.get("per_100"), "nutrition_per_serving": t.get("per_serving"), "serving_size": t.get("serving_size"),
+            reads.append({"_src": b["u"] + "b", "nutrition_per_100": t.get("per_100"), "nutrition_per_serving": t.get("per_serving"), "serving_size": t.get("serving_size"),
                           "per_100_derived_from_serving": t.get("derived_from_serving")})
     return reads, texts
 
@@ -162,6 +180,7 @@ def main():
     print("products with readings", len(rows), flush=True)
     why, field, nt = collections.Counter(), collections.defaultdict(lambda: [0, 0]), 0
     fills, shown = [], 0
+    solo = collections.defaultdict(lambda: [0, 0, 0])
     for ean, name, nut, blobs in rows:
         reads, texts = evidence(blobs)
         src = (nut or {}).get("source") or ""
@@ -172,6 +191,20 @@ def main():
                 continue
             got, info = consensus(reads, name or "", texts)
             why["truth:" + ("ok" if got else info)] += 1
+            if NEWP:                                       # the new parser alone, value by value, against the known table
+                for b in blobs:
+                    x = np2.parse(b.get("t") or "").get("nutrition_per_100") or {}
+                    o = b["r"].get("nutrition_per_100") or {}
+                    for k in F:
+                        if num(truth.get(k)) is None or k == "trans_fat_g":
+                            continue
+                        for tag, z in (("new", x), ("old", o)):
+                            if z:
+                                solo[(tag, k)][0] += 1
+                                if num(z.get(k)) is None:
+                                    solo[(tag, k)][1] += 1
+                                elif abs(z[k] - truth[k]) > max(0.05 * abs(truth[k]), 3 if k == "energy_kcal" else 5 if k == "sodium_mg" else 0.25):
+                                    solo[(tag, k)][2] += 1
             if not got:
                 continue
             bad = {}
@@ -201,6 +234,8 @@ def main():
         fills.append((ean, name, nut, new))
     print("CONSENSUS", mode, json.dumps(why.most_common(25), ensure_ascii=False), flush=True)
     if mode == "validate":
+        for (tag, k), (a, miss, bad) in sorted(solo.items()):
+            print("  SOLO", tag, k, "tables", a, "absent", miss, "wrong", bad, flush=True)
         print("ACCURACY products", nt, json.dumps({k: {"n": a, "wrong": b, "pct_ok": round(100 * (1 - b / a), 1)} for k, (a, b) in field.items() if a}), flush=True)
         return
     for ean, name, _, new in fills[:: max(1, len(fills) // 25)][:25]:
