@@ -1083,8 +1083,8 @@ async function buildHighHit(sql, cfg, url, version) {
       const on = new Set(rows.map(r => [r.pid, BETR_MK[r.mk], sideIn(r.side), Number(r.line)].join("|")));
       const u = used("betr"); let n = 0;
       for (const l of udByP) { if (n >= size) break; const k = keyOf(l); if (!on.has(k) || u.has(k)) continue; n++; pool.push(mkLeg(l, "betr", { leg_factor: 1, tier: "REGULAR" })); }
-    } else notes.push("Betr backup bank: no Betr board captured in the last 3 hours - the bank is empty (a removed leg shrinks the slip).");
-    const fsnap = (await q(sql, `SELECT max(snapshot_ts) ts FROM nba_market.fliff_pickem_board WHERE game_date=$1::date`, [slate.date]))[0];
+    } else if (!x2) notes.push("Betr backup bank: no Betr board captured in the last 3 hours - the bank is empty (a removed leg shrinks the slip).");
+    const fsnap = x2 ? null : (await q(sql, `SELECT max(snapshot_ts) ts FROM nba_market.fliff_pickem_board WHERE game_date=$1::date`, [slate.date]))[0];
     if (fsnap && fsnap.ts) {
       const rows = await q(sql, `SELECT nm.player_id::text pid, b.prop, b.line::float line, b.option_type ot, b.multiplier::float m, b.matchup FROM nba_market.fliff_pickem_board b
         JOIN nba_ref.player_name_map nm ON nm.norm_name = nba_ref.norm_name(b.player) WHERE b.game_date=$1::date AND b.snapshot_ts=$2`, [slate.date, fsnap.ts]);
