@@ -8,7 +8,8 @@ import listing_ingredients_job as j  # noqa: E402
 
 STOP = re.compile(r"""[\s.;,|*\[(]*(?:\binstrucciones\s+de\b|\btama[nñ]o\s+(?:de|por)\s+(?:la\s+)?porci|\bserving\s+size|\bservings?\s+per|\bcaracter[ií]sticas\s*:|\bbeneficios\b|\bfechas?\s+de\s+venc|\bver\s+(?:el\s+)?(?:envase|fecha|venc|en\s+mitades)|\b(?:producto\s+)?listo\s+(?:para|su)\b
   |\bcons[eé]rvese\b|\bconservar\s+en\b|\bmantener\s+(?:en|refrig)|\balmacenar\b|\bdespu[eé]s\s+de\s+abi?erto|\buna\s+vez\s+abierto|\bempacado\s+(?:por|y\b)|\bn[uú]mero\s+de\b|\bhecho\s+en\b|\bmade\s+in\b|\bmodo\s+de\s+(?:uso|empleo|prep)|\bpreparaci[oó]n\s*:|\binformaci[oó]n\s+nutricional
-  |\blas\s+grasas\s+reportadas|\bcontraindicaciones\b|\badvertencias?\b|\bpreguntas\s+frecuentes|\btabla\s+nutricional|\benvasado\s+en\b|\bl[ií]nea\s+de\s+(?:servicio|atenci)|\bregistro\s+sanitario|\bagite?se\s+antes)""", re.I | re.X)
+  |\blas\s+grasas\s+reportadas|\bcontraindicaciones\b|\badvertencias?\b|\bpreguntas\s+frecuentes|\btabla\s+nutricional|\benvasado\s+en\b|\bl[ií]nea\s+de\s+(?:servicio|atenci)|\bregistro\s+sanitario|\bagite?se\s+antes|&lt;|</|\bRSAD?[-\s]|\bNSAD?[-\s]|\brefrigerar\b|\bsugerencias?\s+de\b|\bdescripci[oó]n\b|\bdirections\b|\bint?rucciones\b|\best[aá]\s+formulad|\bproceso\s+de\s+elaboraci|\bpa[ií]s\s+de\s+(?:fabric|orig)|\bcertificado\s+kosher|\bcontenido\s+neto)""", re.I | re.X)
+TABLE = re.compile(r"grasa total|grasa saturada|grasa trans|carbohidratos|fibra dietar|az[uú]cares totales|calor[ií]as|colesterol|vitamina a\b|prote[ií]na|porci[oó]n", re.I)
 HANG = re.compile(r"[ ,(](?:de|del|y|o|con|sin|la|el|los|las|en|para|por)[ .,;:\-]*$", re.I)
 WHERE_SQL = r"p.ingredients ~* '[ ,(](de|del|y|o|con|sin|la|el|los|las|en|para|por)[ .,;:-]*$' OR p.ingredients ~* '(instrucciones de|tama[nñ]o (de|por) (la )?porci|serving size|caracter[ií]sticas *:|fechas? de venc|listo para|cons[eé]rvese|conservar en|una vez abierto|n[uú]mero de porciones|informaci[oó]n nutricional|preguntas frecuentes|tabla nutricional|l[ií]nea de (servicio|atenci)|registro sanitario|contraindicaciones|modo de (uso|empleo|prep))'"
 
@@ -29,6 +30,8 @@ def verdict(t, name, dom):
             return "trim", got
     if HANG.search(t):
         return "hide", None
+    if dom in ("food", "pet") and len(set(x.lower() for x in TABLE.findall(t))) >= 4:
+        return "hide", None                                # the nutrition table was stored as the ingredient list
     return "leave", None
 
 
