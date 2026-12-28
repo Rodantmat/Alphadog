@@ -13,7 +13,7 @@ import nutri_parse2 as np2  # noqa: E402
 
 F = ("energy_kcal", "fat_g", "saturated_fat_g", "trans_fat_g", "carbohydrates_g", "sugars_g", "added_sugars_g", "fiber_g", "protein_g", "sodium_mg")
 MACRO = ("energy_kcal", "fat_g", "carbohydrates_g", "protein_g")
-POWDER = re.compile(r"polvo|instant|f[oó]rmula|klim|milo|nesquik|frutiñ|suntea|refresco|gelatina|mezcla para|colada|bienestarina|nestum|pediasure|ensure|nan |nestogeno|similac|enfa|nutribén|nutriben|s-26|alimento l[aá]cteo", re.I)
+POWDER = re.compile(r"polvo|instant|chocolisto|modificador|f[oó]rmula|klim|milo|nesquik|frutiñ|suntea|refresco|gelatina|mezcla para|colada|bienestarina|nestum|pediasure|ensure|nan |nestogeno|similac|enfa|nutribén|nutriben|s-26|alimento l[aá]cteo", re.I)
 DRY = re.compile(r"gallet|snack|papas? |chocolat|cereal|granola|man[ií]\b|caramel|tostad|avena|pasta|arroz|harina|barra|turr[oó]n|bomb[oó]n|platanit|chicharr|ponqu|brownie|wafer", re.I)
 PREP = re.compile(r"porci[oó]n preparad|preparad[oa]\s*[:(]|por\s*100\s*ml|100\s*ml\s*(?:de\s*)?(?:producto\s*)?(?:preparad|reconstitu)|ya preparad|reconstitu", re.I)
 
@@ -125,7 +125,7 @@ def consensus(reads, name="", texts=()):
     done = nr.complete_from_label(out, " . ".join(t for t in texts if t))
     kcal100 = out["energy_kcal"]
     info = {"votes": {k: votes[k] for k in votes if k in out}, "readings": len(best), "of": len(R), "completed": done}
-    if POWDER.search(name) and kcal100 < 200:
+    if kcal100 < 200 and (POWDER.search(name) or any(PREP.search(t or "") for t in texts)):
         if not any(PREP.search(t or "") for t in texts) and kcal100 < 200 and f + c + p < 40:
             return None, "powder_basis_unclear"
         info["as_prepared"] = True
@@ -192,7 +192,7 @@ def main():
             got, info = consensus(reads, name or "", texts)
             why["truth:" + ("ok" if got else info)] += 1
             if NEWP:                                       # the new parser alone, value by value, against the known table
-                for b in blobs:
+                for b in blobs or []:
                     x = np2.parse(b.get("t") or "").get("nutrition_per_100") or {}
                     o = b["r"].get("nutrition_per_100") or {}
                     for k in F:
@@ -222,7 +222,13 @@ def main():
             continue
         got, info = consensus(reads, name or "", texts)
         if not got:
-            why[info] += 1; continue
+            why[info] += 1
+            if os.environ.get("SHOW") and info in ("macro_not_settled", "no_reading", "too_many_single_values", "energy_does_not_close") and hash(ean) % 40 == 0 and shown < 45:
+                shown += 1; b = max(blobs, key=lambda b: len(re.findall(r"(?i)calor|gras|carbo|prote|sodi", b.get("t") or "")))
+                z = np2.parse(b.get("t") or "")
+                i = re.search(r"(?i)calor|nutricional", b.get("t") or "")
+                print("  MISS", info, ean, (name or "")[:30], json.dumps(z.get("nutrition_per_100")), z.get("serving_g"), "||", (b.get("t") or "")[max(0, i.start() - 60) if i else 0:][:620].replace("\n", " "), flush=True)
+            continue
         new = {"per_100": got, "source": "consensus", "votes": info["votes"], "readings": info["readings"]}
         if info["completed"]:
             new["completed"] = info["completed"]
