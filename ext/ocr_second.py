@@ -119,12 +119,12 @@ def read(job):
                     v["error"] = "download"
             else:
                 fp = print_of(a)
-                twin = next((o for f0, o, kinds in seen if int((f0 != fp).sum()) <= 3 and (not has_nut or kinds[1]) and (not has_ing or kinds[0])), None)
+                twin = next((o for f0, o, kinds, size in seen if int((f0 != fp).sum()) <= 3 and len(b) <= 1.25 * size and (not has_nut or kinds[1]) and (not has_ing or kinds[0])), None)
                 if twin is not None:                       # the same picture from another store: same answer, no second vote
                     v.update({k: x for k, x in twin.items() if k in ("lines", "nut_read", "new_read", "rejected", "incomplete", "ing_rejected")}, twin=True)
                     has_ing = has_nut = False
                 else:
-                    seen.append((fp, v, (has_ing, has_nut)))
+                    seen.append((fp, v, (has_ing, has_nut), len(b)))          # a clearly larger copy is still read
                 if need_ing and has_ing:
                     cand, crop, _ = ocr_block.read_ingredients(a, "small")
                     if cand:
