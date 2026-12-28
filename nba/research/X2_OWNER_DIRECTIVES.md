@@ -513,3 +513,8 @@ Reading (x2): stake ladder goes up $1 per $25 step and down $1 per $25 drop from
 Reading (x2): owner ladder +$1 per $25, no cap, stays live. Jessi: best 4 per app and at most $3 a slip. Jon: Tier 1 = best 4 per app, rest Tier 2, no stake.
 - 23:54: "My levels doubling, highest earning and lower drawdown than what we got now." -> live: levels 25/50/100/200/400/800, bets 1/2/4/8/16/32/64, stepping down below a level. Jessi follows it up to $3.
 - 23:55: "If we put caps, does it improve ?" (answered with numbers; no cap set)
+
+## Part 9 (12-28, Bogota)
+- 00:04: "What to really expect from this season, from the rest of its tomorrow and on, conting playoffs! Give me the best options, too 3 safest , top 3 profit , top 3 ROI"
+- 00:10: "Leave the one we got. Keep looking for improvements on ROI, slips, signals, structure, composition, correlation, exposures, rankings, trailings and all possible, that will still be a forever research! Use Gemini for insight when you get stuck, always new angles! Never stop, never idle! Once in a while I'll check a report from you and we will deploy improvements after my approval. Autonomous and continuous, never stop! No exceptions, no excuses!"
+Reading (x2): live ladder and six sets unchanged. Research runs continuously in rounds; NOTHING new is deployed without his approval (production fixes for a break are the exception, reported). Reports ready at any time.
