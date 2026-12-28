@@ -420,8 +420,9 @@ LEAD_FOOD = re.compile(r"^(?:aceitunas?|galletas?|queso|yogurt?h?|leche (?:enter
                        r"mermelada|jugo|gaseosa|agua tonica|mani\b|caramelos?|helados?|harina|panela|azucar|sopa|jamon|salchichas?|salchichon|frijol(?:es)?|lentejas?|compota|barra de (?:chocolate|protein|cereal|granola)|"
                        r"pasta (?!lassar|dent|moons|combust|ultralimp|sanit|task|negro|abrasiv|pulid|para (?:zapat|sold|pulir))|torta|pancake|protein (?:cake|pancake|bar)|dulce)")
 LEAD_NOT = re.compile(r"shampoo|champu|jabon|crema (?:de manos|corporal|facial|para)|corporal|capilar|exfoliante|mascarilla|labial|brillo|tinte|perfume|colonia|locion|splash|aroma\b|\bvela|ambientador|dental|dientes|desodorante|"
-                      r"esmalte|sombra|compacto|corrector|dermat|topic|antibact|cafete|detergente|lavavaj|sanitari|juguete|perro|gato|mascota|canin|felin|jeringa|unguento|pediculos|cigarr|vape|molde|recipiente|dispensador|cuchar|olla|"
+                      r"esmalte|sombra|compacto|corrector|dermat|topic|antibact|granugena|cafete|detergente|lavavaj|sanitari|juguete|perro|gato|mascota|canin|felin|jeringa|unguento|pediculos|cigarr|vape|molde|recipiente|dispensador|cuchar|olla|"
                       r"\bpax\b|adelgaz|quemador")
+LEAD_PET = re.compile(r"mascota|perr[oa]|gat[oa]s?\b|\bpets?\b|lopets|dog|\bcat\b|cachorr|canin|felin|puppy|purina|pedigree|whiskas|granugena|antipan")
 LEAD_OTHER = re.compile(r"^(?:orquidea|tulipan|alstroemeria|girasoles x|rosas x|ramo de|colchoneta|coche (?:para|bebe)|juguete|pilas? (?:tronex|duracell|energizer|varta|alcalina)|bombillo|tapete)")
 
 
@@ -430,8 +431,11 @@ def domain_of(p):
     name = norm(p.get("name") or "")
     if LEAD_OTHER.search(name):
         return "other"
-    if LEAD_FOOD.search(name) and not LEAD_NOT.search(name):
+    cat0 = norm(p.get("category") or "")
+    if LEAD_FOOD.search(name) and not LEAD_NOT.search(name) and not LEAD_PET.search(name + " " + cat0):
         return "food"
+    if re.search(r"^(?:vinho|vino|whisk|tequila|ron\b|vodka|ginebra|cerveza|aguardiente|bacardi|champagne|espumante)", name) and not re.search(r"vinagre|copa|vaso|salsa|sin alcohol|0[.,]0", name):
+        return "alcohol"
     found = [v for k, v in INVIMA_DOMAIN.items() if k in g]
     if not found or found[0] == "food":
         t = toiletry_by_name(name)
