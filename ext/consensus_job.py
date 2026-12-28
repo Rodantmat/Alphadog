@@ -15,7 +15,7 @@ F = ("energy_kcal", "fat_g", "saturated_fat_g", "trans_fat_g", "carbohydrates_g"
 MACRO = ("energy_kcal", "fat_g", "carbohydrates_g", "protein_g")
 POWDER = re.compile(r"polvo|instant|chocolisto|modificador|f[oó]rmula|klim|milo|nesquik|frutiñ|suntea|refresco|gelatina|mezcla para|colada|bienestarina|nestum|pediasure|ensure|nan |nestogeno|similac|enfa|nutribén|nutriben|s-26|alimento l[aá]cteo", re.I)
 DRY = re.compile(r"gallet|snack|papas? |chocolat|cereal|granola|man[ií]\b|caramel|tostad|avena|pasta|arroz|harina|barra|turr[oó]n|bomb[oó]n|platanit|chicharr|ponqu|brownie|wafer", re.I)
-PREP = re.compile(r"porci[oó]n preparad|preparad[oa]\s*[:(]|por\s*100\s*ml|100\s*ml\s*(?:de\s*)?(?:producto\s*)?(?:preparad|reconstitu)|ya preparad|reconstitu", re.I)
+PREP = re.compile(r"porci[oó]n preparad|preparad[oa]\s*[:(]|por\s*100\s*ml|100\s*ml\s*(?:de\s*)?(?:producto\s*)?(?:preparad|reconstitu)|ya preparad|preparada\b|reconstitu", re.I)
 
 
 def num(v):
@@ -120,7 +120,7 @@ def consensus(reads, name="", texts=()):
         need = [k for k in MACRO + ("saturated_fat_g", "sodium_mg", "sugars_g") if out.get(k)]
         if any(not any(k in y["p"] for y in best) for k in need):
             return None, "single_reading_unproven"
-    if DRY.search(name) and not re.search(r"helad|bebida|crema|liquid|relleno|untar|leche", name, re.I) and out["energy_kcal"] < 300:
+    if DRY.search(name) and not any(PREP.search(t or "") for t in texts) and not re.search(r"helad|bebida|crema|liquid|relleno|untar|leche", name, re.I) and out["energy_kcal"] < 300:
         return None, "portion_as_100g"     # biscuits, crisps, chocolate... are never below 300 kcal per 100 g
     done = nr.complete_from_label(out, " . ".join(t for t in texts if t))
     kcal100 = out["energy_kcal"]

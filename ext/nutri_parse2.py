@@ -25,7 +25,7 @@ L = [
     (None, r"polialcohol[a-z]*|polioles|alcohol(?:es)? de azucar|sugar alcohol|lactosa|sacarosa|maltodextrina|almidon"),
     ("sugars_g", r"a[a-z]{0,3}cares(?:\s*tot[a-z]*)?|a[zs][uúi]c[a-z]*(?:\s*tot[a-z]*)?|total sugars?|\bsugars?\b|azticares[a-z]*(?:\s*tot[a-z]*)?"),
     ("fiber_g", r"fibr[a-z]*(?:\s*(?:diet[a-z]*|aliment[a-z]*|total))?|dietary fiber|\bfiber\b"),
-    ("carbohydrates_g", r"c[ao]rb[a-z]*[.,]?(?:[- ]*\n?\s*dratos)?(?:\s*(?:tot[a-z]*|disp[a-z]*))?|hidratos de carbono(?:\s*(?:tot[a-z]*|disp[a-z]*))?|\bcarb\W{0,3}tot[a-z]*|total carb[a-z]*|glucidos"),
+    ("carbohydrates_g", r"c[ao]r[bd][a-z]*[.,]?(?:[- ]*\n?\s*dratos)?(?:\s*(?:tot[a-z]*|disp[a-z]*))?|hidratos de carbono(?:\s*(?:tot[a-z]*|disp[a-z]*))?|\bcarb\W{0,3}tot[a-z]*|total carb[a-z]*|glucidos"),
     ("protein_g", r"pr[o0][t7][ae]?[ei][a-z]*"),
     ("sodium_mg", r"s[o0]d[il1][a-z]{0,2}\b|\bsodium\b"),
     ("salt_g", r"\bsal\b(?=\W{0,3}\d)"),
@@ -109,6 +109,13 @@ def rows_of(t):
             pos = v.end()
             if len(vals) == 4:
                 break
+        if not vals and key == "energy_kcal":                      # the kcal figures printed on their own line under the headings
+            for l in t[m.end():m.end() + 160].split("\n")[1:5]:
+                if LAB.search(l):
+                    break
+                if re.fullmatch(r"[\s|]*\d{1,4}(?:[.,]\d)?\s*(?:kcal)?[\s|]+\d{1,4}(?:[.,]\d)?\s*(?:kcal)?[\s|]*", l):
+                    vals = [(f(v), "", False, v) for v in re.findall(r"\d+(?:[.,]\d)?", l)[:2]]
+                    break
         if vals:
             out.append((key, vals, m.start()))
     return out
@@ -154,6 +161,8 @@ def cands(key, tok):
         else:
             if len(s) >= 2 and s[-1] == "9" and s[-2] != ".":
                 add(s[:-1], "g", 0.3)                               # '39' is '3 g': the unit read as a 9
+            if s in ("60", "6 0", "00", "og"):
+                out.append((0.0, 0.7, 0.5))                         # '0g' read as '60'
             add(s, "g", 1.0 if s[-1] == "9" and len(s) >= 2 else 0.5)
     return out
 
@@ -327,7 +336,7 @@ def parse(text):
     out = {"label_text": " ".join((text or "").split())[:3000]}
     m = [x for x in SERV.finditer(t) if not re.search(r"azuc|gras|satur|carb|sodio|prote|fibra|calor|vit", x.group()[:x.start(1) - x.start()]) and 1 <= f(x.group(1)) <= 1000 and not re.search(r"por\s*$|1[0o]{2}\s*(?:g|ml)\s*$", t[max(0, x.start(1) - 5):x.start(1)] if f(x.group(1)) == 100 else "")]
     if not m:                                                       # the portion's words and its weight are apart: '1 taza (240 mL)'
-        m = [x for x in re.finditer(r"\d\s*(?:/\s*\d)?\s*[a-z.]{2,14}\s*[|]?\s*\((\d{1,4}(?:[.,]\d{1,2})?)\s*(g|gr|gramos|ml|cc)\)", t) if 1 <= f(x.group(1)) <= 1000]
+        m = [x for x in re.finditer(r"\d\s*(?:/\s*\d+)?\s*(?:[a-z.]{2,14}\s*){1,3}[|]?\s*\((\d{1,4}(?:[.,]\d{1,2})?)\s*(g|gr|gramos|ml|cc)\)", t) if 1 <= f(x.group(1)) <= 1000]
     m.sort(key=lambda x: "(" not in x.group())                       # '(38 g)' is the printed form; a loose number only if there is none
     sg = f(m[0].group(1)) if m else None
     if sg:
@@ -337,7 +346,7 @@ def parse(text):
     rows = rows_of(t)
     if ft:
         before = [r for r in rows if r[2] < ft.start()]
-        if len({r[0] for r in before}) >= 5:
+        if {"energy_kcal", "fat_g", "carbohydrates_g", "protein_g"} <= {r[0] for r in before}:
             rows = before
         else:
             rows = [r for r in rows if not re.search(r"menos de|2000|2500", t[r[2]:r[2] + 60])]
@@ -355,10 +364,10 @@ def parse(text):
     rep = sorted({k for k in keys if keys.count(k) >= 2})
     first100 = not (hpor and h100 and min(hpor) < min(h100) and False)
 
-    def put(prs, order100, known):
+    def put(prs, order100, known, headed=False):
         g = sg
         est = portion_of(prs) if order100 else None
-        if g is None and est and est > 105:
+        if g is None and est and est > 105 and not headed:
             return False                                            # nothing printed says which list is the 100 g one
         if g is None or (est and abs(est - g) > 0.12 * g and not (100 * 100.0 / est) * 0.88 < g < (100 * 100.0 / est) * 1.12):
             g = est
@@ -403,7 +412,7 @@ def parse(text):
     if len(two) >= 3 and len(two) >= 0.4 * len(set(keys)) and not re.search(r"valor(?:es)? diario", t[:rows[-1][2]]):
         if not (h100 or sg):
             return out
-        put(two, first100, sg is not None)
+        put(two, first100, sg is not None, bool(h100 and hpor and min(h100) < max(hpor) and "\n" not in t[min(h100):min([h for h in hpor if h > min(h100)] or [min(h100)])]))
         a = out.get("nutrition_per_100")
         if a is not None:
             for k, v, _ in rows:
