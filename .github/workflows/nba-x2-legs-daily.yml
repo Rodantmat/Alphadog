@@ -192,3 +192,14 @@ jobs:
           WRITE: ${{ needs.legs.outputs.check == 'yes' && '0' || '1' }}
           PYTHONHASHSEED: "0"
         run: python -u nba/research_x2_forward.py
+      # early slates: the Fliff sets as soon as Fliff's own pool is scored (no-op unless x2_live is on)
+      - name: Publish X2 slips, Fliff only
+        if: always() && needs.legs.outputs.check != 'yes' && steps.w.outputs.before_tip == 'yes'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PUB_MODE: LIVE
+          PUB_APPS: fliff
+          PYTHONHASHSEED: "0"
+        run: python -u nba/x2_publish_slips.py
