@@ -177,6 +177,7 @@ async function dnpRisk(sql, date, names) {
     SELECT player_name, status, reason FROM nba_daily.injury_report_snapshots WHERE game_date = $1::date AND snapshot_ts = (SELECT ts FROM s)`, [date]);
   const m = new Map();
   for (const r of rows) {
+    if (!r.player_name) continue;   // a team row without a player (NOT_YET_SUBMITTED): it broke the whole screen (2026-12-27)
     const p = String(r.player_name || "").split(", ");
     const nm = (p.length === 2 ? p[1] + " " + p[0] : r.player_name).toLowerCase();
     m.set(nm, r);
