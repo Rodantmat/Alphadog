@@ -73,6 +73,7 @@ def portions(con):
         if not nut_missing(nut):
             P[ean] = (name, nut)
     with psycopg.connect(os.environ["DATABASE_URL"]) as c2, c2.cursor(name="l") as cur:
+        cur.itersize = 20000
         cur.execute("select ean, name from cpdb.listings where ean is not null and name is not null")
         for ean, name in cur:
             k = key(name) if ean in P else None
