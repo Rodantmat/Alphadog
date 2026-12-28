@@ -36,24 +36,73 @@
 - PAPER: Fliff favourites (F3) re-ranked with zero-heavy blend +9.5 [-3.6,22.6], 50 days. PAPER: UV2 drop legs marked down +2.9 [0.2,5.8], 1 of ~150 variants, val ~0.
 - Next: LOWCNT11, separate low-count value pool across apps.
 ## Waiting on owner (asked 12-28 ~06:05 UTC): PrizePicks sets A keep / B flat $1 / C paper; OK for closing-price capture (~10 Odds API credits a day, exact cost to confirm). NOTHING changes until he answers.
+## SPLIT11 - done 12-28. Doc pushed by agent (c269f76). Agent's figures, not re-checked
+- NO GAIN: which books sit on each side of a split adds nothing to p_win (label shuffle p .14/.10); book skill does not persist between seasons (-.18, +.53, -.54). Slip test not run (gate failed). Family closed.
+- Small steady split effect (+0.5 to +1.1 / -0.8 to -1.4 pts) too small to use.
+- Capture idea (needs owner): store each book's last_update time if the feed returns it.
+## COMBO11 - done 12-28. Agent's figures, not re-checked
+- NO GAIN: combo props priced from parts (copula) add nothing in 25-26 and 26-27; reverse signal passes narrowly but tiny; both UD sets -1.7 [-6.9,+3.3]. App-menu contradictions lose on PP and UD; Sleeper/Fliff +5/+6 not proven (n 142/179).
+- Combo legs are 21-57% of UD live-set legs. Next: PERIOD11 (first-half / first-quarter legs, singles and combos).
+## Check 12-28 06:3x UTC: live grading of 1H/1Q legs
+- OK: x2_settle_legs has period results through 12-26 (12-27 not run yet, due 11:45 UTC). Only 12-11 is wholly ungraded (38 UD, 40 Sleeper legs). No break for the live slips.
+## UNDER11 - done 12-28: NO GAIN (Under tilt +0.8/+1.5/+1.8 pts, real, too small; no 3-season PP set; 32 rankings). RAISED: 581 of 600 anchor legs carry PP adjusted_odds; payout never quoted -> coordinator checking
+- Coordinator check: adjusted_odds is ALREADY CLOSED (BTEST10 T13, ~20,350 stored real quotes 10-20..12-27 with >=1 flagged leg all paid the standard table, 1 exception in 6-picks). Anchor ROI not overstated by this. X2_PLAY_R1 / V5 wording is out of date: fix in the final document.
+## LOWCNT11 - done 12-28. Doc pushed by agent (83ac4162). Agent's figures, not re-checked
+- NO GAIN, all five apps. Blend is a better probability (26-27 -12.4e-4) but no pool pays; without top 5 slips every pool is negative; adding to live six cuts ROI (all five pools -16.5 pts, DD 18.5 -> 37.6).
+- DB note for agents: wrap x2_legs / x2_settle_legs / x2_final2_scores in MATERIALIZED CTEs filtered by app and date.
+## ATTRIB11 - done 12-28. Agent's figures; coordinator check of period-leg calibration below
+- Expected ROI from our own claims vs realised 26-27: UV2 20.8/26.3, UVF4 48.4/64.5, F2 7.1/28.3, F3 11.4/25.4. F2 surplus sits in ranks 1-5 (+8.7), same shape as PP anchor.
+- UD past-season ROI (+9/+10, +28/+35) uses TODAY's payouts; as paid then UV2 -5.7/+1.4, UVF4 16.3/21.2. Forward planning uses today's 3.5x; UVF4 6x vs 7.2x still open.
+- 26-27 UD sets are a different leg mix: 51% Q1/H1 legs (none in older seasons), 94-97% without a book price. Past seasons do NOT validate them directly. CORRECTS what the owner was told.
+- UVF4 without top 5 slips: 13/21/-16. Planning ROI (judgement): UV2 +10 (0..25), UVF4 +25 (0..50), F2 +8 (-8..20), F3 +8 (-5..18).
+## Coordinator check of the Underdog live pool (coord/ud.py, 12-28)
+- In the live-filtered pool the claims hold: 26-27 rank 1-5 hit 57.4 vs claim 59.1 (be 51.7), 6-10 56.2 vs 56.7 (be 52.8). Period legs in top 10: 58.8 vs 59.1 (be 53.5), leg ROI +10.6 [0.2,21.4]. Unlike the PP anchor, no unexplained surplus. Unfiltered high-value candidates miss badly (45% vs 52%): the live filters matter, never relax them.
+- LEAD (seen after looking): full-game legs with multiplier < 1 overclaim: value 0-5% gap -7.7 [-14.5,-1.5], top 10 n 60 gap -12.1 [-25.4,+1.1]. -> MULT11
+- 24-25/25-26 top 10: hit 55.3/56.1 vs claim 54.5, be 53.5.
+## DYNLEG11 - done 12-28. Agent's figures, not re-checked
+- NO GAIN: choosing size by the day adds nothing beyond "use bigger slips" (within-season shuffle p .06-.22), and raises losing days.
+- LEAD (diagnostic, 1 of 46): UVF4 as 4-pick Standard instead of Flex: alone +23.4 [6.8,40.8], all three seasons up, but losing days 61 -> 80%, DD $30 -> $43. Owner prefers low drawdown. -> MULT11 part 2
+## MULT11 - done 12-28. Agent's figures; +23.4 Standard result now reproduced by two separate builds
+- Part 1 low-multiplier legs: NO GAIN for the primary rule; 2 PAPER cells of 20 (chance ~2). All candidates are calibrated (+2.2), only the selected tail overclaims, mostly in H2 on n 20.
+- Part 2 UVF4 Flex -> 4-pick Standard: alone 36.2 -> 59.6 at today's payouts, all three seasons up, losing days 60 -> 80%, DD about double. In all six sets at planning edge, flat: ROI 8.4 -> 11.3, median 143 -> 194, 5th pct -56 -> -29, DD +$3, losing days 53 -> 55%. As paid by date alone only +13.6 [-1.7,29.4]. PAPER: needs the real 4-pick Standard payout read and forward tracking; owner option.
+- Ladder at planning edge: median $21 vs $143 flat, losing seasons 28-32% vs 8-13%. Owner already chose to keep the ladder (12-28 00:10): report once, do not nag.
+- Next: HIGHP11 (claims >= 65%, bears on F3 and the low-multiplier legs).
+## LATE11 - done 12-28. Doc and script pushed by agent (cd76c0d). Agent's figures, not re-checked
+- NO GAIN: no phase or team-status group to drop; 36 overlays flat. No phase negative in both seasons for UV2 or UVF4. Void share rises from ~3% to 5-7% in Feb deadline window and last two weeks: UV2 refunds, Flex-4 reprices. PP and Fliff untested (no past data).
+## HIGHP11 - done 12-28. Agent's figures, not re-checked
+- p_win honest at 65%+ in all seasons. The Fliff F3 key overclaims 2-7 pts in general, 18-22 when picked for disagreeing with books. In F3's own domain it has held (+3.7 vs claim), 60 days only.
+- F3 is a bet that books are wrong on low lines (steals, blocks, threes). Placed 76.9 hit, be 71.0, +5.9 [-1.3,12.9]. Planning cut from +8 to about -3..+6% ROI (judgement). Every agreement rule leaves no slips: NO GAIN.
+- Next: STEAL11 (de-vig of favourites; steals/blocks Unders on Fliff/Sleeper/Underdog).
+## STEAL11 - done 12-28. Agent's figures, not re-checked
+- NO GAIN: steals/blocks lead mostly de-vig method; past seasons power de-vig +0.3/-0.0; pre-set test failed. 1.5-line remainder +2.3/+2.3 (chosen after looking) is below Fliff's price (stand-in -1.9 vs break-even).
+- F3 leans on steals/blocks/stocks legs; every split is worse than live F3. Leave F3 as is. Stat-correction risk ~0.1%.
+- Book prices for steals/blocks 24-25 and 25-26 exist in nba_market.board_snapshots ('window').
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
 2 POOL11 hierarchical pooling of residual edge; which live sets are real; when to retire or scale a set - CLOSED (no ranking gain; pause rule PAPER, needs owner)
 3 OFFER11 which legs get offered: selection, rounding, who copies whom, first listing, thin menus - CLOSED (no gain)
 4 PROXY11 PP anchor and Fliff favourites rebuilt from sportsbooks on 24-25 and 25-26, and playoffs - CLOSED (stand-ins fail; 4 of 6 sets have 60 days only)
-5 Gemini new-angle pass (quota error 429 at 05:15 UTC 12-28, retry each check) - OPEN
-6 COMBO11 joint model of two stats of one player (copula) for combo props - RUNNING
-7 Quarter-1 / first-half markets as their own rank family (small lines, separate model) - OPEN
-8 Rank by probability that p_win is right (conformal selection), not by p_win - OPEN
-9 Leg reuse across apps: same leg on two apps, exposure vs edge - OPEN
-10 Dynamic number of legs by available edge that day - OPEN (partly covered by EV quota)
-11 Foul rate / referee crew effect on low-count stats - OPEN (check crew data is pre-tip)
+5 Gemini new-angle pass (quota error 429 at 05:15 UTC 12-28, retry each check); 429 again 06:12 UTC - OPEN
+6 COMBO11 joint model of two stats of one player (copula) for combo props - CLOSED (no gain)
+7 PERIOD11 quarter-1 / first-half markets as their own rank family (small lines, separate model); plus period combos from parts - WAITING on owner permission prompt (coordinator check: period legs are fine)
+8 Rank by probability that p_win is right (conformal selection), not by p_win - CLOSED (uncertainty penalty no gain, IDEA9A)
+9 Leg reuse across apps: same leg on two apps, exposure vs edge - CLOSED (exposure caps covered in VARY)
+10 DYNLEG11 dynamic number of legs by available edge that day - CLOSED (no gain)
+11 Foul rate / referee crew effect on low-count stats - merged into 22
 12 Live forward evidence: tracker rules R76-R85 plus live X2 results, weekly - RUNNING from 12-28
 13 LEGMON11 leg-level live monitor: hits minus claimed probability on every candidate leg - CLOSED (no gain; season-to-date pause rule blind to fading)
 14 FADE11 rolling-window pause rule for a fading edge, pooled and per app - CLOSED (PAPER; insurance only, costs in real UD seasons)
 15 Near-tip sharp price move toward/against the pool's legs as an outcome-free edge monitor - BLOCKED (no 26-27 close snapshots; predicted CLV already no gain, SHARP9)
 16 SHADE11 where the PP anchor and Fliff edge comes from: Sleeper/Fliff price minus sportsbooks - CLOSED (edge unexplained by any price; closing-price test needs owner)
-17 SPLIT11 when books split on a line: which books on which side, fed into p_win - RUNNING
-18 UNDER11 PrizePicks Under lean, three seasons, multi-season PP set - RUNNING
+17 SPLIT11 when books split on a line: which books on which side, fed into p_win - CLOSED (no gain)
+18 UNDER11 PrizePicks Under lean, three seasons, multi-season PP set - CLOSED (no gain)
 19 CLOSECAP closing prices of the day's anchor legs, capture design + credit cost - NEEDS OWNER
-20 LOWCNT11 low-count legs value pool, all apps, zero-heavy blend against each app's price - RUNNING
+20 LOWCNT11 low-count legs value pool, all apps, zero-heavy blend against each app's price - CLOSED (no gain)
+21 LATE11 late-season behaviour: clinched / eliminated / tanking teams, Feb trade window, first weeks after the break; do the live sets hold, should any set or player group be dropped then - CLOSED (no gain)
+22 REF11 merge of item 11 with referee foul/pace tendencies on free throws and points, only if crews are known before the pick time - CLOSED without a run (referee features no gain in RESID_R1 and R6TEST)
+23 ATTRIB11 what drives the Underdog and Fliff sets' profit: model, multiplier, luck; same test that exposed the PrizePicks anchor - CLOSED (finding, nothing to adopt)
+24 MULT11 Underdog low-multiplier full-game legs overclaim: drop or shrink them; and 4-pick Standard against Flex-4 on the live ladder - CLOSED (no gain; Standard-4 PAPER, owner option)
+25 HIGHP11 are our highest claimed probabilities (65%+) honest, tested on past-season alternate lines with a book price; bears on Fliff favourites - CLOSED (no gain; F3 planning lowered)
+26 TIMING11 value of re-ranking with later prices at the recheck times, past seasons with window and close snapshots - RUNNING
+27 STEAL11 low-line steals and blocks favourite Unders: true book error or a de-vig artefact; Fliff, Sleeper, Underdog - CLOSED (no gain)
+28 LOWLINE11 general Under lean at low lines across all low-count stats, learned on two past seasons with proper de-vig, applied forward - RUNNING
