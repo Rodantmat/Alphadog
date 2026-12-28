@@ -261,3 +261,10 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Second reader dry run on the newly eligible products: shard 1 gave 63 tables from 150 products. Real run started (1500/shard).
 - exito.com answers a bot challenge (403): not used. Carulla carries the same group's label photos.
 - Other miners still use the old rule (api_image_search, gemini_source_finder, label_images_job, ean_image_probe): to change next.
+
+## 2026-12-28 03:05 UTC - leak hunt (see LEAKS.md)
+- 14,484 categories restored from the stores; about 5,800 products left "other" (2,838 to food). 142 products had another product's data hidden, 19 per-portion tables marked suspect.
+- Food scoreable: ~8,240 -> 8,969. Second reader 52206144120 (2,500/shard) still running: 2,204 products re-read so far, 295 tables, 109 ingredient lists.
+- Alpina parmesano and Fruco score in the live app. Parmesan ingredients: none of our 24 photos show them.
+- eanimg-wide 52166405233 hit the 350 min limit; 527 rows loaded; refused sites left out as intended.
+- Edge cases to review: tonic water -> alcohol, dog pads -> personal care, pet medicine -> medicine.
