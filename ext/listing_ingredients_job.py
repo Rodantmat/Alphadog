@@ -174,7 +174,9 @@ def extract(text):
             reason = why; continue
         # cut-off guard: a list that runs into the very end of the field must be visibly closed (. ) ])
         tail = re.sub(r"\s+", " ", t[m.end():]).strip(' \n\t:;-•*"')
-        if tail.rstrip(" .;,:").endswith(got[-25:]) and not tail.endswith((".", ")", "]")):
+        last = re.findall(r"[a-z0-9]+", fold(got))[-1:] or [""]
+        if tail.rstrip(" .;,:").endswith(got[-25:]) and not tail.endswith((".", ")", "]")) and not (
+                (last[0] in VOCAB or last[0].isdigit()) and not 244 <= len(text) <= 256 and words_ok(got) >= 0.85):
             reason = "truncated"; continue
         found.append(got)
     if not found:
@@ -182,6 +184,60 @@ def extract(text):
     if len(found) > 1 and any(similar(found[0], x) < 0.6 for x in found[1:]):
         return None, "two_lists"                            # multi-product pack or two variants in one text
     return max(found, key=len), "ok"
+
+
+# ---- a field that IS the ingredient list (VTEX "Componentes" / "Ingredientes"): the store already isolated it, so it is not judged
+# like free text (2026-12-28: 1,822 products lacked ingredients while their Carulla list was held, rejected for having no final period)
+VOCAB = set()          # words seen in 3+ stored lists; filled by main(), empty = the vocabulary rules are off (never accept)
+VAGUE = re.compile(r"\b(etc|ver (?:la )?(?:etiqueta|empaque|tabla)|segun|varios|n/?a|no aplica|aminoacidos|electrolitos|bcaa|superalimento|variad[oa]s?|surtid[oa]s?|"
+                   r"consultar|informacion|producto|marca|presentacion|importad[oa]|delicios[oa]|sabor unico|calidad|material|plastico|algodon|poliester|acero|vidrio|"
+                   r"carton|bateria|cable|manual|unidad(?:es)?|piezas?)\b")
+TAIL = re.compile(r"[\s.;,]*\b(puede contener|contiene (?:trazas|gluten|soya|soja|leche|lactosa|pescado|huevo|mani|tartrazina|sulfitos|lacteos)|contiene:|fenilcetonuricos|alergenos?|"
+                  r"libre de|sin gluten|elaborad[oa] en|procesad[oa] en|producid[oa] en|registro|conservese|mantener|modo de|informacion nutricional).*$")
+
+
+def words_ok(text):
+    w = re.findall(r"[a-z]{3,}", fold(text))
+    return bool(VOCAB) and bool(w) and sum(x in VOCAB for x in w) / len(w)
+
+
+def check_field(v, name=""):
+    """-> (list, 'ok') or (None, reason)"""
+    t = html_to_text(v) if "<" in v else v
+    t = re.sub(r"\s+", " ", t.replace("\xa0", " ").replace("\ufb01", "fi").replace("\ufb02", "fl")).strip(" .,;:-|•")
+    if 244 <= len(v) <= 256 and not v.rstrip().endswith((".", ")")):
+        return None, "cut_at_255"
+    h = list(re.finditer(r"ingredientes?\s*:", fold(t)))
+    if len(h) > 1:
+        return None, "two_lists"
+    if h:
+        t = t[h[0].end():].strip(" .,;:-")
+    f = fold(t)
+    m = TAIL.search(f) if len(f) == len(t) else None
+    if m and m.start() > 2:
+        t = t[:m.start()].strip(" .,;:-"); f = fold(t)
+    if VAGUE.search(f) or PROSE.search(re.sub(r"para (?:hornear|masa|panes?|preservar|conservar)|mejorador para \w+", "", f)) or ANALYSIS.search(f) or NOT_FULL.search(f):
+        return None, "vague_or_prose"
+    if len(t) > 3500 or abs(t.count("(") - t.count(")")) > 1:
+        return None, "brackets"
+    if t.count("(") == t.count(")") + 1:
+        t += ")"
+    items = split_items(t.replace("\uff0c", ","))
+    if len(items) == 1 and re.search(r"\w\s*-\s*\w+.*-", t):
+        items = [x.strip() for x in re.split(r"\s*-\s*", t) if x.strip()]; t = ", ".join(items)
+    bare = [re.sub(r"[\(\[].*[\)\]]", "", i).strip() for i in items]
+    if any(len(b.split()) > 14 for b in bare):
+        return None, "long_item"
+    share = words_ok(t)
+    if len(items) >= 3:
+        if not BASE.search(f) and len(items) < 5 and share < 0.95:
+            return None, "highlights_only"
+        return (t, "ok") if share >= 0.85 else (None, "unknown_words")
+    # one or two ingredients: only when the product is named after it (rice, coffee, chickpeas, olive oil with garlic)
+    stem = lambda s: {w[:5] for w in re.findall(r"[a-z]{4,}", fold(s))} - {"organ", "natur", "extra", "virge", "entero", "blanc"}
+    if len(t) >= 3 and share >= 0.95 and stem(items[0]) and stem(items[0]) & stem(name):
+        return t, "ok"
+    return None, "few_items"
 
 
 def toks(s):
@@ -203,7 +259,11 @@ def best_per_ean(rows):
             if ANALYSIS.search(fold(v)) or re.search("[\U0001F300-\U0001FAFF]", v):  # emoji lists are adverts
                 why["analysis_table"] += 1
                 continue
-            v = "Ingredientes: " + v
+            got, reason = check_field(v, r.get("name") or "")
+            why["field:" + reason] += 1
+            if got:
+                by[r["ean"]].append((got, r["source"], r["k"]))
+            continue
         got, reason = extract(v)
         why[reason] += 1
         if got:
@@ -219,7 +279,7 @@ def best_per_ean(rows):
 
 
 SQL = """
-SELECT l.ean, l.source, x.k, x.v
+SELECT l.ean, l.source, x.k, x.v, p.name
 FROM cpdb.listings l JOIN cpdb.products p ON p.ean = l.ean
 CROSS JOIN LATERAL (
   SELECT 'description' k, l.description v
@@ -247,7 +307,11 @@ def main():
         import psycopg
         with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as con:
             cur = con.execute(SQL)
-            rows = [dict(zip(("ean", "source", "k", "v"), r)) for r in cur.fetchall()]
+            rows = [dict(zip(("ean", "source", "k", "v", "name"), r)) for r in cur.fetchall()]
+            VOCAB.update(w for (w,) in con.execute(r"""SELECT w FROM (SELECT DISTINCT ean, w FROM cpdb.products,
+                regexp_split_to_table(translate(lower(ingredients), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc'), '[^a-z]+') w
+                WHERE ingredients IS NOT NULL AND length(w) >= 3) x GROUP BY w HAVING count(*) >= 3""").fetchall())
+            print("vocabulary", len(VOCAB), flush=True)
     out, why = best_per_ean(rows)
     print(f"listing-ingredients: rows {len(rows)}, products with a clean list {len(out)}, reasons {dict(why)}", flush=True)
     for ean in random.Random(7).sample(sorted(out), min(a.show, len(out))):

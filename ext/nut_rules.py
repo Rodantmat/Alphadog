@@ -48,6 +48,10 @@ def complete_from_label(n, text, ps=None):
             n[k] = 0; done.append("not_significant:" + k)
             if isinstance(ps, dict) and ps.get(k) is None:
                 ps[k] = 0
+    # added <= total sugars <= carbohydrate: when the outer two meet, the middle one is settled (Coca-Cola 7.4 / ? / 7.4)
+    c, a_ = n.get("carbohydrates_g"), n.get("added_sugars_g")
+    if n.get("sugars_g") is None and isinstance(c, (int, float)) and isinstance(a_, (int, float)) and c > 0 and 0 <= c - a_ <= max(0.1, 0.02 * c):
+        n["sugars_g"] = c; done.append("added_equals_carbohydrate:sugars_g")
     for part, whole in (("saturated_fat_g", "fat_g"), ("trans_fat_g", "fat_g"), ("sugars_g", "carbohydrates_g"), ("added_sugars_g", "sugars_g")):
         if n.get(part) is None and n.get(whole) == 0:
             n[part] = 0; done.append(f"zero_{whole}:{part}")     # a part cannot exceed its whole
