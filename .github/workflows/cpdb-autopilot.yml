@@ -169,3 +169,10 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=leakaudit-auto -f cmd="python ../ext/leak_audit.py"
             echo "leak audit started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Wrong-product guard and single-ingredient foods, daily
+        run: |
+          . "$RUNNER_TEMP/due.sh"
+          if due identity-auto 24; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=identity-auto -f cmd="python ../ext/identity_guard.py --apply; python ../ext/single_ingredient.py --apply"
+            echo "identity guard started" >> $GITHUB_STEP_SUMMARY
+          fi
