@@ -44,7 +44,7 @@ export function capPrimary(rows, cap = UD_DAY_SLIPS) {
   const out = new Set();
   for (const r of [...rows.filter(x => !x.book), ...rows.filter(x => x.book)]) {
     if (r.app !== "underdog") { out.add(r); continue; }
-    if (n >= UD_DAY_SLIPS) continue;
+    if (n >= cap) continue;
     n++; out.add(r);
   }
   return rows.filter(r => out.has(r));
