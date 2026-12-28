@@ -167,8 +167,10 @@ jobs:
       - name: Second reader never idle (most-sold products first; keeps every printed row), then all readings judged together
         run: |
           act=$(gh run list -R "$R" -w cpdb-ocr-second.yml -L 5 --json status -q '[.[]|select(.status!="completed")]|length')
-          if [ "$act" = 0 ]; then
-            gh workflow run cpdb-ocr-second.yml -R "$R" -f max_products=1000 -f shards=12 && echo "second reader started" >> $GITHUB_STEP_SUMMARY
+          last=$(gh run list -R "$R" -w cpdb-ocr-second.yml -L 1 --json createdAt -q '.[0].createdAt')
+          # every 3 h: new photos arrive with each store crawl; restarting every 20 min found nothing and loaded the database (2026-12-28)
+          if [ "$act" = 0 ] && [ $(( $(date -u +%s) - $(date -u -d "${last:-2020-01-01}" +%s) )) -ge 10800 ]; then
+            gh workflow run cpdb-ocr-second.yml -R "$R" -f max_products=1500 -f shards=6 && echo "second reader started" >> $GITHUB_STEP_SUMMARY
           fi
           . "$RUNNER_TEMP/due.sh"
           if due consensus-auto 6; then
@@ -194,8 +196,10 @@ jobs:
       - name: Best-seller photos never opened, always running
         run: |
           act=$(gh run list -R "$R" -w cpdb-ocr-wide.yml -L 5 --json status -q '[.[]|select(.status!="completed")]|length')
-          if [ "$act" = 0 ]; then
-            gh workflow run cpdb-ocr-wide.yml -R "$R" -f max_products=5000 -f shards=8 && echo "best-seller photos started" >> $GITHUB_STEP_SUMMARY
+          last=$(gh run list -R "$R" -w cpdb-ocr-wide.yml -L 1 --json createdAt -q '.[0].createdAt')
+          # every 3 h: new photos arrive with each store crawl; restarting every 20 min found nothing and loaded the database (2026-12-28)
+          if [ "$act" = 0 ] && [ $(( $(date -u +%s) - $(date -u -d "${last:-2020-01-01}" +%s) )) -ge 10800 ]; then
+            gh workflow run cpdb-ocr-wide.yml -R "$R" -f max_products=5000 -f shards=6 && echo "best-seller photos started" >> $GITHUB_STEP_SUMMARY
           fi
       - name: Official maker pages with full tables, weekly (Coca-Cola Colombia drinks)
         run: |

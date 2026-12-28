@@ -211,7 +211,11 @@ def main():
                         nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect' OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
                                        ELSE nutrition END, updated_at=now() WHERE ean=%s""",
                                 (ing, *[json.dumps(nut, ensure_ascii=False) if nut else None] * 2, ean))
-                if v.get("error") != "download":
+                # a read that ended without rows (same picture, foreign barcode, picture gone, host that refused us) is finished too: before
+                # 2026-12-28 it came back every 20 minutes for ever
+                final = v.get("error") != "download" or v.get("why") in ("refused_host", "400", "404", "410", "short")
+                if final:
+                    v.setdefault("lines", ""); v.setdefault("rv", 3)
                     cur.execute("UPDATE cpdb.label_reads SET result = result || jsonb_build_object('v6', %s::jsonb) WHERE ean=%s AND image_url=%s",
                                 (json.dumps(v, ensure_ascii=False).replace("\\u0000", ""), ean, url))
             if stats["products"] and stats["products"] % 25 == 0:
