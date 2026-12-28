@@ -268,3 +268,10 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - Alpina parmesano and Fruco score in the live app. Parmesan ingredients: none of our 24 photos show them.
 - eanimg-wide 52166405233 hit the 350 min limit; 527 rows loaded; refused sites left out as intended.
 - Edge cases to review: tonic water -> alcohol, dog pads -> personal care, pet medicine -> medicine.
+
+## 2026-12-28 03:25 UTC check
+- Ingredients 31,737 (+91 since 21:17 UTC), nutrition tables 12,861 (+9), foods with a scoreable table 8,988. Re-read so far: 2,870 products, 336 tables, 142 ingredient lists (52206144120 still running, so no second run added).
+- Gate audit (600 discarded photos, 466 readable): 1 useful label missed. The quick first look is right; most pictures are fronts. Reading more of them will not grow coverage: new back-of-pack sources are needed (LEAKS.md, L8).
+- OCR 52170924533 finished: 7,819 photos in two shards gave 94 ingredient lists and 7 tables, plus 8 and 6 from the second reader.
+- eanimg-wide 37000 slice stopped: eanimg-auto was running against the same sites. Restart it when that ends.
+- gemfinder-auto has not run since the blocked-site fix, so it is not yet verified live.
