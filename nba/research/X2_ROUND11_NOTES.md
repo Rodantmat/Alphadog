@@ -130,6 +130,42 @@
 ## BLEND11 - done 12-28. Agent's figures, not re-checked. NOT CONFIRMED: Sleeper blend is luck
 - Same rule on six untouched cells (Betr 25-26, 26-27; UD and PP 24-25, 25-26): slips +2.1 [-3.2,+7.4], blend ROI -0.9; legs +1.2 [-0.9,+3.4]. Fails the pre-set tests. SL2 dropped from PAPER.
 - Cause on Sleeper: long multipliers (>= 2.1x) claim 47.2, hit 37.2 (seen after looking, one season).
+## TRACK11 - prepared 12-28, NOT deployed. track/ (script, workflow proposal, NOTE.md)
+- Days needed to judge at slip level: 4-pick Standard 340+, price rules 440-2,700, max 2 a set 420+, Sleeper shrink 330+. ~100 slate days left. A daily job near tip-off (500-900 GitHub min a month, 2-11 min margin) is not worth it.
+- Coordinator decision: no daily job. The same paper lines can be computed afterwards from stored inputs (x2_legs, final2 scores, settle, published slips); do it monthly.
+- Next: EVAL11, a lower-noise way to compare rules.
+## EVAL11 - done 12-28. Agent's figures; its tests rerun by coordinator. New standard: eval/STANDARD.md, estimators.py
+- Leg-based estimate has only 0-30% less noise for pick changes, ~10x for structure changes. Our own probability must never be the yardstick.
+- PRICE REPAIR: realised +6.4 [-4.1,+17.3] but leg estimate -0.5 [-9.5,+8.7]; gap is UVF4 legs co-hitting. The +7 ROI is not supported leg by leg; chance higher ~.46 not .90. Accuracy still better (log loss -5.3e-4 [-7.4,-3.3]). Recommendation now: repair for correctness, NOT urgent, not on the first live day; stored-price clean-up still due before 01-01 13:23 UTC.
+- 4-pick Standard: realised +23.4, leg estimate +8.0 [+3.3,+13.9]: GAIN by the standard but a third of the size; stays PAPER (80% losing days). Max 2 a set +4.9 [-0.0,+9.7] borderline.
+- Next: COHIT11.
+## COHIT11 - done 12-28. Agent's figures, not re-checked. NO GAIN, change nothing
+- Legs of different games are independent day to day: UD full Under pool +0.0002 [-0.0010,+0.0014]; ranked pools up to +.0076, all include 0. Not predictable before tip. Do not mix Overs to spread risk.
+- The 1.32x all-four rate of price-restored Flex-4 is best read as luck: other groupings of the same day's top legs 1.01-1.07. Confirms EVAL11: price repair is a correctness fix, not a ROI gain.
+- 4-pick Standard conflicts with the owner's rule (Underdog above 2 picks = Flex): not to be proposed unless he lifts it. DOC11 written: doc/X2_FINAL_PRODUCT_V6_ADDENDUM.md
+## SMALL11 - done 12-28 ~13:45 UTC. Agent's figures, not re-checked
+- 4-game slate: no crash or bad slip in 2,102 replayed slips. Expect tonight 5-8 slips at $1: Underdog 2-3, Fliff 2-3, PrizePicks 1-2. Empty F3 or PP4F tonight is NORMAL, not a fault.
+- No reason to bet differently on small days (UV2 -2 [-19,15]; UVF4 changes sign by season).
+- GAP: an empty publish raises no alert and gets no retry (p3_text.py line 261 only fires 0-60 min before tip; scoring gate says already done). Fix for owner OK, with the odds-outage fix, from 12-29. Tonight: coordinator counts X2_ rows at 21:25/21:50 UTC; if zero after scoring, dispatch nba-x2-daily-scoring tasks=auto.
+## DECAY11 - done 12-28. Agent's figures, not re-checked. NO GAIN, change nothing
+- No sign that our edge fades (UD top 10 slope -0.4 pts per 10 weeks [-1.8,+1.0]); Q1/H1 top-10 edge +4.9 [-0.5,+10.4]; planning Jan-Apr +2 pts a leg (-3..+7), judgement. 60 days can only show a collapse. 4 rules, none helps.
+- WATCH: Underdog ordinary full-game Unders fell from 38 to 12.7 a game (late Oct to mid Dec) while prediction-market Unders rose 21 -> 97 (mean mult .98 -> .86). Our UD pool is shrinking and leans on Q1/H1 (7 of top 10). -> PRED11
+## ALERT11 - prepared 12-28, NOT deployed. alert/alert.diff (daily scoring workflow + p3_text.py), RUNBOOK.md
+- Reruns publish if no X2 row exists before first tip, one retry after 60 s, owner alert once a day. Apply after odds_fail.diff. Earliest 12-29 with owner's yes. Limits: a partly empty publish is not caught; publish step limit 10 -> 22 min.
+## PRED11 - done 12-28. Agent's figures, not re-checked. KEEP prediction legs out
+- Shift is Underdog's board, not our flag: ordinary full-game Unders 38 -> 10-17 a game; with Q1/H1 the pool we rank went ~41 -> 26-32 and is flat since mid November. Steals Unders gone since 11-19.
+- Prediction Unders lose: top 10 -6.3 pts vs break-even [-10.0,-2.7]; six variants cut UV2 by 18-26 ROI points; mixed 2-picks were refused 28 of 28 in quotes.
+- Fill is safe to ~5 ordinary legs a game; expected value halves near 10. Flex-4 cannot fill on days under 4 games (about 1 in 3 slate days Jan-Jun in past seasons).
+- WATCH: UV2 +48.5% first half vs +2.9% second half; ranks 6-10 from 12-01 -3.8, 11-20 -6.4. -> DEPTH11
+## DEPTH11 - done 12-28. Agent's figures, not re-checked. Underdog depth stays at 10
+- UV2 top 4/6/8: ROI change ~0, total dollars -79/-32/-16. UVF4 the same. Ranks 1-10 all above break-even over three seasons; recent weakness of 6-10 looks like noise.
+- PAPER: Fliff 2-pick from the top 5 instead of 10: ROI 29.4 -> 60.6, dollars 38 -> 52, both halves up, leg estimate +31 [+7,+56], null p .05. One 60-day window, seen before (F1). PP anchor top 5: fewer dollars, no.
+## FTOP11 - done 12-28. Agent's figures, not re-checked. Fliff top 5: did not break, NOT proven -> PAPER (already tracked as R78/F1)
+- Live F2 = R65, strict price list; shares ~77% of legs with the latest-price list used in DEPTH11/ATTRIB11/POOL11. Same result on both: top 5 61% vs 30%; most cautious pricing 40% vs 15%.
+- No concentration, no stale-price or grading artefact. ~20 looks; no such effect on UD or PP in three seasons. Chance truly better ~70% (judgement), likely true gain +5..+10, needs 660 days for +10.
+- Idea needing owner OK: capture Fliff's board a second time near tip.
+## EARLY11 - done 12-28. Agent's figures, not re-checked. NO GAIN, nothing to prepare
+- Lines off the books do not pay more at season start, after the All-Star break, after the deadline, in playoff round 1, or after a trade/long absence. No window above break-even in every season. No avoid rule either.
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
 2 POOL11 hierarchical pooling of residual edge; which live sets are real; when to retire or scale a set - CLOSED (no ranking gain; pause rule PAPER, needs owner)
@@ -173,5 +209,15 @@
 40 BLEND11 Sleeper blend rule (mean of p_win and baseline) applied unchanged to Betr and to the other apps' past seasons - CLOSED (not confirmed; Sleeper blend dropped)
 41 PARADOX11 why more accurate probabilities do not give better picks in 26-27: selection, multiplier, noise; what should the ranking target be; bears on the price repair - CLOSED (luck; restore stands)
 42 price for full-game legs only against all legs: forward paper comparison once the price is restored - OPEN (after owner decision)
-43 TRACK11 separate paper tracker for the open PAPER ideas (4-pick Standard, price on full-game legs only, max 2 a set, PP closing health line, Sleeper long-multiplier shrink), own table, no touch on live files - RUNNING (prepare only)
+43 TRACK11 separate paper tracker for the open PAPER ideas (4-pick Standard, price on full-game legs only, max 2 a set, PP closing health line, Sleeper long-multiplier shrink), own table, no touch on live files - CLOSED (not deployed; monthly after-the-fact report instead)
 44 SLMULT11 Sleeper long-multiplier overclaim: fixed shrink, forward only - part of 43
+45 EVAL11 lower-noise way to compare rules (leg-level, expected value, control variates), re-read past verdicts that were only undecided - CLOSED (standard adopted for research)
+46 COHIT11 do legs of one slip hit together more than their rates imply (rank, stat, app, day): decides Flex vs Standard and the price result - CLOSED (independent; luck)
+47 DOC11 rounds 10 and 11 written into the final document (V6 draft) with the closed-families list refreshed - DONE
+48 SMALL11 today's kind of slate (4 games): does the live publisher fill the six sets, what falls back, past ROI on 2-4 game days - CLOSED (fills; 5-8 slips expected)
+49 DECAY11 does an app's mistake fade as a market gets older (weeks since a prop type first appeared, start of season, after a payout change); first-half legs on Underdog above all - CLOSED (no fade seen; supply shift found)
+50 alert and retry when the X2 publish is empty (extend item 36 patch) - ALERT11 READY, owner OK needed
+51 PRED11 Underdog is moving Unders to prediction-market lines, which our sets skip: supply trend, value, real slip price, use in the 2-pick - CLOSED (keep out)
+52 DEPTH11 how deep in the ranking to go (top 4 to 10) as the ordinary Underdog pool shrinks - CLOSED (UD no; Fliff top 5 PAPER)
+53 FTOP11 is the Fliff top-5 surplus real or an artefact (stale prices, long odds, one stat, legs gone when placed) - CLOSED (PAPER, R78)
+54 EARLY11 first weeks of a season have more lines off the books: do off-book legs pay more then (24-25, 25-26, 26-27), as a rule for next October - CLOSED (no gain)
