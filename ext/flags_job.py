@@ -40,6 +40,20 @@ LEFT JOIN cpdb.nutrition_100 n USING (ean) LEFT JOIN cpdb.seals_final s USING (e
 """
 
 
+# 2026-12-28: a product row can lose its category (its winning listing has none) although a dozen stores give one; it was then
+# filed as 'other', and its nutrition table was never read. The stores' own category is taken before anything is classified.
+# Store-internal codes are left out: different stores use them for different products.
+FILL_CATEGORY = r"""
+UPDATE cpdb.products p SET category = s.cat FROM (
+  SELECT DISTINCT ON (l.ean) l.ean, c.cat
+  FROM cpdb.listings l JOIN cpdb.products q ON q.ean = l.ean,
+       LATERAL (SELECT x AS cat FROM unnest(l.categories) x WHERE x !~ '^[a-z]{2}:' AND length(x) BETWEEN 4 AND 200 ORDER BY length(x) DESC LIMIT 1) c
+  WHERE coalesce(q.category, '') = '' AND NOT (length(l.ean) = 13 AND left(l.ean, 1) = '2') AND NOT (length(l.ean) = 8 AND left(l.ean, 1) IN ('0','2'))
+    AND l.source NOT IN ('off','obf','opf','opff','usda','web_found','ean_cdn','img_search','img_api')
+  ORDER BY l.ean, array_position(ARRAY['carulla','jumbo','olimpica','colsubsidio_mercado','megatiendas','mercacentro','mercaldas','locatel','larebaja'], l.source) NULLS LAST, length(c.cat) DESC
+) s WHERE p.ean = s.ean AND coalesce(p.category, '') = ''"""
+
+
 def tolist(x):
     if x is None:
         return []
@@ -50,6 +64,11 @@ def tolist(x):
 
 def main():
     t0 = time.time()
+    with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as c0:
+        print("categories taken from the stores:", c0.execute(FILL_CATEGORY).rowcount, flush=True)
+        c0.execute("create table if not exists cpdb.domain_moves (at timestamptz default now(), was text, now text, n int)")
+        before = dict(c0.execute("select ean, domain from cpdb.product_flags").fetchall())
+    moves = {}
     with psycopg.connect(os.environ["DATABASE_URL"]) as con:
         cur = con.cursor()
         cur.execute("""CREATE TABLE IF NOT EXISTS cpdb.product_flags (ean text PRIMARY KEY, domain text, has_ingredients boolean,
@@ -79,9 +98,14 @@ def main():
                 })
                 cp.write_row((ean, o["domain"], o["has_ingredients"], o["claims"], json.dumps(o["flags"], ensure_ascii=False), o["version"]))
                 n += 1
+                if before.get(ean) and before[ean] != o["domain"]:
+                    k = (before[ean], o["domain"]); moves.setdefault(k, []).append((ean, (name or "")[:45], (cat or "")[:50]))
                 if n % 20000 == 0:
                     print(n, "products", round(time.time() - t0), "s", flush=True)
         rd.close(); rcon.close()
+        for k, v in sorted(moves.items(), key=lambda x: -len(x[1])):
+            print("MOVED", k[0], "->", k[1], len(v), v[:: max(1, len(v) // 6)][:6], flush=True)
+            cur.execute("insert into cpdb.domain_moves (was, now, n) values (%s,%s,%s)", (k[0], k[1], len(v)))
         cur.execute("TRUNCATE cpdb.product_flags")
         cur.execute("INSERT INTO cpdb.product_flags SELECT * FROM pf_stage")
         cur.execute("CREATE INDEX IF NOT EXISTS product_flags_gin ON cpdb.product_flags USING gin (flags jsonb_path_ops)")

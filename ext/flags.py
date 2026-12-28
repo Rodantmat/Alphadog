@@ -401,6 +401,19 @@ def toiletry_by_name(name):
     return "personal_care" if PC_NAME.search(name) else None
 
 
+# a product with no category at all: its first word(s) must be a food and nothing may point to an object, a toy or a cosmetic
+FOOD_FIRST = re.compile(r"^(queso|quesito|cuajada|leche|yogur\w*|kumis|galletas?|galleta|chocolat\w+|arequipe|mermelada|arroz|pastas?|spaghetti|espagueti|fideos?|salsa|mayonesa|mostaza|"
+                        r"atun|sardinas?|jugo|nectar|gaseosa|cereal|avena|harina|panela|azucar|frijol\w*|lentejas?|garbanzos?|arvejas?|pan|ponque|tostadas?|arepas?|papas?|"
+                        r"mani|jamon|salchich\w+|chorizo|mortadela|tocineta|mantequilla|margarina|helado|bocadillo|gelatina|maizena|sopa|caldo|cafe|te|aromatica|aceite (de )?(oliva|girasol|canola|soya|cocina|vegetal))\b")
+NOT_FOOD = re.compile(r"\b(corporal|capilar|facial|cabello|shampoo|champu|jabon|crema (de|para) manos|labial|esmalte|vela|aroma|ambientador|juguete|molde|rallador|taza|plato|"
+                      r"vaso termico|cuchar\w+|cuchillo|tenedor|sarten|olla|recipiente|dispensador|porta\w*|bolsa para|perro|gato|mascota\w*|peluche|disfraz|libro|set|kit|maquina|cafetera|"
+                      r"prensa|filtro|corporales|cuerpo|manos|piel|rostro|masaje|bebe|panal\w*|tetero|extractor|formula)\b")
+
+
+def food_by_name(name):
+    return bool(FOOD_FIRST.search(name)) and not NOT_FOOD.search(name)
+
+
 def domain_of(p):
     g = (p.get("invima_group") or "").upper()
     name = norm(p.get("name") or "")
@@ -425,7 +438,9 @@ def domain_of(p):
             continue
         if r.search(text):
             return d
-    return "food" if p.get("nutrition") else "other"
+    if p.get("nutrition") or (not (p.get("category") or "").strip(" /") and food_by_name(name)):
+        return "food"
+    return "other"
 
 
 def hits(key, text):
