@@ -426,11 +426,26 @@ LEAD_PET = re.compile(r"mascota|perr[oa]|gat[oa]s?\b|\bpets?\b|lopets|dog|\bcat\
 LEAD_OTHER = re.compile(r"^(?:orquidea|tulipan|alstroemeria|girasoles x|rosas x|ramo de|colchoneta|coche (?:para|bebe)|juguete|pilas? (?:tronex|duracell|energizer|varta|alcalina)|bombillo|tapete)")
 
 
+# a new store's own aisle text must not decide what the name already says (2026-12-28: 'Alimento Humedo Dog' into food, whey into toiletries)
+BUN = re.compile(r"^(?:pan|panes|salchichas?|salchichon|salsa)\b.{0,20}\bperros?\b(?!.*(?:mascota|canin|dog ))")
+PET_NAME = re.compile(r"\bpara (?:perr[oa]s?|gat[oa]s?|mascotas?|cachorros?|gatitos?)\b|\b(?:perros|gatos|gatitos|kitten|puppy|mascotas|pets)\b|\b(?:cat|dog) (?:snacks?|food|treats?|adult|chow)\b|\bdiet (?:dog|cat)\b"
+                      r"|\b(?:churu|disugual|nexgard|simparica|credelio|bravecto|marboquin|prednizoo|predni zoo|michiko|supercan|bolfo|renalof pets)\b")
+GYM_NAME = re.compile(r"\b(?:whey|proscience|nutramerican|megaplex|muscletech|nitro tech|cell tech|bipro|smart muscle|hydroxycut|creatina|creatine|bcaa|pre ?workout)\b")
+
+
 def domain_of(p):
     g = (p.get("invima_group") or "").upper()
     name = norm(p.get("name") or "")
     if re.search(r"^(?:alimento )?(?:whiskas|pedigree|felix|cat chow|dog chow|gatsy|chunky|purina|royal canin|dogourmet|ringo|oh maigat|monello)\b", name):
         return "pet"
+    if BUN.search(name):
+        return "food"
+    if PET_NAME.search(name):
+        return "pet"
+    if re.search(r"^(?:kotex|nosotras|toallas? (?:higienicas?|ultrafinas?|femeninas?)|protectores diarios)\b", name):
+        return "personal_care"
+    if GYM_NAME.search(name) and not re.search(r"shampoo|jabon|crema|camiseta|vaso|shaker|guante", name):
+        return "supplement"
     if LEAD_OTHER.search(name):
         return "other"
     cat0 = norm(p.get("category") or "")
