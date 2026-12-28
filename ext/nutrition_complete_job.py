@@ -5,11 +5,10 @@ Usage: python nutrition_complete_job.py [--apply]     Env: DATABASE_URL"""
 import json, os, sys
 import psycopg
 
-sys.argv_keep, sys.argv = sys.argv, [sys.argv[0], "0", "1", "0"]   # ocr_batch reads argv when imported
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import ocr_batch as ob  # noqa: E402
+import nut_rules as ob  # noqa: E402
 
-APPLY = "--apply" in sys.argv_keep
+APPLY = "--apply" in sys.argv
 
 
 def main():
