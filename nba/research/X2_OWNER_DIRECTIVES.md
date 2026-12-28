@@ -497,3 +497,12 @@ Reading (x2): 19:11 is the go-ahead to change the production slip strategies (bu
 - 19:18: "The turned off previous sleeper slips were positive on the days I tested, what are their current ROI with the current numbers?"
 - 19:53 (answers to five questions): "2. UD up to 7 / 3. I can be the same. / 4. Very close. / 5. You can open slips on Jessica's laptop, not mine. / 1.jessis stake, $1 per slip, grow each $25 accumulated. My stakes change to the same as Jessis"
 Reading (x2): Underdog cap 7 slips/day; Jessi and Jon get the owner's exact slips; winning slips are paid very close to the shown amount; in-app reads on Jessica's laptop only; stakes for owner and Jessi $1 per slip, +$1 per $25 accumulated; Jon no stake.
+
+## Part 8 (12-27 evening, Bogota)
+- 20:05: "All tabs are there, logged and ready for use"
+- 20:12: "PP is there open and logged, found the way to access it."
+- 20:18: "So go with the internal data we have, we have tons of internal data. You have the bridge that you can get the multipliers with proxy as well and online research! You have multiple alternatives"
+- 21:06: "So what is the best possible setup we have so far?"
+- 21:09: "Show the backtest day by day for this season printed in the screen, no file, no excel. Lines days, columns are slip amount , ROI, profit, accumulated, win or lose day, how many full hits and any other important aspect I am not seeing it. Full season, no exceptions, no collapsing, no skipping"
+- 21:13: "Use $1 a slip with the $1 increase each time it accumulates $25, if drops $25 it decrease a $1"
+Reading (x2): stake ladder goes up $1 per $25 step and down $1 per $25 drop from the last step, minimum $1. A cap on the ladder was suggested by x2 and is NOT decided by the owner.
