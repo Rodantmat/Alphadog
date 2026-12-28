@@ -53,3 +53,11 @@ describe("copy mode", () => {
     expect([again.status, again.headers.get("x-copy")]).toEqual([204, "stored"]);
   });
 });
+
+describe("sites listed as refusing in the database", () => {
+  it("are never fetched", async () => {
+    let n = 0;
+    const r = await photo({ PHOTOS: bucket() }, u(urlHash(LINK)), { openSql: sqlWith({ img1: LINK, refused: [new URL(LINK).hostname] }), fetch: async () => { n++; return new Response(jpg()); } });
+    expect([r.status, n]).toEqual([404, 0]);
+  });
+});

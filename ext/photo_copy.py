@@ -48,7 +48,12 @@ def copy_one(ean, n, link, sess):
     url = "https:" + link if link.startswith("//") else link
     host = site(urlsplit(url).netloc)
     if is_refused(host):
-        return "refused"
+        # never contacts the site: the app answers from our storage, and its own list stops it from fetching there
+        try:
+            r = sess.get(f"{APP}/photo/{ean}/{n}", params={"v": digest(link), "copy": "1"}, timeout=45)
+        except requests.RequestException:
+            return "neterr"
+        return "stored" if r.status_code == 204 else "refused_missing" if r.status_code == 404 else "neterr"
     if host in stopped:
         return "stopped"
     with lock:
@@ -98,9 +103,9 @@ def main():
             counts["already_handled"] += 1
         elif not link.startswith(("http", "//")):
             counts["not_a_web_link"] += 1
-        elif is_refused(urlsplit(link if link.startswith("http") else "https:" + link).netloc):
-            counts["refused_site"] += 1
         else:
+            if is_refused(urlsplit(link if link.startswith("http") else "https:" + link).netloc):
+                counts["refused_site"] += 1
             counts["to_check"] += 1; todo.append((ean, n, link))
     print(f"product picture links {len(seen):,}; {dict(counts)}", flush=True)
     if dry:
@@ -123,7 +128,10 @@ def main():
                 stats[why] += 1
             with db.cursor() as cur:
                 cur.executemany("insert into cpdb.photo_copy (h, why) values (%s,%s) on conflict (h) do update set why=excluded.why, at=now()",
-                                [(digest(link), why) for link, why in rows if why != "refused"])
+                                [(digest(link), why) for link, why in rows])
+            for h in stopped - REFUSED:      # a site that said no goes on the shared list, for the app and every other job
+                db.execute("insert into cpdb.refused_hosts (host) values (%s) on conflict do nothing", (h,))
+            REFUSED.update(stopped)
             print(f"{sum(stats.values()):,}/{len(batch):,} {dict(stats)}", flush=True)
     print(f"DONE {dict(stats)}; not yet checked {len(todo) - sum(stats.values()):,}", flush=True)
 
