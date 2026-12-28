@@ -70,3 +70,20 @@ Research round 10: all agents done. Open: DEPA fixes + rehearsal, pushes, switch
 Pushed 03:27 UTC (X2_-only, inert): final_slips_build.py grader, final_slips_recheck.py, x2_fallback.py, x2_publish_slips.py, research_x2_pubrehearse.py, research_x2_pub10.py; bytes verified.
 
 END-OF-NOTES-MARK
+## DEPB v2 (03:07 UTC): Save restored, history kept, friend_engine grading for saved copies. x2_settle_legs is filled by nba-x2-legs-daily mode=grade right after P2A (~11:45 UTC), fallback 15:13 UTC, so it is ready before the 15:00 friend grade on a normal day. Push waits for DEPA (needs x2_grade_legs in final_slips_build.py).
+## DEPLOYED WITH SWITCH OFF (03:46-03:55 UTC 12-28): owner page v1.8.1, Jon v1.12.0, Jessi v1.6.0, publish + ready-text steps, grader, recheck, fallback, bank column. x2_live row absent. Owner page with switch off = the same 6 slips (BKPP_1-3, UDBR_S2_1-2, UDHR_S2_1).
+Found and fixed an OLDER bug (not from this deploy): the slips screen errored when a team had not filed its injury report (null player_name in dnpRisk); no 12-27 snapshot was ever stored.
+SWITCH PLAN: turn on 12-28 after last night's grading (from 15:30 UTC, before 20:45 UTC) with {"on": true, "since": "2026-12-28"} + sets/max_unit per the owner's answers. Not earlier: turning it on hides the 12-27 slips from his page.
+## VARY (owner 12-27 22:59: any variation to avoid losing days, drawdowns, raise ROI). ~290 variations on the 26-27 replay, 100 pairings: 63 set subsets, 137 weightings, caps, player/game exposure, slate size, stops, ladders.
+- ROI in H1 does not predict H2 across variations (corr -0.05). Losing-day share does (0.60).
+- Best: max 2 per set/day: 37.7 vs 32.6 [+0.6,+10.0], DD 15.3 vs 19.2; skip 1-3 game days: 34.9, losing 39.0% vs 41.9%. Both: 40.5, 38.4%, DD 14.5.
+- Prior seasons (Underdog only): 3rd+ slips are NOT worse (24-25 max2 minus all +1.5 [-2.2,5.2]; 25-26 -0.6 [-4.0,2.5]).
+- Stops / half stakes after losses: no gain. Ladder: +$1/$25 no cap median DD $942; cap $5 $78; at a +6% edge the ladder ends lower than flat $1 ($8 vs $39) with 31% vs 11% seasons lost.
+## SWITCHED ON 04:02 UTC 12-28 (owner orders 12-27 23:01 and 23:03). x2_live = on, since 2026-12-28, six sets, no cap. Text counts reset for all three. Three live pages checked (run audit_x2_pages.py): no old slips, no errors, unit $1. Added: grading of saved X2 slips (placed_grade.py, step in legs-daily), reconcile job skips X2 saved slips. Owner page v1.8.2. Rollback: {"on": false}.
+First real publish: 12-28 after P3 (~21:15 UTC), first tip 00:30 UTC.
+## VAR11 - DONE, nothing adopted. Pairing/spreading/mix/slate size: no gain. PAPER: max 2 a set for Fliff/PP (needs ~270 slate days). Fliff weight x2 = fewer losing days (-3.9 [-8.5,-0.2]) without ROI gain, paper.
+- Stake with days resampled at a +6% edge: ends negative flat $1 28%, +$1/$25 no cap 43%, cap $3 36%, cap $5 40%, $100 x unit 28%. This replaces the 11%/31% given to the owner on 12-27 (those only varied pairings, not days).
+## GRADUAL LADDERS (owner 23:43), var11/q7.py. Jessi $3 limit added (page v1.6.1, text). Live ladder unchanged: +$1 per $25, no cap.
+60 days, +6% edge / backtest: thresholds 25..800 +$1 each: median +17, neg 35%, DD 73 / +739, DD 96. Doubling 1/2/4/8/16/32/64: +11, 39%, 83 / +3996, DD 710. Doubling from $50: +30, 29%, 61 / +958..990, DD 240-284. Live: +9, 43%, 93 / +3361, DD 1432.
+## LIVE LADDER from 12-28: x2_live.ladder levels 25/50/100/200/400/800, bets 1/2/4/8/16/32/64, no cap. Caps, 60 days, median profit / DD: +6%: cap4 15/73, cap8 12/81, none 11/83; +15%: 154/76, 83/107, 48/143; backtest: 622/73, 1060/134, 3996/710.
+## REST OF SEASON (owner 12-28 00:04), rest/sim2.py: 98 regular days (753 games, to Apr 11) + 27 playoff days with 2+ games (2026 pattern), ~1,190 slips (157 playoffs; none on 1-game days). Per-set edges calibrated to the schedule. All six, flat $1: realistic (+6%) 64 [-110,259] neg 27%; good (+19%) 225; repeat (+31%) see file. Live ladder no cap: realistic +8, neg 43%. Past Underdog Apr 15 on: +7.2% (93 slips), +9.2% (74 slips); Dec 28-Apr 14: +18.4%, +6.2%. PP and Fliff never tested in playoffs.
