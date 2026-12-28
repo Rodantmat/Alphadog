@@ -26,6 +26,7 @@ on:
         default: ""
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: cpdb-crawl-${{ github.event.inputs.job }}-${{ github.event.inputs.id }}
 jobs:
@@ -54,6 +55,7 @@ jobs:
           SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
           SERPAPI_KEY: ${{ secrets.SERPAPI_KEY }}
           BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p out
           case "$JOB" in
@@ -86,7 +88,7 @@ jobs:
       - name: Load into Postgres
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: if ls out/*.jsonl.gz >/dev/null 2>&1; then python cpdb/loader/load.py out/*.jsonl.gz || { echo "load retry 1"; sleep 90; python cpdb/loader/load.py out/*.jsonl.gz; } || { echo "load retry 2"; sleep 240; python cpdb/loader/load.py out/*.jsonl.gz; }; else echo "nothing to load"; fi
+        run: if ls out/*.jsonl.gz >/dev/null 2>&1; then python cpdb/loader/load.py out/*.jsonl.gz || { echo "load retry 1"; sleep 90; python cpdb/loader/load.py out/*.jsonl.gz; } || { echo "load retry 2"; sleep 240; python cpdb/loader/load.py out/*.jsonl.gz; } || { echo "one bad file must not hold back the others, loading one by one"; bad=0; for f in out/*.jsonl.gz; do python cpdb/loader/load.py "$f" || { echo "NOT LOADED $f"; bad=1; }; done; test $bad = 0; }; else echo "nothing to load"; fi
       - name: Price history
         if: success()
         env:

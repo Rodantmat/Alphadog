@@ -12,6 +12,8 @@ import nut_rules  # noqa: E402
 FOOD = "f.domain in ('food','supplement','pet')"
 SHARED = "r.image_url not in (select image_url from cpdb.label_reads group by image_url having count(distinct ean) > 6)"
 CHECKS = {
+    "L25_barcodes_loaded_but_not_in_catalog": """select count(distinct l.ean) from cpdb.listings l where cpdb.gtin_ok(l.ean) and l.crawled_at < now() - interval '2 hours'
+        and not exists (select 1 from cpdb.products p where p.ean = l.ean)""",
     # what the app can show
     "food_products": f"select count(*) from cpdb.products p join cpdb.product_flags f using (ean) where f.domain = 'food'",
     "food_scoreable_table": f"select count(*) from cpdb.products p join cpdb.product_flags f using (ean) where f.domain = 'food' and not cpdb.nut_missing(p.nutrition)",

@@ -12,5 +12,10 @@ pairs = [
 for a, b in pairs:
     assert s.count(a) == 1, a[:60]
     s = s.replace(a, b)
+# The loader copied the first text after "Ingredientes:" unchecked (recipes, adverts, lists cut mid-phrase). listing_ingredients_job.py
+# reads the same fields with checks, so the unchecked copy is off.
+a = "WHERE length(coalesce(ing,''))>15"
+assert s.count(a) == 1
+s = s.replace(a, "WHERE false AND length(coalesce(ing,''))>15")
 ast.parse(s); open(p, "w", encoding="utf-8").write(s)
 print("loader patched: only products changed in the last 3 days")
