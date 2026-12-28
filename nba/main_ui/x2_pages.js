@@ -20,13 +20,18 @@ const PROP = { threes_made: "3-pointers made", points_q1: "1Q points", rebounds_
 const J = v => (typeof v === "string" ? JSON.parse(v) : v);
 const r2 = v => Math.round(v * 100) / 100;
 
+// x2_live.ladder {levels, bets} (owner 2026-12-27 23:54: levels, doubling); null when absent or malformed = +$1 per $25. Same rule as ladder_table.
+export function ladderTable(t) {
+  const n = a => (Array.isArray(a) ? a.map(Number) : []), lv = n(t && t.levels), bt = n(t && t.bets);
+  return lv.length && bt.length === lv.length + 1 && [...lv, ...bt].every(Number.isFinite) && lv[0] > 0 && lv.every((x, i) => !i || x > lv[i - 1]) && Math.min(...bt) >= 1 ? { levels: lv, bets: bt } : null;
+}
 export async function x2Config(sql) {
   try {
     const r = (await q(sql, "SELECT config_json FROM nba_config.classification_config WHERE config_key='x2_live'", [], 4000))[0];
     const c = r && J(r.config_json);
     if (!c || c.on !== true) return { on: false };
     const cap = Number(c.max_unit);
-    return { on: true, since: c.since ? String(c.since).slice(0, 10) : null, sets: Array.isArray(c.sets) && c.sets.length ? c.sets.map(String) : X2_SETS, maxUnit: c.max_unit != null && cap >= 1 ? cap : null };
+    return { on: true, since: c.since ? String(c.since).slice(0, 10) : null, sets: Array.isArray(c.sets) && c.sets.length ? c.sets.map(String) : X2_SETS, maxUnit: c.max_unit != null && cap >= 1 ? cap : null, table: ladderTable(c.ladder) };
   } catch (_e) { return { on: false }; }
 }
 
@@ -72,7 +77,13 @@ export function pageRows(rows, apps, sets, top) {
 
 // the unit ladder of the publisher (nba/x2_publish_slips.py ladder_unit = the research ladder()): $1, +$1 each time another $25 is accumulated, -$1 each
 // $25 given back, floor $1; day by day, over every published X2_ slip in dollars (stake on the row x profit). One unit for the owner and Jessi.
-export function ladder(dayProfits, maxUnit) {
+export function ladder(dayProfits, maxUnit, table) {
+  if (table) {
+    const top = maxUnit ? Math.max(1, Math.trunc(maxUnit)) : Infinity; let a = 0;
+    for (const p of dayProfits) a = Math.round((a + p) * 1e6) / 1e6;
+    const k = table.levels.filter(x => a >= x).length, last = k === table.levels.length;
+    return { unit: Math.min(table.bets[k], top), capped: last || table.bets[k] >= top, acc: a, next_at: last ? null : table.levels[k], next_unit: last ? null : Math.min(table.bets[k + 1], top), down_below: k ? table.levels[k - 1] : null };
+  }
   let unit = 1, anchor = 0, acc = 0; const cap = maxUnit ? Math.max(1, Math.trunc(maxUnit)) : null;
   for (const p of dayProfits) {
     acc = Math.round((acc + p) * 1e6) / 1e6;
@@ -149,12 +160,12 @@ export async function x2Jessi(sql, cfg, today, labels, order, save) {
   const rows = await x2Rows(sql, since, today);
   const all = rows.map(parseRow).filter(Boolean);
   const mine = pageRows(rows, JESSI_X2_APPS, cfg.sets, TOP_N);
-  const lad = ladder(dayDollars(all.filter(s => s.d < today && graded(s))), cfg.maxUnit);
+  const lad = ladder(dayDollars(all.filter(s => s.d < today && graded(s))), cfg.maxUnit, cfg.table);
   const unit = all.reduce((u, s) => (s.d === today && s.stake > u ? s.stake : u), 0) || lad.unit;   // today's rows fix today's unit
   const done = mine.filter(s => s.d < today && graded(s));
   const hers = u => Math.min(u, JESSI_MAX), won = s => hers(s.stake || 1) * s.profit;   // her own bet on the slip
   const units = {};
-  for (const a of order) units[a] = { unit: hers(unit), capped: lad.capped || unit >= JESSI_MAX, acc: r2(done.filter(s => s.app === a).reduce((t, s) => t + won(s), 0)), units_won: r2(lad.acc), next_at: lad.next_at, down_below: lad.down_below };
+  for (const a of order) units[a] = { unit: hers(unit), capped: lad.capped || unit >= JESSI_MAX, acc: r2(done.filter(s => s.app === a).reduce((t, s) => t + won(s), 0)), units_won: r2(lad.acc), next_at: lad.next_at, next_unit: hers(lad.next_unit || unit + 1), down_below: lad.down_below };
   const gm = await games(sql, today, today), now = Date.now();
   const list = mine.filter(s => s.d === today && s.show).map(s => ({ s, v: Object.assign(viewSlip(s, labels, gm, now), { bet: hers(s.stake || unit) }) }));
   if (save) await remember(sql, "nba_jessi", today, list);
@@ -276,7 +287,7 @@ function x2Common(html) {
 }
 export function x2JessiPage(html) {
   html = must(x2Common(html), "(money(u.unit+1)+' at '+u.next_at+' units won (now '+u.units_won+')')",
-    "(u.capped?'max unit':money(u.unit+1)+' at '+money(u.next_at)+' won on all slips (now '+money(u.units_won)+')')");
+    "(u.capped?'max unit':money(u.next_unit||u.unit+1)+' at '+money(u.next_at)+' won on all slips (now '+money(u.units_won)+')')");
   html = must(html, "<th>Accumulated</th></tr>", "<th>Accumulated</th><th>Before the change</th></tr>");
   return must(html, "money(u.acc)+'</td></tr>'", "money(u.acc)+'</td><td>'+money(u.past)+'</td></tr>'");
 }
