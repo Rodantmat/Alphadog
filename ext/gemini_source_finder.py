@@ -72,6 +72,9 @@ def allowed(u):
     return rp is not None and rp.can_fetch(UA, u)
 
 
+LIMIT = [0]
+
+
 def ask(name, brand, ean):
     prompt = (f"Find web pages that show the ingredient list and/or the nutrition facts table (información nutricional) "
               f"for this exact Colombian product: '{name}' brand '{brand}', barcode {ean}. Prefer the brand's own product page, "
@@ -84,7 +87,12 @@ def ask(name, brand, ean):
     except requests.RequestException as e:
         print("gemini error", str(e)[:120], flush=True); return None, 0
     if r.status_code != 200:
-        print("gemini", r.status_code, r.text[:200], flush=True); return None, 0
+        m = re.search(r'"message":\s*"([^"]+)', r.text)
+        print("gemini", r.status_code, (m.group(1) if m else r.text)[:700].replace(KEY, "***"), flush=True)
+        LIMIT[0] = LIMIT[0] + 1 if r.status_code == 429 else 0
+        if LIMIT[0] >= 3:
+            sys.exit("Gemini quota used up: stop (nothing is marked as asked)")
+        return None, 0
     j = r.json(); c = (j.get("candidates") or [{}])[0]
     txt = "".join(p.get("text", "") for p in (c.get("content") or {}).get("parts", []))
     urls = re.findall(r"https?://[^\s\"'\]\)<>]+", txt)
@@ -162,12 +170,12 @@ def main():
     cur.execute("""CREATE TABLE IF NOT EXISTS cpdb.source_finder (ean text PRIMARY KEY, asked_at timestamptz, urls text[], used text[], queries int)""")
     cur.execute("""CREATE TABLE IF NOT EXISTS cpdb.found_domains (domain text PRIMARY KEY, hits int DEFAULT 0, first_seen timestamptz DEFAULT now())""")
     load_refused(cur)
-    cur.execute("""SELECT p.ean, p.name, p.brand FROM cpdb.products p
+    cur.execute("""SELECT p.ean, p.name, p.brand FROM cpdb.products p LEFT JOIN cpdb.price_summary ps ON ps.ean = p.ean
                    WHERE (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition)) AND NOT (left(p.ean,1)='2' AND length(p.ean)=13)
                      AND NOT EXISTS (SELECT 1 FROM cpdb.source_finder s WHERE s.ean=p.ean)
                    ORDER BY CASE WHEN coalesce(p.category,'') ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|carne|embutido|enlatado|salsa|condimento|cafe|arroz|pasta|harina|leche|yogur|queso|jugo|gaseosa|chocolate|helado|congelado|suplement|vitamin|formula infantil|compota|mascota'
                                  OR coalesce(p.name,'') ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolate|cafe|atun|avena|harina|bebida|gaseosa|snack|arequipe|mermelada|vitamina|proteina'
-                            THEN 0 ELSE 1 END, p.n_sources DESC, p.ean LIMIT %s""", (MAXP,))
+                            THEN 0 ELSE 1 END, coalesce(ps.n_stores, 0) DESC, p.n_sources DESC, p.ean LIMIT %s""", (MAXP,))
     todo = cur.fetchall()
     print(f"{len(todo)} products to ask", flush=True)
     stats = {"asked": 0, "urls": 0, "pages": 0, "ing": 0, "nut_text": 0, "label_imgs": 0, "queries": 0}

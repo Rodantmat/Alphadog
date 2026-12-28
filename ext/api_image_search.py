@@ -86,7 +86,7 @@ def main():
     total = min(MAXP, sum(budget.values()))
     if not total:
         print("nothing to do"); return
-    rows = q("""select ean, name, coalesce(category,'') from cpdb.products p
+    rows = q("""select ean, name, coalesce(category,'') from cpdb.products p left join cpdb.price_summary ps using (ean)
         where ean ~ '^\\d{8,14}$' and length(coalesce(name,'')) >= 6
           and (ingredients is null or cpdb.nut_missing(nutrition))
           and not exists (select 1 from cpdb.img_search_log s where s.ean = p.ean)
@@ -94,7 +94,7 @@ def main():
           and not exists (select 1 from cpdb.listings l where l.ean = p.ean and l.source in ('img_search','img_api','web_found'))
         order by (category ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|congelad|panader|carnes|bebe|despensa|pasabocas'
                   or name ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolat|cafe|atun|avena|harina|bebida|gaseosa|snack|papas|mani|arequipe|mermelada|aceite|frijol|lenteja|salchich|jamon|mantequilla|helado|te |agua|cerveza|suero|vitamina|proteina|compota|formula') desc,
-                 n_sources desc, ean limit %s""", (total,)).fetchall()
+                 coalesce(ps.n_stores, 0) desc, n_sources desc, ean limit %s""", (total,)).fetchall()
     order = [p for p in ("serper", "brave", "serpapi") if budget.get(p)]
     last = {p: 0.0 for p in order}
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
