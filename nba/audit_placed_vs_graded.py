@@ -46,7 +46,8 @@ def show(k):
 def main():
     conn = psycopg.connect(os.environ["DATABASE_URL"])
     saved = {}
-    for d, sk, strat, legs, at in conn.execute("SELECT slate_date, source_key, strategy, legs_json, saved_at FROM nba_score.ui_saved_slips WHERE slate_date >= %s", (FROM,)).fetchall():
+    for d, sk, strat, legs, at in conn.execute("SELECT slate_date, source_key, strategy, legs_json, saved_at FROM nba_score.ui_saved_slips WHERE slate_date >= %s "
+                                                 "AND coalesce(strategy, '') !~ '^FS_X2_' AND coalesce(track_label, '') !~ 'X2_[A-Za-z0-9]+_[0-9]'", (FROM,)).fetchall():
         saved.setdefault((str(d), sk), []).append((strat, [key(l) for l in jl(legs)], at))
     live = []
     for d, strat, k, legs in conn.execute("""SELECT game_date, strategy, k, legs_json FROM nba_score.live_slips WHERE game_date >= %s
