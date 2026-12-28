@@ -53,6 +53,14 @@ function favLine(l, lines) {
   ok.sort((a, b) => Math.abs(Number(a.line) - old) - Math.abs(Number(b.line) - old));
   return ok[0];
 }
+// X2 slips only (l.x2_tol, set by the server): a line WORSE by at most this much is still kept (PrizePicks 0.5, Sleeper 1), the closest one
+function tolLine(l, lines) {
+  if (!l.x2_tol) return null;
+  const old = Number(l.line_value), less = sideOf(l) === "less";
+  const ok = lines.filter(x => { const w = less ? old - Number(x.line) : Number(x.line) - old; return w > 0 && w <= l.x2_tol + 1e-9; });
+  ok.sort((a, b) => Math.abs(Number(a.line) - old) - Math.abs(Number(b.line) - old));
+  return ok[0] || null;
+}
 function adjustTo(l, row) {
   if (l.line_from == null) l.line_from = Number(l.line_value);
   l.line_value = Number(row.line); l.live_now = "adjusted";
