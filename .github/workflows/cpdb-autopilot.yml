@@ -173,6 +173,13 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=consensus-auto -f cmd="python ../ext/consensus_job.py apply; python ../ext/nutrition_complete_job.py --apply"
             echo "consensus started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Official maker pages with full tables, weekly (Coca-Cola Colombia drinks)
+        run: |
+          . "$RUNNER_TEMP/due.sh"
+          if due makerpages-auto 168; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=makerpages-auto -f cmd="python ../ext/maker_cocacola.py --apply"
+            echo "maker pages started" >> $GITHUB_STEP_SUMMARY
+          fi
       - name: Leak audit daily (data held but not shown, work skipped, scripts with their own rule)
         run: |
           . "$RUNNER_TEMP/due.sh"

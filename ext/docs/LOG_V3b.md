@@ -275,3 +275,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - OCR 52170924533 finished: 7,819 photos in two shards gave 94 ingredient lists and 7 tables, plus 8 and 6 from the second reader.
 - eanimg-wide 37000 slice stopped: eanimg-auto was running against the same sites. Restart it when that ends.
 - gemfinder-auto has not run since the blocked-site fix, so it is not yet verified live.
+
+### 2026-12-28 ~05:15 UTC - raw data pass
+Owner: "is obvious that we are wasting raw data". See LEAKS.md L12-L16. Before: 8,988 foods scoreable, 31,737 with ingredients, 1,666 of 7,011 widely sold foods complete.
+Second reader now re-reads 10,087 products (19,810 photos) whose table was lost, most-sold first, never idle (autopilot); consensus every 6 h.
+Searched for text tables at Postobon, PepsiCo/Quaker, Bimbo, Abbott, Colombina: none found, those need label photos.

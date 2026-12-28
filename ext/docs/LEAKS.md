@@ -16,3 +16,13 @@ Checked daily by ext/leak_audit.py (table cpdb.leak_audit). Every class found ge
 
 Rejected idea: copying data between pack sizes. Measured: sizes of the "same" product agree only about 50% of the time.
 Biggest open gap: L8, food with no table whose stores only publish front pictures (29,120). Needs new photo sources, not better reading.
+
+## 2026-12-28: raw data that was held and thrown away
+| Class | What happened | Fix | Measured |
+|---|---|---|---|
+| L12 table parser | The words were read, the values dropped: only one table layout was understood. 21-label bench, the 11 with photos: 31 of 77 values | `nutri_parse2.py`: every nutrient name takes its numbers; unit read as 9, lost points, % daily value, both columns and the energy sum decide the meaning; sideways and upside-down photos; running text; old portion labels | 72 of 77 right, 5 absent, 0 wrong |
+| L13 readings judged one by one | Klim read correctly five times and refused five times | `consensus_job.py`: all readings of a product together; one photo = one vote | 380 products filled; 95-98 % agreement per nutrient on 270 known tables |
+| L14 store ingredient fields | Carulla "Componentes" refused for a missing full stop or a short list | field rules in `listing_ingredients_job.py` | 1,251 lists |
+| L15 raw rows not kept | Only parsed values were stored, so a better parser needed the photo again | second reader stores every printed row in `v6.lines` | from now on |
+| L16 maker pages | Coca-Cola Colombia publishes every table as text | `maker_cocacola.py`, weekly | 127 tables, 119 lists |
+Zooming into the table was tested and did not help (same misses): not used.
