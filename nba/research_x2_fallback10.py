@@ -70,8 +70,31 @@ def mkey(prop):
 
 
 # ------------------------------------------------------------------ base data
+def raw_udv_fast():
+    """same rows as S8.raw_udv, joined in Python (the SQL join hit the 900 s statement timeout on a busy database)."""
+    out = []
+    for a, b in S8.month_starts():
+        w = f"game_date>='{a}' AND game_date<'{b}'"
+        legs = q(f"""SELECT game_date::text,name_key,prop,line::text,coalesce(mult,1)::text,coalesce(team,''),coalesce(game_id,'') FROM nba_research.x2_legs
+            WHERE app='underdog' AND side='U' AND {w} AND playable IS NOT FALSE AND is_alt IS NOT TRUE AND line_type IN ('regular','lower_payout','higher_payout')
+            AND line>0 AND (game_date<'2026-07-01' OR (side_status=1 AND special=0 AND prediction_market IS NOT TRUE))""")
+        if not legs:
+            continue
+        st = {r[:4]: r[4] for r in q(f"""SELECT game_date::text,name_key,prop,line::text,coalesce(combo_status,status)::text FROM nba_research.x2_settle_legs
+            WHERE app='underdog' AND side='U' AND {w}""")}
+        pw = {r[:4]: r[4] for r in q(f"""SELECT f.game_date::text,n.name_key,p.prop,f.line::text,coalesce(round(f.p_win::numeric,6)::text,'')
+            FROM nba_research.x2_final2_scores f JOIN nba_research.x2_final2_names n USING (nk_id) JOIN nba_research.x2_final2_props p USING (prop_id)
+            WHERE f.app=1 AND f.side='U' AND f.{w.replace(' AND ', ' AND f.')}""")}
+        for r in legs:
+            k = r[:4]
+            if k in st and k in pw and st[k] is not None:
+                out.append([r[0], r[1], r[2], r[3], r[4], r[5], r[6], st[k].strip(), pw[k]])
+        log("udv month", a, len(out))
+    return out
+
+
 def load_all():
-    udv = S8.raw_udv(CONN)
+    udv = raw_udv_fast()
     S8.GR.update(S8.raw_grades(CONN))
     pools, slate = S8.load("drop", CONN, udv)
     score = {}
