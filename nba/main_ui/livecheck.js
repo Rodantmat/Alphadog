@@ -387,7 +387,7 @@ async function refreshSleeperPairs(sql, legs, doc, idset) {
     let hit = false;
     for (const w of SL_WAGER[prop] || [prop]) { const id = cur.get(sj + "|" + w + "|" + Number(l.line_value) + "|" + side); if (id) { l.link.ids.line_id = id; hit = true; break; } }
     if (!hit) for (const w of SL_WAGER[prop] || [prop]) {
-      const fav = favLine(l, alts.get(sj + "|" + w + "|" + side) || []);
+      const fav = favLine(l, alts.get(sj + "|" + w + "|" + side) || []) || tolLine(l, alts.get(sj + "|" + w + "|" + side) || []);
       if (fav) { l.link.ids.line_id = fav.id; adjustTo(l, fav); l._slAdjusted = true; break; }
     }
   }
