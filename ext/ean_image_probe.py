@@ -155,10 +155,10 @@ def probe_templates(host, eans, found, stats):
 
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
-    rows = con.execute("""select ean, name from cpdb.products
+    rows = con.execute("""select ean, name from cpdb.products left join cpdb.price_summary ps using (ean)
         where ean ~ '^\\d{8,14}$' and (ingredients is null or cpdb.nut_missing(nutrition))
         order by (category ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|congelad|panader|carnes|fruver|bebe') desc,
-                 n_sources desc, ean offset %s limit %s""", (OFFSET, COUNT)).fetchall()
+                 (coalesce(ps.n_stores,0) >= 3) desc, n_sources desc, ean offset %s limit %s""", (OFFSET, COUNT)).fetchall()
     names = dict(rows); eans = [r[0] for r in rows]
     try:   # templates learned by discovery_loop.py (any image URL that contains its own barcode)
         for t, h in con.execute("select template, host from cpdb.ean_url_templates where hits >= 5 order by hits desc limit 60").fetchall():

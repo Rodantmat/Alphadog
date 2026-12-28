@@ -18,6 +18,11 @@ WORDS = re.compile(r"\b(leche|yogur\w*|queso|mantequilla|galletas?|chocolat\w*|c
                    r"cachorro|alimento|purina|royal|tabletas|capsulas|jarabe|gotas|gel|pan|arepas?|salchich\w*|jamon|helado|dulce|arequipe|caramelos?|gomitas|especias|condimento|quinua|chia|stevia)\b", re.I)
 
 
+# same list as discovery_loop.py: terms forbid it, they block bots, or they are not product sources
+DENY = re.compile(r"rappi|mercadolibre|mlstatic|amazon|facebook|instagram|tiktok|youtube|pinterest|twitter|x\.com|google|gstatic|"
+                  r"googleapis|bing|wikipedia|fitia|farmatodo|drogueriasanjorge|incibeauty|openfoodfacts|vtexassets|vteximg|"
+                  r"cloudfront|shopify\.com|wp\.com|uber\.com|walmartimages|cdn\.|lookaside|reddit|scribd|pdfcoffee|exito\.com|"
+                  r"carulla\.com|zapatoca|comapan|pidecolanta|netsuite\.com", re.I)
 NOT_OURS = re.compile(r"erotic|sex|moto|biker|hotel|inmobil|muebles|ferrete|autopart|repuesto|zapat|calzado|ropa|joyer|libro|blogspot|wordpress")
 
 
@@ -104,6 +109,8 @@ def main():
             if n % 200 == 0:
                 print(n, "blocks", len(H), "hosts", f"{time.time()-t0:.0f}s", flush=True)
     keep = {h: v for h, v in H.items() if len(v[1]) >= 3 and len(v[3]) >= 3 and v[2] >= 0.2 * v[0] and not NOT_OURS.search(h)}   # at least a fifth of its products are in our field
+    ref = {l.strip().lower().removeprefix('www.') for l in open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'refused_hosts.txt')) if l.strip() and l[0] != '#'} | {x[0] for x in con.execute("select host from cpdb.refused_hosts").fetchall()}
+    keep = {h: v for h, v in keep.items() if not DENY.search(h) and not any(h == b or h.endswith('.' + b) for b in ref)}
     known = {x[0] for x in con.execute("select domain from cpdb.domain_registry").fetchall()}
     new = {h: v for h, v in keep.items() if h not in known}
     print("DONE", json.dumps({"crawl": cid, "blocks": len(jobs), "failed": bad, "hosts_with_products": len(H), "in_our_field": len(keep), "new": len(new)}), flush=True)

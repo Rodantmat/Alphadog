@@ -60,7 +60,7 @@ jobs:
       - name: Gemini source finder twice a day
         run: |
           . "$RUNNER_TEMP/due.sh"
-          if due gemfinder-auto 12; then
+          if due gemfinder-auto 24; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=gemfinder-auto -f cmd="python ../ext/gemini_source_finder.py 120 ../out/web_found.jsonl.gz"
             echo "source finder started (120)" >> $GITHUB_STEP_SUMMARY
           fi
@@ -93,8 +93,10 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=invima-auto -f cmd="python ../ext/invima_alerts.py 30"
             echo "invima alerts started" >> $GITHUB_STEP_SUMMARY
           fi
-      - name: Web discovery (owner's Google-style searches, automated) - every 20 minutes
+      - name: Web discovery (owner's Google-style searches, automated) every 4 h (the engine allows few queries at a time)
         run: |
+          . "$RUNNER_TEMP/due.sh"
+          due webdisc-auto 4 || exit 0
           gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=webdisc-auto -f cmd="python ../ext/web_discovery.py 150"
           echo "web discovery started (150 queries)" >> $GITHUB_STEP_SUMMARY
       - name: Name matcher every 6 hours (barcode-less pages -> products)
