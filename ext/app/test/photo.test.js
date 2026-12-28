@@ -42,3 +42,14 @@ describe("sites that refused us", () => {
     expect(isRefused("images.openfoodfacts.org")).toBe(false);
   });
 });
+
+describe("copy mode", () => {
+  it("saves a missing picture and answers without bytes, then reports it as stored", async () => {
+    const PHOTOS = bucket(); PHOTOS.head = async (k) => (PHOTOS.m.has(k) ? {} : null);
+    const deps = { openSql: sqlWith({ img1: LINK }), fetch: async () => new Response(jpg()) };
+    const first = await photo({ PHOTOS }, u(urlHash(LINK) + "&copy=1"), deps);
+    expect([first.status, first.headers.get("x-copy")]).toEqual([204, "saved"]);
+    const again = await photo({ PHOTOS }, u(urlHash(LINK) + "&copy=1"), deps);
+    expect([again.status, again.headers.get("x-copy")]).toEqual([204, "stored"]);
+  });
+});

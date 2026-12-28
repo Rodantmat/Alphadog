@@ -34,7 +34,7 @@ export function createHandler(deps) {
       if (path.startsWith("/thumb/")) return withHeaders(await thumb(env, path), {});
       if (m === "GET" && path.startsWith("/photo/")) {
         const who = (await sha256Hex(clientIp(req))).slice(0, 16);
-        return withHeaders(await photo(env, url, { openSql: deps.openSql, fetch: deps.fetch, execCtx, limit: () => memoryLimit(`p:${who}`, 120, 60_000) }), {});
+        return withHeaders(await photo(env, url, { openSql: deps.openSql, fetch: deps.fetch, execCtx, limit: () => memoryLimit(`p:${who}`, 600, 60_000) }), {});
       }
       if (!path.startsWith("/api/")) return withHeaders(json({ error: "not_found" }, 404), cors);
 

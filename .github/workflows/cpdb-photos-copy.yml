@@ -21,12 +21,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: ext
-      - run: pip install requests pillow "psycopg[binary]"
+      - run: pip install requests "psycopg[binary]"
       - name: Copy pictures
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           LIMIT: ${{ inputs.limit }}
           DRY: ${{ inputs.dry }}
         run: |

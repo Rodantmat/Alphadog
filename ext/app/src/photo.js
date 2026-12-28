@@ -24,7 +24,11 @@ export async function photo(env, url, { openSql, fetch, execCtx, limit }) {
   const m = url.pathname.match(/^\/photo\/(\d{8,14})\/([123])$/);
   const h = url.searchParams.get("v") || "";
   if (!m || !/^[0-9a-f]{40}$/.test(h) || !env.PHOTOS) return missing();
-  const stored = await env.PHOTOS.get(photoKey(h));
+  // copy=1: the copier (ext/photo_copy.py) only wants the picture saved; the answer carries no bytes.
+  const copy = url.searchParams.get("copy") === "1";
+  const kept = (how) => new Response(null, { status: 204, headers: { "cache-control": "no-store", "x-copy": how } });
+  if (copy && (await env.PHOTOS.head(photoKey(h)))) return kept("stored");
+  const stored = copy ? null : await env.PHOTOS.get(photoKey(h));
   if (stored) {
     const bytes = new Uint8Array(await stored.arrayBuffer());
     return picture(bytes, imageType(bytes) || "image/jpeg");
@@ -39,11 +43,15 @@ export async function photo(env, url, { openSql, fetch, execCtx, limit }) {
     const src = new URL(link);
     if (!/^https?:$/.test(src.protocol) || isRefused(src.hostname)) return missing();
     const r = await fetch(link, { signal: AbortSignal.timeout(15000) });
-    if (!r.ok || Number(r.headers.get("content-length") || 0) > MAX) return missing();
+    // a redirect must not lead to a site that refused us
+    if (r.url && isRefused(new URL(r.url).hostname)) return missing();
+    if (!r.ok) return new Response(null, { status: 404, headers: { "cache-control": "no-store", "x-source-status": String(r.status) } });
+    if (Number(r.headers.get("content-length") || 0) > MAX) return missing();
     const bytes = new Uint8Array(await r.arrayBuffer());
     const type = imageType(bytes);
     if (!type || bytes.length <= 1000 || bytes.length > MAX) return missing();
     const save = env.PHOTOS.put(photoKey(h), bytes, { httpMetadata: { contentType: type } });
+    if (copy) { await save; return kept("saved"); }
     if (execCtx?.waitUntil) execCtx.waitUntil(save); else await save;
     return picture(bytes, type);
   } catch {
