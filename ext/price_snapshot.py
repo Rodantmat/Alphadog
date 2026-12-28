@@ -37,13 +37,14 @@ def _valid(price_col):
 
 STORE = "CASE source " + " ".join(f"WHEN '{a}' THEN '{b}'" for a, b in ALIASES.items()) + " ELSE source END"
 
+HOURS = int(os.environ.get("PRICE_HOURS", "48"))   # every load runs this step, so two days of listings leave no gap (all = 100000)
 CTES = f"""
 WITH cur AS (
   SELECT DISTINCT ON (ean, source) ean, source, price_cop::numeric(12,2) p, crawled_at::date d
-  FROM cpdb.listings WHERE ean IS NOT NULL AND {_valid("price_cop")} ORDER BY ean, source, crawled_at DESC
+  FROM cpdb.listings WHERE ean IS NOT NULL AND crawled_at > now() - interval '{HOURS} hours' AND {_valid("price_cop")} ORDER BY ean, source, crawled_at DESC
 ), last AS (
   SELECT DISTINCT ON (ean, source) ean, source, first_seen, price_cop, last_seen
-  FROM cpdb.price_obs ORDER BY ean, source, first_seen DESC
+  FROM cpdb.price_obs WHERE ean IN (SELECT ean FROM cur) ORDER BY ean, source, first_seen DESC
 )"""
 
 SQL_EXTEND = CTES + """

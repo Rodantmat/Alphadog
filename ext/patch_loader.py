@@ -1,9 +1,11 @@
-"""Make the shared loader (repo colombia-product-db, not writable from here) touch only products whose listings changed in the last 3 days.
+"""Make the shared loader (repo colombia-product-db, not writable from here) touch only products whose listings are new.
 Until 2026-12-28 every load rebuilt all 191,000 products and re-read every store text: 12 minutes per load, blocking the readers.
 Usage: python patch_loader.py <path to load.py>"""
 import ast, sys
 p = sys.argv[1]; s = open(p, encoding="utf-8").read()
-RECENT = "ean IN (SELECT ean FROM cpdb.listings WHERE crawled_at > now() - interval '3 days')"
+# this load, anything another load left behind in the last 8 hours, and any barcode still missing from the catalog
+RECENT = ("ean IN (SELECT ean FROM cpdb.listings WHERE crawled_at > now() - interval '8 hours' UNION "
+          "SELECT x.ean FROM cpdb.listings x WHERE NOT EXISTS (SELECT 1 FROM cpdb.products y WHERE y.ean = x.ean))")
 pairs = [
     ("SELECT * FROM cpdb.listings WHERE cpdb.gtin_ok(ean)\n), best AS", f"SELECT * FROM cpdb.listings WHERE {RECENT} AND cpdb.gtin_ok(ean)\n), best AS"),
     ("FROM cpdb.listings WHERE ean IS NOT NULL AND cpdb.gtin_ok(ean)),\ns AS (SELECT DISTINCT ON (ean) ean, ing FROM c WHERE length",
@@ -18,4 +20,4 @@ a = "WHERE length(coalesce(ing,''))>15"
 assert s.count(a) == 1
 s = s.replace(a, "WHERE false AND length(coalesce(ing,''))>15")
 ast.parse(s); open(p, "w", encoding="utf-8").write(s)
-print("loader patched: only products changed in the last 3 days")
+print("loader patched: only products with new listings")
