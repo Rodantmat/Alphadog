@@ -297,10 +297,14 @@ def do_ns(day, d):
 
 # ---------------------------------------------------------------- x2 rankers: same structures
 def x2rank():
-    cur = W.execute("""SELECT v.game_date::text, l.player_id::text, v.prop, v.line::float8, v.side, l.mult::float8, l.team, l.game_id, v.p_win::float8
-                       FROM nba_research.x2_final2_v v JOIN nba_research.x2_legs l ON l.game_date=v.game_date AND l.app=v.app AND l.name_key=v.name_key AND l.prop=v.prop AND l.line=v.line AND l.side=v.side
-                       WHERE v.app='sleeper' AND l.app='sleeper' AND v.game_date BETWEEN %s AND %s AND v.p_win IS NOT NULL AND l.side_status=1 AND coalesce(l.special,0)=0 AND l.mult > 1""", (START, END)).fetchall()
-    W.commit()
+    cur = []
+    for day in DAYS:                                    # one slate at a time (the view is slow over a whole season)
+        cur += C.execute("""SELECT v.game_date::text, l.player_id::text, v.prop, v.line::float8, v.side, l.mult::float8, l.team, l.game_id, v.p_win::float8
+                           FROM (SELECT * FROM nba_research.x2_final2_v WHERE game_date = %s AND app='sleeper') v
+                           JOIN (SELECT * FROM nba_research.x2_legs WHERE game_date = %s AND app='sleeper' AND side_status=1 AND coalesce(special,0)=0 AND mult > 1) l
+                             ON l.name_key=v.name_key AND l.prop=v.prop AND l.line=v.line AND l.side=v.side
+                           WHERE v.p_win IS NOT NULL""", (day, day)).fetchall()
+        C.rollback()
     by = {}
     for d, pid, prop, line, side, m, team, gid, p in cur:
         by.setdefault(d, []).append(dict(pid=pid, prop=prop, line=line, side=side, mult=m, team=team, game_id=gid, p=p))
@@ -324,11 +328,14 @@ def x2rank():
                         used |= pl
                         leg = [dict(l, res=outcome(d, l["pid"], l["prop"], l["line"], l["side"])) for l in s]
                         emit("x2rank", "%s_%d%s" % (rk, k, st), d, j + 1, st, leg)
-        pool = [dict(l, res=outcome(d, l["pid"], l["prop"], l["line"], l["side"])) for l in legs]
-        for st, ks in (("max", (2, 3, 4, 5, 6)), ("flex", (3, 4, 5, 6))):
-            for k in ks:
-                null_draw("x2random_%d%s" % (k, st), pool, k, st, 1, d)
-    flush()
+        # null: random playable legs of the day, same structures
+        if RNG.random() >= 0:
+            pool = [dict(l, res=outcome(d, l["pid"], l["prop"], l["line"], l["side"])) for l in legs]
+            for st, ks in (("max", (2, 3, 4, 5, 6)), ("flex", (3, 4, 5, 6))):
+                for k in ks:
+                    null_draw("x2random_%d%s" % (k, st), pool, k, st, 1, d)
+        flush()
+    write_null(); NULL.clear()
 
 
 def write_null():
@@ -341,8 +348,6 @@ def write_null():
     flush()
 
 
-log("x2 rankers")
-x2rank()
 log("S_ALL / S_T1 / roi rules")
 for day in DAYS:
     d = str(day)
@@ -351,6 +356,7 @@ for day in DAYS:
     guard("ROI", d, lambda: do_roi(day, d))
 flush(); write_null(); NULL.clear()
 log("price source", NSRC, "errors", {k: (len(v), v[:6]) for k, v in errs.items()})
+guard("X2RANK", END, x2rank)
 setup_ns()
 log("H_NS rebuild")
 for i, day in enumerate(DAYS):
