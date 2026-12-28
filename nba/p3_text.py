@@ -259,7 +259,12 @@ def main():
                     if n:
                         _send(c, cfg, user, pw, w, cfg.get(key), "AlphaDog Slips are ready \U0001F525" + results_block(c, w, day), day)
                     elif w == "rodo":
-                        _send(c, cfg, user, pw, w, cfg.get(key), "AlphaDog ALERT: no slips published today", day)
+                        # this step also runs in the morning and before P3: an ALERT only in the last 60 minutes before the first tip
+                        m = c.execute("SELECT extract(epoch FROM min(game_datetime_utc) - now())/60 FROM nba_calendar.slate_games WHERE game_date=%s::date", (day,)).fetchone()[0]
+                        if m is not None and 0 <= float(m) <= 60:
+                            _send(c, cfg, user, pw, w, cfg.get(key), "AlphaDog ALERT: no slips published today", day)
+                        else:
+                            print("x2 text: no slips yet - no alert outside the last hour before the first tip")
                     else:
                         print("x2 text: no slips for", w)
                 except Exception as e:  # noqa: BLE001
