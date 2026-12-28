@@ -166,6 +166,21 @@
 - Idea needing owner OK: capture Fliff's board a second time near tip.
 ## EARLY11 - done 12-28. Agent's figures, not re-checked. NO GAIN, nothing to prepare
 - Lines off the books do not pay more at season start, after the All-Star break, after the deadline, in playoff round 1, or after a trade/long absence. No window above break-even in every season. No avoid rule either.
+## Page speed check 12-28 18:0x UTC
+- Owner page: first open after any slip change rebuilds the view (stored build times 8-92 s since 12-20; 12-28 18:00: 43 s with no DB load), then a stored copy is served. NOT caused by the x2 switch. The cpdb burst at 15:26 (~22 heavy queries) made it time out (>90 s).
+- Nothing warms the page after the X2 publish or a recheck swap. TONIGHT: run audit_x2_pages.py right after publish (it opens and stores the view). Permanent warm-up/faster query -> PAGE11 (prepare only).
+- Asked owner 15:45 UTC: pause cpdb-autopilot 20:45 UTC until slips checked. NO ACTION without his yes.
+## PAGE11 - prepared 12-28, NOT deployed (page/code.diff, wf.diff, apply_view.py, RUNBOOK.md). Tests rerun by coordinator
+- 80-90% of a rebuild is the whole-slate board query, which the X2 screen does not need. Expected first open 5-9 s (3-5 s with the view change) instead of 40-90 s. The phone gives up at 60 s.
+- The injury snapshot changes every 15 min in the evening, so the stored view goes stale then too: warming alone lasts minutes. Tonight: tell the owner to reopen once if it fails.
+- Earliest 12-29 with owner's yes; the view change is a DB change and is named separately.
+
+## 2026-12-28 22:14 UTC: first live publish, Underdog late
+- 22:02 published 5 slips (Fliff 3, PP 2). UV2/UVF4 missing: scoring reached final2 at 21:58 with status no_day_baseline; the DAY baseline (run 52393187169) finished only 22:02.
+- Cause: baseline v2 gate waits while P1 runs. NBA P1 Weekly Static (Mondays 19:00 UTC, run 52363758682) was still running at 22:14 (step 3f since 20:20). First try deferred after 902 s, second waited about 600 s.
+- Recovery: dispatch tasks=score:2026-12-28; 3 Underdog slips inserted 22:10:56, the first 5 unchanged. Pages OK: owner 8, Jon 8, Jessi 5. No second text.
+- Repeats on Mondays while P1 is long (next 01-04). Two fixes to prepare, not deployed: the baseline does not wait for P1; scoring waits for, or reruns after, the DAY baseline. alert.diff only covers "no X2 row at all", so extend it to a missing set.
+
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
 2 POOL11 hierarchical pooling of residual edge; which live sets are real; when to retire or scale a set - CLOSED (no ranking gain; pause rule PAPER, needs owner)
@@ -221,3 +236,5 @@
 52 DEPTH11 how deep in the ranking to go (top 4 to 10) as the ordinary Underdog pool shrinks - CLOSED (UD no; Fliff top 5 PAPER)
 53 FTOP11 is the Fliff top-5 surplus real or an artefact (stale prices, long odds, one stat, legs gone when placed) - CLOSED (PAPER, R78)
 54 EARLY11 first weeks of a season have more lines off the books: do off-book legs pay more then (24-25, 25-26, 26-27), as a rule for next October - CLOSED (no gain)
+55 PAGE11 slips page first open 8-92 s: warm it after publish and recheck, make the board query faster - READY, owner OK needed
+56. MONDAY FAULT (12-28): P1 weekly blocks the DAY baseline, so Underdog sets miss the first publish. Prepare the fix and tests before Mon 01-04; extend alert.diff to partial misses. Needs owner yes.
