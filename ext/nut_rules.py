@@ -4,7 +4,7 @@ import re
 REQUIRED = ("energy_kcal", "sugars_g", "saturated_fat_g", "sodium_mg", "protein_g")   # what the app needs to score a food
 # SQL twin of nut_missing(): no table, hidden as suspect, old flat shape, or a required value absent (either key naming)
 NUT_MISSING_SQL = """CREATE OR REPLACE FUNCTION cpdb.nut_missing(n jsonb) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
-  SELECT n IS NULL OR n->>'quality' = 'suspect' OR jsonb_typeof(n->'per_100') IS DISTINCT FROM 'object' OR NOT (
+  SELECT n IS NULL OR coalesce(n->>'quality', '') = 'suspect' OR jsonb_typeof(n->'per_100') IS DISTINCT FROM 'object' OR NOT (
         (n->'per_100' ? 'energy_kcal' OR n->'per_100' ? 'energy-kcal_100g')
     AND (n->'per_100' ? 'sugars_g' OR n->'per_100' ? 'sugars_100g')
     AND (n->'per_100' ? 'saturated_fat_g' OR n->'per_100' ? 'saturated-fat_100g')
