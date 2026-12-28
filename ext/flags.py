@@ -414,9 +414,24 @@ def food_by_name(name):
     return bool(FOOD_FIRST.search(name)) and not NOT_FOOD.search(name)
 
 
+# 2026-12-28: 400 foods sat in the wrong section because of one word in their name ('aceitunas' -> toiletries, 'agua tonica', 'cafe Ginebras' -> alcohol,
+# 'cafe ... capsulas', 'chocolate en tableta' -> medicines, 'Puro Verde' -> tobacco). A name that STARTS with a food is a food.
+LEAD_FOOD = re.compile(r"^(?:aceitunas?|galletas?|queso|yogurt?h?|leche (?:entera|desl|semi|en polvo|condens)|cereal|granola|chocolates?|chocolatinas?|cafes?\b|arroz|salsa|atun|avena\b|pan\b|papas\b|snacks?|"
+                       r"mermelada|jugo|gaseosa|agua tonica|mani\b|caramelos?|helados?|harina|panela|azucar|sopa|jamon|salchichas?|salchichon|frijol(?:es)?|lentejas?|compota|barra de (?:chocolate|protein|cereal|granola)|"
+                       r"pasta (?!lassar|dent|moons|combust|ultralimp|sanit|task|negro|abrasiv|pulid|para (?:zapat|sold|pulir))|torta|pancake|protein (?:cake|pancake|bar)|dulce)")
+LEAD_NOT = re.compile(r"shampoo|champu|jabon|crema (?:de manos|corporal|facial|para)|corporal|capilar|exfoliante|mascarilla|labial|brillo|tinte|perfume|colonia|locion|splash|aroma\b|\bvela|ambientador|dental|dientes|desodorante|"
+                      r"esmalte|sombra|compacto|corrector|dermat|topic|antibact|cafete|detergente|lavavaj|sanitari|juguete|perro|gato|mascota|canin|felin|jeringa|unguento|pediculos|cigarr|vape|molde|recipiente|dispensador|cuchar|olla|"
+                      r"\bpax\b|adelgaz|quemador")
+LEAD_OTHER = re.compile(r"^(?:orquidea|tulipan|alstroemeria|girasoles x|rosas x|ramo de|colchoneta|coche (?:para|bebe)|juguete|pilas? (?:tronex|duracell|energizer|varta|alcalina)|bombillo|tapete)")
+
+
 def domain_of(p):
     g = (p.get("invima_group") or "").upper()
     name = norm(p.get("name") or "")
+    if LEAD_OTHER.search(name):
+        return "other"
+    if LEAD_FOOD.search(name) and not LEAD_NOT.search(name):
+        return "food"
     found = [v for k, v in INVIMA_DOMAIN.items() if k in g]
     if not found or found[0] == "food":
         t = toiletry_by_name(name)
