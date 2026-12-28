@@ -100,5 +100,23 @@ export async function finalFingerprint(sql, slate, primaryOnly, x2 = false) {
       md5(coalesce(string_agg(app || strategy || k || status || coalesce(hits::text, '') || stake::text || fresh::text || md5(legs_json::text), ',' ORDER BY app, strategy, k), '')) AS f
       FROM nba_score.final_slips_screen WHERE game_date = $1::date ${x2Where(x2)} ${primaryOnly ? "AND (role = 'PRIMARY' OR payout_note LIKE 'PLAY/%') AND fresh" : ""}`, [slate.date]))[0];
   if (!r || (primaryOnly && r.f.startsWith("final:0:"))) return null;   // no primary row: the default fingerprint stays as it was
-  return r.f;
+  return x2 ? r.f + ":x2" : r.f;
+}
+
+// X2 LEGS AND BANKS (X2_FALLBACK10_R1): the stored row carries what the view does not - each leg's game / team and the slip's own bank
+export const X2_TOL = { prizepicks: 0.5, sleeper: 1 };   // a worse line this far is still kept; Underdog and Fliff: any worse line is swapped
+export async function x2Stored(sql, date) {
+  const has = new Set((await q(sql, "SELECT column_name AS c FROM information_schema.columns WHERE table_schema='nba_score' AND table_name='final_slips' AND column_name IN ('bank','legs_orig')")).map(r => r.c));
+  const rows = await q(sql, `SELECT app, cand, structure, legs, ${has.has("bank") ? "bank" : "NULL AS bank"}, ${has.has("legs_orig") ? "legs_orig" : "NULL AS legs_orig"} FROM nba_score.final_slips WHERE game_date = $1::date AND left(cand, 3) = 'X2_'`, [date]);
+  const js = v => (typeof v === "string" ? JSON.parse(v) : v) || [];
+  const setOf = r => (/^X2_([A-Z0-9]+)_\d+$/.exec(r.cand) || [])[1] || null;
+  const used = new Map(), sides = [];   // dropped rows count too: their legs were used
+  for (const r of rows) for (const l of js(r.legs)) {
+    const k = r.app + "|" + setOf(r);
+    if (!used.has(k)) used.set(k, []);
+    used.get(k).push(String(l.pid));
+    sides.push([String(l.pid), l.side === "Over" ? "more" : "less"]);
+  }
+  return new Map(rows.map(r => [r.app + "|" + r.cand, { legs: js(r.legs), bank: js(r.bank), set: setOf(r), structure: r.structure,
+    orig: r.legs_orig ? js(r.legs_orig).map(l => String(l.pid)) : null, used: used.get(r.app + "|" + setOf(r)) || [], sides }]));
 }
