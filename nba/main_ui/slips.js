@@ -1009,6 +1009,7 @@ async function buildHighHit(sql, cfg, url, version) {
         link: linkLegFor(app, { player: l.player_name, prop: l.canonical_prop_key, side: l.selected_side, line: l.line_value }, linkMap, l.official_game_time_utc) }));
     }
   }
+  // X2: a slip subs from its own bank only, so the pool holds the bank legs and nothing else (the generic pool and the old banks are not used)
   // STRATEGY-FAITHFUL SLEEPER SUBS (owner 2026-11-10 "the subs don't follow the logic"): Sleeper's pool is the S_ALL rule's own ranked candidates (nba_score.slip_leg_bank,
   // written by slip_leg_bank.py: final_hp >= 0.50, final_hp x multiplier >= 1.12, ranked by blended chance x multiplier) matched to the scored board row; a bank
   // that is empty or missing leaves the generic pool above in place (never an empty bank).
