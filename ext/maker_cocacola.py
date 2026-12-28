@@ -18,7 +18,7 @@ RULES = [
     ("sprite/productos", r"^sabor original lima.?lim[oó]n$", r"sprite", ZERO), ("sprite/productos", r"^sprite zero", r"sprite.*(?:" + ZERO + ")", "$^"),
     ("quatro/productos", r"^quatro original", r"\bquatro\b", ZERO), ("quatro/productos", r"^quatro zero", r"\bquatro\b.*(?:" + ZERO + ")", "$^"),
     ("powerade", r"mora azul", r"powerade.*(?:mora|mountain|blast|azul)", ZERO), ("powerade", r"frutas tropicales", r"powerade.*tropical", ZERO),
-    ("del-valle", r"fresh citrus", r"del valle.*(?:c[ií]tric|citrus)", ZERO), ("del-valle", r"fresh mandarina", r"del valle.*mandarina", r"pi[nñ]a|" + ZERO),
+    ("del-valle", r"fresh citrus", r"del valle.*(?:c[ií]tric|citrus)", ZERO), ("del-valle", r"fresh mandarina", r"del valle.*mandarina", r"pi[nñ]a|\bpi\b|" + ZERO),
     ("del-valle", r"ponche", r"del valle.*ponche", ZERO), ("del-valle", r"^del valle mango$", r"del valle.*mango", r"fresa|" + ZERO),
     ("del-valle", r"mango fresa", r"del valle.*mango.*fresa", ZERO), ("del-valle", r"^del valle mora$", r"del valle.*\bmora\b", ZERO),
     ("brisa", r"lima.?lim", r"brisa.*lim[oó]n", "$^"), ("brisa", r"manzana", r"brisa.*manzana", "$^"), ("brisa", r"maracuy", r"brisa.*maracuy", "$^"),
@@ -76,7 +76,12 @@ def main():
     con.execute(nr.NUT_MISSING_SQL)
     con.execute("create table if not exists cpdb.nutrition_fill_log (ean text, old_nutrition jsonb, new_nutrition jsonb, source text, applied_at timestamptz default now())")
     prods = con.execute("""select ean, name, nutrition, ingredients, cpdb.nut_missing(nutrition) from cpdb.products
-                           where name ~* 'coca.?cola|sprite|quatro|powerade|del valle|brisa|fuze|fanta|premio' and ean ~ '^(7702535|77)'""").fetchall()
+                           where name ~* 'coca.?cola|sprite|quatro|powerade|del valle|brisa|fuze|fanta|premio' and ean ~ '^(7702535[0-9]{6}|77[0-9]{6})$'""").fetchall()
+    hits = {}
+    for i, (_, _, inc, exc) in enumerate(RULES):
+        for ean, name, *_ in prods:
+            if re.search("(?i)" + inc, name or "") and not re.search("(?i)" + exc, name or ""):
+                hits.setdefault(ean, set()).add(i)
     n = dict(nut=0, ing=0, differ=0, same=0)
     for page, head, inc, exc in RULES:
         m = [q for q in secs if q["page"] == page and any(re.search("(?i)" + head, h) for h in q["heads"])]
@@ -89,6 +94,8 @@ def main():
         for ean, name, nut, ing, miss in prods:
             if not re.search("(?i)" + inc, name or "") or re.search("(?i)" + exc, name or "") or re.search("(?i)" + MIXED, name or ""):
                 continue
+            if len(hits.get(ean, ())) != 1:                 # a pack of two drinks, or a name that fits two: not this table
+                print("  TWO-DRINKS", ean, name); continue
             if not miss:
                 k = ((nut or {}).get("per_100") or {}).get("sugars_g")
                 same = k is not None and abs(float(k) - d["sugars_g"]) <= 0.3
