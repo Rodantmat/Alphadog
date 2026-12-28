@@ -815,6 +815,26 @@ async function buildHighHit(sql, cfg, url, version) {
       strategy_backtest: s.app === "prizepicks" ? (bt.record.get(s.strategy) || null) : null,
       legs: legs.map((lg, i) => ({ ...lg, link: linkLegFor(s.app, lj[i], linkMap, (pb.tip.get(legKey(lj[i])) || {}).at) }))
     });
+    const xr = x2 && s.final && isX2Cand(s.cand) ? x2Rows.get(s.app + "|" + String(s.cand).replace(/ \[[^\]]*\]$/, "")) : null;
+    if (xr) {
+      const card = slips[slips.length - 1];
+      card.legs = card.legs.map((l, i) => xr.legs[i] ? { ...l, ...x2Extra(s.app, xr.legs[i]) } : l);
+      const ids = [];
+      for (const st of xr.bank) {
+        const side = sideOut(st.side), line = Number(st.line);
+        const id = `${slate.date}~${s.app}~${st.pid}~${st.prop}~${line}~${sideIn(st.side)}`;
+        ids.push(id);
+        if (x2Bank.has(id)) continue;
+        const hit = byKey.get([s.app, String(st.pid), st.prop, line, side].join("|"));
+        const own = { link: linkLegFor(s.app, { player_id: st.pid, player: st.player, prop: st.prop, side: st.side, line, event_id: st.event_id }, linkMap, null), ...x2Extra(s.app, st) };
+        const base = hit ? slipLeg(hit, { ...riskFor(risk, hit.player_name) })
+          : { player_name: st.player, canonical_prop_key: st.prop, prop_label: propLabel(st.prop), line_value: line, selected_side: side, source_key: s.app,
+              line_type: "regular", leg_factor: s.app === "sleeper" || s.app === "fliff" ? Number(st.factor) || null : 1, player_id: st.pid, mlb_player_id: st.pid,
+              team_id: st.team, game_pk: st.event_id || null, ...riskFor(risk, st.player) };
+        x2Bank.set(id, { ...base, board_row_id: id, final_board_row_id: id, ...own });
+      }
+      card.x2 = { set: xr.set, size: card.legs.length, bank: ids, structure: xr.structure, orig: xr.orig, used: xr.used, sides: xr.sides };
+    }
   }
   // PRIZEPICKS' OWN QUOTE (2026-10-18, owner: "be sure we are using the proper multipliers"): P3 has PrizePicks quote every engine
   // slip at the window (pp_payout_map.py SLIPQ -> nba_score.live_slip_quotes). When a slip has one, its multiplier and Flex tiers
