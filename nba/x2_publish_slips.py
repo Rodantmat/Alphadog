@@ -6,7 +6,7 @@ PUB_MODE=DRY (default): writes only nba_research.x2_pub_dry / x2_pub_dry_legs.
 PUB_MODE=LIVE: inserts into nba_score.final_slips ONLY if nba_config.classification_config has config_key 'x2_live' with
 config_json {"on": true}; otherwise it prints REFUSED and writes nothing. It also refuses once the first game has tipped.
 x2_live keys: on (bool), sets (list, default UV2 UVF4 F2 F3 PP3P PP4F; add "S1" to publish Sleeper), apps (list), max_unit (dollars,
-absent = no cap), since (date the dollar ladder starts; absent = every X2_ row ever published).
+absent = no cap), ladder ({"levels": [...], "bets": [...]}, absent = +$1 per $25), since (date the dollar ladder starts; absent = every X2_ row ever published).
 Env: PUB_MODE, DATES=d1,d2 (DRY; default today PT), PUB_APPS=fliff,... (this run only those apps), PUB_FLIFF_MAXAGE_H (default 4).
 An app is published only when its own pool of the date is in x2_legs AND a scoring run finished after that pool's snapshot."""
 import hashlib, json, os, re, sys, time
@@ -70,8 +70,29 @@ def seed_of(rid, d):
     return int(hashlib.md5(f"{rid}|{d}".encode()).hexdigest()[:8], 16)
 
 
-def ladder_unit(day_profits, max_unit=None):
-    """dollar unit after the given days (profit in dollars per day, oldest first): ladder() of daily/lad.py."""
+def ladder_table(cfg):
+    """x2_live.ladder {"levels": [25, 50, ...], "bets": [1, 2, 4, ...]} (owner 2026-12-27 23:54: levels, doubling) -> (levels, bets), or None when
+    absent or malformed (then +$1 per $25)."""
+    try:
+        t = cfg.get("ladder") or {}
+        lv, bt = [float(x) for x in t["levels"]], [float(x) for x in t["bets"]]
+        if lv and len(bt) == len(lv) + 1 and lv == sorted(set(lv)) and lv[0] > 0 and min(bt) >= 1:
+            return lv, bt
+        log("x2_live.ladder is malformed: +$1 per $25 used")
+    except (KeyError, TypeError, ValueError):
+        pass
+    return None
+
+
+def ladder_unit(day_profits, max_unit=None, table=None):
+    """dollar unit after the given days (profit in dollars per day, oldest first): ladder() of daily/lad.py.
+    table (levels, bets): the bet of the highest level the accumulated total stands at (a total back under a level steps down)."""
+    if table:
+        acc = 0.0
+        for p in day_profits:
+            acc = round(acc + float(p), 6)
+        u = table[1][sum(acc >= x for x in table[0])]
+        return u if max_unit is None else min(u, max(1, int(max_unit)))
     unit, anchor, acc = 1, 0.0, 0.0
     cap = None if max_unit is None else max(1, int(max_unit))
     for p in day_profits:
@@ -94,7 +115,7 @@ def stake_unit(conn, d, cfg, table=LIVE_TBL):
     since = str(cfg.get("since") or "2000-01-01")
     rows = conn.execute(f"SELECT game_date, sum(stake*profit)::float8 FROM {table} WHERE left(cand,3)='X2_' AND status='graded' "
                         "AND profit IS NOT NULL AND game_date < %s AND game_date >= %s GROUP BY 1 ORDER BY 1", (d, since)).fetchall()
-    return float(ladder_unit([p for _, p in rows], cfg.get("max_unit")))
+    return float(ladder_unit([p for _, p in rows], cfg.get("max_unit"), ladder_table(cfg)))
 
 
 def gid(x):
