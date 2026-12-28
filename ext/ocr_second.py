@@ -13,7 +13,7 @@ sys.argv = [sys.argv[0], "0", "1", "0"]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cv2, psycopg  # noqa: E401,E402
 import ocr_batch as ob  # noqa: E402
-import ocr_block  # noqa: E402
+import ocr_block, ing_lines_job  # noqa: E401,E402
 from single_ingredient import single  # noqa: E402
 cv2.setNumThreads(1)
 
@@ -67,7 +67,7 @@ WITH shared AS MATERIALIZED (SELECT image_url FROM cpdb.label_reads GROUP BY ima
 SELECT p.ean, p.name, f.domain, p.ingredients IS NULL, cpdb.nut_missing(p.nutrition),
        (array_agg(json_build_array(r.image_url,
           coalesce(r.result->>'ingredients_low_quality' = 'true' OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M', false)
-            AND NOT coalesce(r.result->'v6' ? 'rv' AND r.result->'v6'->'tried' ? 'ing', false),
+            AND NOT coalesce((r.result->'v6'->>'rv')::int >= 3 AND r.result->'v6'->'tried' ? 'ing', false),
           coalesce(f.domain IN ('food','pet','supplement') OR r.result->>'nutrition_rejected' = 'true'
                    OR r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|tabla nutricional', false)
             AND NOT coalesce(r.result->'v6' ? 'lines', false))
@@ -79,8 +79,8 @@ WHERE r.model = 'ocr-v1' AND r.image_url NOT IN (SELECT image_url FROM shared) A
        OR (cpdb.nut_missing(p.nutrition) AND NOT (r.result->'v6' ? 'lines') AND f.domain IN ('food','pet','supplement')
            AND r.result->>'ocr_text' ~* 'nutrici|nutrition|calor|energ|grasa|carbohid|prote')
        -- 'rv' marks reads made since the word list reaches the workers; older failed ingredient attempts are repeated once
-       OR (p.ingredients IS NULL AND NOT (r.result->'v6' ? 'rv') AND r.result->'v6'->'tried' ? 'ing' AND NOT (r.result->'v6' ? 'ingredients')
-           AND coalesce(f.domain,'') NOT IN ('personal_care','cleaning','supplement')))
+       OR (p.ingredients IS NULL AND coalesce((r.result->'v6'->>'rv')::int, 0) < 3 AND NOT (r.result->'v6' ? 'ingredients')
+           AND f.domain IN ('food','pet') AND (r.result->>'ocr_text' ~* 'ngredi' OR r.result->'v6'->>'lines' ~* 'ngredi')))
   AND (hashtext(p.ean) & 2147483647) %% %s = %s
   AND ((p.ingredients IS NULL AND (r.result->>'ingredients_low_quality' = 'true'
                                    OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M'))
@@ -137,7 +137,14 @@ def read(job):
                             ing, need_ing = single(full, name), False
                             v["ingredients"], v["conf"], v["single"] = ing, round(conf, 3), True
                         else:
-                            v["ing_rejected"], v["conf"] = full[:1500], round(conf, 3)
+                            alt = ing_lines_job.refine(full, crop[0][0] if crop else None, conf, name, dom, ob.VOCAB) if dom in ("food", "pet") else None
+                            if alt and ob.barcode_mismatch(ean, full):
+                                alt = None
+                            if alt:
+                                ing, need_ing = alt, False
+                                v["ingredients"], v["conf"], v["refined"] = alt, round(conf, 3), True
+                            else:
+                                v["ing_rejected"], v["conf"] = full[:1500], round(conf, 3)
                 if need_nut and has_nut:
                     r = ocr_block.read_nutrition(a)
                     v["lines"] = r.pop("lines", "") or ""
@@ -168,7 +175,7 @@ def read(job):
         v["secs"] = round(time.time() - t0, 1)
         if r_why.get("why"):
             v.setdefault("rejected", r_why["why"])
-        v["rv"] = 2
+        v["rv"] = 3
         v["tried"] = [k for k, on in (("ing", has_ing), ("nut", has_nut)) if on]
         out.append((u, v, ing, nut))
     return ean, out

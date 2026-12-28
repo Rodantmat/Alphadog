@@ -17,8 +17,66 @@ STOP = re.compile(r"informaci[o0]n\s*(?:nutri|alerg|de al)|tabla nutri|datos de 
 JUNK = re.compile(r"tazas?\b|cucharad|hornear|receta|consulte|disfruta|nuestr|kcal|valor diario|%\s?vd|grasa total|carbohidrat|temperatura|dosis|posolog", re.I)
 
 
+MORE = re.compile(r"\bpara\s*:|para\s+d1|\bkm\.?\s*\d|\bcra\.?\s*\d|\bcalle\s*\d|prote[ií]na\s+\d|vitamina\s+[a-e]\d{0,2}\s*\d+\s*%|az[uú]cares\s+\d|sodio\s+\d+\s*mg|notificaci|condominio|"
+                  r"processed in|no es sal|informaci|ap[oó]s aberto|este (?:producto|alimento)|servicio|c[oó]digo|apto para|agente de aduana|tel[:.]|\b\d+\s*%\s*vd|\(\s*para\b|dirigido a|"
+                  r"el consumo|no se recomienda|advertencia|precauci|fenilceton", re.I)
+
+
+def tidy(t):
+    """Cut a list at its natural end. 'contiene' inside brackets is part of the list ('harina fortificada [contiene niacina...]')."""
+    t = re.sub(r"\s+", " ", t or "").strip(" :;,-|")
+    ends = [len(t)]
+    for rx in (STOP, MORE):
+        for m in rx.finditer(t):
+            pre = t[:m.start()]
+            if m.start() < 3 or (re.match(r"(?i)contiene", m.group()) and pre.count("(") + pre.count("[") > pre.count(")") + pre.count("]")):
+                continue
+            ends.append(m.start()); break
+    t = t[:min(ends)]
+    m = re.search(r"[.)\]]\s*\.?\s+(?=[A-ZÁÉÍÓÚ][^,;(]{45,}$)", t)       # a sentence without commas after the list
+    if m and t[:m.start()].count(",") >= 2:
+        t = t[:m.start() + 1]
+    t = re.sub(r"\s*[(\[][^)\]]{0,12}$", "", t) if t.count("(") + t.count("[") > t.count(")") + t.count("]") else t
+    return t.strip(" .;:,-(")
+
+
+_V = {}
+
+
+def refine(full, crop, conf, name, dom, vocab):
+    """For the photo reader: a block read twice (whole photo and enlarged) -> clean list or None."""
+    if conf < 0.85:
+        return None
+    if not _V:
+        d = collections.defaultdict(list)
+        for v in vocab:
+            if len(v) >= 6:
+                d[(len(v), v[0])].append(v)
+        _V["b"] = d
+    a, b = tidy(full), tidy(crop)
+    out = []
+    for t in (b, a):                                       # the enlarged reading first
+        r, why = judge(t, name, dom, vocab, _V["b"])
+        if r:
+            out.append((r, why))
+    if not out:
+        return None
+    if out[0][1] == "single":
+        return out[0][0] if conf >= 0.93 else None
+    words = lambda t: set(re.findall(r"[a-z]{4,}", fold(t or "")))
+    x, y = words(a), words(b)
+    if len(x & y) / max(1, len(x | y)) < 0.7:
+        return None
+    return out[0][0]
+
+
 def fold(t):
     return unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
+
+
+def inside(t, m, off=0):
+    pre = t[:off + m.start()]
+    return bool(re.match(r"(?i)contiene", m.group())) and pre.count("(") + pre.count("[") > pre.count(")") + pre.count("]")
 
 
 def raw_list(txt):
@@ -35,7 +93,7 @@ def raw_list(txt):
             ok = bool(re.search(r"[.)]\s*$", first[0]))
             rows = rows[:1]
         end = False
-        s = STOP.search(parts[0])
+        s = next((x for x in STOP.finditer(parts[0]) if not inside(parts[0], x)), None)
         if s:
             parts[0] = parts[0][:s.start()]; end = True
         for r in rows[1:14]:
@@ -43,7 +101,7 @@ def raw_list(txt):
                 break
             if " | " in r:
                 ok = ok and bool(re.search(r"[.]\s*$", parts[-1])); break
-            s = STOP.search(r)
+            s = next((x for x in STOP.finditer(r) if not inside(" ".join(parts) + " " + r, x, len(" ".join(parts)) + 1)), None)
             if s:
                 parts.append(r[:s.start()]); end = True; break
             if re.search(r"\.\s*$", parts[-1]) and not re.match(r"\s*[a-zñáéíóú(]", r):
@@ -95,8 +153,11 @@ def near(a, b):
 
 
 def judge(t, name, dom, vocab, by_len):
+    t = tidy(t)
     if not t:
         return None, "no_list"
+    if re.search(r"[—=~_]{2}|\?\?|\|", t) or sum(len(w) <= 2 and w.isupper() for w in re.findall(r"[^\W\d_]+", t)) > 0.2 * len(t.split()) + 2:
+        return None, "garbled"
     one = single(t, name) or (named(t, name) if dom == "food" else None)
     if one:
         return one, "single"
