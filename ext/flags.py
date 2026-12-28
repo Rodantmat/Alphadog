@@ -407,7 +407,7 @@ FOOD_FIRST = re.compile(r"^(queso|quesito|cuajada|leche|yogur\w*|kumis|galletas?
                         r"mani|jamon|salchich\w+|chorizo|mortadela|tocineta|mantequilla|margarina|helado|bocadillo|gelatina|maizena|sopa|caldo|cafe|te|aromatica|aceite (de )?(oliva|girasol|canola|soya|cocina|vegetal))\b")
 NOT_FOOD = re.compile(r"\b(corporal|capilar|facial|cabello|shampoo|champu|jabon|crema (de|para) manos|labial|esmalte|vela|aroma|ambientador|juguete|molde|rallador|taza|plato|"
                       r"vaso termico|cuchar\w+|cuchillo|tenedor|sarten|olla|recipiente|dispensador|porta\w*|bolsa para|perro|gato|mascota\w*|peluche|disfraz|libro|set|kit|maquina|cafetera|"
-                      r"prensa|filtro|corporales|cuerpo|manos|piel|rostro|masaje|bebe|panal\w*|tetero|extractor|formula)\b")
+                      r"prensa|filtro|corporales|cuerpo|manos|piel|rostro|masaje|magnesia|limpiador\w*|bebe|panal\w*|tetero|extractor|formula)\b")
 
 
 def food_by_name(name):
