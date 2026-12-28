@@ -50,7 +50,7 @@ def main():
                         on conflict (ean, image_url) do update set result = cpdb.label_reads.result || excluded.result""",
                                 (ean, url, ob.MODEL, json.dumps(v, ensure_ascii=False).replace("\\u0000", "")))
             print("  ", json.dumps(got, ensure_ascii=False)[:600], flush=True)
-    cur.execute("""update cpdb.scan_misses m set status = 'filled' from cpdb.products p left join cpdb.product_flags f using (ean)
+    cur.execute("""update cpdb.scan_misses m set status = 'resolved' from cpdb.products p left join cpdb.product_flags f using (ean)
                    where p.ean = m.ean and p.ingredients is not null and (coalesce(f.domain,'') <> 'food' or not cpdb.nut_missing(p.nutrition))""")
     print("now complete:", cur.rowcount, flush=True)
 
