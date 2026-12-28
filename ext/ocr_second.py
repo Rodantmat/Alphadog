@@ -63,7 +63,7 @@ def column_reason(n100, serving, sg):
 # A picture linked to more than 6 barcodes is a store placeholder (one tofu photo was on 234), not this product's label.
 PICK = r"""
 WITH shared AS MATERIALIZED (SELECT image_url FROM cpdb.label_reads GROUP BY image_url HAVING count(DISTINCT ean) > 6)
-SELECT p.ean, p.name, f.domain, p.ingredients IS NULL, p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect',
+SELECT p.ean, p.name, f.domain, p.ingredients IS NULL, cpdb.nut_missing(p.nutrition),
        (array_agg(json_build_array(r.image_url,
           coalesce(r.result->>'ingredients_low_quality' = 'true' OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M', false),
           coalesce(f.domain IN ('food','pet','supplement') OR r.result->>'nutrition_rejected' = 'true'
@@ -74,11 +74,11 @@ WHERE r.model = 'ocr-v1' AND r.image_url NOT IN (SELECT image_url FROM shared) A
   AND (hashtext(p.ean) & 2147483647) %% %s = %s
   AND ((p.ingredients IS NULL AND (r.result->>'ingredients_low_quality' = 'true'
                                    OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M'))
-    OR ((p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect') AND (f.domain IN ('food','pet','supplement')
+    OR ((cpdb.nut_missing(p.nutrition)) AND (f.domain IN ('food','pet','supplement')
                                    OR r.result->>'nutrition_rejected' = 'true'
                                    OR r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|tabla nutricional')))
 GROUP BY p.ean, p.name, f.domain
-ORDER BY bool_or(p.nutrition IS NULL AND f.domain IN ('food','pet','supplement')) DESC NULLS LAST, bool_or(coalesce(r.result->>'ingredients_low_quality', r.result->>'nutrition_rejected') = 'true') DESC, md5(p.ean)
+ORDER BY bool_or(cpdb.nut_missing(p.nutrition) AND f.domain IN ('food','pet','supplement')) DESC NULLS LAST, bool_or(coalesce(r.result->>'ingredients_low_quality', r.result->>'nutrition_rejected') = 'true') DESC, md5(p.ean)
 LIMIT %s
 """
 
@@ -121,8 +121,11 @@ def read(job):
                         else:
                             nut = {"per_100": per100, "per_serving": r.get("nutrition_per_serving"),
                                    "serving_size": r.get("serving_size"), "source": "ocr-v6",
-                                   "derived_from_serving": r.get("per_100_derived_from_serving", False)}
-                            need_nut = False
+                                   "derived_from_serving": r.get("per_100_derived_from_serving", False),
+                                   **({"completed": r["completed"]} if r.get("completed") else {})}
+                            if ob.nut_missing(nut):
+                                v["incomplete"] = [k for k in ob.REQUIRED if k not in per100]
+                            need_nut = ob.nut_missing(nut)
                             v["nutrition"] = nut
         except Exception as e:  # never stop the batch
             v["error"] = str(e)[:200]
@@ -136,6 +139,7 @@ def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     ob.load_refused(con)
     cur = con.cursor()
+    cur.execute(ob.NUT_MISSING_SQL)
     ob.build_vocab(cur)
     cur.execute(PICK, (NSH, SHARD, MAXP))
     jobs = cur.fetchall()
@@ -155,9 +159,10 @@ def main():
                     continue
                 if ing or nut:
                     cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s),
-                        nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect' THEN coalesce(%s::jsonb, nutrition)
+                        nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect'
+                                            OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
                                        ELSE nutrition END, updated_at=now() WHERE ean=%s""",
-                                (ing, json.dumps(nut, ensure_ascii=False) if nut else None, ean))
+                                (ing, *[json.dumps(nut, ensure_ascii=False) if nut else None] * 2, ean))
                 if v.get("error") != "download":
                     cur.execute("UPDATE cpdb.label_reads SET result = result || jsonb_build_object('v6', %s::jsonb) WHERE ean=%s AND image_url=%s",
                                 (json.dumps(v, ensure_ascii=False).replace("\\u0000", ""), ean, url))

@@ -34,7 +34,7 @@ WITH need AS (
               OR coalesce(p.name,'') ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolate|cafe|atun|avena|harina|bebida|gaseosa|snack|papas|mani|arequipe|mermelada|vitamina|proteina'
               THEN 0 ELSE 1 END food_pri
   FROM cpdb.products p LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
-  WHERE (p.ingredients IS NULL OR p.nutrition IS NULL OR p.nutrition->>'quality' = 'suspect')
+  WHERE (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition))
     AND (hashtext(p.ean) & 2147483647) %% %s = %s
         AND coalesce(p.name,'') !~* '(cepillo|pa[nñ]alera|colch[oó]n|cojin|morral|juguete|tetero|biber[oó]n|chupo|mordedor|term[oó]metro|tensi[oó]metro|gluc[oó]metro|nebulizador|coche|cuna|silla|ba[nñ]era|bac[ií]n|extractor|plancha|secador|afeitadora|cuchilla|prestobarba|pa[nñ]al|tamp[oó]n|l[aá]mpara|lonchera|tapabocas|guantes|jeringa|aguja|gasa|curita|esparadrapo|venda|algod[oó]n|toallas? higi|protectores diarios|preservativ|condon)'
     AND coalesce(p.category,'') !~* '(RX MEDICAMENTOS|medicamentos formulados|dormitorio|juguete|accesorios|electro|hogar y|ferreter|tecnolog)'
@@ -100,7 +100,7 @@ NUTGAP = r"""
 SELECT p.ean, array_remove(array_remove(ARRAY[p.img2, p.img3, p.img1], NULL), ''),
        CASE f.domain WHEN 'food' THEN 'food' WHEN 'supplement' THEN 'supp' ELSE 'rest' END
 FROM cpdb.products p JOIN cpdb.product_flags f ON f.ean = p.ean
-WHERE f.domain IN ('food','pet','supplement') AND p.nutrition IS NULL AND coalesce(p.img1,'') <> ''
+WHERE f.domain IN ('food','pet','supplement') AND cpdb.nut_missing(p.nutrition) AND coalesce(p.img1,'') <> ''
   AND (hashtext(p.ean) & 2147483647) %% %s = %s
   AND NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = p.ean)
   AND coalesce(p.name,'') !~* '(cepillo|pa[nñ]alera|colch[oó]n|cojin|morral|juguete|tetero|biber[oó]n|chupo|mordedor|cuna|pa[nñ]al|l[aá]mpara|lonchera)'
@@ -115,7 +115,7 @@ ADDED = r"""
 SELECT p.ean, (array_agg(li.url ORDER BY (li.kind <> 'nutrition'), li.url))[1:6],
        CASE f.domain WHEN 'food' THEN 'food' WHEN 'supplement' THEN 'supp' ELSE 'rest' END
 FROM cpdb.label_images li JOIN cpdb.products p ON p.ean = li.ean JOIN cpdb.product_flags f ON f.ean = li.ean
-WHERE (p.nutrition IS NULL OR p.ingredients IS NULL)
+WHERE (cpdb.nut_missing(p.nutrition) OR p.ingredients IS NULL)
   AND (hashtext(p.ean) & 2147483647) %% %s = %s
   AND NOT EXISTS (SELECT 1 FROM cpdb.label_reads r WHERE r.ean = li.ean AND r.image_url = li.url)
 GROUP BY p.ean, f.domain
@@ -314,6 +314,68 @@ def plausible(n, name=""):
     return len([v for k, v in n.items() if isinstance(v, (int, float)) and not k.startswith("_")]) >= 3
 
 
+REQUIRED = ("energy_kcal", "sugars_g", "saturated_fat_g", "sodium_mg", "protein_g")   # what the app needs to score a food
+# SQL twin of nut_missing(): no table, hidden as suspect, old flat shape, or a required value absent (either key naming)
+NUT_MISSING_SQL = """CREATE OR REPLACE FUNCTION cpdb.nut_missing(n jsonb) RETURNS boolean LANGUAGE sql IMMUTABLE AS $$
+  SELECT n IS NULL OR n->>'quality' = 'suspect' OR jsonb_typeof(n->'per_100') IS DISTINCT FROM 'object' OR NOT (
+        (n->'per_100' ? 'energy_kcal' OR n->'per_100' ? 'energy-kcal_100g')
+    AND (n->'per_100' ? 'sugars_g' OR n->'per_100' ? 'sugars_100g')
+    AND (n->'per_100' ? 'saturated_fat_g' OR n->'per_100' ? 'saturated-fat_100g')
+    AND (n->'per_100' ? 'sodium_mg' OR n->'per_100' ? 'sodium_100g')
+    AND (n->'per_100' ? 'protein_g' OR n->'per_100' ? 'proteins_100g')) $$"""
+_NSIG = re.compile(r"(?:no\s+es\s+(?:una\s+)?fuente\s+significativa\s+de|not\s+a\s+significant\s+source\s+of)\s*:?\s*([^.]{3,260})", re.I)
+_NSIG_MAP = (("saturated_fat_g", r"saturad|saturat"), ("trans_fat_g", r"\btrans\b"), ("added_sugars_g", r"az[uú]car(?:es)?\s+a[nñ]adid|added\s+sugar"),
+             ("sugars_g", r"az[uú]car|sugar"), ("fiber_g", r"fibra|fiber"), ("sodium_mg", r"\bsodi"), ("protein_g", r"prote[ií]n"))
+
+
+def not_significant(text):
+    """Nutrients a label lists under 'No es fuente significativa de ...' (Res. 810/2021 art. 10.7 and table 2: an amount that
+    small is declared as zero and may be left out of the table). -> set of our keys."""
+    out = set()
+    for m in _NSIG.finditer(" ".join(str(text or "").split())):
+        for item in re.split(r",|;|\s+y\s+|\s+e\s+|\s+ni\s+|\s+and\s+|\s+or\s+", m.group(1)):
+            item = item.strip().lower()
+            if re.search(r"calor[ií]as|calories", item):
+                continue
+            for key, rx in _NSIG_MAP:
+                if re.search(rx, item):
+                    if key == "sugars_g" and re.search(r"a[nñ]adid|added", item):
+                        continue
+                    out.add(key)
+                    break
+    if "sugars_g" in out:
+        out.add("added_sugars_g")     # added sugars are part of total sugars
+    return out
+
+
+def complete_from_label(n, text, ps=None):
+    """Fill values the label itself settles but the table does not print. Never changes a value that was read.
+    -> list of what was filled (stored with the table as 'completed')."""
+    if not isinstance(n, dict):
+        return []
+    done = []
+    for k in sorted(not_significant(text)):
+        if n.get(k) is None:
+            n[k] = 0; done.append("not_significant:" + k)
+            if isinstance(ps, dict) and ps.get(k) is None:
+                ps[k] = 0
+    for part, whole in (("saturated_fat_g", "fat_g"), ("trans_fat_g", "fat_g"), ("sugars_g", "carbohydrates_g"), ("added_sugars_g", "sugars_g")):
+        if n.get(part) is None and n.get(whole) == 0:
+            n[part] = 0; done.append(f"zero_{whole}:{part}")     # a part cannot exceed its whole
+            if isinstance(ps, dict) and ps.get(part) is None and ps.get(whole) == 0:
+                ps[part] = 0
+    return done
+
+
+def nut_missing(n):
+    """Python twin of cpdb.nut_missing()."""
+    h = (n or {}).get("per_100")
+    if not isinstance(h, dict) or (n or {}).get("quality") == "suspect":
+        return True
+    alt = {"energy_kcal": "energy-kcal_100g", "sugars_g": "sugars_100g", "saturated_fat_g": "saturated-fat_100g", "sodium_mg": "sodium_100g", "protein_g": "proteins_100g"}
+    return any(k not in h and alt[k] not in h for k in REQUIRED)
+
+
 def clean_per100(n, name, res):
     """Last guard before a per-100 table is stored: placeholder 100 kcal, kJ in kcal, impossible values, per-serving numbers."""
     sg = res.get("serving_g")
@@ -334,6 +396,9 @@ def plausible_rec(res, name=""):
     n = res.get("nutrition_per_100")
     if not n:
         return False
+    done = complete_from_label(n, res.get("ocr_text") or res.get("label_text"), res.get("nutrition_per_serving"))
+    if done:
+        res["completed"] = done
     if res.get("per_100_derived_from_serving") or res.get("parsed_single_column") == "per_serving":
         try:
             n["_serving_g"] = float(res.get("serving_g"))
@@ -445,9 +510,9 @@ def recheck(cur):
                         (bad_ing, bad_nut, ean)); fixed += 1
     print("recheck: cleared", fixed, "earlier OCR fills", flush=True)
     # rescore stored reads with today's rules (no new OCR): fill products that still lack nutrition/ingredients
-    cur.execute("""SELECT r.ean, r.image_url, r.result, p.name, p.ingredients IS NULL, p.nutrition IS NULL, f.domain
+    cur.execute("""SELECT r.ean, r.image_url, r.result, p.name, p.ingredients IS NULL, cpdb.nut_missing(p.nutrition), f.domain
                    FROM cpdb.label_reads r JOIN cpdb.products p USING (ean) LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
-                   WHERE r.model='ocr-v1' AND (p.nutrition IS NULL OR p.ingredients IS NULL)
+                   WHERE r.model='ocr-v1' AND (cpdb.nut_missing(p.nutrition) OR p.ingredients IS NULL)
                      AND (r.result ? 'nutrition_per_100' OR r.result ? 'ingredients'
                           OR (r.result->>'gate' IS NULL AND r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|composici.n *:|ingredient'))""")
     filled = 0
@@ -482,11 +547,14 @@ def recheck(cur):
         nut = None
         if need_nut and n and plausible_rec(res, name):
             nut = json.dumps({"per_100": clean_per100(n, name, res), "per_serving": res.get("nutrition_per_serving"), "serving_size": res.get("serving_size"),
-                              "source": MODEL, "derived_from_serving": res.get("per_100_derived_from_serving", False)})
+                              "source": MODEL, "derived_from_serving": res.get("per_100_derived_from_serving", False),
+                              **({"completed": res["completed"]} if res.get("completed") else {})})
         ing = res.get("ingredients") if need_ing and good_ingredients(res.get("ingredients"), lane_for(dom, name)) else None
         if nut or ing:
-            cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s), nutrition=coalesce(nutrition, %s::jsonb),
-                           updated_at=now() WHERE ean=%s""", (ing, nut, ean)); filled += 1
+            cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s), nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect'
+                                            OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
+                                       ELSE nutrition END,
+                           updated_at=now() WHERE ean=%s""", (ing, nut, nut, ean)); filled += 1
     print("rescore: filled", filled, "products from stored reads", flush=True)
 
 
@@ -501,6 +569,7 @@ def main():
     cur = con.cursor()
     cur.execute("""CREATE OR REPLACE FUNCTION cpdb.unaccent_safe(t text) RETURNS text LANGUAGE sql IMMUTABLE AS
         $$ SELECT translate(t, 'áéíóúüñÁÉÍÓÚÜÑàèìòùâêîôûç', 'aeiouunAEIOUUNaeiouaeiouc') $$""")
+    cur.execute(NUT_MISSING_SQL)
     build_vocab(cur)
     mode = os.environ.get("OCR_LANES", "").strip()
     if SHARD == 0 and mode != "nutgap":   # one shard re-checks and re-scores stored reads; the others go straight to new images
@@ -561,12 +630,14 @@ def main():
                 if ok_nut:
                     nut = json.dumps({"per_100": clean_per100(r["nutrition_per_100"], names.get(ean, ""), r), "per_serving": r.get("nutrition_per_serving"),
                                       "serving_size": r.get("serving_size"), "source": MODEL,
-                                      "derived_from_serving": r.get("per_100_derived_from_serving", False)})
+                                      "derived_from_serving": r.get("per_100_derived_from_serving", False),
+                                      **({"completed": r["completed"]} if r.get("completed") else {})})
                 if ing or nut:
                     # a table tagged 'suspect' (failed the strict checks) is replaced by a strict-passing re-read
                     cur.execute("""UPDATE cpdb.products SET ingredients=coalesce(ingredients, %s),
-                        nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect' THEN coalesce(%s::jsonb, nutrition)
-                                       ELSE nutrition END, updated_at=now() WHERE ean=%s""", (ing, nut, ean))
+                        nutrition=CASE WHEN nutrition IS NULL OR nutrition->>'quality' = 'suspect'
+                                            OR (cpdb.nut_missing(nutrition) AND NOT cpdb.nut_missing(%s::jsonb)) THEN coalesce(%s::jsonb, nutrition)
+                                       ELSE nutrition END, updated_at=now() WHERE ean=%s""", (ing, nut, nut, ean))
                     stats["ing"] += bool(ing); stats["nut"] += bool(nut)
                 stats["reg"] += bool(r.get("registro_sanitario"))
             if (i + 1) % 25 == 0:

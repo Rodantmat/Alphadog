@@ -187,6 +187,7 @@ def read_nutrition(a):
             return {}
         txt = ocr_reader._rapid_lines(res)
         r = ocr_reader.parse_text(txt)
+        r["label_text"] = " ".join(txt.split())[:3000]     # for statements like 'No es fuente significativa de ...'
         r.pop("ingredients", None)
         nut = ocr_reader.parse_inline(txt)
         tab = ocr_reader.parse_table(x, res)
