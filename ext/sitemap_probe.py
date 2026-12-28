@@ -4,7 +4,7 @@ fetch them (1 req/s) and report whether pages carry JSON-LD Product data, a GTIN
 
 Usage: python sitemap_probe.py domains.txt out.json
 """
-import gzip, json, re, sys, time, urllib.robotparser
+import concurrent.futures as cf, gzip, json, os, re, sys, threading, time, urllib.robotparser
 import requests
 
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
@@ -12,7 +12,12 @@ S = requests.Session(); S.headers.update({"User-Agent": UA})
 AI_BLOCK = re.compile(r"user-agent:\s*(claudebot|anthropic-ai|ccbot|gptbot)\s*\n\s*disallow:\s*/\s*$", re.I | re.M)
 
 
+LOCAL = threading.local()   # each site has its own thread (1 request a second to it) and at most 4 minutes
+
+
 def get(u, t=25):
+    if time.time() > getattr(LOCAL, "until", 9e18):
+        return None
     try:
         r = S.get(u, timeout=t, allow_redirects=True)
         time.sleep(1.0)
@@ -60,8 +65,8 @@ def jsonld_products(html):
                     yield x
 
 
-res = []
-for dom in [l.strip() for l in open(sys.argv[1]) if l.strip() and not l.startswith("#")]:
+def probe(dom):
+    LOCAL.until = time.time() + 240
     base = dom if dom.startswith("http") else "https://" + dom
     rec = {"domain": dom}
     rb = get(base.rstrip("/") + "/robots.txt")
@@ -99,6 +104,19 @@ for dom in [l.strip() for l in open(sys.argv[1]) if l.strip() and not l.startswi
                      "imgs": len(set(re.findall(r'https?://[^"\'\s]+?\.(?:jpe?g|png|webp)', h)))})
     rec["sample"] = hits
     rec["score"] = sum(bool(x.get("gtin")) * 2 + bool(x.get("jsonld")) + bool(x.get("nutri")) + bool(x.get("ingr")) for x in hits)
-    print("PROBE", json.dumps(rec, ensure_ascii=False), flush=True)
-    res.append(rec)
-json.dump(res, open(sys.argv[2], "w"), ensure_ascii=False, indent=1)
+    return rec
+
+
+# 2026-12-28: one site at a time took hours and a time-out lost the whole list; now 16 sites side by side, saved as they finish
+doms = [l.strip() for l in open(sys.argv[1]) if l.strip() and not l.startswith("#")]
+res = []
+with cf.ThreadPoolExecutor(16) as ex:
+    fut = {ex.submit(probe, d): d for d in doms}
+    for f in cf.as_completed(fut):
+        try:
+            rec = f.result()
+        except Exception as e:  # noqa: BLE001  one odd site never stops the list
+            rec = {"domain": fut[f], "sample": [], "sitemap_urls": 0, "score": 0, "error": str(e)[:120]}
+        print("PROBE", json.dumps(rec, ensure_ascii=False), flush=True)
+        res.append(rec)
+        json.dump(res, open(sys.argv[2] + ".tmp", "w"), ensure_ascii=False); os.replace(sys.argv[2] + ".tmp", sys.argv[2])

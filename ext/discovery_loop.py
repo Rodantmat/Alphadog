@@ -65,13 +65,17 @@ for d in new:
 print(json.dumps({"learned_new_domains": len(new)}), flush=True)
 
 # ---------- B. probe ----------
+q("update cpdb.domain_registry set status='new' where status='probing' and last_probed < now() - interval '4 hours'")   # a run that died
 # atomic claim, so many parallel runs never probe the same domain
 todo = [d for (d,) in q("""update cpdb.domain_registry set status='probing', last_probed=now() where domain in
     (select domain from cpdb.domain_registry where status='new' order by first_seen limit %s for update skip locked) returning domain""", (MAX_PROBE,)).fetchall()]
 if todo:
     lst = os.path.join(OUT, "_probe_list.txt"); open(lst, "w").write("\n".join(todo))
     res_file = os.path.join(OUT, "_probe_res.json")
-    subprocess.run([sys.executable, os.path.join(HERE, "sitemap_probe.py"), lst, res_file], timeout=4 * 3600)
+    try:
+        subprocess.run([sys.executable, os.path.join(HERE, "sitemap_probe.py"), lst, res_file], timeout=2 * 3600)
+    except subprocess.TimeoutExpired:
+        print("probe time-out: sites not reached go back to the queue", flush=True)
     res = json.load(open(res_file)) if os.path.exists(res_file) else []
     for r in res:
         good = [x for x in r.get("sample", []) if x.get("jsonld") or x.get("gtin") or x.get("nutri") or x.get("ingr")]
@@ -88,7 +92,7 @@ if todo:
         q("""update cpdb.domain_registry set status=%s, url_rx=%s, score=%s, sitemap_urls=%s, last_probed=now(), note=%s where domain=%s""",
           (status, rx, r.get("score"), r.get("sitemap_urls"), f"gtin_in_sample={gt} good={len(good)}", r["domain"]))
     for d in set(todo) - {r["domain"] for r in res}:
-        q("update cpdb.domain_registry set status='dead', last_probed=now(), note='probe failed' where domain=%s", (d,))
+        q("update cpdb.domain_registry set status='new' where domain=%s", (d,))
 print(json.dumps({"probed": len(todo)}), flush=True)
 
 # ---------- C. crawl ----------
