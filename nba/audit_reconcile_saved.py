@@ -61,7 +61,8 @@ def main():
     frm = os.environ.get("RC_FROM") or (dt.datetime.now(PT).date() - dt.timedelta(days=10)).isoformat()
     conn = psycopg.connect(os.environ["DATABASE_URL"])
     saved = {}
-    for d, sk, strat, legs in conn.execute("SELECT slate_date, source_key, strategy, legs_json FROM nba_score.ui_saved_slips WHERE slate_date >= %s", (frm,)).fetchall():
+    for d, sk, strat, legs in conn.execute("SELECT slate_date, source_key, strategy, legs_json FROM nba_score.ui_saved_slips WHERE slate_date >= %s "
+                                             "AND coalesce(strategy, '') !~ '^FS_X2_' AND coalesce(track_label, '') !~ 'X2_[A-Za-z0-9]+_[0-9]'", (frm,)).fetchall():
         saved.setdefault((str(d), sk), []).append((strat, jl(legs)))
     n_ok = n_fix = n_skip = n_nosave = 0
     for app, tbl, scol in APPS:
