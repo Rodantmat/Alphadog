@@ -47,7 +47,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install "psycopg[binary]"
+      - run: python -m pip install "psycopg[binary]" numpy pandas   # numpy / pandas: research_x2_settle grades the X2_ rows
       - name: Diagnostics (DIAG=1 only)
         if: ${{ contains(github.event.inputs.env, 'DIAG=1') }}
         env:
