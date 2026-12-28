@@ -870,6 +870,8 @@ def grade(conn):
         and game_date < (now() at time zone 'America/Los_Angeles')::date order by 1""").fetchall()
     logteams = {}
     for d, app, cand, st, legs, age in pend:
+        if cand.startswith("X2_"):
+            grade_x2(conn, d, app, cand, st, legs, age); continue
         # GUARD 1 (v3.7, incomplete game log): a leg whose team has < 5 player_game_log rows that day is NOT a void yet (log may not be loaded).
         # Defer the whole slip (stays pending) while age < 2 days; after that the team is treated as not played (postponed game) -> void.
         if d not in logteams:
