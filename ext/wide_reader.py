@@ -7,6 +7,7 @@ import json, os, re, sys, time
 import concurrent.futures as cf
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ocr_second as o2  # noqa: E402  (reads the arguments)
+from column_audit import conflicts
 import ocr_batch as ob, ocr_block, psycopg  # noqa: E401,E402
 from match_guards import bad_images  # noqa: E402
 
@@ -123,6 +124,8 @@ def main():
             ean, out = fut.result()
             st["products"] += bool(out)
             for u, res, ing, nut in out:
+                if nut and conflicts(nut["per_100"], (res.get("v6") or {}).get("lines") or ""):
+                    nut = None                         # the label's own portion column says otherwise
                 st["images"] += 1; st["label"] += "v6" in res; st["ing"] += bool(ing); st["nut"] += bool(nut); st["download"] += "error" in res
                 if o2.DRY:
                     if ing or nut:

@@ -12,6 +12,7 @@ DRY = "--dry" in sys.argv
 sys.argv = [sys.argv[0], "0", "1", "0"]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cv2, psycopg  # noqa: E401,E402
+from column_audit import conflicts
 import ocr_batch as ob  # noqa: E402
 import ocr_block, ing_lines_job  # noqa: E401,E402
 from single_ingredient import single  # noqa: E402
@@ -197,6 +198,8 @@ def main():
             ean, out = fut.result()
             stats["products"] += bool(out)
             for url, v, ing, nut in out:
+                if nut and conflicts(nut["per_100"], v.get("lines") or ""):
+                    nut = None                         # the label's own portion column says otherwise
                 stats["images"] += 1
                 stats["ing"] += bool(ing); stats["nut"] += bool(nut)
                 if DRY:

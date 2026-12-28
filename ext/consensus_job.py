@@ -10,6 +10,7 @@ import psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import nut_rules as nr  # noqa: E402
 import nutri_parse2 as np2  # noqa: E402
+from column_audit import conflicts  # noqa: E402
 
 F = ("energy_kcal", "fat_g", "saturated_fat_g", "trans_fat_g", "carbohydrates_g", "sugars_g", "added_sugars_g", "fiber_g", "protein_g", "sodium_mg")
 MACRO = ("energy_kcal", "fat_g", "carbohydrates_g", "protein_g")
@@ -241,6 +242,8 @@ def main():
                 i = re.search(r"(?i)calor|nutricional", b.get("t") or "")
                 print("  MISS", info, ean, (name or "")[:30], json.dumps(z.get("nutrition_per_100")), z.get("serving_g"), "||", (b.get("t") or "")[max(0, i.start() - 60) if i else 0:][:620].replace("\n", " "), flush=True)
             continue
+        if any(conflicts(got, t or "") for t in texts):
+            why["contradicted_by_portion_column"] += 1; continue
         new = {"per_100": got, "source": "consensus", "votes": info["votes"], "readings": info["readings"]}
         if info["completed"]:
             new["completed"] = info["completed"]
