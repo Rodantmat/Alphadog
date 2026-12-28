@@ -3,7 +3,7 @@ sys.argv=["x","0","1","0"]; os.environ["ORT_THREADS"]="4"; sys.path.insert(0,os.
 import psycopg, ocr_batch as ob, ocr_block as bl, ing_lines_job as il
 con=psycopg.connect(os.environ["DATABASE_URL"],autocommit=True); ob.load_refused(con); cur=con.cursor(); ob.build_vocab(cur)
 rows=con.execute(r"""select p.ean,p.name,f.domain,r.image_url,r.result->'v6'->'tried' from cpdb.label_reads r join cpdb.products p using(ean) join cpdb.product_flags f using(ean)
- where f.domain='food' and p.ingredients is null and r.result->'v6'->>'lines' ~* 'ngredientes?\s*:' order by md5(p.ean||'z') limit 45""").fetchall()
+ where f.domain='food' and p.ingredients is null and r.result->'v6'->>'lines' ~* 'ngredientes?\s*:' order by md5(p.ean||'z') limit 140""").fetchall()
 for e,n,d,u,tr in rows:
     b=ob.fetch(u)
     if b is None: print("DBG nofetch",e); continue

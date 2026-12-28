@@ -3,7 +3,7 @@
 'INGREDIENTES: Leche entera, cloruro de sodio, acidulante (ácido acético), cuajo.' sat unread in the stored rows.
 A list is taken from its heading to its natural end; every gate below only rejects. One wrong letter in a long word is repaired when exactly
 one known ingredient word fits. Usage: python ing_lines_job.py validate|dry|apply    Env: DATABASE_URL"""
-import collections, json, os, re, sys, unicodedata
+import collections, difflib, json, os, re, sys, unicodedata
 import psycopg
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from single_ingredient import single, named, plain  # noqa: E402
@@ -41,6 +41,7 @@ def tidy(t):
 
 
 _V = {}
+SHORT = set("Y DE A O E EN LA EL AL C D B K N FD CI SE NO SI AC AR GR MG KG ML PH".split())
 
 
 def refine(full, crop, conf, name, dom, vocab):
@@ -63,11 +64,18 @@ def refine(full, crop, conf, name, dom, vocab):
         return None
     if out[0][1] == "single":
         return out[0][0] if conf >= 0.93 else None
-    words = lambda t: set(re.findall(r"[a-z]{4,}", fold(t or "")))
-    x, y = words(a), words(b)
-    if len(x & y) / max(1, len(x | y)) < 0.7:
+    seq = lambda t: re.findall(r"[a-z]{3,}", fold(t or ""))
+    x, y = seq(a), seq(b)                                  # same words in the same ORDER: a skipped or swapped row shows here
+    if difflib.SequenceMatcher(None, x, y, autojunk=False).ratio() < 0.88:
         return None
-    return out[0][0]
+    r = out[0][0]
+    cut_ok = len(tidy(crop)) < len(re.sub(r"\s+", " ", crop or "").strip(" :;,-|")) - 2 or re.search(r"\.\s*$", crop or "") or r.endswith(")")
+    if r.count("(") != r.count(")") or r.count("[") != r.count("]") or re.search(r"\s\)|,\s*\)|\(\s*\)|,\s*,", r) or not cut_ok:
+        return None
+    tri = [" ".join(x[i:i + 4]) for i in range(len(x) - 3)]
+    if len(tri) - len(set(tri)) > 1:                       # the same run of words twice: a row was read into the list again
+        return None
+    return r
 
 
 def fold(t):
@@ -156,7 +164,7 @@ def judge(t, name, dom, vocab, by_len):
     t = tidy(t)
     if not t:
         return None, "no_list"
-    if re.search(r"[—=~_]{2}|\?\?|\|", t) or sum(len(w) <= 2 and w.isupper() for w in re.findall(r"[^\W\d_]+", t)) > 0.2 * len(t.split()) + 2:
+    if re.search(r"[—=~_]{2}|\?\?|\|", t) or sum(len(w) <= 2 and w.isupper() and w not in SHORT for w in re.findall(r"[^\W\d_]+", t)) > 0.2 * len(t.split()) + 2:
         return None, "garbled"
     one = single(t, name) or (named(t, name) if dom == "food" else None)
     if one:
