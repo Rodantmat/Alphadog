@@ -6,7 +6,12 @@ separate 100 g / portion sections, old portion-only labels, side-by-side panels,
 parse(text) / parse_boxes([(quad, text, conf)]) -> dict like ocr_reader.parse_image's nutrition part, or {}."""
 import re, unicodedata
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:      # the crawl runners have no numpy; only parse_boxes needs it
+    np = None
+from math import log
+from statistics import median
 
 # order matters: specific before general. None = a row that must end the previous one but is not stored.
 L = [
@@ -14,13 +19,13 @@ L = [
     (None, r"gras\w*\s*(?:acid\w*\s*)?(?:poli|mono|poly)\W{0,2}\s*i?n?sat\w*|(?:poli|mono)\W?insat\w*|omega\s*-?\s*\d|a\W?g\W? (?:mono|poli)\w*"),
     ("saturated_fat_g", r"gras\w*\s*(?:acid\w*\s*)?s?at\w*\.?|gras\w*\W{0,2}satur\w*|acidos grasos sat\w*|satur?ated fat|sat\.? fat|\bsaturad[ao]s?"),
     ("trans_fat_g", r"gras\w*\s*(?:acid\w*\s*)?tr?ans\w*|acidos grasos trans|trans fat|gras\w*\.?\s*trans"),
-    ("fat_g", r"gra[sz5]\w*\s*t[o0]t\w*|total fat|gasa total|lipidos(?: totales)?|materia grasa|\bgrasas?\b(?! de| veg| no| hidro| en)"),
+    ("fat_g", r"gra[sz5]\w*\W{0,3}t[o0]t\w*|total fat|gasa total|lipidos(?: totales)?|materia grasa|\bgrasas?\b(?! de| veg| no| hidro| en)"),
     (None, r"coleste\w*|colest\b\.?|cholesterol"),
     ("added_sugars_g", r"az\w{0,8}\.?\s*a[nñ]?[nñai]?[aá]?d\w*|a[zs]\w{2,7}\s*(?:anad|afad|afiad|aiad|anid|aad)\w*|added sugars?|az\.?\s*\w{0,2}adid\w*"),
     (None, r"polialcohol\w*|polioles|alcohol(?:es)? de azucar|sugar alcohol|lactosa|sacarosa|maltodextrina|almidon"),
     ("sugars_g", r"a[zs][uúi]c\w*(?:\s*tot\w*)?|total sugars?|\bsugars?\b|azticares\w*(?:\s*tot\w*)?"),
     ("fiber_g", r"fibr\w*(?:\s*(?:diet\w*|aliment\w*|total))?|dietary fiber|\bfiber\b"),
-    ("carbohydrates_g", r"c[ao]rb\w*\.?(?:[- ]*\n?\s*dratos)?(?:\s*(?:tot\w*|disp\w*))?|hidratos de carbono(?:\s*(?:tot\w*|disp\w*))?|\bcarb\.?\s*tot\w*|total carb\w*|glucidos"),
+    ("carbohydrates_g", r"c[ao]rb\w*[.,]?(?:[- ]*\n?\s*dratos)?(?:\s*(?:tot\w*|disp\w*))?|hidratos de carbono(?:\s*(?:tot\w*|disp\w*))?|\bcarb\W{0,3}tot\w*|total carb\w*|glucidos"),
     ("protein_g", r"pr[o0][t7][ae]?[ei]\w*"),
     ("sodium_mg", r"s[o0]d[il1]\w{0,2}\b|\bsodium\b"),
     ("salt_g", r"\bsal\b(?=\W{0,3}\d)"),
@@ -235,7 +240,7 @@ def parse(text):
                 first100 = True
             if first100 is None and sg and sg != 100:
                 rr = [a1[k] / a2[k] for k in a1 if a2.get(k)]
-                first100 = bool(rr) and float(np.median(rr)) * (sg / 100) > 0.7 and float(np.median(rr)) * (sg / 100) < 1.4
+                first100 = bool(rr) and float(median(rr)) * (sg / 100) > 0.7 and float(median(rr)) * (sg / 100) < 1.4
             if first100 is not None:
                 a, b = (a1, a2) if first100 else (a2, a1)
                 if len(a) >= 3:
@@ -247,13 +252,13 @@ def parse(text):
     if len(two) >= max(3, 0.45 * len(rows)):
         a, b = table(rows, True, ratio, True)
         rr = [a[k] / b[k] for k in a if b.get(k) and a[k] and k != "trans_fat_g"]
-        med = float(np.median(rr)) if rr else None
+        med = float(median(rr)) if rr else None
         flip = False
         if med and ratio and abs(ratio - 1) > 0.08:
-            flip = abs(np.log(med * ratio)) < abs(np.log(med / ratio))
+            flip = abs(log(med * ratio)) < abs(log(med / ratio))
         elif med and h100 and hpor:
             flip = min(hpor) < min(h100) and med < 1
-        if not (h100 or hpor) and not (med and ratio and min(abs(np.log(med * ratio)), abs(np.log(med / ratio))) < 0.15):
+        if not (h100 or hpor) and not (med and ratio and min(abs(log(med * ratio)), abs(log(med / ratio))) < 0.15):
             return out                                              # two numbers per row but nothing says what they are
         if flip:
             a, b = table(rows, False, ratio, True)
