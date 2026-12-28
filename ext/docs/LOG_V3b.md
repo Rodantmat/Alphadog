@@ -298,3 +298,5 @@ Loader now touches new listings only, also in cpdb-load.yml. Price step 22 min -
 Products 191,761 -> 206,165. Foods with a usable table 9,676 -> 11,290 (38 with a value contradicted by the label's portion column hidden, see L28). Ingredients 33,079 -> 33,545.
 Widely sold foods complete 1,870 of 7,011 -> 2,125 of 7,144. Most new products are cosmetics, pet and other goods: foods grew by about 650 only.
 About 1,520 products moved to their right section (pet, protein powders, sanitary towels, hot-dog bread). 9 store crawls running, about 860 stores still to visit.
+### 2026-12-28 11:35 UTC
+New loader: five loads finished, no reader blocked. Leaks L29-L33 found and fixed (see LEAKS.md). Running: full-size re-read on 14 machines, eight store crawls with food stores first, photo copy.

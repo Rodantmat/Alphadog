@@ -38,3 +38,8 @@ Zooming into the table was tested and did not help (same misses): not used.
 | L27 loads blocked every reader | A load kept the catalog locked while it read all listings (20+ min, three at once) | compute first, write only changed rows, in order | |
 | L28 same slip in two readings | Zucaritas 6,660 mg sodium, a rice with 32 g fiber, Queso Reyma 2 g saturated fat: two readings agreed on a slip | column_audit.py: every stored value is compared with the portion column; also a gate before storing | 23 of 559 checkable tables hidden |
 | L26 unchecked ingredient copy | The loader stored the first text after "Ingredientes:" as is (adverts, half lists) | switched off; listing_ingredients_job.py reads the same fields with checks, and now rejects lists that end on a joining word | |
+| L29 photos never at reading size | Shopify template links "_{width}x" never opened (13,623 photos, 10,035 products); 38,637 photos read as thumbnails (14,290 products) | ob.full_url in every reader; wide_reader RESIZE=1 re-reads them | first 1,366: 5% show a label |
+| L30 failed downloads without a reason | 37,968 failures said only "download" | result.why keeps status / refused / network | |
+| L31 stored lists that run on or stop | Packaging text after the list, or a list cut mid-phrase, or the nutrition table as list | ing_clean_stored.py | 418 trimmed, 302 hidden, old text in the log |
+| L32 out-of-scope store | An adult shop from the web index: 4,778 products, 284 filed as food | moved to cpdb.quarantine_*, store blocked, names checked before loading | |
+| L33 new stores mostly cosmetics | First 250 new stores added 650 foods | food-like store names first | |
