@@ -6,19 +6,30 @@ on:
       max_products:
         description: "products per shard"
         default: "200"
+      shards:
+        description: "number of parallel shards (1-14)"
+        default: "12"
       dry:
         description: "--dry = print only, write nothing"
         default: ""
 permissions:
   contents: read
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.m.outputs.list }}
+    steps:
+      - id: m
+        run: python3 -c "import json;n=int('${{ github.event.inputs.shards }}' or 12);print('list='+json.dumps(list(range(max(1,min(n,14))))))" >> $GITHUB_OUTPUT
   ocr2:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 350
     strategy:
       fail-fast: false
       matrix:
-        shard: [0, 1, 2, 3]
+        shard: ${{ fromJson(needs.plan.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,4 +41,4 @@ jobs:
       - name: Second reader
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python ext/ocr_second.py ${{ matrix.shard }} 4 ${{ github.event.inputs.max_products }} 320 ${{ github.event.inputs.dry }}
+        run: python ext/ocr_second.py ${{ matrix.shard }} ${{ strategy.job-total }} ${{ github.event.inputs.max_products }} 320 ${{ github.event.inputs.dry }}
