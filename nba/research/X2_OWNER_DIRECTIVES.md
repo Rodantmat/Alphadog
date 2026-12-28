@@ -488,3 +488,9 @@ x2 reading (realignment done against the full directive list, original 2026-12-1
 Reading (x2): round 9 = exhaustion round. Closing rule: an exhaustion ledger (nba/research/X2_LEDGER9_R1.md) lists every angle; the study is finished only when every row is ADOPT / NO GAIN / NOT TESTABLE (missing data named) and a fresh online pass adds no untested idea.
 - 21:56: "Go on, only stop when the exhausted complete research on all front are completely finished. Only then you will present the final version and whatever questions you have for me"
 Reading (x2): no interim reports; one final presentation with questions when the ledger is fully closed.
+
+## Part 7 - 2026-12-27 (Bogota), verbatim
+- 19:04: "What are the final candidates or elected if you made a election ? Did you exhaust the possibilities of improvement on ROI? Are you aligned with original and all additional directives?"
+- 19:07: "Research for points we are not looking at or did not look yes to possibly increase ROI."
+- 19:11: "And change the current deployed slip strategies to the ones you have now as the current final research version. You have to also find for each strategy the leg fallback plan, sub, drop or shrink. If sub, have a leg bank to sub. Each strategy has to have its own best plan decide with the backtest data. All strategies for me and for Jessi and Jon, keep following their proper rules and caps, do not guess. You should check the documentation, cross chat knowledge and worst case ask me and I'll ask the old chat"
+Reading (x2): 19:11 is the go-ahead to change the production slip strategies (builder/screens) to the final research sets. Which sets: his standing 25% / 5% rule -> live: UV 2-pick, UV Flex-4, Fliff top-10, Fliff favourites, PrizePicks anchor 3-Power and 4-Flex; fallback: Sleeper S1; Betr none. Profiles' rules and caps from the documentation; conflicts are asked, never guessed. Round 10 (blind spots) runs in parallel.
