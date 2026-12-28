@@ -11,6 +11,7 @@ import { apiPlayerSearch, apiPlayerProfile } from "./main_ui/profile.js";
 import { overlayLive } from "./main_ui/livecheck.js";
 import { oldSlipsOn } from "./main_ui/old_slips.js";
 import * as PRICING from "./main_ui/pricing.js";
+import { x2Config, x2Friend, x2Save, x2Report, x2FriendPage } from "./main_ui/x2_pages.js";
 import LOGO_B64 from "./main_ui/client/logo.png.b64.txt";
 
 // the owner's payout math, served to the page (same serialization as the owner UI's assets.js) so the multiplier follows every change to a slip
@@ -20,7 +21,7 @@ const pricingFrom = cfg => ({ pp: cfg.pp, ud: cfg.ui.ud_payout, sleeper: cfg.sle
 const J = v => (typeof v === "string" ? JSON.parse(v) : v);
 
 const TIER1_N = 4;   // owner 2026-11-18: Tier 1 = the 4 strongest slips per app (always open), Tier 2 = the rest (always collapsed, not pre-checked for Save)
-const VERSION = "alphadog-v2-nba-friend-v1.11.0";   // v1.11.0 (2026-12-22): old strategy slips off. prior: v1.10.0 (owner 2026-11-24 15:08 PT): leg-gone rule like the owner - shrink / drop / sub from the strategy's own next legs, then the page pool. // prior: v1.9.8 v1.9.8 (2026-11-23): ships the shared Slips client (same-side substitutes). // prior: v1.9.0 (owner 2026-11-11): Full board + Player profile buttons - the ROI board, dossier and player profile for Jon (no menu, no builder), served under his own link;   // v1.8.1: X on a swapped-out leg is hidden, undo re-checks started legs. // v1.8.0 (owner 2026-11-11): save system from 11-12 + slip history. // v1.7.2: no PrizePicks goblin/demon in the sub bank. // prior:   // v1.7.0 (owner 2026-11-10): every leg has a checkbox - untick it and a sub comes in; started / off-board legs swap themselves. //   // owner 2026-11-10: unconfirmed legs are missing; tip-offs filled.
+const VERSION = "alphadog-v2-nba-friend-v1.12.0";   // v1.12.0 (2026-12-27): while x2_live is on, the owner's X2_ slips (main_ui/x2_pages.js). prior: v1.11.0 (2026-12-22): old strategy slips off. prior: v1.10.0 (owner 2026-11-24 15:08 PT): leg-gone rule like the owner - shrink / drop / sub from the strategy's own next legs, then the page pool. // prior: v1.9.8 v1.9.8 (2026-11-23): ships the shared Slips client (same-side substitutes). // prior: v1.9.0 (owner 2026-11-11): Full board + Player profile buttons - the ROI board, dossier and player profile for Jon (no menu, no builder), served under his own link;   // v1.8.1: X on a swapped-out leg is hidden, undo re-checks started legs. // v1.8.0 (owner 2026-11-11): save system from 11-12 + slip history. // v1.7.2: no PrizePicks goblin/demon in the sub bank. // prior:   // v1.7.0 (owner 2026-11-10): every leg has a checkbox - untick it and a sub comes in; started / off-board legs swap themselves. //   // owner 2026-11-10: unconfirmed legs are missing; tip-offs filled.
 // prior:
 const HEAD_ICONS = `<link rel="icon" type="image/png" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png"><link rel="manifest" href="/{{T}}/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="JStacks"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0e1116">`;
 const BRAND = `<div style="display:flex;align-items:center;gap:10px;margin:4px 0 12px"><img src="/icon.png" width="36" height="36" style="border-radius:8px" alt=""><h1 style="margin:0">AlphaDog-JStacks</h1></div>`;
@@ -143,6 +144,8 @@ async function saveSlips(env, token, body) {
     const today = ptDate();
     if (today < SAVE_FROM) return { ok: false, error: "Saving starts " + SAVE_FROM };
     const items = Array.isArray(body && body.slips) ? body.slips.slice(0, 60) : [];
+    const x2 = await x2Config(sql);
+    if (x2.on) return x2Save(sql, x2, today, APP_LABEL, items);   // x2: only the X2_ slips can be saved
     let saved = 0, removed = 0, skipped = 0;
     for (const s of items) {
       const app = String((s && s.app) || ""); const name = String((s && s.name) || "").slice(0, 80);
@@ -179,7 +182,8 @@ async function data(env, token, save = true, preview = false) {
       const pl = typeof sn.payload === "string" ? JSON.parse(sn.payload) : sn.payload;
       date = sn.d; out.generated_slips.push(...(pl.slips || []).filter(x => x.source_key !== "betr")); out.backup_pool.push(...(pl.pool || []).filter(x => x.source_key !== "betr"));
     }
-    if (!(await oldSlipsOn(sql))) out.generated_slips = [];   // owner 2026-12-22: old strategies off (pairings below stay; history and grading stay)
+    const x2 = await x2Config(sql);
+    if (x2.on || !(await oldSlipsOn(sql))) out.generated_slips = [];   // owner 2026-12-22: old strategies off (pairings below stay; history and grading stay)
     if (date && date === today) {
       try {
         const pr = await q(sql, "SELECT app, kind, p::float p, leg FROM nba_friend.pairs WHERE game_date = $1::date AND app <> 'betr' ORDER BY app, rank", [today], 6000);
@@ -245,8 +249,11 @@ async function data(env, token, save = true, preview = false) {
       try { savedToday = (await q(sql, "SELECT app, slip_name name, mode, structure, legs FROM nba_friend.saved WHERE game_date = $1::date AND status = 'saved_pending'", [today], 6000)).map(r => ({ app: r.app, name: r.name, mode: r.mode, structure: r.structure, legs: J(r.legs) })); } catch (e) { savedToday = []; }
     }
     try { history = await historyOf(sql, today); } catch (e) { history = []; }
-    return { ok: true, version: VERSION, date, today, checked_at: new Date().toISOString(), live: out.pp_live ? { ms: out.pp_live.total_ms, flagged: out.pp_live.flagged.length } : null,
+    const res = { ok: true, version: VERSION, date, today, checked_at: new Date().toISOString(), live: out.pp_live ? { ms: out.pp_live.total_ms, flagged: out.pp_live.flagged.length } : null,
       roi: { apps, total: n ? { n, roi: p / n } : null }, order: APP_ORDER, labels: APP_LABEL, slips, pairs: pairsOut(out, now, date === today), pool: cpool.filter(l => l.g), save_on: saveOn, preview: preview && today < SAVE_FROM, pricing, saved: savedToday, history };
+    // X2 (owner 2026-12-27): today's slips are his X2_ rows; season ROI and history keep the old results and add the X2_ ones
+    if (x2.on) Object.assign(res, await x2Friend(sql, x2, today, APP_LABEL, save, res), { date: today, pool: [] });
+    return res;
   });
 }
 
@@ -444,9 +451,11 @@ async function reportData(env, token) {
   return withPg(env, async sql => {
     if (!(await tokenOk(sql, token))) return null;
     const rows = await q(sql, "SELECT app, game_date::text d, count(*)::int n, sum(profit)::float p, sum((profit>0)::int)::int w FROM nba_friend.slips WHERE status='graded' GROUP BY 1,2 ORDER BY 2,1", [], 15000);
-    return { ok: true, order: APP_ORDER, labels: APP_LABEL, rows,
+    const rep = { ok: true, order: APP_ORDER, labels: APP_LABEL, rows,
       struct: { prizepicks: "4-pick Flex + 3-pick Power", underdog: "4-pick Flex", sleeper: "3-pick Flex", betr: "4-pick Dynamic", fliff: "3-pick Max" },
       notes: "Every slip was rebuilt day by day with the same rules used today and graded on the real box scores, one dollar a slip. PrizePicks and Underdog history uses the real boards of each day. For Sleeper, Betr and Fliff, the 2024-25 and 2025-26 seasons use modelled boards (the sportsbooks' main lines priced with each app's measured payout rules); only 2026-27 uses the apps' real boards, so treat those two seasons as a close estimate, not an exact record. The 2026-27 season is small so far, so its numbers can swing a lot." };
+    const x2 = await x2Config(sql);
+    return x2.on ? x2Report(sql, x2, ptDate(), rep) : rep;
   });
 }
 
@@ -518,9 +527,10 @@ export default {
       if (m[2] === "/report") { const ok2 = await withPg(env, sql => tokenOk(sql, m[1])); return ok2 ? new Response(REPORT.replaceAll("{{T}}", m[1]), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } }) : notFound(); }
       if (m[2] === "/save") { if (request.method !== "POST") return notFound(); let b = {}; try { b = await request.json(); } catch (e) { b = {}; } const r = await saveSlips(env, m[1], b); return r ? json(r) : notFound(); }
       if (m[2]) { const d = await data(env, m[1], !url.searchParams.has("nosave"), url.searchParams.has("preview")); return d ? json(d) : notFound(); }
-      const ok = await withPg(env, sql => tokenOk(sql, m[1]));
+      let on = false;
+      const ok = await withPg(env, async sql => { const t = await tokenOk(sql, m[1]); if (t) on = (await x2Config(sql)).on; return t; });
       if (!ok) return notFound();
-      return new Response(PAGE.replace("/*PRICING_JS*/", () => PRICING_JS).replaceAll("{{T}}", m[1]), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
+      return new Response((on ? x2FriendPage(PAGE) : PAGE).replace("/*PRICING_JS*/", () => PRICING_JS).replaceAll("{{T}}", m[1]), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex" } });
     } catch (err) { return json({ ok: false, error: String(err && err.message || err).slice(0, 200) }, 500); }
   }
 };
