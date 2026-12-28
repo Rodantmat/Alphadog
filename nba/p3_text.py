@@ -128,11 +128,7 @@ def _money2(v):
 
 def _x2_block(c, cfg, who, today):
     rows = [r for r in x2_rows(c, cfg, who, today) if r["d"] < today and r["status"] == "graded" and r["profit"] is not None]
-    if who == "friend":   # history stays (owner 12-22): Jon's old units up to the switch-on date, the X2_ units from then on
-        cut = min(x2_since(c, cfg, today), today)
-        rows += [dict(app=a, d=str(d)[:10], profit=p, stake=1.0) for a, d, p in c.execute(
-            "SELECT app, game_date::text, sum(profit)::float FROM nba_friend.slips WHERE status='graded' AND game_date >= (SELECT season_start "
-            "FROM nba_friend.season) AND game_date < %s::date GROUP BY app, game_date ORDER BY game_date", (cut,)).fetchall() if a in X2_APPS["friend"]]
+    # owner 2026-12-27 23:01: the counts in all three daily texts restart from zero with the X2 slips (Jon's page keeps its history)
     nb = "\n\u00a0\n"
     if not rows:
         return nb + "Accumulated: " + ("0 units" if who == "friend" else "$0")
