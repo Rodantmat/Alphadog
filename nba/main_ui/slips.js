@@ -1265,7 +1265,7 @@ async function buildHighHit(sql, cfg, url, version) {
     hiddenNotes = notes.slice(); unitTable = null; notes.length = 0;
     notes.push("Old strategies are switched off - only the new sets are shown." + (slips.length ? "" : " No slips from the new sets for this slate yet."));
     const x2Stake = x2 ? slips.find(x => x.final_slip && isX2Cand(x.final_slip.cand)) : null;
-    notes.push(x2 ? `Stake per slip: ${x2Stake ? money(x2Stake.final_slip.stake_units) : "$1.00"}, every app (X2 ladder: +$1 per $25 won, -$1 per $25 lost, never under $1). Underdog at most 7 a day.`
+    notes.push(x2 ? `Stake per slip: ${x2Stake ? money(x2Stake.final_slip.stake_units) : "$1.00"}, every app (ladder: ${await x2LadderText(sql)}). Underdog at most 7 a day.`
       : "Flat stake per slip: PrizePicks $5, Underdog $2 (at most 5 a day), Sleeper $5, Fliff $10, Betr $2.", ...keep);
   }
   return { ok: true, data_ok: true, version, route: "/api/slips/high-hit", slate, source: eng.source, generated_slips: slips, test_only_recorded: testOnly.length, backup_pool: pool,
