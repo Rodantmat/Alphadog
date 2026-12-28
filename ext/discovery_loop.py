@@ -100,7 +100,10 @@ due = q("""update cpdb.domain_registry set last_crawled=now() where domain in
            (select domain from cpdb.domain_registry where status='crawl'
             and (last_crawled is null or last_crawled < now() - interval '14 days')
             -- Colombian sites first: a foreign site keeps only barcodes already known, so it adds very little
-            order by (domain ~ '\\.co$') desc, score desc nulls last limit %s for update skip locked)
+            order by (domain ~ '\\.co$') desc,
+              -- food first (2026-12-28: the first 250 new stores were mostly cosmetics; foods grew by only 650)
+              (domain ~ '(merca|market|super|abarrot|aliment|food|organic|natural|cafe|coffee|panad|pan[^a-z]|ques|lacte|carn|viver|salud|fit|nutri|distribu|granj|huevo|snack|dulce|choco|cacao|miel|aceite|granos|semilla|especia|condiment|bebida|jugo|agua|vegan|gluten|cocina|despensa|tienda|galle|arepa|fruta|verdura|campo|gourmet|delic)') desc,
+              score desc nulls last limit %s for update skip locked)
            returning domain, coalesce(url_rx,'.')""", (MAX_CRAWL,)).fetchall()
 
 
