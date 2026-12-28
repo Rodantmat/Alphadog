@@ -248,3 +248,16 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - iOS 1.2.0 build 8 released to ios-latest (native run 52193528781, unit+UI tests passed).
 - Picture copy: cpdb-photos-copy (run 52196081609, then every 6 h via autopilot); 397,138 unique links. Repo CF token cannot use R2, so it goes through the Worker; state in cpdb.photo_copy. Refused-site pictures not already stored need other sources (barcode_pics).
 - New refusals: farmaciabaviera.es, farmaciahilario.es, cdn.tax-free.no, farmaviesques.com.
+
+## 2026-12-28 01:45 UTC - owner's two scans traced (Alpina Parmesano 7702001012084, Fruco 7702047005330)
+- Cause 1: every miner treated "nutrition present" as done, even when the app cannot score it (old flat shape, or a required
+  value missing: energy, sugars, saturated fat, sodium, protein). Such products were never mined again. Now cpdb.nut_missing()
+  (ext/nut_rules.py) is the rule in ocr_batch and ocr_second; a complete strict-passing table replaces an incomplete one.
+- Cause 2: labels in the simplified format print "No es fuente significativa de ..." instead of a row (Res. 810/2021 art. 10.7,
+  table 2: such amounts are declared as zero). The parser left those values empty. Now filled as 0 and recorded in
+  nutrition.completed; also a part of a whole that is 0 (saturated when fat is 0). A read value is never changed.
+- Applied to stored tables with no new reads (nutrition_complete_job.py, backup cpdb.nut_bak_complete): 1,557 incomplete,
+  678 touched, 512 now scoreable. 6 samples and both sodium-zero cases checked against the label text.
+- Second reader dry run on the newly eligible products: shard 1 gave 63 tables from 150 products. Real run started (1500/shard).
+- exito.com answers a bot challenge (403): not used. Carulla carries the same group's label photos.
+- Other miners still use the old rule (api_image_search, gemini_source_finder, label_images_job, ean_image_probe): to change next.
