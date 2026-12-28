@@ -244,7 +244,12 @@ def stress(pools, slate, score):
                         for crit, floor, bank in crits:
                             cands = eligible(bank, rest, gone, crit, pool, score, floor)
                             for k, c in enumerate(cands, 1):
-                                v = settle(app, sd.structure, rest[:i] + [c] + rest[i:], d)
+                                try:
+                                    v = settle(app, sd.structure, rest[:i] + [c] + rest[i:], d)
+                                except Exception as ex:      # e.g. a same-game pair the app's pricing does not cover
+                                    if type(ex).__name__ != "NotAllowed":
+                                        raise
+                                    continue
                                 bd = band_of(k)
                                 for per in pers:
                                     A.add((name, per, "sub", crit, bd), d, v - 1, 1)
