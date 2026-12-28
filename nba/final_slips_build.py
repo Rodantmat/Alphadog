@@ -816,6 +816,54 @@ def pay(app, size, hits, mm):
     return v * mm if app == "underdog" else v
 
 
+# ---------------- X2_ rows only (nba/x2_publish_slips.py): official app rules on the period-aware x2 settlement. Every other row: grade() as before.
+X2_PERIOD_WAIT_D = 3      # a leg still 'N' (not gradable) is retried this many days (late period data), then counts as void like the research
+
+
+def x2_structure(app, structure):
+    """final_slips structure code -> the structure name research_x2_settle uses (follows the row, so a shrunk slip grades right)."""
+    return "flex" if structure.startswith("F") else "power" if structure.startswith("P") else "standard" if app == "underdog" else "max"
+
+
+def x2_grade_legs(app, structure, legs, settled):
+    """settled: {(name_key, x2 prop, line, 'O'/'U'): status W L V T N}. -> (hits, voids, profit per 1 stake) or None while a leg has no row."""
+    import research_x2_settle as SE
+    st = []
+    for l in legs:
+        s = settled.get((l["nk"], l["x2prop"], round(float(l["line"]), 2), "O" if l["side"] == "Over" else "U"))
+        if s is None:
+            return None
+        st.append(s)
+    v = float(SE.settle_slip(app, x2_structure(app, structure), [dict(status="V" if s == "N" else s, team=l["x2team"],
+        game_id=l["x2game"] or "solo~" + l["nk"], mult=l["x2m"], side="more" if l["side"] == "Over" else "less", player=i,
+        line_type="standard") for i, (l, s) in enumerate(zip(legs, st))], mode="conservative"))
+    return sum(s == "W" for s in st), sum(s in ("V", "T", "N") for s in st), v - 1.0
+
+
+def grade_x2(conn, d, app, cand, st, legs, age, tbl="nba_score.final_slips"):   # tbl: the rehearsal table only
+    try:
+        if conn.execute("select to_regclass('nba_research.x2_settle_legs') is null").fetchone()[0]:
+            print(f"FINAL|grade|{d}|{app}|{cand}|DEFER no x2 settlement table"); return
+        cols = {r[0] for r in conn.execute("select column_name from information_schema.columns where table_schema='nba_research' "
+                                           "and table_name='x2_settle_legs'").fetchall()}
+        status = "coalesce(combo_status, status)::text" if "combo_status" in cols else "status::text"
+        settled = {(nk, pr, round(float(ln), 2), sd): s for nk, pr, ln, sd, s in conn.execute(
+            f"select name_key, prop, line::float8, side::text, {status} from nba_research.x2_settle_legs "
+            "where game_date=%s and app=%s and name_key = any(%s)", (d, app, [l["nk"] for l in legs])).fetchall()}
+        keys = [(l["nk"], l["x2prop"], round(float(l["line"]), 2), "O" if l["side"] == "Over" else "U") for l in legs]
+        if age < X2_PERIOD_WAIT_D and any(settled.get(k) == "N" for k in keys):
+            print(f"FINAL|grade|{d}|{app}|{cand}|DEFER a leg is not gradable yet (period data), age {age} d"); return
+        g = x2_grade_legs(app, st, legs, settled)
+        if g is None:
+            print(f"FINAL|grade|{d}|{app}|{cand}|DEFER no x2 settlement row yet for a leg (age {age} d)"); return
+        hits, voids, p = g
+        conn.execute(f"update {tbl} set status='graded',hits=%s,voids=%s,profit=%s,graded_at=now() where game_date=%s and app=%s "
+                     "and cand=%s and status='pending'", (hits, voids, p, d, app, cand))
+        print(f"FINAL|grade|{d}|{app}|{cand}|{st}|x2|hits={hits}|voids={voids}|profit={p:+.2f}")
+    except Exception as e:  # noqa: BLE001 - an X2 row must never stop the other rows from grading
+        print(f"::warning::X2 slip {d} {app} {cand} not graded: {type(e).__name__}: {e}"[:400])
+
+
 def grade(conn):
     pend = conn.execute("""select game_date, app, cand, structure, legs, (now() at time zone 'America/Los_Angeles')::date - game_date
         from nba_score.final_slips where status='pending'
