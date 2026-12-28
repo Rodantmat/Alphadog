@@ -620,8 +620,9 @@ export async function apiHighHit(sql, cfg, url, version) {
     slate = await resolveSlate(sql, cfg, url);
     fp = await slipsFingerprint(sql, slate, version);
     if (fp) fp = fp + ((await oldSlipsOn(sql)) ? ":old1" : ":old0");
-    if (wantFinal) { const ff = await finalFingerprint(sql, slate); slate = { ...slate, mode: slate.mode + "_final" }; fp = fp && ff ? fp + ":" + ff : null; }
-    else if (slate.mode === "live") { try { const ff = await finalFingerprint(sql, slate, true); if (fp && ff) fp = fp + ":" + ff; } catch (_e) { /* view unreadable: the default screen is unchanged */ } }
+    const x2 = await x2On(sql);
+    if (wantFinal) { const ff = await finalFingerprint(sql, slate, false, x2); slate = { ...slate, mode: slate.mode + "_final" }; fp = fp && ff ? fp + ":" + ff : null; }
+    else if (slate.mode === "live") { try { const ff = await finalFingerprint(sql, slate, true, x2); if (fp && ff) fp = fp + ":" + ff; } catch (_e) { /* view unreadable: the default screen is unchanged */ } }
   } catch (_e) { fp = null; }
   if (fp && !refresh) {
     try {
