@@ -201,7 +201,7 @@ def words_ok(text):
     return bool(VOCAB) and bool(w) and sum(x in VOCAB for x in w) / len(w)
 
 
-def check_field(v, name=""):
+def check_field(v, name="", domain="food"):
     """-> (list, 'ok') or (None, reason)"""
     t = html_to_text(v) if "<" in v else v
     t = re.sub(r"\s+", " ", t.replace("\xa0", " ").replace("\ufb01", "fi").replace("\ufb02", "fl")).strip(" .,;:-|•")
@@ -222,7 +222,12 @@ def check_field(v, name=""):
         return None, "brackets"
     if t.count("(") == t.count(")") + 1:
         t += ")"
+    if re.search("[\U0001F300-\U0001FAFF\u2600-\u27bf]|^#\\d|IL#", t) or re.match(r"contiene\b", f):
+        return None, "advert"
     items = split_items(t.replace("\uff0c", ","))
+    # a short list with unnamed groups ("agua, avena, sabores naturales") is not the label list: it could hide an allergen
+    if len(items) <= 5 and re.search(r"\b(sabores?|saboriz\w+|aromas?|conservantes?|colorantes?|estabilizantes?|emulsificantes?|especias|vitaminas|edulcorantes?|condimentos?|grasa)\b(?!\s*[:(\[]| (?:vegetal|de |artificial \())", f):
+        return None, "unnamed_groups"
     if len(items) == 1 and re.search(r"\w\s*-\s*\w+.*-", t):
         items = [x.strip() for x in re.split(r"\s*-\s*", t) if x.strip()]; t = ", ".join(items)
     bare = [re.sub(r"[\(\[].*[\)\]]", "", i).strip() for i in items]
@@ -235,7 +240,7 @@ def check_field(v, name=""):
         return (t, "ok") if share >= 0.85 else (None, "unknown_words")
     # one or two ingredients: only when the product is named after it (rice, coffee, chickpeas, olive oil with garlic)
     stem = lambda s: {w[:5] for w in re.findall(r"[a-z]{4,}", fold(s))} - {"organ", "natur", "extra", "virge", "entero", "blanc"}
-    if len(t) >= 3 and share >= 0.95 and stem(items[0]) and stem(items[0]) & stem(name):
+    if domain == "food" and len(t) >= 3 and share >= 0.95 and not re.search(r"sabor|lima limon", f) and stem(items[0]) and stem(items[0]) & stem(name):
         return t, "ok"
     return None, "few_items"
 
@@ -259,7 +264,7 @@ def best_per_ean(rows):
             if ANALYSIS.search(fold(v)) or re.search("[\U0001F300-\U0001FAFF]", v):  # emoji lists are adverts
                 why["analysis_table"] += 1
                 continue
-            got, reason = check_field(v, r.get("name") or "")
+            got, reason = check_field(v, r.get("name") or "", r.get("domain") or "")
             why["field:" + reason] += 1
             if got:
                 by[r["ean"]].append((got, r["source"], r["k"]))
@@ -279,8 +284,8 @@ def best_per_ean(rows):
 
 
 SQL = """
-SELECT l.ean, l.source, x.k, x.v, p.name
-FROM cpdb.listings l JOIN cpdb.products p ON p.ean = l.ean
+SELECT l.ean, l.source, x.k, x.v, p.name, f.domain
+FROM cpdb.listings l JOIN cpdb.products p ON p.ean = l.ean LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
 CROSS JOIN LATERAL (
   SELECT 'description' k, l.description v
   UNION ALL
@@ -307,7 +312,7 @@ def main():
         import psycopg
         with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as con:
             cur = con.execute(SQL)
-            rows = [dict(zip(("ean", "source", "k", "v", "name"), r)) for r in cur.fetchall()]
+            rows = [dict(zip(("ean", "source", "k", "v", "name", "domain"), r)) for r in cur.fetchall()]
             VOCAB.update(w for (w,) in con.execute(r"""SELECT w FROM (SELECT DISTINCT ean, w FROM cpdb.products,
                 regexp_split_to_table(translate(lower(ingredients), 'áéíóúüñàèìòùâêîôûç', 'aeiouunaeiouaeiouc'), '[^a-z]+') w
                 WHERE ingredients IS NOT NULL AND length(w) >= 3) x GROUP BY w HAVING count(*) >= 3""").fetchall())

@@ -13,6 +13,7 @@ import nut_rules as nr  # noqa: E402
 F = ("energy_kcal", "fat_g", "saturated_fat_g", "trans_fat_g", "carbohydrates_g", "sugars_g", "added_sugars_g", "fiber_g", "protein_g", "sodium_mg")
 MACRO = ("energy_kcal", "fat_g", "carbohydrates_g", "protein_g")
 POWDER = re.compile(r"polvo|instant|f[oó]rmula|klim|milo|nesquik|frutiñ|suntea|refresco|gelatina|mezcla para|colada|bienestarina|nestum|pediasure|ensure|nan |nestogeno|similac|enfa|nutribén|nutriben|s-26|alimento l[aá]cteo", re.I)
+DRY = re.compile(r"gallet|snack|papas? |chocolat|cereal|granola|man[ií]\b|caramel|tostad|avena|pasta|arroz|harina|barra|turr[oó]n|bomb[oó]n|platanit|chicharr|ponqu|brownie|wafer", re.I)
 PREP = re.compile(r"porci[oó]n preparad|preparad[oa]\s*[:(]|por\s*100\s*ml|100\s*ml\s*(?:de\s*)?(?:producto\s*)?(?:preparad|reconstitu)|ya preparad|reconstitu", re.I)
 
 
@@ -106,6 +107,14 @@ def consensus(reads, name="", texts=()):
             out.pop(part)
     if "added_sugars_g" in out and "sugars_g" in out and out["added_sugars_g"] > out["sugars_g"] + 0.15:
         out.pop("added_sugars_g")
+    if out.get("saturated_fat_g") is not None and out["fat_g"] > 0 and votes.get("saturated_fat_g") == 1 and not any("saturated_fat_g" in y["p"] for y in best):
+        return None, "saturated_single"
+    if len(best) == 1:                     # one reading alone: every non-zero value the score needs must prove itself in the portion column
+        need = [k for k in MACRO + ("saturated_fat_g", "sodium_mg", "sugars_g") if out.get(k)]
+        if any(k not in best[0]["p"] for k in need):
+            return None, "single_reading_unproven"
+    if DRY.search(name) and not re.search(r"helad|bebida|crema|liquid|relleno|untar|leche", name, re.I) and out["energy_kcal"] < 300:
+        return None, "portion_as_100g"     # biscuits, crisps, chocolate... are never below 300 kcal per 100 g
     done = nr.complete_from_label(out, " . ".join(t for t in texts if t))
     kcal100 = out["energy_kcal"]
     info = {"votes": {k: votes[k] for k in votes if k in out}, "readings": len(best), "of": len(R), "completed": done}
