@@ -103,3 +103,10 @@ Continues from the entry '2026-12-26 pre-tip chain' in X2_PREDICTION_LOG.md. Rou
 - x2_legs 12-27: betr 7,144; fliff 2,404; fliff_sb 3,360; prizepicks 12,392; sleeper 5,696; underdog 8,552; side_status filled on all.
 - x2_fwd_picks 12-27: 638 picks, 0 late, created 20:24:14-20:25:54 UTC: betr 51 (7 rules), fliff 156 (14), fliff_sb 10 (1), prizepicks 232 (24), sleeper 38 (7), underdog 151 (16).
 - Margin to first tip only about 4 minutes on this early slate (production P3 starts 30 min before tip). Production not touched. Seen, not touched: 'NBA Friend Page Run' failed 19:34 UTC.
+
+## 2026-12-28 12:16 UTC - grading of the 12-27 slate (forward tracker, day 3)
+- Graded by itself at 12:00:34-38 UTC after production P2A (11:30-11:58); picks intact 638 / 413 / 307. x2_settle_legs 12-27: W 16,648 / L 21,036 / T 124 / V 1,426 / N 314.
+- 12-27 hit-miss by app (all paper rules pooled, voids and ties excluded): betr 29-20; fliff 76-79 (14 rules, first day with Fliff pick'em rules); fliff_sb 4-6; prizepicks 101-100; sleeper 12-23; underdog 40-97.
+- Three days: betr 82-51; fliff 135-121; fliff_sb 17-13; prizepicks 297-222; sleeper 29-41; underdog 96-179 (many Underdog rules are long-odds legs, so hit counts are not ROI). Three days prove nothing.
+- NBA Final Chain run 52290148551 ended red: every grading step passed (52 old slips regraded identically); the verifier stopped on an old-system evening health row of 02:52 UTC, before the switch at 04:02. No action.
+- Live six sets as rehearsed for 12-27 (not published, no slips placed; official settlement): 14 slips, $1 flat: Fliff 3 slips -3.00; PrizePicks 5 slips +2.50; Underdog 6 slips (2 refunds) -4.00; total -4.50. Not counted in the live record, which starts 12-28.
