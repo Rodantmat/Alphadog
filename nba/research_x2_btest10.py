@@ -590,15 +590,19 @@ def load_legs():
             if app == "fliff":
                 flt = " AND coalesce(l.side_status,1)=1 AND coalesce(l.special,0)=0 AND l.line_type='regular'"
             sides = "('U')" if old or app == "underdog" else "('U','O')"
-            rows += q(f"""SELECT l.game_date::text, l.app, l.name_key, l.prop, l.line, l.side, coalesce(l.is_alt,false), l.line_type,
-                coalesce(l.mult,1), l.team, l.game_id, coalesce(s.combo_status, s.status), f.p_win, f.p_base
-                FROM {S}x2_legs l JOIN {S}x2_settle_legs s ON s.game_date=l.game_date AND s.app=l.app AND s.name_key=l.name_key AND s.prop=l.prop
-                  AND s.line=l.line AND s.side=l.side
-                JOIN {S}x2_final2_names n ON n.name_key=l.name_key JOIN {S}x2_final2_props p ON p.prop=l.prop
-                JOIN {S}x2_final2_scores f ON f.app=%s AND f.game_date=l.game_date AND f.nk_id=n.nk_id AND f.prop_id=p.prop_id AND f.line=l.line
-                  AND f.side=l.side
-                WHERE l.app=%s AND s.app=%s AND l.game_date>=%s AND l.game_date<%s AND s.game_date>=%s AND s.game_date<%s AND l.line>0
-                  AND l.playable IS NOT FALSE AND l.side IN {sides}{flt} AND f.p_win IS NOT NULL""", (no, app, app, a, b, a, b))
+            key = ["d", "nk", "prop", "line", "side"]
+            L_ = pd.DataFrame(q(f"""SELECT l.game_date::text, l.name_key, l.prop, l.line, l.side, coalesce(l.is_alt,false), l.line_type,
+                coalesce(l.mult,1), l.team, l.game_id FROM {S}x2_legs l WHERE l.app=%s AND l.game_date>=%s AND l.game_date<%s AND l.line>0
+                AND l.playable IS NOT FALSE AND l.side IN {sides}{flt}""", (app, a, b)), columns=key + ["alt", "lt", "m", "team", "game"])
+            S_ = pd.DataFrame(q(f"SELECT game_date::text, name_key, prop, line, side, coalesce(combo_status, status) FROM {S}x2_settle_legs "
+                                "WHERE app=%s AND game_date>=%s AND game_date<%s", (app, a, b)), columns=key + ["st"])
+            F_ = pd.DataFrame(q(f"""SELECT f.game_date::text, n.name_key, p.prop, f.line, f.side, f.p_win, f.p_base FROM {S}x2_final2_scores f
+                JOIN {S}x2_final2_names n USING (nk_id) JOIN {S}x2_final2_props p USING (prop_id)
+                WHERE f.app=%s AND f.game_date>=%s AND f.game_date<%s AND f.p_win IS NOT NULL""", (no, a, b)), columns=key + ["pw", "pb"])
+            if len(L_) and len(S_) and len(F_):
+                M_ = L_.merge(S_.drop_duplicates(key), on=key).merge(F_.drop_duplicates(key), on=key)
+                M_["app"] = app
+                rows += list(M_[cols].itertuples(index=False, name=None))
         log("legs", a, len(rows))
     df = pd.DataFrame(rows, columns=cols)
     df = df[(df.st != "N") & (df.d <= END)].copy()
