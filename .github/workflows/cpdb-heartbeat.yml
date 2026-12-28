@@ -1,0 +1,29 @@
+name: cpdb-heartbeat
+# Keeps the forever mining going: GitHub's own timer fires only every few hours, so this starts the autopilot every 20 minutes and
+# hands over to a new copy of itself before its time limit. One copy at a time. Stop: add the file ext/AUTOPILOT_OFF or disable this workflow.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 */3 * * *"
+concurrency:
+  group: cpdb-heartbeat
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  beat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GH_TOKEN: ${{ github.token }}
+      R: ${{ github.repository }}
+    steps:
+      - name: Start the autopilot every 20 minutes
+        run: |
+          for i in $(seq 1 15); do
+            if gh api "repos/$R/contents/ext/AUTOPILOT_OFF" >/dev/null 2>&1; then echo "switched off"; exit 0; fi
+            gh workflow run cpdb-autopilot.yml -R "$R" && echo "$(date -u +%H:%M) autopilot started" || echo "start failed, next try in 20 min"
+            sleep 1200
+          done
+          gh workflow run cpdb-heartbeat.yml -R "$R"
