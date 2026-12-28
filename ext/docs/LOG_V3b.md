@@ -294,3 +294,7 @@ Gemini source finder: stopped since 2026-12-23, project monthly spending cap rea
 One price written "59,500" had stopped a load: 35 new stores, 3,310 barcodes waiting outside the catalog. Fixed, reloaded: products 191,761 -> 194,878.
 Two full rebuilds from runs started on older code held the catalog for 20 minutes each; stopped (their store rows were already saved) and reloaded with the new loader.
 Loader now touches new listings only, also in cpdb-load.yml. Price step 22 min -> 7 s. Unchecked ingredient copy switched off.
+### 2026-12-28 09:25 UTC - closing numbers of this round
+Products 191,761 -> 206,165. Foods with a usable table 9,676 -> 11,290 (38 with a value contradicted by the label's portion column hidden, see L28). Ingredients 33,079 -> 33,545.
+Widely sold foods complete 1,870 of 7,011 -> 2,125 of 7,144. Most new products are cosmetics, pet and other goods: foods grew by about 650 only.
+About 1,520 products moved to their right section (pet, protein powders, sanitary towels, hot-dog bread). 9 store crawls running, about 860 stores still to visit.
