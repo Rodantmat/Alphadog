@@ -434,7 +434,7 @@ def domain_of(p):
     cat0 = norm(p.get("category") or "")
     if LEAD_FOOD.search(name) and not LEAD_NOT.search(name) and not LEAD_PET.search(name + " " + cat0):
         return "food"
-    if re.search(r"^(?:vinho|vino|whisk|tequila|ron\b|vodka|ginebra|cerveza|aguardiente|bacardi|champagne|espumante)", name) and not re.search(r"vinagre|copa|vaso|salsa|sin alcohol|0[.,]0", name):
+    if re.search(r"^(?:vinho|vino|whisky|whiskey|tequila|ron|vodka|ginebra|cerveza|aguardiente|bacardi|champagne|espumante)\b", name) and not re.search(r"vinagre|copa|vaso|salsa|sin alcohol|0[.,]0|shampoo|champu|polariza|capilar|cabello|corporal|jabon|esmalte|labial", name):
         return "alcohol"
     found = [v for k, v in INVIMA_DOMAIN.items() if k in g]
     if not found or found[0] == "food":
