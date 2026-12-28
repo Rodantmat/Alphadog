@@ -77,14 +77,53 @@
 - NO GAIN: steals/blocks lead mostly de-vig method; past seasons power de-vig +0.3/-0.0; pre-set test failed. 1.5-line remainder +2.3/+2.3 (chosen after looking) is below Fliff's price (stand-in -1.9 vs break-even).
 - F3 leans on steals/blocks/stocks legs; every split is worse than live F3. Leave F3 as is. Stat-correction risk ~0.1%.
 - Book prices for steals/blocks 24-25 and 25-26 exist in nba_market.board_snapshots ('window').
+## UDPAY11 - done 12-28. Table logic and live grader rechecked by coordinator
+- Underdog Flex-4 = 7.2x / 1.4x (not 6x), 4-pick Standard = 12x, 2-pick 3.5x, times leg multipliers: many stored quotes plus in-app reads. The "2.4% less / 7.03x" note was an error in reading the button figure: WITHDRAWN. 12-28 screen: 6.55/10.92 = 0.600 = 7.2/12.
+- Not confirmed by a stored PAID amount (Champions pool can pay a little less). Smallest check: 3-5 completed winners in the app, shown vs paid.
+- 4-pick Standard stays PAPER (losing days, drawdown, one of 46).
+## ALLOC11 - done 12-28. Agent's figures, not re-checked; everything rests on assumed edges
+- Live ladder, main beliefs (median / 5th pct / losing seasons / DD95): live 16/-90/36%/2244; PP B counted 33/-84/29%/1823; PP B not counted 61/-98/30%/1764; PP C 36/-47/22%/1765. Harsh: live -8, B -1, C +12. If PP is as good as the backtest: A 17,854, B 12,046, C 10,646.
+- Flat: PP A 95/-76/19%, PP C 96/-38/12%. Underdog-heavier weights gain only if Underdog really is the better app; bad if beliefs are swapped. Updating weights helps a little, learns slowly. PAPER / owner option.
+## LOWLINE11 - done 12-28. NO GAIN on the Under lean or correction. RAISED a possible drift, coordinator check in coord/drift.py and coord/udm.py
+- Underdog live pool, December top 10: full-game legs (n ~57) hit ~42% vs ~59% claimed, period legs 62.9 vs 58.6. Small sample, but same direction as the book-vs-p_win finding. -> DRIFT11
+## DRIFT - cause found by coordinator 07:5x UTC 12-28 (needs DRIFT11 confirmation)
+- Share of low-line legs where p_win is >5 pts from book: 0% in 24-26, 1% Oct, 15% Nov, 34% Dec 2026. x2_final2_scores.anchor has no P/L (same-line book price) for PP and UD since ~11-22; anchor_latest does. The strict time rule drops the book price, live days too (12-27 checked). Known in X2_STRICT_R1 but not repaired for live.
+- Do NOT patch before DRIFT11 shows the price is known before publish and the effect on slips; then owner approval.
+## DRIFT11 - done 12-28 ~08:2x UTC. FAULT CONFIRMED (agent), scale agrees with coordinator check
+- Since 11-22 book prices are captured 1-4 min AFTER the boards, so the strict rule nulls them for PP, UD, Sleeper, Fliff_sb (live 12-25..27 too). Price is known before scoring: honest to use.
+- With price: log loss better, UD -16.6e-4 [-23,-9], 26 of 31 days. Slips 11-22..12-22 NOT better: UV2+UVF4 14.8 -> -5.5, change -20 [-53,+4]; all six -1.6 [-6.5,+2.7]. Claimed edge on UD legs shrinks 30-60%. December full-game miss not explained by it.
+- Repair: move the odds step before the board step in nba-p3-afternoon-light.yml. DEADLINE 01-01 13:23 UTC refit reads null p_strict for 11-22..12-27 (x2_strict_price, x2_final2_price).
+- Nothing changed. Next: FAULT11 (same fault simulated on 24-25 and 25-26, large sample), REPAIR11 (patch and test prepared, not pushed), PERBASE11 (period log ends 12-10: period baselines).
+## PERBASE11 - done 12-28. NO FAULT: live period baselines are complete (quarter files fill what the tables miss; run log quarters_last = box_last on 8 of 8 runs). Period legs no worse after 12-10. 12-11 = Cup final, no regular box score.
+- Small: player_period_log 12-10 and x2_raw_player_period 12-22 feed only the paper tracker base and Sleeper fallback; optional reload diff in perbase/repair (untested). player_dunks 12-12 (~0.3% of legs). Idea: alert if quarters_last < box_last. All need owner approval; low priority.
+## TIMING11 - done 12-28. Agent's figures, not re-checked
+- NO GAIN: dropping or swapping legs on later prices (UV2 -1.3 [-5.1,2.1], UVF4 -5.9 [-13.9,1.5] vs live recheck), publishing later not supported.
+- Useful to owner: 35 min before tip only 61% of UV2 legs are still at our line (20% worse line, 16% gone, 3% better): place soon after publish.
+- Next: LINEMON11 (share of picks whose own app line moves our way as an outcome-free edge monitor).
+## REPAIR11 - prepared 12-28, NOT pushed. repair/p3_odds_first.diff (one step moved before boards, timeout 10 -> 4 min), cleanup.sql with backup, RUNBOOK.md
+- Push today by 20:45 UTC if approved; clean-up before 01-01 13:23 UTC (207,617 + 25,739 rows). Separate gap: if the odds step fails fully, X2 legs stay not_ready until 60 min before tip.
+## LINEMON11 - done 12-28. Agent's figures, not re-checked. NO GAIN as edge judge; PAPER health line for PrizePicks only
+- PP picks: line/type moves our way 12% vs 4% random (0.5% against vs 4%), gone or re-typed 27% vs 6% before the first tip. Real and stable (Oct-Nov and Nov-Dec) but worth <1 pt of the ~6-pt unexplained surplus. Place PrizePicks first.
+- Move share does not predict a set's next-month ROI (n 14). UV/F2 monitor unusable (46-73% false alarms).
+- Next: PPGONE11; ODDSFAIL11 (item 36).
+## ODDSFAIL11 - prepared 12-28, NOT pushed (oddsfail/odds_fail.diff, 5 files, RUNBOOK.md). Weak spot confirmed; no total odds failure in 32 live slates
+- Recommend deploy 12-29 or later with owner's OK, not on the first live day: five files incl. publisher. Risk covered meanwhile by the 21:25 and 21:50 UTC checks (manual legs dispatch mode=pretip from 60 min before tip).
+## FAULT11 - done 12-28 08:4x UTC. By the pre-set rule: RESTORE the price (agent; rebuild matches stored p_win 99.7%)
+- UV2+UVF4 at today's pay, with / without: 24-25 14.1/6.7, 25-26 16.9/8.5, 10-20..11-21 55.5/39.7, 11-22..12-22 -1.5/15.3; POOLED 17.5/10.6, +6.9 [-3.8,+17.3], chance higher .90 (x3 weight on last month .78). Log loss pooled -5.3e-4 [-7.4,-3.3]. Gain sits in Flex-4; UV2 level.
+- Weak point: most top-10 picks are now Q1/H1 legs, seen only in 26-27; there price showed no accuracy gain.
+- ASKED OWNER 12-28 ~08:4x UTC: approve REPAIR11 patch for today (push by 20:45 UTC) and stored-price clean-up before 01-01 13:23 UTC; outage fix from 12-29. NO ACTION until he says yes.
+## PPGONE11 - done 12-28. Agent's figures, not re-checked. NO GAIN as a rule; execution cost measured
+- ~15 min after our 21:19 capture 13% of PP picks have no standard line and 5% moved; by ~20 min before tip 28% and 13%. Mostly steals/blocks/threes at low lines, re-typed our way.
+- 3-Power ROI 33 -> 25 and 4-Flex 34 -> 28 if placed near tip with the publisher's fallback (intervals include 0). Gone legs hit 64.8, survivors 58.6 (not significant). UD and Fliff: 2-5% gone, no matter.
+- Idea: log PP board at +5/+15/+60 min to measure the placing window (needs owner OK).
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
 2 POOL11 hierarchical pooling of residual edge; which live sets are real; when to retire or scale a set - CLOSED (no ranking gain; pause rule PAPER, needs owner)
 3 OFFER11 which legs get offered: selection, rounding, who copies whom, first listing, thin menus - CLOSED (no gain)
 4 PROXY11 PP anchor and Fliff favourites rebuilt from sportsbooks on 24-25 and 25-26, and playoffs - CLOSED (stand-ins fail; 4 of 6 sets have 60 days only)
-5 Gemini new-angle pass (quota error 429 at 05:15 UTC 12-28, retry each check); 429 again 06:12 UTC - OPEN
+5 Gemini new-angle pass (quota error 429 at 05:15 UTC 12-28, retry each check); 429 again 06:12 and 07:28 UTC (3 models) - OPEN
 6 COMBO11 joint model of two stats of one player (copula) for combo props - CLOSED (no gain)
-7 PERIOD11 quarter-1 / first-half markets as their own rank family (small lines, separate model); plus period combos from parts - WAITING on owner permission prompt (coordinator check: period legs are fine)
+7 PERIOD11 quarter-1 / first-half markets as their own rank family (small lines, separate model); plus period combos from parts - STOPPED (was stuck on a web permission prompt; main questions answered by coord/ud.py, ATTRIB11, PERBASE11; period model for combos still OPEN)
 8 Rank by probability that p_win is right (conformal selection), not by p_win - CLOSED (uncertainty penalty no gain, IDEA9A)
 9 Leg reuse across apps: same leg on two apps, exposure vs edge - CLOSED (exposure caps covered in VARY)
 10 DYNLEG11 dynamic number of legs by available edge that day - CLOSED (no gain)
@@ -103,6 +142,16 @@
 23 ATTRIB11 what drives the Underdog and Fliff sets' profit: model, multiplier, luck; same test that exposed the PrizePicks anchor - CLOSED (finding, nothing to adopt)
 24 MULT11 Underdog low-multiplier full-game legs overclaim: drop or shrink them; and 4-pick Standard against Flex-4 on the live ladder - CLOSED (no gain; Standard-4 PAPER, owner option)
 25 HIGHP11 are our highest claimed probabilities (65%+) honest, tested on past-season alternate lines with a book price; bears on Fliff favourites - CLOSED (no gain; F3 planning lowered)
-26 TIMING11 value of re-ranking with later prices at the recheck times, past seasons with window and close snapshots - RUNNING
+26 TIMING11 value of re-ranking with later prices at the recheck times, past seasons with window and close snapshots - CLOSED (no gain; place early)
 27 STEAL11 low-line steals and blocks favourite Unders: true book error or a de-vig artefact; Fliff, Sleeper, Underdog - CLOSED (no gain)
-28 LOWLINE11 general Under lean at low lines across all low-count stats, learned on two past seasons with proper de-vig, applied forward - RUNNING
+28 LOWLINE11 general Under lean at low lines across all low-count stats, learned on two past seasons with proper de-vig, applied forward - CLOSED (no gain)
+29 UDPAY11 what Underdog really pays on Flex-4 (6x or 7.2x) and 4-pick Standard (12x?), from stored quotes only - CLOSED (7.2/1.4 and 12x; paid amount unread)
+30 ALLOC11 how to split stake across the six sets using the cautious (shrunk) edges instead of backtest ROI; also prices PrizePicks options A/B/C on the live ladder - CLOSED (supports B or C for PrizePicks; owner decides)
+31 DRIFT11 p_win worse than its own book input at low lines since Nov 2026: cause (inputs, baseline, coverage), effect on live sets, fix for approval - CLOSED (fault confirmed; repair needs owner)
+32 FAULT11 same missing-price fault simulated on two past seasons: do Underdog slips win more with or without the price - CLOSED (restore price, .90)
+33 REPAIR11 prepare and test the price repair and the refit clean-up, no push - READY, ASKED OWNER 12-28
+34 PERBASE11 period baselines when the period log stops at 12-10: effect on first-half / first-quarter legs - CLOSED (no fault)
+35 LINEMON11 app's own line move after our pick (lowered vs raised) as an edge monitor without outcomes, per set - CLOSED (no gain; place PP first)
+36 ODDSFAIL11 odds step fails completely -> X2 slips blocked until 60 min before tip: small fallback - READY, owner OK needed, not urgent
+37 PPGONE11 what PrizePicks does to our picks before tip (27% gone or re-typed): direction, timing, results if not placeable - CLOSED (no rule; place at once)
+38 PERMOD11 a proper model for first-half and first-quarter legs (half of the Underdog picks, no book price): rotation, period shares, joint combos - RUNNING
