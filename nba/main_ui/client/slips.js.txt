@@ -327,6 +327,7 @@ async function saveSelectedSlips(){
     const slipIdx=Number(b.dataset.slipIdx);
     const orig=lastRawSlips[slipIdx];if(!orig)return null;
     if(orig.final_slip&&orig.final_slip.role==='SHADOW')return null;   // tracked-only final slips are never saved
+    if(orig.x2&&orig._legGoneDrop)return null;
     const keepBoxes=document.querySelectorAll('.legKeepBox[data-slip-idx="'+slipIdx+'"]');
     const keptLegs=Array.from(keepBoxes).filter(cb=>cb.checked).map(cb=>orig.legs[Number(cb.dataset.legIdx)]).filter(Boolean);
     if(keptLegs.length<2)return null; // no app allows a 1-leg slip
