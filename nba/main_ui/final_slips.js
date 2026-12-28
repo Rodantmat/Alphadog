@@ -39,7 +39,7 @@ export function playRow(r) {
 }
 
 // Underdog day cap: the builder's primary rows count first (UDBR before UDHR), then the book rows; a slip past the cap is left out. Other apps are not counted.
-export function capPrimary(rows) {
+export function capPrimary(rows, cap = UD_DAY_SLIPS) {
   let n = 0;
   const out = new Set();
   for (const r of [...rows.filter(x => !x.book), ...rows.filter(x => x.book)]) {
