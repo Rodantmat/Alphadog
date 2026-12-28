@@ -176,3 +176,10 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=identity-auto -f cmd="python ../ext/identity_guard.py --apply; python ../ext/single_ingredient.py --apply"
             echo "identity guard started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Fast lane for products users scanned without data, every 3 h
+        run: |
+          last=$(gh run list -R "$R" -w cpdb-ocr-tool.yml -L 40 --json displayTitle,createdAt -q '[.[]|select(.displayTitle=="cpdb-ocr-tool scan-rescue")][0].createdAt')
+          if [ -z "$last" ] || [ $(( $(date -u +%s) - $(date -u -d "$last" +%s) )) -ge 10800 ]; then
+            gh workflow run cpdb-ocr-tool.yml -R "$R" -f id=scan-rescue -f cmd="python ext/scan_rescue.py"
+            echo "scan rescue started" >> $GITHUB_STEP_SUMMARY
+          fi
