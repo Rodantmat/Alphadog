@@ -66,7 +66,7 @@ def main():
             bad.setdefault(ean, {}).update(c)
     print("AUDIT stored tables with label text", len(seen), "| with two readable columns", len(tested), "| contradicted", len(bad), flush=True)
     for ean, c in bad.items():
-        keys.update(c)
+        keys.update(list(c))
     print("AUDIT by nutrient", dict(keys), flush=True)
     for ean, c in list(bad.items())[:60]:
         print("  CONFLICT", ean, seen[ean][0][:44], seen[ean][1].get("source"), {k: v for k, v in c.items()}, flush=True)
