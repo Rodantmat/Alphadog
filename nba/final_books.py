@@ -189,7 +189,7 @@ def write(built):
         print(f"BOOKW|{d}|SKIP guard: " + "; ".join(why)); return
     have = conn.execute("select app, cand, legs, stake, payout_note from nba_score.final_slips where game_date=%s", (d,)).fetchall()
     if any(r[1].startswith("BK") for r in have) and not DRY: print(f"BOOKW|{d}|books already logged (first snapshot wins)"); return
-    prim = [(r[1], r[2], float(r[3])) for r in have if r[0] == "underdog" and str(r[4]).startswith("PRIMARY")]
+    prim = [(r[1], r[2], float(r[3])) for r in have if r[0] == "underdog" and str(r[4]).startswith("PRIMARY") and not r[1].startswith("X2_")]
     if not prim:   # nothing stored (dry date / builder made none): the builder's own plan, so the cap and the share rule see the same primary slips
         rows, _ = B.plan(conn, d, bt, log=lambda *a: None)
         prim = [(c, legs, float(st)) for n, app, c, sk, legs, note, st in rows if app == "underdog" and note.startswith("PRIMARY")]
