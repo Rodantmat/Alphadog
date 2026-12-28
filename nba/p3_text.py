@@ -134,7 +134,8 @@ def _x2_block(c, cfg, who, today):
         return nb + "Accumulated: " + ("0 units" if who == "friend" else "$0")
     y = max(r["d"] for r in rows)
     # Jon has no stake (units); the owner and Jessi: dollars at the unit the publisher stored on each slip
-    val = (lambda r: r["profit"]) if who == "friend" else (lambda r: r["stake"] * r["profit"])
+    cap = 3.0 if who == "jessi" else float("inf")      # Jessi never bets above $3 a slip (owner 2026-11-18, confirmed 2026-12-27)
+    val = (lambda r: r["profit"]) if who == "friend" else (lambda r: min(r["stake"], cap) * r["profit"])
     fmt = units_txt if who == "friend" else _money2
     lines, tot = ["Yesterday Results:"], 0.0
     for app, a in PAGE_KEY.items():
