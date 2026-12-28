@@ -1095,7 +1095,7 @@ async function buildHighHit(sql, cfg, url, version) {
         if (!r || u.has(k) || !(Number(r.m) > 1) || Number(r.m) > 1.85 || Number(l.estimated_hit_probability_0_100) < 56) continue;
         n++; pool.push(mkLeg(l, "fliff", { leg_factor: Number(r.m), tier: "R", game_label: r.matchup ? String(r.matchup).replace("@", " @ ") : undefined }));
       }
-    } else notes.push("Fliff backup bank: no Fliff Pick'Em board captured for the slate - the bank is empty.");
+    } else if (!x2) notes.push("Fliff backup bank: no Fliff Pick'Em board captured for the slate - the bank is empty.");
   } catch (e) { notes.push("Betr / Fliff backup banks could not be built: " + String(e && e.message || e)); }
   if (!slips.length) notes.unshift(slate.mode === "live" ? "No engine slips yet for today - the afternoon run builds them at 1:16 PM PT, or 29 minutes before the first tip when that is earlier; they appear here a few minutes later." : `No slips recorded for ${slate.date}.`);
   // UNITS ONLY ON TOP (owner 2026-11-02 14:05 PT: "remove all the description ... keep that hidden ... just put the units per app ...
