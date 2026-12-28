@@ -172,7 +172,7 @@ jobs:
           fi
           . "$RUNNER_TEMP/due.sh"
           if due consensus-auto 6; then
-            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=consensus-auto -f cmd="python ../ext/consensus_job.py apply; python ../ext/nutrition_complete_job.py --apply"
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=consensus-auto -f cmd="python ../ext/consensus_job.py apply; python ../ext/nutrition_complete_job.py --apply; python ../ext/column_audit.py --apply"
             echo "consensus started" >> $GITHUB_STEP_SUMMARY
           fi
       - name: New Colombian stores from the public web index (reads each published crawl once, newest first), every 12 h
