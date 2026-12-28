@@ -65,12 +65,18 @@ def code_leaks():
     return bad
 
 
+def NUT_FN(con):
+    """2026-12-28: a run started from an older copy of the code put the faulty nut_missing() back; counts fell from 10,226 to 630."""
+    return con.execute("select cpdb.nut_missing('{\"per_100\":{\"energy_kcal\":1,\"sugars_g\":1,\"saturated_fat_g\":1,\"sodium_mg\":1,\"protein_g\":1}}'::jsonb)").fetchone()[0]
+
+
 def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    fn = NUT_FN(con)
     con.execute(nut_rules.NUT_MISSING_SQL)
     con.execute("create table if not exists cpdb.leak_audit (at timestamptz not null default now(), key text not null, n bigint)")
     prev = dict(con.execute("select distinct on (key) key, n from cpdb.leak_audit order by key, at desc").fetchall())
-    out = {}
+    out = {"C2_shared_function_was_wrong": 0 if fn is False else 1}
     for key, sql in CHECKS.items():
         try:
             out[key] = con.execute(sql).fetchone()[0]
