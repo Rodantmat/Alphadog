@@ -1,10 +1,11 @@
 """Make the shared loader (repo colombia-product-db, not writable from here) touch only products whose listings are new.
 Until 2026-12-28 every load rebuilt all 191,000 products and re-read every store text: 12 minutes per load, blocking the readers.
 Usage: python patch_loader.py <path to load.py>"""
-import ast, sys
+import ast, os, sys
+HOURS = int(os.environ.get('LOAD_HOURS', '8'))
 p = sys.argv[1]; s = open(p, encoding="utf-8").read()
 # this load, anything another load left behind in the last 8 hours, and any barcode still missing from the catalog
-RECENT = ("ean IN (SELECT ean FROM cpdb.listings WHERE crawled_at > now() - interval '8 hours' UNION "
+RECENT = ("ean IN (SELECT ean FROM cpdb.listings WHERE crawled_at > now() - interval '%d hours' UNION " % HOURS +
           "SELECT x.ean FROM cpdb.listings x WHERE NOT EXISTS (SELECT 1 FROM cpdb.products y WHERE y.ean = x.ean))")
 pairs = [
     ("SELECT * FROM cpdb.listings WHERE cpdb.gtin_ok(ean)\n), best AS", f"SELECT * FROM cpdb.listings WHERE {RECENT} AND cpdb.gtin_ok(ean)\n), best AS"),

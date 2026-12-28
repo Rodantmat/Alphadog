@@ -1,4 +1,5 @@
 """Runs price_snapshot against a throwaway local Postgres (skipped where the server binaries are absent)."""
+import os; os.environ["PRICE_HOURS"] = "1000000"   # fixed dates below
 import glob, os, shutil, subprocess, sys, tempfile
 import pytest
 
