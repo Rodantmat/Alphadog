@@ -161,6 +161,11 @@ def evidence(blobs):
             if x.get("nutrition_per_100"):
                 x["_src"] = b["u"] + "a"; reads.append(x)
         v = r.get("v6") or {}
+        if v.get("lines"):
+            texts.append(v["lines"])
+            x = np2.parse(v["lines"])
+            if x.get("nutrition_per_100"):
+                x["_src"] = b["u"] + "b"; reads.append(x)
         if isinstance(v.get("nut_read"), dict):
             reads.append(dict(v["nut_read"], _src=b["u"] + "b"))
         elif isinstance(v.get("nutrition"), dict):

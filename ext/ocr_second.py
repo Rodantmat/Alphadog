@@ -66,14 +66,18 @@ PICK = r"""
 WITH shared AS MATERIALIZED (SELECT image_url FROM cpdb.label_reads GROUP BY image_url HAVING count(DISTINCT ean) > 6)
 SELECT p.ean, p.name, f.domain, p.ingredients IS NULL, cpdb.nut_missing(p.nutrition),
        (array_agg(json_build_array(r.image_url,
-          coalesce(r.result->>'ingredients_low_quality' = 'true' OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M', false),
+          coalesce(r.result->>'ingredients_low_quality' = 'true' OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M', false)
+            AND NOT coalesce(r.result->'v6' ? 'rv' AND r.result->'v6'->'tried' ? 'ing', false),
           coalesce(f.domain IN ('food','pet','supplement') OR r.result->>'nutrition_rejected' = 'true'
                    OR r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|tabla nutricional', false)
-            AND NOT coalesce(r.result->'v6'->'tried' ? 'nut', false))
+            AND NOT coalesce(r.result->'v6' ? 'lines', false))
           ORDER BY (r.result->>'ocr_text' ~* 'ngredient') DESC NULLS LAST, r.image_url))[1:6]
-FROM cpdb.label_reads r JOIN cpdb.products p USING (ean) LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
+FROM cpdb.label_reads r JOIN cpdb.products p USING (ean) LEFT JOIN cpdb.product_flags f ON f.ean = p.ean LEFT JOIN cpdb.price_summary ps ON ps.ean = p.ean
 WHERE r.model = 'ocr-v1' AND r.image_url NOT IN (SELECT image_url FROM shared) AND r.result->>'gate' IS NULL AND NOT (r.result ? 'error')
   AND (NOT (r.result ? 'v6')
+       -- tables read before the full rows were kept (2026-12-28): the old table parser lost most hard labels, read them once more
+       OR (cpdb.nut_missing(p.nutrition) AND NOT (r.result->'v6' ? 'lines') AND f.domain IN ('food','pet','supplement')
+           AND r.result->>'ocr_text' ~* 'nutrici|nutrition|calor|energ|grasa|carbohid|prote')
        -- 'rv' marks reads made since the word list reaches the workers; older failed ingredient attempts are repeated once
        OR (p.ingredients IS NULL AND NOT (r.result->'v6' ? 'rv') AND r.result->'v6'->'tried' ? 'ing' AND NOT (r.result->'v6' ? 'ingredients')
            AND coalesce(f.domain,'') NOT IN ('personal_care','cleaning','supplement')))
@@ -84,7 +88,7 @@ WHERE r.model = 'ocr-v1' AND r.image_url NOT IN (SELECT image_url FROM shared) A
                                    OR r.result->>'nutrition_rejected' = 'true'
                                    OR r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|tabla nutricional')))
 GROUP BY p.ean, p.name, f.domain
-ORDER BY bool_or(cpdb.nut_missing(p.nutrition) AND f.domain IN ('food','pet','supplement')) DESC NULLS LAST, bool_or(coalesce(r.result->>'ingredients_low_quality', r.result->>'nutrition_rejected') = 'true') DESC, md5(p.ean)
+ORDER BY max(coalesce(ps.n_stores, 0)) DESC, bool_or(cpdb.nut_missing(p.nutrition) AND f.domain IN ('food','pet','supplement')) DESC NULLS LAST, bool_or(coalesce(r.result->>'ingredients_low_quality', r.result->>'nutrition_rejected') = 'true') DESC, md5(p.ean)
 LIMIT %s
 """
 
@@ -123,8 +127,11 @@ def read(job):
                             v["ing_rejected"], v["conf"] = full[:1500], round(conf, 3)
                 if need_nut and has_nut:
                     r = ocr_block.read_nutrition(a)
+                    v["lines"] = r.pop("lines", "") or ""
+                    if r.get("new_read"):
+                        v["new_read"] = r["new_read"]
                     if r.get("nutrition_per_100"):
-                        v["nut_read"] = {k: r.get(k) for k in ("nutrition_per_100", "nutrition_per_serving", "serving_size", "serving_g", "per_100_derived_from_serving")}
+                        v["nut_read"] = {k: r.get(k) for k in ("nutrition_per_100", "nutrition_per_serving", "serving_size", "serving_g", "per_100_derived_from_serving", "proven")}
                     good = bool(r.get("nutrition_per_100")) and ob.plausible_rec(r, name)
                     if r.get("nutrition_per_100") and not good:
                         r_why["why"] = r.get("nutrition_rejected_reason") or "implausible"
