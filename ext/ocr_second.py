@@ -93,9 +93,15 @@ LIMIT %s
 """
 
 
+def print_of(a):
+    """256-bit look of a picture: stores share the same photo under other addresses, reading it five times proves nothing."""
+    g = cv2.resize(cv2.cvtColor(a, cv2.COLOR_BGR2GRAY) if a.ndim == 3 else a, (16, 16), interpolation=cv2.INTER_AREA)
+    return (g > g.mean()).flatten()
+
+
 def read(job):
     ean, name, dom, need_ing, need_nut, urls = job
-    lane, out = ob.lane_for(dom, name), []
+    lane, out, seen = ob.lane_for(dom, name), [], []
     for u, has_ing, has_nut in urls:
         if time.time() > DEADLINE or not (need_ing or need_nut):
             break
@@ -112,6 +118,13 @@ def read(job):
                 if "rejected" not in v:
                     v["error"] = "download"
             else:
+                fp = print_of(a)
+                twin = next((o for f0, o, kinds in seen if int((f0 != fp).sum()) <= 3 and (not has_nut or kinds[1]) and (not has_ing or kinds[0])), None)
+                if twin is not None:                       # the same picture from another store: same answer, no second vote
+                    v.update({k: x for k, x in twin.items() if k in ("lines", "nut_read", "new_read", "rejected", "incomplete", "ing_rejected")}, twin=True)
+                    has_ing = has_nut = False
+                else:
+                    seen.append((fp, v, (has_ing, has_nut)))
                 if need_ing and has_ing:
                     cand, crop, _ = ocr_block.read_ingredients(a, "small")
                     if cand:

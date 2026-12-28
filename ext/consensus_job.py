@@ -151,6 +151,8 @@ def evidence(blobs):
     for b in blobs or []:
         r = b["r"]; texts.append(b.get("t") or "")
         r["_src"] = b["u"] + "a"
+        if (r.get("v6") or {}).get("twin"):
+            continue                                   # the same picture under another address
         if r.get("nutrition_per_100"):
             reads.append(r)
         if NEWP and b.get("t"):
