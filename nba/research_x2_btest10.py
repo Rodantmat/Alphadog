@@ -71,6 +71,7 @@ def months(a=START, b="2027-01-01"):
 
 # ------------------------------------------------------------------ shared lookups
 NAMES, TEAM, LOG, LOGDAYS, PRICE = {}, {}, {}, set(), {}
+EVT = {}
 
 
 def lookups():
