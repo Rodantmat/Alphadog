@@ -270,7 +270,13 @@ def load_boards(app):
             if (d, lab, mk, pl, float(line)) in flags:
                 continue
             nk, pid = pid_of(pl)
-            if pid is None or (ct and ts and (ct - ts).total_seconds() < 300):
+            if ev not in EVT:
+                for e_, c_ in q("SELECT event_id, min(commence_time) FROM nba_market.board_snapshots WHERE game_date>=%s AND game_date<%s "
+                                "AND bookmaker IN ('underdog','draftkings','fanduel') AND commence_time IS NOT NULL GROUP BY 1", (a, b)):
+                    EVT[e_] = c_
+                EVT.setdefault(ev, None)
+            ct = ct or EVT[ev]
+            if pid is None or ct is None or ts is None or (ct - ts).total_seconds() < 300:
                 continue
             side = side[0]
             e = dict(line=float(line), m=float(m), ev=ev, ct=ct, ts=ts, nk=nk)
