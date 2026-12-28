@@ -91,6 +91,80 @@ function poolEdge(l){const e=Number(l&&l.edge_0_100);return Number.isFinite(e)?e
 //   SUB    - every other strategy: the next leg of its own ranked list (P1 / P4 / U11 / U2: the app's main list), then the shared pool
 const LEG_GONE_RULE={S7:'shrink',S8:'shrink',F6:'shrink',F7:'shrink',S9:'drop',S11:'drop',F10:'drop',NU6:'shrink',NF1:'shrink',NF2:'shrink',NF3:'shrink',NF4:'shrink',NF5:'shrink',NF6:'shrink',NF7:'shrink',NF8:'shrink',NF9:'shrink'};
 function legGoneRule(slip){if(slip&&slip.final_slip)return 'drop';const m=/^H_([A-Z]+\d+)_/.exec(String(slip&&slip.strategy||''));return m&&LEG_GONE_RULE[m[1]]||'sub'}
+// X2 SLIPS (X2_FALLBACK10_R1; x2Plan is the same plan as plan() of nba/x2_fallback.py, cross-tested): a gone leg takes the next leg of the slip's
+// OWN bank - a player in no slip of that set, a different game and team from every kept leg. Not enough substitutes: the structure the research ranks
+// best (UD Flex-4 -> 3-pick Flex, then 2-pick standard; PP 3-Power -> 2-pick Power; PP 4-Flex -> 3-pick Power, with at most one substitute once
+// two legs are gone), otherwise the slip is not played. No single-leg slips.
+const X2_PLAN={UV2:{shrink:{}},UVF4:{shrink:{'4,1,0':'F','4,2,1':'F','4,2,0':'S','3,1,0':'S'}},F2:{shrink:{}},F3:{shrink:{}},
+  PP3P:{shrink:{'3,1,0':'P','3,2,1':'P'}},PP4F:{shrink:{'4,1,0':'P','4,2,1':'P'},oneSubWhenTwoGone:true},S1:{shrink:{}}};
+const x2Pid=l=>String(l.mlb_player_id||l.player_id||l.pid);
+const x2Team=l=>{const t=l.x2team||l.team_id||l.team;return t==null?null:String(t)};
+function x2Plan(set,structure,legs,gone,bank,used,usable,subbed){
+  const rule=X2_PLAN[set],idx=[...gone].sort((a,b)=>a-b);
+  if(!idx.length)return {action:'keep',legs:[...legs],structure,subs:[],removed:[]};
+  const remain=legs.filter((l,i)=>!idx.includes(i));
+  let want=idx.length;
+  if(rule.oneSubWhenTwoGone&&legs.length===4&&idx.length===2)want=1;
+  if(rule.oneSubWhenTwoGone&&legs.length===4&&subbed)want=0;   // the slip already holds its one substitute
+  const taken=new Set([...(used||[]).map(String),...legs.map(x2Pid)]),subs=[];
+  const fits=(c,others)=>c.x2gm!=null&&x2Team(c)!=null&&others.every(l=>x2Pid(c)!==x2Pid(l)&&x2Team(c)!==String(x2Team(l))&&String(c.x2gm)!==String(l.x2gm));
+  for(const c of bank){
+    if(subs.length===want)break;
+    if(taken.has(x2Pid(c))||!fits(c,[...remain,...subs])||(usable&&!usable(c)))continue;
+    subs.push(c);taken.add(x2Pid(c));
+  }
+  const k=idx.length,s=subs.length,removed=idx.slice(s),next=[...legs],pairs=subs.map((c,j)=>[idx[j],c]);
+  for(const [i,c] of pairs)next[i]=c;
+  const out=next.filter((l,i)=>!removed.includes(i));
+  if(s===k&&out.length>=2)return {action:'sub',legs:out,structure,subs:pairs,removed:[]};
+  const letter=rule.shrink[[legs.length,k,s].join(',')];
+  if(letter&&out.length>=2)return {action:'shrink',legs:out,structure:letter+out.length,subs:pairs,removed};
+  return {action:'drop',legs:[...legs],structure,subs:[],removed:idx};
+}
+// goneNow: positions in slip.legs that have just gone. Applied to the legs as they stand (as each database recheck does).
+function x2Apply(slip,slipIdx,goneNow){
+  if(slip._legGoneDrop)return;
+  if(!slipSubs.has(slipIdx))slipSubs.set(slipIdx,new Map());
+  if(!slipUnchecked.has(slipIdx))slipUnchecked.set(slipIdx,new Set());
+  const x=slip.x2,un=slipUnchecked.get(slipIdx),subs=slipSubs.get(slipIdx),banned=slip._x2Banned||new Set();
+  const cur=slip.legs.map((l,i)=>i).filter(i=>!un.has(i)||goneNow.includes(i));
+  const legs=cur.map(i=>slip.legs[i]),gone=goneNow.map(i=>cur.indexOf(i)).filter(i=>i>=0);
+  if(!gone.length)return;
+  const orig=x.orig||null;
+  const subbed=legs.filter((l,i)=>!gone.includes(i)&&(l._x2sub||(orig&&!orig.includes(x2Pid(l))))).length;
+  const used=[...(x.used||[])],sides=new Map();
+  const note=(p,s)=>{if(!sides.has(p))sides.set(p,new Set());sides.get(p).add(s)};
+  for(const [p,s] of (x.sides||[]))note(String(p),s);
+  for(const s of (lastRawSlips||[]))for(const l of (s.legs||[])){note(x2Pid(l),String(l.selected_side||'').toLowerCase());if(s.x2&&s.x2.set===x.set&&s.source_key===slip.source_key)used.push(x2Pid(l))}
+  const bank=x.bank.map(id=>backupPool.find(l=>String(l.board_row_id)===String(id))).filter(Boolean);
+  const usable=c=>{
+    const side=String(c.selected_side||'').toLowerCase();
+    if(banned.has(String(c.board_row_id)))return false;
+    if([...(sides.get(x2Pid(c))||[])].some(s=>s!==side))return false;
+    if(slipsLive&&legStarted(c,Date.now()))return false;
+    return !ppChanged(c,slip);
+  };
+  const p=x2Plan(x.set,slip._x2Structure||x.structure,legs,gone,bank,used,usable,subbed);
+  for(const i of goneNow)un.add(i);
+  for(const [i,c] of p.subs){const sub=Object.assign({},c,{_x2sub:true});slip.legs.push(sub);subs.set(cur[i],sub)}   // a copy: the bank leg stays for another set's slips
+  if(p.action==='drop')slip._legGoneDrop=true;
+  if(p.action==='shrink'){
+    if(!slip._x2Before)slip._x2Before={entry_mode:slip.entry_mode,structure_label:slip.structure_label,slip_size:slip.slip_size};
+    const mode=p.structure.charAt(0)==='F'?'flex':'power';
+    slip._x2Structure=p.structure;slip._legGoneShrink=true;slip.entry_mode=mode;slip.slip_size=p.legs.length;
+    slip.structure_label=p.legs.length+'-pick '+nbaModeLabel(slip.source_key,mode);
+  }
+}
+// back to the slip as the server sent it (a leg was re-checked), then the plan again for what is still unchecked
+function x2Reset(slip,slipIdx){
+  const un=slipUnchecked.get(slipIdx)||new Set(),n=slip.legs.filter(l=>!l._x2sub).length;
+  for(let i=slip.legs.length-1;i>=0;i--)if(slip.legs[i]._x2sub)slip.legs.splice(i,1);
+  if(slipSubs.has(slipIdx))slipSubs.get(slipIdx).clear();
+  if(slip._x2Before){Object.assign(slip,slip._x2Before);delete slip._x2Before}
+  delete slip._x2Structure;slip._legGoneDrop=false;slip._legGoneShrink=false;
+  const still=[...un].filter(i=>i<n);un.clear();
+  if(still.length)x2Apply(slip,slipIdx,still);
+}
 function takeBestPoolLeg(keptLegs,slip,removed){
   {const rule=legGoneRule(slip);
    if(rule==='drop'){slip._legGoneDrop=true;return null}
