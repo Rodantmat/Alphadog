@@ -1,0 +1,56 @@
+"""Stored ingredient lists that run into other label text ('... sal. INSTRUCCIONES DE') or stop mid-phrase ('camarón y').
+1) cut at the first heading that never belongs to a list; keep the result only when it passes listing_ingredients_job.check_field.
+2) a list that still stops on a joining word is incomplete (it can miss an allergen): hidden and logged, so the readers look again.
+Everything is logged in cpdb.ingredients_fill_log with the old text. Usage: python ing_clean_stored.py [--apply]   Env: DATABASE_URL"""
+import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import listing_ingredients_job as j  # noqa: E402
+
+STOP = re.compile(r"""[\s.;,|*\[(]*(?:\binstrucciones\s+de\b|\btama[nñ]o\s+(?:de|por)\s+(?:la\s+)?porci|\bserving\s+size|\bservings?\s+per|\bcaracter[ií]sticas\s*:|\bbeneficios\b|\bfechas?\s+de\s+venc|\bver\s+(?:el\s+)?(?:envase|fecha|venc|en\s+mitades)|\b(?:producto\s+)?listo\s+(?:para|su)\b
+  |\bcons[eé]rvese\b|\bconservar\s+en\b|\bmantener\s+(?:en|refrig)|\balmacenar\b|\bdespu[eé]s\s+de\s+abi?erto|\buna\s+vez\s+abierto|\bempacado\s+(?:por|y\b)|\bn[uú]mero\s+de\b|\bhecho\s+en\b|\bmade\s+in\b|\bmodo\s+de\s+(?:uso|empleo|prep)|\bpreparaci[oó]n\s*:|\binformaci[oó]n\s+nutricional
+  |\blas\s+grasas\s+reportadas|\bcontraindicaciones\b|\badvertencias?\b|\bpreguntas\s+frecuentes|\btabla\s+nutricional|\benvasado\s+en\b|\bl[ií]nea\s+de\s+(?:servicio|atenci)|\bregistro\s+sanitario|\bagite?se\s+antes)""", re.I | re.X)
+HANG = re.compile(r"[ ,(](?:de|del|y|o|con|sin|la|el|los|las|en|para|por)[ .,;:\-]*$", re.I)
+WHERE_SQL = r"p.ingredients ~* '[ ,(](de|del|y|o|con|sin|la|el|los|las|en|para|por)[ .,;:-]*$' OR p.ingredients ~* '(instrucciones de|tama[nñ]o (de|por) (la )?porci|serving size|caracter[ií]sticas *:|fechas? de venc|listo para|cons[eé]rvese|conservar en|una vez abierto|n[uú]mero de porciones|informaci[oó]n nutricional|preguntas frecuentes|tabla nutricional|l[ií]nea de (servicio|atenci)|registro sanitario|contraindicaciones|modo de (uso|empleo|prep))'"
+
+
+def cut(t):
+    t = re.sub(r"^\W*(?:s:|/?\s*ingredients?\s*:)\s*", "", t, flags=re.I)
+    m = STOP.search(t, 3)
+    return (t[:m.start()] if m else t).strip(" .,;:-|*¢©@[(")
+
+
+def verdict(t, name, dom):
+    """-> ('ok'|'trim'|'hide'|'leave', new text)"""
+    new = cut(t)
+    hang = bool(HANG.search(new)) or new.count("(") > new.count(")") + 1
+    if new != t.strip(" .,;:-|*") and not hang and len(new) >= 3:
+        got, why = j.check_field(new, name, dom)
+        if got:
+            return "trim", got
+    if HANG.search(t):
+        return "hide", None
+    return "leave", None
+
+
+def main():
+    import psycopg
+    con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    j.VOCAB.update(w for (w,) in con.execute(r"""SELECT w FROM (SELECT DISTINCT ean, w FROM cpdb.products, regexp_split_to_table(lower(cpdb.unaccent_safe(ingredients)), '[^a-z]+') w
+        WHERE ingredients IS NOT NULL AND length(w) >= 3) x GROUP BY w HAVING count(*) >= 3""").fetchall())
+    rows = con.execute(f"SELECT p.ean, p.name, p.ingredients, coalesce(f.domain,'other') FROM cpdb.products p LEFT JOIN cpdb.product_flags f USING (ean) WHERE p.ingredients IS NOT NULL AND ({WHERE_SQL})").fetchall()
+    n = {}
+    for ean, name, ing, dom in rows:
+        v, new = verdict(ing, name or "", dom)
+        n[v] = n.get(v, 0) + 1
+        if v in ("trim", "hide", "leave") and n[v] <= 14:
+            print("CLEAN", v, ean, (name or "")[:30], "||", (new or ing)[-150:].replace("\n", " "), flush=True)
+        if "--apply" in sys.argv and v in ("trim", "hide"):
+            with con.transaction():
+                if con.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s AND ingredients=%s", (new, ean, ing)).rowcount:
+                    con.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key, applied_at) VALUES (%s,%s,%s,'clean',%s,now())",
+                                (ean, ing, new, "trim" if v == "trim" else "hidden:cut_off"))
+    print("CLEAN total", len(rows), n, "applied" if "--apply" in sys.argv else "dry", flush=True)
+
+
+if __name__ == "__main__":
+    main()

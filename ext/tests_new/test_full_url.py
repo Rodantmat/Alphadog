@@ -2,7 +2,7 @@ import os, re, sys
 import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 pytest.importorskip("cv2")
-sys.argv, _a = [sys.argv[0]], sys.argv
+_a, sys.argv = sys.argv, ["x", "0", "1", "1", "1"]
 from ocr_batch import full_url as f  # noqa: E402
 sys.argv = _a
 
