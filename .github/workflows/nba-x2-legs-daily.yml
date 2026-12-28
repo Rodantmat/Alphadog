@@ -138,6 +138,13 @@ jobs:
           XD_MODE: ${{ steps.m.outputs.mode }}
           XD_DATES: ${{ github.event.inputs.dates }}
         run: python -u nba/x2_legs_daily.py
+      # the settlement was just written: grade the slips the owner saved from X2_ rows (every other saved slip keeps its own schedule)
+      - name: Grade the saved X2 slips
+        if: ${{ !cancelled() && steps.m.outputs.go == '1' && steps.m.outputs.mode == 'grade' }}
+        continue-on-error: true
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -u nba/placed_grade.py
       # the workflow stays open for the Fliff pass, so its completion would start the scoring late: start it now
       - name: Start the scoring of the legs stored so far
         if: steps.run.outputs.fliff == 'yes' && steps.run.outputs.check != 'yes'
