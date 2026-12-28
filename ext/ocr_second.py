@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cv2, psycopg  # noqa: E401,E402
 import ocr_batch as ob  # noqa: E402
 import ocr_block  # noqa: E402
+from single_ingredient import single  # noqa: E402
 cv2.setNumThreads(1)
 
 SHARD, NSH, MAXP = int(ARGS[0]), int(ARGS[1]), int(ARGS[2])
@@ -115,6 +116,9 @@ def read(job):
                         if ocr_block.strict(text, crop[0][0] if crop else None, conf, ob.VOCAB, lane) and ob.good_ingredients(text, lane):
                             ing, need_ing = text, False
                             v["ingredients"], v["conf"] = text, round(conf, 3)
+                        elif conf >= 0.93 and dom == "food" and single(full, name):
+                            ing, need_ing = single(full, name), False
+                            v["ingredients"], v["conf"], v["single"] = ing, round(conf, 3), True
                         else:
                             v["ing_rejected"], v["conf"] = full[:1500], round(conf, 3)
                 if need_nut and has_nut:
