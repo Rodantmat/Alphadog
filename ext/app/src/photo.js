@@ -5,8 +5,8 @@ export const urlHash = (u) => createHash("sha1").update(String(u), "utf8").diges
 export const photoKey = (h) => `p/${h.slice(0, 2)}/${h}`;
 
 // Sites that refused our downloads are not fetched from here either.
-const REFUSED = new Set(["d38xrv9kw7sg9s.cloudfront.net", "www.flamingo.com.co", "zenu.com.co", "www.krika.co", "www.marimontcuidaonline.com", "festival.com.co", "www.fontainesante.com", "www.farmaciaonlinemarimon.es",
-  "cavastowns.com", "riovet.es"]);
+const REFUSED = ["acidmantle.com.co", "agrocampo.com.co", "alimentosdoria.com", "cafelabastilla.com", "cavastowns.com", "cdn.ultrafarma.com.br", "chocolatecorona.com", "chocolatesjet.com", "colcafe.com", "colgatepalmolive.com", "d38xrv9kw7sg9s.cloudfront.net", "de2kqc9pq55cj.cloudfront.net", "ecofarma.co", "ecofarmacias.cl", "farmaciadelmercat.es", "farmaciaolmos.es", "farmaciaonlinemarimon.es", "farmaciasenante.com", "farmacosta.com.co", "farmalisto.com.co", "festival.com.co", "flamingo.com.co", "fontainesante.com", "krika.co", "laika.com.co", "marimontcuidaonline.com", "movil.farmaciasguadalajara.com", "ranchera.com.co", "redbull.com", "resources.sanborns.com.mx", "riovet.es", "saltinnoel.com.co", "saludmarket.com.co", "soriana.com", "tienda.farmaciacarol.com", "tosh.com.co", "vitau.mx", "wella.com", "zenu.com.co"];
+export const isRefused = (host) => { const h = String(host).toLowerCase().replace(/^www\./, ""); return REFUSED.some((r) => h === r || h.endsWith("." + r)); };
 const MAX = 3 * 1024 * 1024;
 
 function imageType(b) {
@@ -37,7 +37,7 @@ export async function photo(env, url, { openSql, fetch, execCtx, limit }) {
     const link = p?.[`img${m[2]}`];
     if (!link || urlHash(link) !== h) return missing();
     const src = new URL(link);
-    if (!/^https?:$/.test(src.protocol) || REFUSED.has(src.hostname)) return missing();
+    if (!/^https?:$/.test(src.protocol) || isRefused(src.hostname)) return missing();
     const r = await fetch(link, { signal: AbortSignal.timeout(15000) });
     if (!r.ok || Number(r.headers.get("content-length") || 0) > MAX) return missing();
     const bytes = new Uint8Array(await r.arrayBuffer());

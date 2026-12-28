@@ -236,3 +236,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 ## 2026-12-27 21:25 UTC
 - Checked the other scheduled fetchers: gemini_source_finder did not read the refused/blocked lists (gemfinder-auto ran 21:01 without them); ocr_batch/ocr_second read only the txt file, not registry 'blocked'. Fixed all three and tested with fake responses (no requests to listed sites; source finder stops a site at 401/403/429).
 - 21:17 check: OCR 52170924533 running (15:13 run succeeded), discovery-auto running, autopilot re-dispatched, waiting queue 163 (no second reader). Ingredients 31,646 (+76), nutrition 12,852 (+1), products 191,572. eanimg-wide 27000 still running.
+
+## 2026-12-28 00:10 UTC
+- Owner: pictures go to our own storage, nothing is dropped. Links from saludmarket/farmalisto/farmacosta and any stored copies are kept; no new downloads from them.
+- photo.js now blocks the whole refused_hosts list (www/subdomain aware); 250 tests pass; NOT deployed.
+- Gap: since the laptop copy finished, a new picture is stored in R2 only when first viewed. Copier to be built.
+- Not deployed: location price + fallbacks, iOS 1.2.0 (run 52065948258), this photo.js change.

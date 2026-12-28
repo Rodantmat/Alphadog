@@ -34,3 +34,11 @@ describe("photo", () => {
     expect((await photo({ PHOTOS: bucket() }, new URL("https://app.example/photo/abc/1?v=1"), {})).status).toBe(404);
   });
 });
+
+import { isRefused } from "../src/photo.js";
+describe("sites that refused us", () => {
+  it("matches with or without www and on subdomains", () => {
+    for (const h of ["saludmarket.com.co", "www.farmalisto.com.co", "img.farmacosta.com.co"]) expect(isRefused(h)).toBe(true);
+    expect(isRefused("images.openfoodfacts.org")).toBe(false);
+  });
+});
