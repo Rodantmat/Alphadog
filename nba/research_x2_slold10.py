@@ -15,9 +15,12 @@ import sys
 import time
 import traceback
 
-os.environ["FL_APP"] = "sleeper"; os.environ["FL_NOSTART"] = "1"; os.environ.setdefault("ST_APP", "sleeper")
-for pkg in ("lightgbm", "scikit-learn"):
-    subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=False)
+PHASE = os.environ.get("SL_PHASE", "")             # parent runs x2, rules, ns as separate processes (clean imports, as production does)
+if PHASE == "ns":
+    os.environ["FL_APP"] = "sleeper"; os.environ["FL_NOSTART"] = "1"; os.environ.setdefault("ST_APP", "sleeper")
+elif not PHASE:
+    for pkg in ("lightgbm", "scikit-learn"):
+        subprocess.run([sys.executable, "-m", "pip", "install", "-q", pkg], check=False)
 import numpy as np
 import pandas as pd
 import psycopg
@@ -48,6 +51,9 @@ def _cached(sql, con, *a, **kw):
 pd.read_sql = _cached
 
 import research_x2_pricing as PR
+if PHASE == "ns":                                    # production order: final_live first (it sets the model env), then the engines
+    import final_live as FL
+    import final_live_slip_engine as FE
 import sleeper_live_slip_engine as SL
 
 
@@ -66,6 +72,15 @@ C = connect(True)
 W.execute("""CREATE TABLE IF NOT EXISTS nba_research.x2_slold10_out (src text, strategy text, game_date date, n int, k int, st text,
              legs jsonb, hits int, voids int, pay_c float8, pay_cons float8, pay_prod float8, extra jsonb)""")
 W.commit()
+if not PHASE:
+    W.execute("DELETE FROM nba_research.x2_slold10_out WHERE src IN ('prod_code','x2rank','null','err','prog')"); W.commit()
+    for ph in ("x2", "rules", "ns"):
+        r = subprocess.run([sys.executable, "-u", os.path.abspath(__file__)], env=dict(os.environ, SL_PHASE=ph))
+        print("SLOLD|phase", ph, "exit", r.returncode, flush=True)
+        W.execute("INSERT INTO nba_research.x2_slold10_out (src,strategy,k) VALUES ('prog',%s,%s)", ("exit_" + ph, r.returncode)); W.commit()
+    sys.exit(0)
+_bonus, FEV, FRAT = SL.pricing(C)                    # loads the current Flex share model (FLEX_SHARE)
+C.rollback()
 
 # ---------------------------------------------------------------- official settlement
 SET = {}
@@ -114,7 +129,7 @@ def price(legs, st):
     if st == "max" or n == 2:
         c = math.prod(ms) * PR.SL_MAX_BONUS.get(n, 1.0) if h == n else 0.0
     else:
-        c = float(SL.flex_tiers(ms, PR.SL_FLEX_EV, {}).get(h, 0.0))
+        c = float(SL.flex_tiers(ms, FEV, FRAT).get(h, 0.0))
     return a, b, c
 
 
@@ -180,8 +195,6 @@ def day_list():
 
 DAYS = day_list()
 log("days", len(DAYS), DAYS[0], DAYS[-1])
-W.execute("DELETE FROM nba_research.x2_slold10_out WHERE src IN ('prod_code','x2rank','null')"); W.commit()
-
 errs = {}
 
 
@@ -193,20 +206,25 @@ def guard(tag, d, fn):
         errs.setdefault(tag, []).append(str(d))
         if len(errs[tag]) <= 2:
             log("ERR", tag, d, type(e).__name__, str(e)[:200]); traceback.print_exc()
+            W.rollback()
+            W.execute("INSERT INTO nba_research.x2_slold10_out (src,strategy,game_date,extra) VALUES ('err',%s,%s,%s)",
+                      (tag, str(d), json.dumps({"tb": traceback.format_exc()[-1800:]})))
+            W.commit()
     else:
         C.rollback()
 
 
 # ---------------------------------------------------------------- S_ALL, S_T1, S_C/B/D/F (the production builders)
-import roi_app_live_slip_engine as RA
+if PHASE in ("rules", "ns"):
+    import roi_app_live_slip_engine as RA
 
 
 def do_all(day, d):
-    cand, n_legs = SL.all_candidates(C, day, SL.ALL_RULE)
     slips, _ = SL.build_all(C, day, SL.ALL_RULE)
+    cand = SL.LAST["ALL"]
     pool = [norm(d, l) for l in cand]
     for j, s in enumerate(slips):
-        emit("prod_code", "S_ALL_5flex", d, j + 1, "flex", [norm(d, l) for l in s], {"pool": len(cand), "nlegs": n_legs})
+        emit("prod_code", "S_ALL_5flex", d, j + 1, "flex", [norm(d, l) for l in s], {"pool": len(cand)})
         null_draw("S_ALL_5flex", pool, 5, "flex", 1, d)
 
 
@@ -240,14 +258,6 @@ def do_roi(day, d):
 
 
 # ---------------------------------------------------------------- H_NS101..112 (the final-set live twin)
-def setup_ns():
-    global FE, FL
-    import final_live_slip_engine as FE_
-    import final_live as FL_
-    FE, FL = FE_, FL_
-    FL.HALF_ONLY = True
-
-
 def do_ns(day, d):
     fr, ev = FE.live_frame(C, day, FL)
     if fr is None or not len(fr):
@@ -298,13 +308,21 @@ def do_ns(day, d):
 # ---------------------------------------------------------------- x2 rankers: same structures
 def x2rank():
     cur = []
-    for day in DAYS:                                    # one slate at a time (the view is slow over a whole season)
-        cur += C.execute("""SELECT v.game_date::text, l.player_id::text, v.prop, v.line::float8, v.side, l.mult::float8, l.team, l.game_id, v.p_win::float8
-                           FROM (SELECT * FROM nba_research.x2_final2_v WHERE game_date = %s AND app='sleeper') v
-                           JOIN (SELECT * FROM nba_research.x2_legs WHERE game_date = %s AND app='sleeper' AND side_status=1 AND coalesce(special,0)=0 AND mult > 1) l
-                             ON l.name_key=v.name_key AND l.prop=v.prop AND l.line=v.line AND l.side=v.side
-                           WHERE v.p_win IS NOT NULL""", (day, day)).fetchall()
+    months = sorted({str(x)[:7] for x in DAYS})
+    for mo in months:
+        ds = [x for x in DAYS if str(x).startswith(mo)]
+        l = C.execute("""SELECT game_date::text, player_id::text, name_key, prop, line::float8, side, mult::float8, team, game_id FROM nba_research.x2_legs
+                         WHERE app='sleeper' AND game_date BETWEEN %s AND %s AND side_status=1 AND coalesce(special,0)=0 AND mult > 1""", (ds[0], ds[-1])).fetchall()
+        sc = C.execute("""SELECT s.game_date::text, n.name_key, p.prop, s.line::float8, s.side::text, s.p_win::float8 FROM nba_research.x2_final2_scores s
+                          JOIN nba_research.x2_final2_names n USING (nk_id) JOIN nba_research.x2_final2_props p USING (prop_id)
+                          WHERE s.app = 2 AND s.game_date BETWEEN %s AND %s AND s.p_win IS NOT NULL""", (ds[0], ds[-1])).fetchall()
         C.rollback()
+        P = {(g, nk, pr, round(ln, 2), sd): pw for g, nk, pr, ln, sd, pw in sc}
+        for g, pid, nk, pr, ln, sd, m, team, gid in l:
+            pw = P.get((g, nk, pr, round(ln, 2), sd))
+            if pw is not None:
+                cur.append((g, pid, pr, ln, sd, m, team, gid, pw))
+        log("x2", mo, "legs", len(l), "scores", len(sc), "joined so far", len(cur))
     by = {}
     for d, pid, prop, line, side, m, team, gid, p in cur:
         by.setdefault(d, []).append(dict(pid=pid, prop=prop, line=line, side=side, mult=m, team=team, game_id=gid, p=p))
@@ -329,11 +347,10 @@ def x2rank():
                         leg = [dict(l, res=outcome(d, l["pid"], l["prop"], l["line"], l["side"])) for l in s]
                         emit("x2rank", "%s_%d%s" % (rk, k, st), d, j + 1, st, leg)
         # null: random playable legs of the day, same structures
-        if RNG.random() >= 0:
-            pool = [dict(l, res=outcome(d, l["pid"], l["prop"], l["line"], l["side"])) for l in legs]
-            for st, ks in (("max", (2, 3, 4, 5, 6)), ("flex", (3, 4, 5, 6))):
-                for k in ks:
-                    null_draw("x2random_%d%s" % (k, st), pool, k, st, 1, d)
+        pool = [dict(l, res=outcome(d, l["pid"], l["prop"], l["line"], l["side"])) for l in legs]
+        for st, ks in (("max", (2, 3, 4, 5, 6)), ("flex", (3, 4, 5, 6))):
+            for k in ks:
+                null_draw("x2random_%d%s" % (k, st), pool, k, st, 1, d)
         flush()
     write_null(); NULL.clear()
 
@@ -348,21 +365,28 @@ def write_null():
     flush()
 
 
-log("S_ALL / S_T1 / roi rules")
-for day in DAYS:
-    d = str(day)
-    guard("S_ALL", d, lambda: do_all(day, d))
-    guard("S_T1", d, lambda: do_t1(day, d))
-    guard("ROI", d, lambda: do_roi(day, d))
-flush(); write_null(); NULL.clear()
-log("price source", NSRC, "errors", {k: (len(v), v[:6]) for k, v in errs.items()})
-guard("X2RANK", END, x2rank)
-setup_ns()
-log("H_NS rebuild")
-for i, day in enumerate(DAYS):
-    d = str(day)
-    guard("NS", d, lambda: do_ns(day, d))
-    flush()
-    log("NS done", d)
-write_null()
-log("DONE price source", NSRC, "errors", {k: (len(v), v[:8]) for k, v in errs.items()})
+def prog(tag, d):
+    W.execute("INSERT INTO nba_research.x2_slold10_out (src,strategy,game_date) VALUES ('prog',%s,%s)", (tag, str(d))); W.commit()
+
+
+def run_rules():
+    for day in DAYS:
+        d = str(day)
+        guard("S_ALL", d, lambda: do_all(day, d))
+        guard("S_T1", d, lambda: do_t1(day, d))
+        guard("ROI", d, lambda: do_roi(day, d))
+        flush(); prog("rules", d); log("rules done", d)
+    write_null()
+
+
+def run_ns():
+    FL.HALF_ONLY = True
+    for day in DAYS:
+        d = str(day)
+        guard("NS", d, lambda: do_ns(day, d))
+        flush(); prog("ns", d); log("NS done", d)
+    write_null()
+
+
+{"x2": lambda: guard("X2RANK", END, x2rank), "rules": run_rules, "ns": run_ns}[PHASE]()
+log("DONE", PHASE, "price source", NSRC, "errors", {k: (len(v), v[:8]) for k, v in errs.items()})
