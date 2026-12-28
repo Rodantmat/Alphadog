@@ -47,7 +47,7 @@ def main():
             jobs += cur.fetchall()
     print("sample:", len(jobs), flush=True)
     stats, t0, shown = {}, time.time(), 0
-    with cf.ProcessPoolExecutor(4) as ex:
+    with ob.pool(4) as ex:
         for job, out in ex.map(one, jobs, chunksize=2):
             key = ("old" if job[4] else "new") + ":" + ("food" if job[3] in ("food", "supplement", "pet") else "care")
             s = stats.setdefault(key, {"n": 0, "unreadable": 0, "gain_nut": 0, "gain_nut_complete": 0, "gain_ing": 0, "any_gain": 0})

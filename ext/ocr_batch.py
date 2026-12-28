@@ -196,6 +196,23 @@ def build_vocab(cur):
     print("ingredient vocabulary:", len(VOCAB), flush=True)
 
 
+def init_worker(vocab, refused):
+    """Runs in every worker process. Python 3.14 starts workers WITHOUT copying the parent's globals: until 2026-12-28 the
+    second reader's workers had an empty word list and rejected every food ingredient list (7 kept of 5,256 tried)."""
+    global WORD
+    WORD = re.compile(r"[a-z]{3,}")
+    VOCAB.update(vocab)
+    REFUSED.update(refused)
+    if len(VOCAB) < 500 or not REFUSED:
+        raise RuntimeError(f"worker started without its word list ({len(VOCAB)}) or blocked-site list ({len(REFUSED)})")
+
+
+def pool(workers=None):
+    """The only way to start reader workers: state is handed over explicitly and checked."""
+    return cf.ProcessPoolExecutor(workers or int(os.environ.get("WORKERS", "4")), initializer=init_worker,
+                                  initargs=(frozenset(VOCAB), frozenset(REFUSED)))
+
+
 def norm_words(t):
     import unicodedata
     t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
@@ -549,7 +566,7 @@ def main():
     lane_of = {j[0]: j[2] for j in jobs}                      # equal-share audit: images read per lane in the DONE line
     lane_images = {}
     t0 = time.time()
-    with cf.ProcessPoolExecutor(int(os.environ.get("WORKERS", "4"))) as ex:
+    with pool() as ex:
         for i, res in enumerate(ex.map(read, jobs, chunksize=2)):
             for ean, url, r in res:
                 stats["images"] += 1

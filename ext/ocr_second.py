@@ -67,10 +67,15 @@ SELECT p.ean, p.name, f.domain, p.ingredients IS NULL, cpdb.nut_missing(p.nutrit
        (array_agg(json_build_array(r.image_url,
           coalesce(r.result->>'ingredients_low_quality' = 'true' OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M', false),
           coalesce(f.domain IN ('food','pet','supplement') OR r.result->>'nutrition_rejected' = 'true'
-                   OR r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|tabla nutricional', false))
+                   OR r.result->>'ocr_text' ~* 'informaci.n nutricional|nutrition facts|tabla nutricional', false)
+            AND NOT coalesce(r.result->'v6'->'tried' ? 'nut', false))
           ORDER BY (r.result->>'ocr_text' ~* 'ngredient') DESC NULLS LAST, r.image_url))[1:6]
 FROM cpdb.label_reads r JOIN cpdb.products p USING (ean) LEFT JOIN cpdb.product_flags f ON f.ean = p.ean
-WHERE r.model = 'ocr-v1' AND r.image_url NOT IN (SELECT image_url FROM shared) AND r.result->>'gate' IS NULL AND NOT (r.result ? 'error') AND NOT (r.result ? 'v6')
+WHERE r.model = 'ocr-v1' AND r.image_url NOT IN (SELECT image_url FROM shared) AND r.result->>'gate' IS NULL AND NOT (r.result ? 'error')
+  AND (NOT (r.result ? 'v6')
+       -- 'rv' marks reads made since the word list reaches the workers; older failed ingredient attempts are repeated once
+       OR (p.ingredients IS NULL AND NOT (r.result->'v6' ? 'rv') AND r.result->'v6'->'tried' ? 'ing' AND NOT (r.result->'v6' ? 'ingredients')
+           AND coalesce(f.domain,'') NOT IN ('personal_care','cleaning','supplement')))
   AND (hashtext(p.ean) & 2147483647) %% %s = %s
   AND ((p.ingredients IS NULL AND (r.result->>'ingredients_low_quality' = 'true'
                                    OR r.result->>'ocr_text' ~* 'ngredi|composici|composition|\minci\M'))
@@ -91,7 +96,7 @@ def read(job):
             break
         if not ((need_ing and has_ing) or (need_nut and has_nut)):
             continue
-        t0, v, ing, nut = time.time(), {}, None, None
+        t0, v, ing, nut, r_why = time.time(), {}, None, None, {}
         try:
             if foreign_barcode(u, ean):
                 v["rejected"] = "foreign_barcode"
@@ -110,9 +115,16 @@ def read(job):
                         if ocr_block.strict(text, crop[0][0] if crop else None, conf, ob.VOCAB, lane) and ob.good_ingredients(text, lane):
                             ing, need_ing = text, False
                             v["ingredients"], v["conf"] = text, round(conf, 3)
+                        else:
+                            v["ing_rejected"], v["conf"] = full[:1500], round(conf, 3)
                 if need_nut and has_nut:
                     r = ocr_block.read_nutrition(a)
-                    if r.get("nutrition_per_100") and ob.plausible_rec(r, name):
+                    if r.get("nutrition_per_100"):
+                        v["nut_read"] = {k: r.get(k) for k in ("nutrition_per_100", "nutrition_per_serving", "serving_size", "serving_g", "per_100_derived_from_serving")}
+                    good = bool(r.get("nutrition_per_100")) and ob.plausible_rec(r, name)
+                    if r.get("nutrition_per_100") and not good:
+                        r_why["why"] = r.get("nutrition_rejected_reason") or "implausible"
+                    if good:
                         per100 = ob.clean_per100(r["nutrition_per_100"], name, r)
                         why = column_reason(per100, r.get("nutrition_per_serving"),
                                             serving_grams(r.get("serving_size"), r.get("serving_g")))
@@ -130,6 +142,9 @@ def read(job):
         except Exception as e:  # never stop the batch
             v["error"] = str(e)[:200]
         v["secs"] = round(time.time() - t0, 1)
+        if r_why.get("why"):
+            v.setdefault("rejected", r_why["why"])
+        v["rv"] = 2
         v["tried"] = [k for k, on in (("ing", has_ing), ("nut", has_nut)) if on]
         out.append((u, v, ing, nut))
     return ean, out
@@ -146,7 +161,7 @@ def main():
     print(f"second reader shard {SHARD}/{NSH}: {len(jobs)} products", flush=True)
     stats = {"products": 0, "images": 0, "ing": 0, "nut": 0}
     t0 = time.time()
-    with cf.ProcessPoolExecutor(int(os.environ.get("WORKERS", "4"))) as ex:
+    with ob.pool() as ex:
         for fut in cf.as_completed([ex.submit(read, j) for j in jobs]):
             ean, out = fut.result()
             stats["products"] += bool(out)

@@ -42,6 +42,10 @@ CHECKS = {
             or (cpdb.nut_missing(p.nutrition) and (f.domain in ('food','pet','supplement') or r.result->>'nutrition_rejected' = 'true')))""",
     "L10_scans_by_users_still_without_data": """select count(*) from cpdb.scan_misses m left join cpdb.products p using (ean)
         left join cpdb.product_flags f using (ean) where p.ean is null or p.ingredients is null or (f.domain = 'food' and cpdb.nut_missing(p.nutrition))""",
+    "Y1_food_ingredient_reads": """select count(*) from cpdb.label_reads r join cpdb.product_flags f using (ean)
+        where f.domain = 'food' and r.result->'v6' ? 'rv' and r.result->'v6'->'tried' ? 'ing'""",
+    "Y2_of_which_kept": """select count(*) from cpdb.label_reads r join cpdb.product_flags f using (ean)
+        where f.domain = 'food' and r.result->'v6' ? 'rv' and r.result->'v6' ? 'ingredients'""",
     "L11_pictures_not_in_our_storage": "select count(*) from cpdb.photo_copy where why not in ('stored','saved')",
 }
 # scripts allowed to look at the raw column (they implement or audit the rule, or only report)
