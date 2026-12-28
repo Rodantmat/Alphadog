@@ -19,7 +19,7 @@ DEAD = len(sys.argv) > 5 and sys.argv[5] == "dead"
 HERE = os.path.dirname(os.path.abspath(__file__))
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
 DB = os.environ["DATABASE_URL"]
-DENY = re.compile(r"rappi|mercadolibre|amazon|farmatodo|drogueriasanjorge|fitia|exito\.com|carulla\.com|zapatoca|pricesmart|"
+DENY = re.compile(r"sex-?shop|lovestore|erotic|juguetesex|placer|rappi|mercadolibre|amazon|farmatodo|drogueriasanjorge|fitia|exito\.com|carulla\.com|zapatoca|pricesmart|"
                   r"surtimax|superinter|recetas", re.I)
 # '[.]co[[:>:]]' style kept free of dollar signs: the repo patch tool expands them
 CO = r"(right(domain, 3) = '.co' or domain ~* 'colombia|medellin|bogota' or origin is not distinct from 'lane-co')"

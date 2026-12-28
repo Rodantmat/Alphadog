@@ -27,7 +27,7 @@ MAX_CRAWL = int(sys.argv[3]) if len(sys.argv) > 3 else 8
 PAGES = int(sys.argv[4]) if len(sys.argv) > 4 else 6000
 HERE = os.path.dirname(os.path.abspath(__file__))
 # never crawled: terms forbid it, they block bots, or they are not product sources
-DENY = re.compile(r"rappi|mercadolibre|mlstatic|amazon|facebook|instagram|tiktok|youtube|pinterest|twitter|x\.com|google|gstatic|"
+DENY = re.compile(r"sex-?shop|lovestore|erotic|juguetesex|placer|rappi|mercadolibre|mlstatic|amazon|facebook|instagram|tiktok|youtube|pinterest|twitter|x\.com|google|gstatic|"
                   r"googleapis|bing|wikipedia|fitia|farmatodo|drogueriasanjorge|incibeauty|openfoodfacts|vtexassets|vteximg|"
                   r"cloudfront|shopify\.com|wp\.com|uber\.com|walmartimages|cdn\.|lookaside|reddit|scribd|pdfcoffee|exito\.com|"
                   r"carulla\.com|zapatoca|comapan|pidecolanta|netsuite\.com", re.I)
@@ -109,6 +109,9 @@ for d, _ in due:   # claim first, so a parallel discovery run never crawls the s
     q("update cpdb.domain_registry set last_crawled=now() where domain=%s", (d,))
 
 
+ADULT = re.compile(r"vibrador|dildo|consolador|masturbador|anal\b|plug\b|clitor|fetish|bondage|lencer[ií]a|er[oó]tic|sexual|lubricante|bdsm|strap|succionador|body ?stocking|pene\b", re.I)
+
+
 def crawl(d, rx):
     sid = "dl_" + re.sub(r"[^a-z0-9]+", "_", d)[:40]
     try:
@@ -121,6 +124,10 @@ def crawl(d, rx):
         return
     import gzip
     recs = [json.loads(l) for l in gzip.open(f, "rt", encoding="utf-8")]
+    adult = sum(bool(ADULT.search(r.get("name") or "")) for r in recs)
+    if len(recs) >= 20 and adult >= 0.12 * len(recs):      # out of scope for a family app: never loaded
+        os.remove(f); q("update cpdb.domain_registry set status='blocked', note=%s where domain=%s", (f"out of scope: adult shop ({adult} of {len(recs)} names)", d))
+        print("adult shop, not loaded", d, adult, len(recs), flush=True); return
     eans = [r.get("ean") or "" for r in recs if r.get("ean")]
     tld = d.rsplit(".", 1)[-1]
     cc_foreign = (len(tld) == 2 and tld != "co") or bool(re.search(r"\.(com|net|org)\.(?!co$)[a-z]{2}$", d))
