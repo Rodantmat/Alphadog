@@ -35,4 +35,5 @@ Zooming into the table was tested and did not help (same misses): not used.
 | L23 wrong section | One word decided: olives in toiletries, tonic water and Ginebras coffee in alcohol, coffee capsules in medicines | food names that start with a food; tests in tests_new/test_domain_lead.py | about 700 moved |
 | L24 recheck cleared one-word lists silently | 'Orégano' is a complete list | kept, and everything cleared goes to cpdb.cleared_log | |
 | L25 one bad price stopped 35 stores | A shop wrote "59,500"; the load stopped and 3,310 new barcodes never reached the catalog | prices read by rule in clean_rows.py; a failing file is loaded apart from the rest; daily check L25 | |
+| L27 loads blocked every reader | A load kept the catalog locked while it read all listings (20+ min, three at once) | compute first, write only changed rows, in order | |
 | L26 unchecked ingredient copy | The loader stored the first text after "Ingredientes:" as is (adverts, half lists) | switched off; listing_ingredients_job.py reads the same fields with checks, and now rejects lists that end on a joining word | |
