@@ -91,7 +91,7 @@ export function finalAdvice(s, unit) {
   const usd = x2 ? Number(s.stake || 0) : FLAT_USD[s.app] || FLAT_USD.underdog;
   if (x2 && !(usd > 0)) return { label: `${kind} - no stake stored, do not place`, play_usd: null };
   if (app === "Underdog" && (!unit || !unit.udPlay)) return { label: `${kind} $${usd.toFixed(2)} (paper - Underdog play is off)`, play_usd: null };
-  return { label: `${kind} PLAY $${usd.toFixed(2)} (flat, ${app})`, play_usd: usd };
+  return { label: `${kind} PLAY $${usd.toFixed(2)} (${x2 ? "X2 ladder" : "flat"}, ${app})`, play_usd: usd };
 }
 
 // snapshot key + fingerprint of the final rows (the default fingerprint is untouched; the flag appends this to it)
