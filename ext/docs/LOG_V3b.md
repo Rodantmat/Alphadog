@@ -280,3 +280,8 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 Owner: "is obvious that we are wasting raw data". See LEAKS.md L12-L16. Before: 8,988 foods scoreable, 31,737 with ingredients, 1,666 of 7,011 widely sold foods complete.
 Second reader now re-reads 10,087 products (19,810 photos) whose table was lost, most-sold first, never idle (autopilot); consensus every 6 h.
 Searched for text tables at Postobon, PepsiCo/Quaker, Bimbo, Abbott, Colombina: none found, those need label photos.
+### 2026-12-28 05:30 UTC - result of the pass
+Scoreable foods 8,988 -> 9,676; ingredients 31,737 -> 33,079; widely sold foods (3+ stores) complete 1,666 -> 1,870 of 7,011.
+Re-read: 546 of 10,087 products. Of the first 377 (the hardest, most-sold): 214 show a table, 34 solved by the reader alone, 163 photos have no table at all -> need other pictures.
+Bench 72/77 right, 0 wrong (old parser 31/77). Consensus on 272 known tables: 95-98 % per nutrient, added sugars 93 %.
+Picture copy: 364,931 links in our storage; 8,234 on sites that refuse us, 18,597 unusable, 4,928 robots. 384 'stopped' rows cleared for a new try.
