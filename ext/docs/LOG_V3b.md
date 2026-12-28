@@ -242,3 +242,9 @@ Read together with LOG_V3.md, LOG_V2.md and GROWTH.md as one document.
 - photo.js now blocks the whole refused_hosts list (www/subdomain aware); 250 tests pass; NOT deployed.
 - Gap: since the laptop copy finished, a new picture is stored in R2 only when first viewed. Copier to be built.
 - Not deployed: location price + fallbacks, iOS 1.2.0 (run 52065948258), this photo.js change.
+
+## 2026-12-28 00:40 UTC - deployed with owner's yes
+- Web/Worker deployed (1d543ce): location price + fallbacks, allergy/diet check on suggested swaps for guests, refused-site blocking, picture copy mode.
+- iOS 1.2.0 build 8 released to ios-latest (native run 52193528781, unit+UI tests passed).
+- Picture copy: cpdb-photos-copy (run 52196081609, then every 6 h via autopilot); 397,138 unique links. Repo CF token cannot use R2, so it goes through the Worker; state in cpdb.photo_copy. Refused-site pictures not already stored need other sources (barcode_pics).
+- New refusals: farmaciabaviera.es, farmaciahilario.es, cdn.tax-free.no, farmaviesques.com.
