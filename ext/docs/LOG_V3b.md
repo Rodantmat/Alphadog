@@ -324,3 +324,8 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - Quarantine and section fixes: LEAKS L38, L39.
 - Counts after clean-up: products 213,875; foods 53,998; foods with table 11,748; lists 33,852; widely sold complete 2,165 of 7,254.
 - Waiting for the owner: deploy of the USDA wording (product.js) and the sodium rule for vegetables.
+
+## 2026-12-29 12:55 UTC – shop gate repaired
+- 3,250 of 7,889 new sites checked, 186 readable; 4,639 waiting; five runs of 450 started with the working gate.
+- LEAKS L40 (gate had crashed since Dec 28), L41 (database restart). 102 tests.
+- Counts after the clean-up: products 207,998; foods 53,552; tables 11,755; lists 33,972; widely sold complete 2,174 of 7,254.
