@@ -436,11 +436,11 @@ GYM_NAME = re.compile(r"\b(?:whey|proscience|nutramerican|megaplex|muscletech|ni
 # 2026-12-29: names in English/French/Spanish that settle the section by themselves ('pasta de dientes' was food, 'eau de parfum' was "other")
 PC_LEAD = re.compile(r"\b(?:pasta de dientes|pasta dental|dentifrico|toothpaste|toothbrush|mouthwash|gel de ducha|shower gel|body ?wash|body (?:lotion|butter|milk|mist)|aceite lavante|eau de (?:parfum|toilette|cologne)|extrait de parfum|"
                      r"conditioner|hair (?:mask|oil|spray|gel)|nail polish|lip (?:liner|gloss|balm|tint|stick)|lipstick|sunscreen|eye ?(?:cream|liner|shadow)|(?:night|day|hand|face|facial) cream|contorno de ojos|mascara de pestanas|pestanina|"
-                     r"perfilador de labios|rol+ ?on|deodorant|cepillo (?:colgate|oral ?b|de dientes)|cleansing gel|micellar|facial cleanser|face wash)\b|\b(?:edp|edt)\b.{0,12}\b\d+ ?ml\b|\b\d+ ?ml\b.{0,12}\b(?:edp|edt)\b")
+                     r"perfilador de labios|rol+[ -]?on|deodorant|aceite de \w+(?: puro)? para el cabello|cepillo (?:colgate|oral ?b|de dientes)|cleansing gel|micellar|facial cleanser|face wash)\b|\b(?:edp|edt)\b.{0,12}\b\d+ ?ml\b|\b\d+ ?ml\b.{0,12}\b(?:edp|edt)\b")
 FOOD_LEAD2 = re.compile(r"^(?:siggis?\b|chobani|(?:\w+ ){0,3}yogh?urt\b|yogurt|huevos?\b|polen\b|miel (?:de|maple|pura|organica|x)|coco (?:rallado|deshidratado)|sirope|syrup|jarabe de (?:maple|agave|arce|chocolate|maiz)|perlas explosivas|escarchador|"
                         r"tomates?\b|aceite (?:de |extra |virgen )*oliva|arepas?\b|tamarindo|laurel\b|comino\b|condimento|oregano\b|canela\b)|\b(?:cookies|brownies?|iced tea|cheddar|mozzarella|parmesan|parmesano|cream cheese)\b")
 FOOD_LEAD2_NOT = re.compile(r"shampoo|champu|jabon|corporal|capilar|cabello|facial|piel|mascarilla|perfum|colonia|\bvela|ambientador|juguete|molde|esencial|locion|serum|crema (?:de manos|para)|canguil|incubad|cartucho|cubeta|kinder|dispensador|"
-                            r"\bbra\b|unas|esmalte|labial|\bgel\b|tinte|planta|matera|semillas? de siembra|suplement|capsul|tablet|scent|candle|\bbody\b|\bhair\b|\blip\b|decora|taza|plato|peluche|vibrador|afrodis|dispenser|bote|estuche|cortador|separador|cocedor|hervidor|vape|smok|nicot|mg/ml")
+                            r"\bbra\b|unas|esmalte|labial|\bgel\b|tinte|planta|matera|semillas? de siembra|suplement|capsul|tablet|scent|candle|\bbody\b|\bhair\b|\blip\b|decora|taza|plato|peluche|vibrador|afrodis|dispenser|bote|estuche|cortador|separador|cocedor|hervidor|vape|smok|nicot|mg/ml|\bmg\b|exfoliante|bienestar|\biso ?100\b|\bwhey\b|\bprote[iy]n|nitro ?tech|\blibras?\b|\blbs?\b|roll|\bcaps\b|colagen|collagen|jarabe para|drogam|miel de rosas|probiotic")
 
 
 def domain_of(p):
