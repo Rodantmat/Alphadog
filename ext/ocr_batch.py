@@ -13,6 +13,7 @@ import ocr_reader  # noqa: E402
 from nutrition_sanity import sanitize_per100  # noqa: E402
 from single_ingredient import single, named  # noqa: E402
 from match_guards import barcode_mismatch, bad_images  # noqa: E402
+from db_retry import Conn  # noqa: E402
 
 SHARD, NSH, MAXP = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[3])
 MODEL = "ocr-v1"
@@ -563,7 +564,7 @@ def _ocr_text_is(cur, ean, ing):
 
 
 def main():
-    con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    con = Conn()
     load_refused(con)
     cur = con.cursor()
     cur.execute("""CREATE OR REPLACE FUNCTION cpdb.unaccent_safe(t text) RETURNS text LANGUAGE sql IMMUTABLE AS

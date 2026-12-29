@@ -15,11 +15,14 @@ Every search reveals new domains; every domain covers thousands of products. So 
 
 Usage: python discovery_loop.py <out_dir> [max_probe=40] [max_crawl=8] [pages_per_domain=6000]
 """
-import os, re, shutil, sys, json, subprocess, tempfile, time
+import gzip, os, re, shutil, sys, json, subprocess, tempfile, time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
-import psycopg
+import psycopg  # noqa: F401
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from db_retry import Conn  # noqa: E402
+from store_gate import foreign_address, judge  # noqa: E402
 
 OUT = sys.argv[1]
 MAX_PROBE = int(sys.argv[2]) if len(sys.argv) > 2 else 40
@@ -32,7 +35,7 @@ DENY = re.compile(r"sex-?shop|lovestore|erotic|juguetesex|placer|rappi|mercadoli
                   r"cloudfront|shopify\.com|wp\.com|uber\.com|walmartimages|cdn\.|lookaside|reddit|scribd|pdfcoffee|exito\.com|"
                   r"carulla\.com|zapatoca|comapan|pidecolanta|netsuite\.com", re.I)
 
-con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+con = Conn()
 q = con.execute
 q("""CREATE TABLE IF NOT EXISTS cpdb.domain_registry (domain text PRIMARY KEY, status text DEFAULT 'new', origin text,
      url_rx text, score int, sitemap_urls int, last_probed timestamptz, last_crawled timestamptz, note text,
@@ -112,18 +115,6 @@ for d, _ in due:   # claim first, so a parallel discovery run never crawls the s
     q("update cpdb.domain_registry set last_crawled=now() where domain=%s", (d,))
 
 
-ADULT = re.compile(r"vibrador|dildo|consolador|masturbador|anal\b|plug\b|clitor|fetish|bondage|lencer[ií]a|er[oó]tic|sexual|lubricante|bdsm|strap|succionador|body ?stocking|pene\b", re.I)
-
-
-WEAPON = re.compile(r"\bglock\b|pistolera|\bpistolas? (?:9|\.|de aire|semi)|munici[oó]n|holster|escopeta|\brifle\b|carabina|airsoft|\brev[oó]lver|sickinger|silenciador|\bfunda (?:interior|exterior|pistola|glock)", re.I)
-FOREIGN_SUB = re.compile(r"^(?:argentina|paraguay|chile|peru|ecuador|mexico|panama|uruguay|bolivia|importados\w*)\.")      # country copies of one import site
-
-
-def foreign_address(d):
-    tld = d.rsplit(".", 1)[-1]
-    return (len(tld) == 2 and tld != "co") or bool(re.search(r"\.(com|net|org)\.(?!co$)[a-z]{2}$", d)) or bool(FOREIGN_SUB.search(d))
-
-
 def whole_lines(f):
     """Rows of a crawl file; a file cut short (time limit, killed writer) keeps every complete row and is rewritten whole."""
     recs, broken = [], False
@@ -155,44 +146,18 @@ def crawl(d, rx):
     f = os.path.join(raw_dir, sid + ".jsonl.gz")
     if not os.path.exists(f):
         return
-    import gzip
     recs = whole_lines(f)
-    adult = sum(bool(ADULT.search(r.get("name") or "")) for r in recs)
-    if len(recs) >= 20 and adult >= 0.12 * len(recs):      # out of scope for a family app: never loaded
-        os.remove(f); q("update cpdb.domain_registry set status='blocked', note=%s where domain=%s", (f"out of scope: adult shop ({adult} of {len(recs)} names)", d))
-        print("adult shop, not loaded", d, adult, len(recs), flush=True); return
-    guns = sum(bool(WEAPON.search(r.get("name") or "")) for r in recs)
-    if len(recs) >= 20 and guns >= 0.12 * len(recs):
-        os.remove(f); q("update cpdb.domain_registry set status='blocked', note=%s where domain=%s", (f"out of scope: weapon shop ({guns} of {len(recs)} names)", d))
-        print("weapon shop, not loaded", d, guns, len(recs), flush=True); return
-    eans = [r.get("ean") or "" for r in recs if r.get("ean")]
-    cc_foreign = foreign_address(d)
-    co_share = sum(e.startswith("770") for e in eans) / max(1, len(eans))
-    known_share = sum(e in KNOWN for e in eans) / max(1, len(eans))
-    # foreign = other country's domain, or a generic .com whose catalogue is barely Colombian (770 prefix) and mostly unknown
-    def _num(v):   # JSON-LD offers often give the price as a string ("7.84")
-        try:
-            x = float(str(v).replace(",", "").strip())
-            return x if x > 0 else None
-        except (TypeError, ValueError):
-            return None
-    prices = sorted(x for x in (_num(r.get("price_cop")) for r in recs) if x is not None)
-    med_price = prices[len(prices) // 2] if prices else None
-    # Colombian peso prices are in the thousands; a median under 500 means another currency (USD/EUR shops of Colombian goods)
-    other_currency = med_price is not None and len(prices) >= 20 and med_price < 500
-    foreign = cc_foreign or other_currency or (not d.endswith(".co") and len(eans) >= 50 and co_share < 0.05 and known_share < 0.3)
-    if foreign:   # keep only products we already know (Colombian imports), never their prices (other currency)
-        rows = []
-        for r in recs:
-            if r.get("ean") in KNOWN:
-                r.pop("price_cop", None); r.pop("price", None); r.pop("list_price", None)
-                rows.append(json.dumps(r, ensure_ascii=False) + "\n")
+    verdict, keep, note = judge(d, recs, KNOWN)
+    if verdict in ("adult", "weapon"):                     # out of scope for a family app: never loaded
+        os.remove(f); q("update cpdb.domain_registry set status='blocked', note=%s where domain=%s", (note, d))
+        print("not loaded", d, note, flush=True); return
+    if verdict != "ok":
         with gzip.open(f, "wt", encoding="utf-8") as g:
-            g.writelines(rows)
-        if raw_dir != OUT:
-            shutil.move(f, os.path.join(OUT, sid + ".jsonl.gz"))
-        q("update cpdb.domain_registry set note=%s where domain=%s", (f"foreign: kept {len(rows)} known, no prices", d))
-        print("foreign site", d, "kept", len(rows), "known-barcode records (prices dropped)", flush=True)
+            g.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in keep)
+        q("update cpdb.domain_registry set note=%s where domain=%s", (note, d))
+        print("gate", d, note, flush=True)
+    if raw_dir != OUT:
+        shutil.move(f, os.path.join(OUT, sid + ".jsonl.gz"))
 
 
 if due:
@@ -202,6 +167,11 @@ if due:
                 crawl(*t)
             except Exception as e:  # noqa: BLE001
                 print("STORE FAILED", t[0], type(e).__name__, str(e)[:160], flush=True)
+                # a shop that could not be checked is never loaded; it is crawled again in the next run
+                bad = os.path.join(OUT, "dl_" + re.sub(r"[^a-z0-9]+", "_", t[0])[:40] + ".jsonl.gz")
+                if os.path.exists(bad):
+                    os.remove(bad)
+                q("update cpdb.domain_registry set last_crawled=null, note=%s where domain=%s", (f"gate failed: {type(e).__name__}", t[0]))
         list(ex.map(safe, due))
 print(json.dumps({"crawled": [d for d, _ in due]}), flush=True)
 
