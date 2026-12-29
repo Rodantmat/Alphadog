@@ -3,7 +3,7 @@ refused hosts and shared banners are never fetched. Writes <out>/<batch>/<n>_<ea
 Usage: python label_pack.py <out> <min_stores> <limit> <offset> [per_batch]   Env: DATABASE_URL"""
 import concurrent.futures as cf, io, json, os, sys
 from PIL import Image, ImageOps
-_argv, sys.argv = sys.argv, sys.argv[:1]                    # ocr_batch reads argv at import
+_argv, sys.argv = sys.argv, [sys.argv[0], "0", "1", "1"]      # ocr_batch reads argv at import
 import ocr_batch as ob  # noqa: E402
 sys.argv = _argv
 from db_retry import Conn  # noqa: E402
