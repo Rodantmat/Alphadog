@@ -48,3 +48,7 @@ Zooming into the table was tested and did not help (same misses): not used.
 | L36 plain water shown as 'Sin datos' | Water has no table by law | plain_water.py daily, strict names | 185 products now score 100 |
 
 **L37 – One banner or 'related products' block stored on many products.** Shop banners (tofu menu photo, avocado box) were read before the picture reached the "seen on more than 6 products" limit, so the tofu table sat on 53 oils/wines and its list on 217. Fix: `ext/shared_values.py` compares groups of identical stored values by product name, hides unrelated ones and recipes; runs daily with identity-auto. Checked and kept: Adro chocolates (each has its own table photo).
+
+**L38 – Raw file of a foreign shop loaded unfiltered.** A discovery run cut by the time limit uploads its raw files; the "foreign shop: keep only known barcodes" filter had not run. A Spanish gun shop, three country copies of an import site, one Mexican and one Chilean shop got in: 6,151 products moved to quarantine (reversible). Fix: foreign addresses are crawled in a temp folder and moved after filtering; weapon shops (12% of names) refused like adult shops.
+
+**L39 – Section rules.** 'puro' alone meant tobacco (149 soaps, oils, spices), 'pasta de dientes' food, 'eau de parfum' and yogurt "other". Name rules added in flags.py domain_of with tests; flags recompute every 8 h instead of 24 h.

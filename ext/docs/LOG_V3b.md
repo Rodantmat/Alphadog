@@ -317,3 +317,10 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - Left empty, USDA row lacks a required value: uchuva, lulo, yerbabuena, mangostino.
 - Prepared, NOT deployed: product.js says "Valor de referencia (USDA), no es de la etiqueta" instead of "del empaque". Needs the owner's yes.
 - Seen: the WHO sodium-per-calorie gate caps spinach, celery, carrot, kale at 74 because they have so few calories. Scoring change, owner decision.
+
+## 2026-12-29 07:15 UTC – new shop source, follow-up check
+- Autopilot OK, Gemini step skipped (no free key). No crawl runs lost.
+- cc_hosts.py: Common Crawl's public list of all domains (126,131,366) -> 7,853 unseen names with Colombia/a city outside .co; 1,553 with shop words go first. Weekly in autopilot. First 1,401 checked: 112 readable shops. 6,455 waiting.
+- Quarantine and section fixes: LEAKS L38, L39.
+- Counts after clean-up: products 213,875; foods 53,998; foods with table 11,748; lists 33,852; widely sold complete 2,165 of 7,254.
+- Waiting for the owner: deploy of the USDA wording (product.js) and the sodium rule for vegetables.
