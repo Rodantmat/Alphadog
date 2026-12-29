@@ -16,6 +16,10 @@ def foreign_address(d):
 COLOMBIAN = re.compile(r"\.co$|colombia|bogota|medellin|antioquia|barranquilla|bucaramanga|manizales|villavicencio", re.I)
 
 
+OUR_KIND = re.compile(r"cafe|coffee|cacao|choco|dulce|candy|food|aliment|gourmet|market|mercad|super|droguer|farmac|pharma|cosmet|bellez|beauty|skin|piel|hair|cabell|perfum|makeup|maquill|natur|organic|salud|health|vital|nutri|suplement|protein|"
+                      r"pet|mascot|veterin|canin|felin|leche|lacte|queso|carne|pollo|huevo|fruta|vino|licor|cervez|aseo|limpi|deterg|jabon|bebe|baby|tea\b|miel", re.I)
+
+
 def num(v):                                                      # JSON-LD offers often give the price as a string ("7.84")
     try:
         x = float(str(v).replace(",", "").strip())
@@ -48,9 +52,10 @@ def judge(d, recs, known):
     if foreign_address(d) or other_currency or (not COLOMBIAN.search(d) and len(eans) >= 50 and co < 0.05 and kn < 0.3):
         keep = [{k: v for k, v in r.items() if k not in ("price_cop", "price", "list_price")} for r in recs if r.get("ean") in known]
         return "foreign", keep, f"foreign: kept {len(keep)} known, no prices"
-    if n >= 20:
+    # below 5% only: at 30% it also dropped real chocolates, lipsticks and sprinkles whose names say nothing (Adro, Cyzone, Mundo Huevo)
+    if n >= 20 and not OUR_KIND.search(d):
         mine = [ours(r) for r in recs]
-        if sum(mine) < 0.3 * n:
+        if sum(mine) < 0.05 * n:
             keep = [r for r, m in zip(recs, mine) if m or r.get("ean") in known or str(r.get("ean") or "").startswith("770")]      # a Colombian barcode always stays
             return "mixed", keep, f"mixed shop: kept {len(keep)} of {n}"
     return "ok", recs, ""
