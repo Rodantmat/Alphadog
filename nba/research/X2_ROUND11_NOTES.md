@@ -207,6 +207,9 @@
 ## TEAM11 - done 12-29 (coordinator, team11/, rule written first). NO GAIN: no team cap needed on Underdog
 - Top-20 legs of the live-filtered UD pool, 484 days, 9,108 legs. Pair correlation: same team -.012 (n 9,654), opponents +.004, other games +.002. Same team minus other games -.014 [-.035,+.007].
 - 26-27 alone -.090 [-.143,-.031], i.e. teammates offset each other (60 days, one of three cuts: not used). PP and Fliff not tested.
+## FIRST LIVE NIGHT 12-28, graded 12-29 12:43 UTC: -6.88 at $1 (Fliff 0-3 -3.00, PP 0-2 -2.00, UD UV2 0-2, UVF4 3 of 4 pays 1.12 -> +0.12). Unique legs 8 of 17. 12 full-game legs checked against the box score by hand: all match; 5 quarter/half legs not checked by hand.
+- FAULT FIXED (reported to owner): Final Chain graded at 11:45:39, settlement written by X2 Legs Daily about 11:46, so all 8 stayed pending. Regraded by dispatch; added step "Grade the published X2 slips" to nba-x2-legs-daily.yml (commit b014739e), test run ok. First real use 12-30.
+- OPEN, small: baseline replay check for 12-28 says DIFF (C max 1781, D max 16; the phi values are stored as scaled integers). Not explained; likely input rows corrected between the live build and the replay. Look before 12-30.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
