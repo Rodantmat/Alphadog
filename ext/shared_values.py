@@ -68,7 +68,7 @@ def main():
         bad = judge_list(rs[0][4], [(r[2], r[3]) for r in rs])
         if len(bad) >= 3:
             stats["list groups"] += 1
-            print(f"LIST n={len(rs)} hide={len(bad)} rel={related([(r[2], r[3]) for r in rs]):.2f} || {rs[0][4][:80]!r} || {[r[2][:28] for i, r in enumerate(rs) if i in bad][:5]}", flush=True)
+            print(f"LIST n={len(rs)} hide={len(bad)} rel={related([(r[2], r[3]) for r in rs]):.2f} || {rs[0][4][:80]!r} || {[(r[2] or "")[:28] for i, r in enumerate(rs) if i in bad][:5]}", flush=True)
             hide += [(rs[i][1], rs[i][4], "hidden:shared_unrelated") for i in bad]
     for ean, name, ing in con.execute("SELECT ean, name, ingredients FROM cpdb.products WHERE ingredients ~* '(cucharad|tazas? de|ml de |al gusto|<hr class|hojas de )'").fetchall():
         if is_recipe(ing):
@@ -102,7 +102,7 @@ def main():
         src = collections.Counter(str(r[4].get("source"))[:24] for r in rs).most_common(2)
         maker = all(str(r[4].get("source") or "").startswith("maker") for r in rs)
         act = not maker and (inshared >= 0.6 and len(rs) >= 5 and rel < 0.5)
-        print(f"TABLE {'HIDE' if act else 'keep'} n={len(rs)} rel={rel:.2f} brands={brands} shared={inshared:.2f} {src} kcal={(rs[0][4].get('per_100') or {}).get('energy_kcal')} || {[r[2][:28] for r in rs][:6]}", flush=True)
+        print(f"TABLE {'HIDE' if act else 'keep'} n={len(rs)} rel={rel:.2f} brands={brands} shared={inshared:.2f} {src} kcal={(rs[0][4].get('per_100') or {}).get('energy_kcal')} || {[(r[2] or "")[:28] for r in rs][:6]}", flush=True)
         if act:
             stats["table groups"] += 1
             for _, ean, _, _, nut in rs:
