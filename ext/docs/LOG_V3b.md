@@ -352,3 +352,11 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - Types: snacks typed as rice/cheese/salt/meat by ingredient or flavour, cooking cream as milk, ravioli as meat, spreads as salt. Fixed with tests; table refilled, index created (it was missing), daily refill (42,343 newer products had no type).
 - iPhone app: a timeout no longer says "no connection"; names no longer end in "x"; size taken from the name when the shop gives none (server).
 - NOT deployed: server and app release wait for the owner's yes.
+
+## 2026-12-29 20:30 UTC – scheduled check
+- Shop queue is empty (840 -> 0): products 211,248, tables 15,197, lists 34,216. New shops bring products, almost no labels.
+- Label photos on hosts that serve us are used up: pack of 2,000 candidates gave 7 products (2 stored, 1 refused because the barcode on the label differs). About 1,990 label pictures sit on vtex hosts that refuse us.
+- Copying a table from another size of the same brand+name: measured on 1,853 pairs, only 650 agree on all values (173 of 196 when the ingredient list is also equal). NOT done.
+- Maker sites: Alpina pages print no ingredient list; Colanta already read; Zenu refuses; the Nutresa shop refuses ClaudeBot -> blocked (benet.com.co, tiendanutresaencasa.com). Its ~700 listings stay for now: owner decision.
+- Leak fixed: page_crawl and four other crawlers asked robots.txt only for our own name. New ext/robots_rules.py (tests); 2,558 shops re-checked, 7 more refuse -> blocked.
+- Waiting for the owner's yes: server deploy (better options speed, USDA text, types, sizes) and iPhone release.
