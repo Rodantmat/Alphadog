@@ -138,6 +138,16 @@ jobs:
           XD_MODE: ${{ steps.m.outputs.mode }}
           XD_DATES: ${{ github.event.inputs.dates }}
         run: python -u nba/x2_legs_daily.py
+      # the settlement was just written: grade the published X2_ slips now. NBA Final Chain starts at the same moment and on 2026-12-29 its grade
+      # ran 1 minute before the settlement existed, so all 8 slips stayed pending. Only touches pending slips of finished days (same script).
+      - name: Grade the published X2 slips
+        if: ${{ !cancelled() && steps.m.outputs.go == '1' && steps.m.outputs.mode == 'grade' }}
+        continue-on-error: true
+        timeout-minutes: 5
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MODE: grade
+        run: python -u nba/final_slips_build.py
       # the settlement was just written: grade the slips the owner saved from X2_ rows (every other saved slip keeps its own schedule)
       - name: Grade the saved X2 slips
         if: ${{ !cancelled() && steps.m.outputs.go == '1' && steps.m.outputs.mode == 'grade' }}
