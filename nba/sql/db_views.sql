@@ -1,4 +1,4 @@
--- DUMP OF THE NBA DATABASE VIEWS (2026-12-22, nba/dump_db_sql.py). The database is the running copy; this file is the
+-- DUMP OF THE NBA DATABASE VIEWS (2026-12-29, nba/dump_db_sql.py). The database is the running copy; this file is the
 -- record (round-2 P3#16: critical-path SQL must be certifiable from source and recoverable from git).
 -- Do not hand-edit: change the database (or the hand-maintained source files in this folder), then re-dump.
 
@@ -332,6 +332,133 @@ UNION ALL
     d.derivation,
     d.p_tie
    FROM nba_score.final_hp_derived d;
+
+CREATE OR REPLACE VIEW nba_score.final_slips_screen AS
+ WITH pm(prop, mkt) AS (
+         VALUES ('points'::text,'player_points'::text), ('rebounds'::text,'player_rebounds'::text), ('assists'::text,'player_assists'::text), ('threes_made'::text,'player_threes'::text), ('steals'::text,'player_steals'::text), ('blocks'::text,'player_blocks'::text), ('stocks'::text,'player_blocks_steals'::text), ('pra'::text,'player_points_rebounds_assists'::text), ('pts_reb'::text,'player_points_rebounds'::text), ('pts_ast'::text,'player_points_assists'::text), ('reb_ast'::text,'player_rebounds_assists'::text), ('points_q1'::text,'player_points_q1'::text), ('rebounds_q1'::text,'player_rebounds_q1'::text), ('assists_q1'::text,'player_assists_q1'::text), ('points_h1'::text,'player_points_h1'::text), ('pra_h1'::text,'player_1h_pts_+_rebs_+_asts'::text), ('fantasy_score'::text,'player_fantasy_points'::text), ('double_double'::text,'player_to_record_a_double_double'::text), ('triple_double'::text,'player_to_record_a_triple_double'::text)
+        ), base AS (
+         SELECT f.game_date,
+            f.app,
+            f.cand,
+            f.structure,
+            f.legs,
+            f.stake,
+            f.payout_note,
+            f.board_built_at,
+            f.built_at,
+            f.status,
+            f.hits,
+            f.voids,
+            f.profit,
+            f.graded_at,
+            f.legs_orig,
+            f.recheck,
+            regexp_replace(f.cand, '_[0-9]+$'::text, ''::text) AS cand_base,
+            COALESCE((NULLIF("substring"(f.cand, '_([0-9]+)$'::text), ''::text))::integer, 1) AS k
+           FROM nba_score.final_slips f
+        ), lg AS (
+         SELECT b_1.game_date,
+            b_1.app,
+            b_1.cand,
+            x.ord,
+            x.leg,
+            COALESCE(NULLIF((x.leg ->> 'player'::text), ''::text), np.full_name) AS pname,
+            COALESCE((x.leg ->> 'line_type'::text), (x.leg ->> 'lt'::text)) AS ltype,
+            fl.pr,
+            fl.hd,
+            gr.won,
+            gr.voided
+           FROM (((((base b_1
+             CROSS JOIN LATERAL jsonb_array_elements(b_1.legs) WITH ORDINALITY x(leg, ord))
+             LEFT JOIN nba_ref.players np ON (((np.nba_player_id)::text = (x.leg ->> 'pid'::text))))
+             LEFT JOIN pm ON ((pm.prop = (x.leg ->> 'prop'::text))))
+             LEFT JOIN LATERAL ( SELECT bool_or(COALESCE(u.prediction_market, false)) AS pr,
+                    bool_or(COALESCE(u.hide, false)) AS hd
+                   FROM nba_market.ud_line_flags u
+                  WHERE ((b_1.app = ANY (ARRAY['underdog'::text, 'sleeper'::text, 'fliff'::text])) AND (u.game_date = b_1.game_date) AND (u.base_market = pm.mkt) AND (round(u.line, 2) = round(((x.leg ->> 'line'::text))::numeric, 2)) AND (nba_ref.norm_name(u.player) = nba_ref.norm_name(COALESCE(NULLIF((x.leg ->> 'player'::text), ''::text), np.full_name))) AND (u.fetched_at = ( SELECT max(u2.fetched_at) AS max
+                           FROM nba_market.ud_line_flags u2
+                          WHERE ((u2.game_date = u.game_date) AND (u2.base_market = u.base_market) AND (u2.line = u.line) AND (u2.player = u.player)))))) fl ON (true))
+             LEFT JOIN LATERAL ( SELECT g.won,
+                    g.voided
+                   FROM nba_research.legs_graded_live g
+                  WHERE ((b_1.status <> 'pending'::text) AND (g.game_date = b_1.game_date) AND (g.player_id = (x.leg ->> 'pid'::text)) AND (g.prop = (x.leg ->> 'prop'::text)) AND (g.side = (x.leg ->> 'side'::text)) AND (round(g.line, 2) = round(((x.leg ->> 'line'::text))::numeric, 2)) AND (g.app = ANY (ARRAY[b_1.app, 'underdog'::text])))
+                  ORDER BY (g.app = b_1.app) DESC
+                 LIMIT 1) gr ON (true))
+        ), agg AS (
+         SELECT l.game_date,
+            l.app,
+            l.cand,
+            jsonb_agg((jsonb_build_object('player_id', (l.leg ->> 'pid'::text), 'player', l.pname, 'prop', (l.leg ->> 'prop'::text), 'side', (l.leg ->> 'side'::text), 'line', ((l.leg ->> 'line'::text))::numeric, 'tier',
+                CASE
+                    WHEN (l.app = 'betr'::text) THEN 'REGULAR'::text
+                    ELSE 'R'::text
+                END, 'factor',
+                CASE
+                    WHEN (l.app = ANY (ARRAY['sleeper'::text, 'fliff'::text])) THEN COALESCE(((l.leg ->> 'factor'::text))::numeric, ((l.leg ->> 'mult'::text))::numeric)
+                    ELSE (1)::numeric
+                END, 'cell', l.cand, 'p', ((l.leg ->> 'hre'::text))::numeric, 'p_hat', ((l.leg ->> 'hre'::text))::numeric, 'team', (l.leg ->> 'team'::text), 'event_id', (l.leg ->> 'event_id'::text), 'line_type', l.ltype, 'app_mult', ((l.leg ->> 'mult'::text))::numeric) ||
+                CASE
+                    WHEN ((l.won IS NOT NULL) AND (NOT COALESCE(l.voided, false))) THEN jsonb_build_object('hit', l.won)
+                    ELSE '{}'::jsonb
+                END) ORDER BY l.ord) AS legs_json,
+            count(*) AS n,
+            count(*) FILTER (WHERE ((l.pname IS NULL) OR ((l.leg ->> 'pid'::text) IS NULL) OR ((l.leg ->> 'prop'::text) IS NULL) OR ((l.leg ->> 'side'::text) IS NULL) OR ((l.leg ->> 'line'::text) IS NULL) OR (l.ltype IS NULL))) AS bad_fields,
+            count(*) FILTER (WHERE ((l.app = ANY (ARRAY['sleeper'::text, 'fliff'::text])) AND (COALESCE(((l.leg ->> 'factor'::text))::numeric, ((l.leg ->> 'mult'::text))::numeric, (0)::numeric) <= (0)::numeric))) AS bad_factor,
+            count(*) FILTER (WHERE ((l.app = 'prizepicks'::text) AND (l.ltype <> 'regular'::text))) AS pp_not_regular,
+            count(*) FILTER (WHERE (l.ltype = ANY (ARRAY['goblin'::text, 'demon'::text]))) AS gob_dem,
+            count(*) FILTER (WHERE COALESCE(l.hd, false)) AS ud_hidden,
+            count(*) FILTER (WHERE COALESCE(l.pr, false)) AS ud_pred
+           FROM lg l
+          GROUP BY l.game_date, l.app, l.cand
+        )
+ SELECT b.game_date,
+    b.app,
+    ('FS_'::text || b.cand_base) AS strategy,
+    b.cand,
+    b.k,
+    a.n AS size,
+        CASE b.app
+            WHEN 'underdog'::text THEN
+            CASE
+                WHEN ("left"(b.structure, 1) = 'F'::text) THEN 'flex'::text
+                ELSE 'standard'::text
+            END
+            WHEN 'fliff'::text THEN 'max'::text
+            WHEN 'betr'::text THEN
+            CASE
+                WHEN ("left"(b.structure, 1) = 'F'::text) THEN 'dynamic'::text
+                ELSE 'perfect'::text
+            END
+            ELSE
+            CASE
+                WHEN ("left"(b.structure, 1) = 'F'::text) THEN 'flex'::text
+                ELSE 'power'::text
+            END
+        END AS structure,
+    a.legs_json,
+    b.stake,
+        CASE
+            WHEN ((b.payout_note ~~ 'PRIMARY%'::text) AND (b.app = 'underdog'::text)) THEN 'PRIMARY'::text
+            ELSE 'SHADOW'::text
+        END AS role,
+        CASE
+            WHEN ((b.payout_note ~~ 'PRIMARY%'::text) AND (b.app = 'underdog'::text)) THEN 'live'::text
+            ELSE 'shadow'::text
+        END AS status,
+    b.hits,
+    b.voids,
+    b.profit,
+        CASE
+            WHEN (b.profit IS NOT NULL) THEN (b.profit + (1)::double precision)
+            ELSE NULL::double precision
+        END AS payout,
+    b.built_at,
+    b.board_built_at,
+    b.payout_note,
+    ((((b.board_built_at AT TIME ZONE 'America/Los_Angeles'::text))::date = b.game_date) AND (((b.built_at AT TIME ZONE 'America/Los_Angeles'::text))::date = b.game_date) AND (b.payout_note !~~ 'BACKFILL%'::text) AND (b.payout_note !~~ '%/BACKFILL%'::text)) AS fresh
+   FROM (base b
+     JOIN agg a ON (((a.game_date = b.game_date) AND (a.app = b.app) AND (a.cand = b.cand))))
+  WHERE ((a.n >= 2) AND (a.bad_fields = 0) AND (a.bad_factor = 0) AND (a.pp_not_regular = 0) AND (a.ud_hidden = 0) AND ((b.app = 'prizepicks'::text) OR (a.gob_dem = 0)) AND (NOT ((a.ud_pred > 0) AND ("left"(b.structure, 1) = 'F'::text))) AND (NOT ((b.app = 'underdog'::text) AND ("left"(b.structure, 1) = 'P'::text) AND (a.n > 2))));
 
 CREATE OR REPLACE VIEW nba_score.paper_results AS
  WITH s AS (
