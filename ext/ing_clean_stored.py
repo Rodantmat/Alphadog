@@ -11,7 +11,8 @@ STOP = re.compile(r"""[\s.;,|*\[(]*(?:\binstrucciones\s+de\b|\btama[nñ]o\s+(?:d
   |\blas\s+grasas\s+reportadas|\bcontraindicaciones\b|\badvertencias?\b|\bpreguntas\s+frecuentes|\btabla\s+nutricional|\benvasado\s+en\b|\bl[ií]nea\s+de\s+(?:servicio|atenci)|\bregistro\s+sanitario|\bagite?se\s+antes|&lt;|</|\bRSAD?[-\s]|\bNSAD?[-\s]|\brefrigerar\b|\bsugerencias?\s+de\b|\bdescripci[oó]n\b|\bdirections\b|\bint?rucciones\b|\best[aá]\s+formulad|\bproceso\s+de\s+elaboraci|\bpa[ií]s\s+de\s+(?:fabric|orig)|\bcertificado\s+kosher|\bcontenido\s+neto)""", re.I | re.X)
 TABLE = re.compile(r"grasa total|grasa saturada|grasa trans|carbohidratos|fibra dietar|az[uú]cares totales|calor[ií]as|colesterol|vitamina a\b|prote[ií]na|porci[oó]n", re.I)
 HANG = re.compile(r"[ ,(](?:de|del|y|o|con|sin|la|el|los|las|en|para|por)[ .,;:\-]*$", re.I)
-WHERE_SQL = r"p.ingredients ~* '[ ,(](de|del|y|o|con|sin|la|el|los|las|en|para|por)[ .,;:-]*$' OR p.ingredients ~* '(instrucciones de|tama[nñ]o (de|por) (la )?porci|serving size|caracter[ií]sticas *:|fechas? de venc|listo para|cons[eé]rvese|conservar en|una vez abierto|n[uú]mero de porciones|informaci[oó]n nutricional|preguntas frecuentes|tabla nutricional|l[ií]nea de (servicio|atenci)|registro sanitario|contraindicaciones|modo de (uso|empleo|prep))'"
+HEAD = re.compile(r"^\W*(?:(?:informaci\S{1,2}n )?nutricional\b|tama[nñ]o de (?:la )?porci|por porci|porciones por|calor[ií]as\b|valor energ)", re.I)   # starts as the table, 2026-12-29
+WHERE_SQL = r"p.ingredients ~* '^\W*((informaci.{1,2}n )?nutricional|tama.o de (la )?porci|por porci|porciones por|calor.as|valor energ)' OR p.ingredients ~* '[ ,(](de|del|y|o|con|sin|la|el|los|las|en|para|por)[ .,;:-]*$' OR p.ingredients ~* '(instrucciones de|tama[nñ]o (de|por) (la )?porci|serving size|caracter[ií]sticas *:|fechas? de venc|listo para|cons[eé]rvese|conservar en|una vez abierto|n[uú]mero de porciones|informaci[oó]n nutricional|preguntas frecuentes|tabla nutricional|l[ií]nea de (servicio|atenci)|registro sanitario|contraindicaciones|modo de (uso|empleo|prep))'"
 
 
 def cut(t):
@@ -22,6 +23,8 @@ def cut(t):
 
 def verdict(t, name, dom):
     """-> ('ok'|'trim'|'hide'|'leave', new text)"""
+    if dom in ("food", "pet", "other") and HEAD.search(t):
+        return "hide", None
     new = cut(t)
     hang = bool(HANG.search(new)) or new.count("(") > new.count(")") + 1
     if new != t.strip(" .,;:-|*") and not hang and len(new) >= 3:

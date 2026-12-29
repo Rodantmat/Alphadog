@@ -43,8 +43,6 @@ def main():
             print("ROBOTS refused", d, flush=True)
             if "--apply" in sys.argv:
                 con.execute("UPDATE cpdb.domain_registry SET status='blocked', note='robots.txt refuses us or Claude crawlers (robots_rules)' WHERE domain=%s", (d,))
-    if "--apply" in sys.argv:
-        con.commit()
     print("ROBOTS total", len(res), n, "applied" if "--apply" in sys.argv else "dry run", flush=True)
 
 

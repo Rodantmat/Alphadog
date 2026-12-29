@@ -9,3 +9,6 @@ def test_verdicts():
     assert c.verdict("atún, sal marina, sal curante, humo de madera natural. PRODUCTO LISTO PARA", "Atún", "food") == ("trim", "atún, sal marina, sal curante, humo de madera natural")
     assert c.verdict("Harina de arroz, fécula de maíz, sal, almidón de yuca, camarón y", "Crema", "food")[0] == "hide"
     assert c.verdict("Agua, azúcar, pasta de almendra, vitaminas A, D, E.", "Bebida", "food")[0] == "leave"
+    for t in ("NUTRICIONAL Composición por porción de 50g", "Calorías 312 Kcal, Grasa total 24 g", "Informacién Nutricional Porciôn: 1 unidad (27 g)"):
+        assert c.verdict(t, "Arroz Diana", "food")[0] == "hide", t
+    assert c.verdict("Agua, azúcar, sal", "Agua", "food")[0] == "leave"
