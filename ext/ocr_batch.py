@@ -128,6 +128,24 @@ LIMIT %s
 """
 
 
+# 2026-12-29: 35,580 pictures of 14,422 foods without a table were never read: PICK drops the first picture of every store listing, and pictures
+# on shops that refuse us were given up although we hold our own copy. mode "own": every picture of the product that has no good read yet.
+PID = r"coalesce(substring({0} from '/arquivos/ids/(\d+)'), regexp_replace({0}, '^https?:|\?.*$', '', 'g'))"
+OWN = r"""
+WITH f AS (SELECT p.ean, p.img1, p.img2, p.img3, g.domain FROM cpdb.products p JOIN cpdb.product_flags g USING (ean)
+   WHERE g.domain IN ('food','pet','supplement') AND cpdb.nut_missing(p.nutrition) AND (hashtext(p.ean) & 2147483647) %% %s = %s),
+ i AS (SELECT ean, domain, u, ord FROM f, unnest(array[img1, img2, img3]) WITH ORDINALITY x(u, ord) WHERE coalesce(u, '') <> ''
+   UNION ALL SELECT f.ean, f.domain, x.u, x.ord + 3 FROM f JOIN cpdb.listings l USING (ean), unnest(l.images) WITH ORDINALITY x(u, ord)
+     WHERE x.u !~* '(favicon|logo|banner|_menu|menu_|icon|placeholder|sin[-_]?imagen|no[-_]?image|loader|sprite)'),
+ k AS (SELECT ean, domain, """ + PID.format("u") + r""" k, (array_agg(u ORDER BY ord))[1] u, min(ord) ord FROM i GROUP BY 1, 2, 3),
+ r AS (SELECT DISTINCT l.ean, """ + PID.format("l.image_url") + r""" k FROM cpdb.label_reads l JOIN f USING (ean)
+   WHERE NOT (coalesce(l.result->>'error','') ~ '^(download|not enough)' AND coalesce((l.result->>'own_tries')::int, 0) < 1))
+SELECT k.ean, (array_agg(k.u ORDER BY (k.ord = 1), k.ord))[1:8], CASE k.domain WHEN 'food' THEN 'food' WHEN 'supplement' THEN 'supp' ELSE 'rest' END
+FROM k LEFT JOIN r USING (ean, k) WHERE r.k IS NULL
+GROUP BY k.ean, k.domain ORDER BY md5(k.ean) LIMIT %s
+"""
+
+
 HOST_FAILS = {}   # per worker process: host -> consecutive download failures (dead/slow hosts must not stall a shard)
 
 
@@ -184,6 +202,25 @@ def fetch(url):
     elif b is None:
         FETCH_WHY[url] = FETCH_WHY.get(big)
     return b
+
+
+APP = "https://alphadog-salud.rodolfoaamattos.workers.dev"
+
+
+def own_copy(ean, url):
+    """The copy of this picture in our own storage (saved when the shop still served it). Never contacts the shop."""
+    import hashlib
+    if not is_refused(url.split("/")[2] if "://" in url else ""):
+        return None                       # our app would ask the shop for a picture it does not hold: only shops it never asks
+    for i in range(3):
+        try:
+            r = S.get(f"{APP}/photo/{ean}/1", params={"v": hashlib.sha1(url.encode()).hexdigest()}, timeout=30)
+        except requests.RequestException:
+            return None
+        if r.status_code == 429:          # our app's own limit per minute
+            time.sleep(15); continue
+        return r.content if r.status_code == 200 and len(r.content) > 1000 else None
+    return None
 
 
 def _get(url):
@@ -471,10 +508,13 @@ def read(job):
         if time.time() > DEADLINE:   # unread photos stay unrecorded, the next batch picks them up
             break
         b = fetch(u)
+        own = False
+        if b is None:
+            b = own_copy(ean, u); own = b is not None
         if b is None and HOST_FAILS.get(u.split("/")[2] if "://" in u else "", 0) >= 99:
             continue             # host stopped for this batch: not recorded as read, so it stays in the queue
         if b is None:
-            out.append((ean, u, {"error": "download", "why": FETCH_WHY.get(u)}))
+            out.append((ean, u, {"error": "download", "why": FETCH_WHY.get(u), "own_tries": 1}))
             continue
         try:
             t0 = time.time()
@@ -484,8 +524,10 @@ def read(job):
             else:
                 r = {"gate": "no_label_text", "label_visible": False, "ocr_text": " ".join(quick.split())[:600]}
             r["secs"] = round(time.time() - t0, 1)
+            if own:
+                r["own_copy"] = True
         except Exception as e:  # never stop the batch
-            r = {"error": str(e)[:200]}
+            r = {"error": str(e)[:200], "own_tries": 1}
         out.append((ean, u, r))
         if r.get("ingredients") and r.get("nutrition_per_100") and not barcode_mismatch(ean, r.get("ocr_text")):
             break
@@ -572,23 +614,27 @@ def main():
     cur.execute(NUT_MISSING_SQL)
     build_vocab(cur)
     mode = os.environ.get("OCR_LANES", "").strip()
-    if SHARD == 0 and mode != "nutgap":   # one shard re-checks and re-scores stored reads; the others go straight to new images
+    if SHARD == 0 and mode not in ("nutgap", "own"):   # one shard re-checks and re-scores stored reads; the others go straight to new images
         recheck(cur)
     pick_sql = PICK
     if mode == "food":   # 2026-12-21: extra food-only runs (nutrition lives on food labels); default stays equal-share
         pick_sql = PICK.replace("SELECT ean, urls, lane FROM lanes\n", "SELECT ean, urls, lane FROM lanes WHERE lane = 'food'\n")
         print("food-only lane", flush=True)
     jobs = []
-    if cur.execute("SELECT to_regclass('cpdb.label_images')").fetchone()[0]:
+    if mode == "own":
+        jobs = cur.execute(OWN, (NSH, SHARD, MAXP)).fetchall()
+        print(f"never-read pictures: {len(jobs)} products", flush=True)
+    elif cur.execute("SELECT to_regclass('cpdb.label_images')").fetchone()[0]:
         cur.execute(ADDED, (NSH, SHARD, MAXP))
         jobs = cur.fetchall()
-    print(f"added label photos first: {len(jobs)}", flush=True)
-    cur.execute(NUTGAP, (NSH, SHARD, MAXP))
-    seen = {j[0] for j in jobs}
-    gap = [j for j in cur.fetchall() if j[0] not in seen][:MAXP - len(jobs)]
-    jobs += gap
-    print(f"nutrition-gap products next: {len(gap)}", flush=True)
-    if mode != "nutgap" and len(jobs) < MAXP:
+    if mode != "own":
+        print(f"added label photos first: {len(jobs)}", flush=True)
+        cur.execute(NUTGAP, (NSH, SHARD, MAXP))
+        seen = {j[0] for j in jobs}
+        gap = [j for j in cur.fetchall() if j[0] not in seen][:MAXP - len(jobs)]
+        jobs += gap
+        print(f"nutrition-gap products next: {len(gap)}", flush=True)
+    if mode not in ("nutgap", "own") and len(jobs) < MAXP:
         cur.execute(pick_sql, (NSH, SHARD, MAXP))
         seen = {j[0] for j in jobs}
         jobs += [j for j in cur.fetchall() if j[0] not in seen][:MAXP - len(jobs)]
