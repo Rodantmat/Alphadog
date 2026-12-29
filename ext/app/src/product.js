@@ -78,6 +78,14 @@ export function cleanIngredientText(t) {
     .replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, "&").replace(/&lt;|&gt;/g, " ").replace(/\s+/g, " ").trim();
 }
 
+/** "Rosquillas ... X 36g" -> "36 g": the app takes the size out of the name and shows it on its own. Packs ("6 x 40 g") and two sizes stay out. */
+export function sizeFromName(name) {
+  const m = [...String(name || "").matchAll(/(?<![\d.,])(\d+(?:[.,]\d+)?)\s?(kg|grs|gr|g|gramos|ml|cc|lt|litros?|l)\b/gi)];
+  if (m.length !== 1 || /\d\s*(?:x|un|und|unds|unidades|u)\b/i.test(name)) return null;
+  const u = m[0][2].toLowerCase();
+  return `${m[0][1]} ${u === "kg" ? "kg" : /^g/.test(u) ? "g" : u === "ml" || u === "cc" ? "ml" : "L"}`;
+}
+
 export function buildProductResponse(p, bundle, { profile = null, healthConsent = false, now = Date.now() } = {}) {
   const domain = bundle.flags?.domain || "food";
   p = { ...p, ingredients: cleanIngredientText(p.ingredients) };
@@ -112,7 +120,7 @@ export function buildProductResponse(p, bundle, { profile = null, healthConsent 
   });
   return {
     found: true,
-    product: { ean: p.ean, name: p.name, brand: p.brand, quantity: p.quantity, category: p.category, domain, image: imgChain(p), data_source: source, updated_at: p.updated_at },
+    product: { ean: p.ean, name: p.name, brand: p.brand, quantity: p.quantity || sizeFromName(p.name), category: p.category, domain, image: imgChain(p), data_source: source, updated_at: p.updated_at },
     score: { value: score.score, band: score.band, nutri_class: score.nutri_class, parts: score.parts, caps: score.caps, who_gate: score.who_gate, confidence: score.confidence,
       confidence_label: confidenceLabel, model: score.model, version: score.version, reasons: score.reasons.slice(0, 12), detail: score.detail ?? null },
     verdict,

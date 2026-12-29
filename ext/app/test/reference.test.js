@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildProductResponse } from "../src/product.js";
+import { buildProductResponse, sizeFromName } from "../src/product.js";
 const per_100 = { energy_kcal: 57, protein_g: 0.36, fat_g: 0.14, saturated_fat_g: 0.022, carbohydrates_g: 15.23, fiber_g: 3.1, sugars_g: 9.75, sodium_mg: 1 };
 const bundle = { listings: [], history: [], alerts: [], flags: { domain: "food" }, seals: null };
 const mk = (source) => buildProductResponse({ ean: "20588854", name: "Pera importada x 12 un", ingredients: "Pera", category: "/Frutas/", nutrition: { basis: "100g", source, per_100 } }, bundle);
@@ -20,5 +20,12 @@ describe("reference values", () => {
     const r = mk("ocr-v6");
     expect(r.score.confidence_label).toContain("del empaque");
     expect(r.nutrition.reference).toBe(false);
+  });
+});
+
+describe("size from the name", () => {
+  it("one clear size only", () => {
+    expect(sizeFromName("Rosquillas Integral Naturela Arroz X 36g")).toBe("36 g"); expect(sizeFromName("Agua Brisa 1.5 Lt")).toBe("1.5 L"); expect(sizeFromName("Achiras BIMBO x6und (150  gr)")).toBeNull();
+    expect(sizeFromName("Achiras Celio x 180 G x 6 Und")).toBeNull(); expect(sizeFromName("Arroz blanco")).toBeNull();
   });
 });

@@ -563,11 +563,12 @@ extension String {
         rx(#"\([^)]*\b(oz|onzas?|ounces?|lbs?)\b[^)]*\)"#)      // (29,98 oz) style
         rx(#"\s*\([^)]*$"#, "")                                    // a cut-off "(29,98 o…"
         rx(#"[…]+$"#, "")
-        rx(#"\b\d+(?:[.,]\d+)?\s?(?:kg|gr|g|ml|lt|l|oz|lb|un|und|unds|unidades)\b\.?"#)  // 450G, 850 g, 1,5 L
+        rx(#"\b\d+(?:[.,]\d+)?\s?(?:kg|gramos|grs|gr|g|ml|cc|lt|l|oz|lb|un|und|unds|unidades)\b\.?"#)  // 450G, 850 g, 1,5 L
         rx(#"\s[-–—]\s*$"#, "")
         rx(#"\s[-–—]\s"#, " ")
         rx(#"\s+"#)
-        s = s.trimmingCharacters(in: CharacterSet(charactersIn: " -–—,.;"))
+        rx(#"\s+[x*]\s*$"#, "")                                  // "Arroz X 36g" must not end in "x"
+        s = s.trimmingCharacters(in: CharacterSet(charactersIn: " -–—,.;*"))
         let small: Set<String> = ["de", "del", "la", "el", "los", "las", "en", "con", "para", "y", "e", "o", "a", "al", "sin", "por", "un", "una", "x"]
         let b = brand.replacingOccurrences(of: ".", with: "")
         let brandWords = Set(b.lowercased().split(separator: " ").map(String.init))

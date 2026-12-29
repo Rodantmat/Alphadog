@@ -145,4 +145,10 @@ final class LogicTests: XCTestCase {
         XCTAssertFalse(AppConfig.older("1.2.0", than: "1.2.0"))
         XCTAssertFalse(AppConfig.older("2.0.0", than: "1.9.9"))
     }
+
+    func testNameNeverEndsInX() {
+        XCTAssertEqual("Rosquillas Integral Naturela Arroz X 36g".niceName(brand: "Naturela"), "Rosquillas Integral Naturela Arroz")
+        XCTAssertEqual("ACEITE GIRASOL PREMIER X 900 ML".niceName(), "Aceite Girasol Premier")
+        XCTAssertEqual("Azúcar Morena 1000 Grs".niceName(), "Azúcar Morena")
+    }
 }

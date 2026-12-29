@@ -111,6 +111,15 @@ function reasonLine(x, curPer, prio) {
     : `Mismo tipo de producto y mejor puntaje según nuestro método (${x.s.score} vs ${x.cur})`;
 }
 
+/** Prices for a known list of products. cpdb.price_summary is a view over the whole price history: joining it to the candidate query
+ *  recomputed every price (16-24 s, the app gave up at 12 s and said "Sin conexion"); asked by barcode it takes about 30 ms. */
+async function withPrices(sql, rows) {
+  if (!rows.length) return rows;
+  const ps = await sql`select ean, min_cop, cheapest_store, last_seen, n_stores from cpdb.price_summary where ean = any(string_to_array(${rows.map((r) => r.ean).join(",")}, ','))`;
+  const by = new Map(ps.map((r) => [r.ean, r]));
+  return rows.map((r) => ({ ...r, ...(by.get(r.ean) || {}), ean: r.ean }));
+}
+
 export async function alternativesHandler(ctx, eanRaw, url) {
   const mode = url.searchParams.get("mode") === "score" ? "score" : "easy";
   const p = await loadProduct(ctx.sql, eanRaw);
@@ -133,8 +142,6 @@ export async function alternativesHandler(ctx, eanRaw, url) {
   const cat = p.category;
   const parent = parentCategory(cat);
   const pt = ptypeOf(p);
-  const COLS = `p.ean, p.name, p.brand, p.quantity, p.category, p.ingredients, p.nutrition, p.img1, p.img2, p.img3, p.img_r2, f.domain, f.flags, ps.min_cop, ps.cheapest_store, ps.last_seen, ps.n_stores`;
-  void COLS;
   // 1) similar: same product type (+ its family) found by name keywords / category leaf; no index on name, so a single bounded scan
   let similar = [];
   if (pt) {
@@ -142,9 +149,8 @@ export async function alternativesHandler(ctx, eanRaw, url) {
     // fast path: precomputed cpdb.product_ptype (migrations/003, tools/backfill_ptype.mjs) -> index lookup, no regex scan
     if (ptypeTable !== false) {
       try {
-        similar = await ctx.sql`select p.ean, p.name, p.brand, p.quantity, p.category, p.ingredients, p.nutrition, p.img1, p.img2, p.img3, p.img_r2, f.domain, f.flags,
-            ps.min_cop, ps.cheapest_store, ps.last_seen, ps.n_stores
-          from cpdb.product_ptype t join cpdb.products p on p.ean = t.ean left join cpdb.product_flags f on f.ean = p.ean left join cpdb.price_summary ps on ps.ean = p.ean
+        similar = await ctx.sql`select p.ean, p.name, p.brand, p.quantity, p.category, p.ingredients, p.nutrition, p.img1, p.img2, p.img3, p.img_r2, f.domain, f.flags
+          from cpdb.product_ptype t join cpdb.products p on p.ean = t.ean left join cpdb.product_flags f on f.ean = p.ean
           where t.ptype = any(string_to_array(${keys.join(",")}, ',')) and p.ean <> ${p.ean} and (${foodish} = 'n' or p.nutrition -> 'per_100' is not null)
             and (f.domain is null or f.domain = any(string_to_array(${domains}, ',')))
           order by p.n_sources desc nulls last limit 250`;
@@ -156,9 +162,8 @@ export async function alternativesHandler(ctx, eanRaw, url) {
     const { pattern } = ptypeSqlFilter(keys);
     const catPat = pattern ? pattern.replace(/^\(\^\|\[\^a-z0-9\]\)/, "(^|[/ ])").replace(/\(\[\^a-z0-9\]\|\$\)$/, "([^/]*)/?$") : null;
     const leafSlug = pt.key.startsWith("cat:") ? pt.key.slice(4) : null;
-    similar = await ctx.sql`select p.ean, p.name, p.brand, p.quantity, p.category, p.ingredients, p.nutrition, p.img1, p.img2, p.img3, p.img_r2, f.domain, f.flags,
-        ps.min_cop, ps.cheapest_store, ps.last_seen, ps.n_stores
-      from cpdb.products p left join cpdb.product_flags f on f.ean = p.ean left join cpdb.price_summary ps on ps.ean = p.ean
+    similar = await ctx.sql`select p.ean, p.name, p.brand, p.quantity, p.category, p.ingredients, p.nutrition, p.img1, p.img2, p.img3, p.img_r2, f.domain, f.flags
+      from cpdb.products p left join cpdb.product_flags f on f.ean = p.ean
       where p.ean <> ${p.ean} and (${foodish} = 'n' or p.nutrition -> 'per_100' is not null) and (f.domain is null or f.domain = any(string_to_array(${domains}, ',')))
         and ((${pattern}::text is not null and translate(lower(p.name), 'áéíóúñü', 'aeiounu') ~ ${pattern})
           or (${catPat}::text is not null and p.category is not null and translate(lower(p.category), 'áéíóúñü', 'aeiounu') ~ ${catPat})
@@ -166,18 +171,16 @@ export async function alternativesHandler(ctx, eanRaw, url) {
       order by p.n_sources desc nulls last limit 250`;
     }
   } else if (cat) {
-    similar = await ctx.sql`select p.ean, p.name, p.brand, p.quantity, p.category, p.ingredients, p.nutrition, p.img1, p.img2, p.img3, p.img_r2, f.domain, f.flags,
-        ps.min_cop, ps.cheapest_store, ps.last_seen, ps.n_stores
-      from cpdb.products p left join cpdb.product_flags f on f.ean = p.ean left join cpdb.price_summary ps on ps.ean = p.ean
+    similar = await ctx.sql`select p.ean, p.name, p.brand, p.quantity, p.category, p.ingredients, p.nutrition, p.img1, p.img2, p.img3, p.img_r2, f.domain, f.flags
+      from cpdb.products p left join cpdb.product_flags f on f.ean = p.ean
       where p.category = ${cat} and p.ean <> ${p.ean} and (${foodish} = 'n' or p.nutrition -> 'per_100' is not null) and (f.domain is null or f.domain = any(string_to_array(${domains}, ',')))
       order by p.n_sources desc nulls last limit 80`;
   }
   // keep only what really is the same type / family (the SQL pattern is a superset)
   const curType = pt;
   similar = similar.map(hideSuspect).filter((c) => similarity(curType, p, c) > GENERAL);
-  const loadNear = async () => (parent ? await ctx.sql`select p.ean, p.name, p.brand, p.quantity, p.category, p.ingredients, p.nutrition, p.img1, p.img2, p.img3, p.img_r2, f.domain, f.flags,
-      ps.min_cop, ps.cheapest_store, ps.last_seen, ps.n_stores
-    from cpdb.products p left join cpdb.product_flags f on f.ean = p.ean left join cpdb.price_summary ps on ps.ean = p.ean
+  const loadNear = async () => (parent ? await ctx.sql`select p.ean, p.name, p.brand, p.quantity, p.category, p.ingredients, p.nutrition, p.img1, p.img2, p.img3, p.img_r2, f.domain, f.flags
+    from cpdb.products p left join cpdb.product_flags f on f.ean = p.ean
     where p.category like ${escLike(parent) + "%"} and p.category <> ${cat} and p.ean <> ${p.ean} and (${foodish} = 'n' or p.nutrition -> 'per_100' is not null) and (f.domain is null or f.domain = any(string_to_array(${domains}, ',')))
     order by p.n_sources desc nulls last limit 60`.then((rows) => rows.map(hideSuspect)) : []);
 
@@ -194,7 +197,7 @@ export async function alternativesHandler(ctx, eanRaw, url) {
   const [sumRow] = await ctx.sql`select min_cop, cheapest_store, last_seen, n_stores from cpdb.price_summary where ean = ${p.ean}`;
   const currentPrice = sumRow ? priceInfo(sumRow, now) : null;
   const rk = (candidates, allowGeneral) => rankAlternatives({ current, currentScore: cur, currentPrice, candidates, profile, healthConsent: consent, mode, now, allowGeneral });
-  let { picks, curPer, prio } = rk(similar, false);
+  let { picks, curPer, prio } = rk(await withPrices(ctx.sql, similar), false);
   // owner rule: only very similar products (same type, family only to fill); never a different product type
   const alternatives = picks.map((x) => ({
     ean: x.c.ean, name: x.c.name, brand: x.c.brand, quantity: x.c.quantity, category: x.c.category, image: imgChain(x.c), tier: x.tier,

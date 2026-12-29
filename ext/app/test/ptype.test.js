@@ -31,6 +31,15 @@ describe("ptype: head noun decides, not the flavour", () => {
     expect(k("Algo raro", "en:snacks")).toBeNull();
     expect(k("Algo raro", null)).toBeNull();
   });
+  it("a snack is a snack whatever it is made of or tastes like", () => {
+    for (const n of ["Rosquillas Integral Naturela Arroz X 36g", "Rosquitas TOSH Hornedas queso, tomate y quinua", "Achiras del Huila 150g", "Papas MARGARITA costillas caramelizadas x120 g", "Papas Monterojo Sal Rosada Himalaya X 100g", "PAPAS PRINGLES QUESO X 40 GR"]) expect(k(n), n).toBe("snack_salado");
+    expect(k("Arroz Diana x 500 g")).toBe("arroz"); expect(k("Papa pastusa x kg")).not.toBe("snack_salado"); expect(k("Papas a la francesa McCain 1 kg")).toBe("congelado");
+  });
+  it("cooking cream is not milk, ravioli is not meat, margarine is not salt", () => {
+    expect(k("Crema de leche NESTLE x90 g")).toBe("crema_leche"); expect(k("Leche entera COLANTA")).toBe("leche"); expect(k("RAVIOLI DORIA 250G CARNE")).toBe("pasta");
+    expect(k("Esparcible CAMPI para mesa y cocina con sal")).toBe("mantequilla"); expect(k("Esparcible Crema Blanca de Avellanas 284g")).toBe("crema_untable");
+    expect(k("Bebida Tosh Almendra Libre De azúcar X 1000g")).toBe("leche_vegetal"); expect(k("Nuez Moscada Molida Badia")).toBe("condimento"); expect(k("Crema dental Colgate")).toBe("pasta_dental");
+  });
   it("sql prefilter is a superset pattern; family lists", () => {
     const { pattern } = ptypeSqlFilter(["arequipe"]); expect(new RegExp(pattern).test("arequipe alpina")).toBe(true);
     expect(familyTypes("untable_dulce")).toEqual(expect.arrayContaining(["arequipe", "crema_untable"]));

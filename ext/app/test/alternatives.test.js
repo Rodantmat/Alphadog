@@ -132,6 +132,15 @@ describe("alternativesHandler", () => {
     expect(sql.calls.some((c) => /translate\(lower\(p\.name\)/.test(c.text))).toBe(false);
     __resetPtypeTable();
   });
+  it("prices are asked by barcode, never joined to the candidate query (that took 16-24 s)", async () => {
+    __resetPtypeTable();
+    const sql = sqlFor(); sql.on(/from cpdb\.product_ptype t join/, leaf);
+    const j = await (await alternativesHandler({ sql, user: null }, "1", new URL("https://x/api/alternatives/1"))).json();
+    expect(sql.calls.some((c) => /join cpdb\.price_summary/.test(c.text))).toBe(false);
+    expect(sql.calls.filter((c) => /price_summary where ean = any/.test(c.text))).toHaveLength(1);
+    expect(j.alternatives.length).toBeGreaterThan(0);
+    __resetPtypeTable();
+  });
   it("does not show when the product is already at/above the median", async () => {
     __resetPtypeTable();
     const good = mk("1", 3, 50);

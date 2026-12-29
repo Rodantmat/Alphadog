@@ -34,7 +34,9 @@ enum API {
             let code = (resp as? HTTPURLResponse)?.statusCode ?? 0
             return (code, data, false)
         } catch {
-            return (0, nil, true)   // transport failure: treat as offline
+            // A slow server is not "no connection": only say offline when the phone really has none.
+            let none: Set<URLError.Code> = [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff, .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed]
+            return (0, nil, (error as? URLError).map { none.contains($0.code) } ?? true)
         }
     }
 
@@ -76,7 +78,7 @@ enum API {
     static func search(_ q: String) async -> (items: [SearchItem], offline: Bool) {
         let enc = q.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? q
         let (code, data, offline) = await request("/api/search?q=" + enc)
-        if offline { return ([], true) }
+        if offline || code == 0 { return ([], true) }
         guard code == 200, let d = data else { return ([], false) }
         return (ParseLists.search(J(data: d)), false)
     }
