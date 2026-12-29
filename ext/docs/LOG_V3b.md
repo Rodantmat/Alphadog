@@ -307,3 +307,7 @@ Colanta label PDFs (taken off the site, stored copies): 8 lists, 1 table, exact 
 Crawl loss (L35) and water (L36) fixed. Red Bull Colombia page: 9 products (table), fat/protein zero from the maker Mexico page and the calorie sum. Gatorade, Ensure Advance: no official Colombian table found online.
 ### 2026-12-29 00:20 UTC
 Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY, finder off until that secret exists. Failed crawl discovery-e: 91 stores requeued. Mr Tea, Nescafe Tradicion, Monster: only foreign or third-party tables found, nothing stored. 142 widely sold single-ingredient foods (739 in all) have a list but no table: official ICBF composition table is an option, owner decision.
+
+## 2026-12-29 05:15 UTC – ICBF check and shared values
+- ICBF fill approved by the owner (fresh single foods). Findings: the 2018 PDF is page images only; the 2015 PDF (minsalud.gov.co, robots allow) has text: proximal p.114-156, minerals 158-192, fatty acids 226-250, sugars only in Annex A (p.256-258) for a few dozen foods, several per dry weight (banana 64 g, mango 47.6 g). No sugars for pear, apple, date, spinach, egg. Our rule needs sugars, so NOTHING was filled from ICBF. Asked the owner about USDA FoodData Central (public domain) instead.
+- shared_values.py: 549 lists and 53 tables hidden (207 of the lists were recipes). Old values in the fill logs.
