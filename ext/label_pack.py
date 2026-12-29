@@ -62,6 +62,13 @@ def main():
         if len(batch) == per:
             flush()
     flush()
+    why = {}
+    for (r, us), got in zip(jobs, ims):
+        for u, im in got:
+            if im is None:
+                k = (u.split("/")[2] if "://" in u else "", ob.FETCH_WHY.get(ob.full_url(u)) or ob.FETCH_WHY.get(u) or "small/unreadable"); why[k] = why.get(k, 0) + 1
+    for k, v in sorted(why.items(), key=lambda t: -t[1])[:25]:
+        print("PACK miss", v, *k, flush=True)
     print("PACK packed", n, "pictures", pics, "batches", b, flush=True)
 
 
