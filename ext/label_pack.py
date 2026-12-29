@@ -16,7 +16,7 @@ SQL = """WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS 
      AND NOT EXISTS (SELECT 1 FROM cpdb.vision_reads v WHERE v.ean = p.ean)),
  r AS (SELECT f.*, l.image_url, l.result->>'ocr_text' t FROM f JOIN cpdb.label_reads l USING(ean) WHERE l.result ? 'ocr_text' AND l.result->>'gate' IS DISTINCT FROM 'shared_image'),
  g AS (SELECT *, (no_nut AND t ~* %s)::int n, (no_ing AND t ~* %s)::int i FROM r)
- SELECT ean, name, brand, quantity, no_ing, no_nut, st, (array_agg(image_url ORDER BY n+i DESC, length(t) DESC))[1:3] FROM g WHERE n+i > 0 GROUP BY 1,2,3,4,5,6,7 ORDER BY st DESC, ean LIMIT %s OFFSET %s"""
+ SELECT ean, name, brand, quantity, no_ing, no_nut, st, (array_agg(image_url ORDER BY n+i DESC, length(t) DESC))[1:2] FROM g WHERE n+i > 0 GROUP BY 1,2,3,4,5,6,7 ORDER BY st DESC, ean LIMIT %s OFFSET %s"""
 
 
 def get(u):
