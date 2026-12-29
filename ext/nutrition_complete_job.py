@@ -23,12 +23,13 @@ def main():
                   and (r.result->>'barcode_mismatch') is distinct from 'true' and r.image_url not in (select image_url from shared))
         from cpdb.products p
         where p.nutrition ? 'per_100' and coalesce(p.nutrition->>'quality','') <> 'suspect' and cpdb.nut_missing(p.nutrition)
-          and (p.nutrition->'per_100' ? 'fat_g' or p.nutrition->'per_100' ? 'carbohydrates_g')""").fetchall()
+          and (p.nutrition->'per_100' ? 'fat_g' or p.nutrition->'per_100' ? 'carbohydrates_g'
+               or p.nutrition->'per_100' ? 'fat_100g' or p.nutrition->'per_100' ? 'salt_100g')""").fetchall()
     stats = {"incomplete": len(rows), "touched": 0, "now_complete": 0}
     how = {}
     for ean, nut, text in rows:
         new = json.loads(json.dumps(nut))
-        done = ob.complete_from_label(new["per_100"], text or "", new.get("per_serving"))
+        done = ob.complete_from_label(new["per_100"], text or "", new.get("per_serving")) + ob.complete_off(new["per_100"])
         if not done:
             continue
         stats["touched"] += 1

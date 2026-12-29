@@ -228,7 +228,10 @@ def check_field(v, name="", domain="food"):
     m = TAIL.search(f) if len(f) == len(t) else None
     if m and m.start() > 2:
         t = t[:m.start()].strip(" .,;:-"); f = fold(t)
-    full = leaves(t) >= 8 and words_ok(t) >= 0.9            # a long list of known ingredient words
+    # ...with every bracket closed, not cut in its last word, not a list of highlights in code form, and not only additive classes
+    whole = t.count("(") == t.count(")") and t.count("[") == t.count("]") and not t.lstrip().startswith("['") \
+        and not re.search(r"[,;(\[]\s*\w{0,2}\s*$", t) and not re.match(r"\W*(?:acidulantes?|edulcorantes?|colorantes?|sabor\w*)\b", f)
+    full = whole and leaves(t) >= 8 and words_ok(t) >= 0.9            # a long list of known ingredient words
     f2 = BENIGN.sub(" ", f) if full else f
     if VAGUE.search(f2) or PROSE.search(re.sub(r"para (?:hornear|masa|panes?|preservar|conservar)|mejorador para \w+", "", f2)) or ANALYSIS.search(f2) or NOT_FULL.search(f2):
         return None, "vague_or_prose"
@@ -256,7 +259,7 @@ def check_field(v, name="", domain="food"):
         return (t, "ok") if share >= 0.85 else (None, "unknown_words")
     # dry pasta is made of wheat alone: the list says "semola de trigo", the pack says "spaghetti"
     if domain == "food" and re.fullmatch(r"(?:harina|semola|semolina|semolato|sem\w+)(?: de)? trigo(?: (?:duro|durum|ecologica|organica|100 ?%?))*", f.strip(" .")) and re.search(r"spagh?ett?i|espagueti|fusilli|penne|macarron|fideo|linguin|fettuc|tornill|conch|\bpasta\b", fold(name)) \
-            and not re.search(r"salsa|relleno|ravioli|sopa|base|instant|huevo|espinac|dental", fold(name)):
+            and not re.search(r"salsa|rellen|ravioli|sopa|base|instant|huevo|espinac|dental", fold(name)):
         return t, "ok"
     # one or two ingredients: only when the product is named after it (rice, coffee, chickpeas, olive oil with garlic)
     stem = lambda s: {w[:5] for w in re.findall(r"[a-z]{4,}", fold(s))} - {"organ", "natur", "extra", "virge", "entero", "blanc"}

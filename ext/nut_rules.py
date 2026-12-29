@@ -61,6 +61,30 @@ def complete_from_label(n, text, ps=None):
     return done
 
 
+OFF_KEYS = {"energy_kcal": "energy-kcal_100g", "fat_g": "fat_100g", "saturated_fat_g": "saturated-fat_100g", "carbohydrates_g": "carbohydrates_100g",
+            "sugars_g": "sugars_100g", "protein_g": "proteins_100g", "sodium_mg": "sodium_100g"}
+
+
+def complete_off(n):
+    """The same arithmetic for tables that use the Open Food Facts / USDA names: a part of a whole that is 0 is 0, and sodium = salt / 2.5.
+    Only when the stated energy agrees with the macros, so a 0 that means "not filled in" is not trusted. -> list of what was filled."""
+    if not isinstance(n, dict) or not any(v in n for v in OFF_KEYS.values()):
+        return []
+    g = lambda k: n.get(OFF_KEYS[k]) if isinstance(n.get(OFF_KEYS[k]), (int, float)) else None
+    e, f, c, p = (g(k) for k in ("energy_kcal", "fat_g", "carbohydrates_g", "protein_g"))
+    done = []
+    if g("sodium_mg") is None and isinstance(n.get("salt_100g"), (int, float)):
+        n[OFF_KEYS["sodium_mg"]] = round(n["salt_100g"] / 2.5, 4); done.append("salt_over_2.5:sodium_mg")
+    if None in (e, f, c, p) or abs(9 * f + 4 * c + 4 * p - e) > max(8, 0.15 * e):
+        return done
+    if e == 0 and not (f == c == p == 0):
+        return done
+    for part, whole, v in (("saturated_fat_g", "fat_g", f), ("sugars_g", "carbohydrates_g", c)):
+        if v == 0 and g(part) is None:
+            n[OFF_KEYS[part]] = 0; done.append(f"zero_{whole}:{part}")
+    return done
+
+
 def nut_missing(n):
     """Python twin of cpdb.nut_missing()."""
     h = (n or {}).get("per_100")
