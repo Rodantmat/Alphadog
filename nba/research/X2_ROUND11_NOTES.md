@@ -218,6 +218,12 @@
 ## TEAM11/REPEAT11 extension - done 12-29 17:0x UTC (rule first). Same questions on every other stored pool with 400+ legs (19 pools, tests 57, Bonferroni)
 - Cells that exclude zero: 0. Fliff pools have only 26-27 (about 1,350 legs) so a small effect would not show. Output repeat11/ext.txt.
 - Gemini 429 again 17:00 UTC. "Legs offered per player" not run: breadth already covered in an earlier study (H1 breadth).
+## 12-29 22:07 UTC: second live publish. 16 slips (PP 5, UD 6, Fliff 5), all six sets, pages OK (owner 16, Jon 16, Jessi 8). Owner 18:01 Bogota: still testing only, grading reviewed 12-30, research continues.
+## AGREE11 - done 12-29 (coordinator, agree11/, rule first, 9,108 top-20 UD legs, 3 seasons). NO GAIN
+- Leg also listed by the older UD ranker: +0.4 pts [-2.1,+2.9]. Also in the PP lists: +0.2 [-3.2,+3.5].
+- Ranks 1-7 vs 8-20: edge +3.0 vs +0.8, diff +2.2 [-0.4,+4.7], positive in all 3 seasons but fails the 98.3% interval. No winner's curse at our top. In line with DEPTH11 (depth stays 10).
+- Reading: arXiv 2612.08019 (tennis): recalibration fixes levels, not ranking; the model adds little once the price is known near the start; ROI falls with edge size. arXiv 2605.16066 (football): ROI peaks near 0.2 EV, then declines (winner's curse). DFS articles: correlation pairs (we found the app discount larger), break-even tables (known).
+- CLOSEODDS11 first real night 12-29: started 23:35:19 UTC with Close Capture, 10 of 10 credits, 9 games, 895 prices, every PP leg's stat covered. 8 UD quarter/half/fantasy pairs not covered, Fliff mostly left out by the cap.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -281,3 +287,7 @@
 59. Closing sportsbook price against our legs, PP first: judge after 2-3 weeks of CLOSEODDS11 (from 12-29) - RUNNING
 60. TEAM11 team exposure across all slips of a day: several legs of one team on different slips, effect on losing days and drawdown; replay, no new data - CLOSED (no gain)
 61. REPEAT11 repeat picks, and last pick won or lost - CLOSED (no gain)
+62. AGREE11 two rankers agree - CLOSED (no gain)
+63. PRICEGAP12 on legs with a sportsbook price: does our probability still add once the price is known, per season and app; and does it add more where the books are wide or few? If not, rank priced legs by price and unpriced by model (search notes first) - OPEN
+64. RANK12 edge by single rank 1..20 for PP and Fliff live rankers, 26-27, against UD's shape - OPEN (search notes first)
+65. NEARMISS12 legs lost by exactly half a point: share by stat and app against expected, to find stats where our line or push handling is biased - OPEN (search notes first)
