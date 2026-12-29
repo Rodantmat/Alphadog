@@ -196,6 +196,18 @@ TAIL = re.compile(r"[\s.;,]*\b(puede contener|contiene (?:trazas|gluten|soya|soj
                   r"libre de|sin gluten|elaborad[oa] en|procesad[oa] en|producid[oa] en|registro|conservese|mantener|modo de|informacion nutricional).*$")
 
 
+# wording that is normal INSIDE a full list but looked like prose (2026-12-29: 185 complete store lists refused): "Sal <1%", "chocolate 58% min",
+# "sustancias para tratamiento de las harinas", "maiz para palomitas", "contiene 2% o menos de"
+BENIGN = re.compile(r"<\s*\d+(?:[.,]\d+)?\s*%|(?:min|max)(?:imo)?\.?(?=\s*[(,;)])|(?:sustancias?|agentes?|mezclas?|enzimas?|condimentos?|mejorador(?:es)?|premezclas?|ingredientes?|polvo)?\s*para (?:el )?(?:tratamiento(?: de (?:las? )?harinas?)?|saboriz\w+|"
+                    r"palomitas|conservar(?: la frescura)?|preservar(?: la frescura)?|hornear|panificacion|masas?|panes?|natillas?|jamon\w*)|contiene:|contains (?:less than )?2 ?% (?:or less )?of:?|contiene (?:menos de |un )?2 ?%(?: o menos)?(?: de)?:?|"
+                    r"\*? ?= ?(?:mat\w* )?organ\w*")
+
+
+def leaves(t):
+    """How many ingredients the text names, also those inside brackets."""
+    return len([x for x in re.split(r"[,;()\[\]]|\by\b", fold(t)) if len(x.strip()) >= 3])
+
+
 def words_ok(text):
     w = re.findall(r"[a-z]{3,}", fold(text))
     return bool(VOCAB) and bool(w) and sum(x in VOCAB for x in w) / len(w)
@@ -216,7 +228,9 @@ def check_field(v, name="", domain="food"):
     m = TAIL.search(f) if len(f) == len(t) else None
     if m and m.start() > 2:
         t = t[:m.start()].strip(" .,;:-"); f = fold(t)
-    if VAGUE.search(f) or PROSE.search(re.sub(r"para (?:hornear|masa|panes?|preservar|conservar)|mejorador para \w+", "", f)) or ANALYSIS.search(f) or NOT_FULL.search(f):
+    full = leaves(t) >= 8 and words_ok(t) >= 0.9            # a long list of known ingredient words
+    f2 = BENIGN.sub(" ", f) if full else f
+    if VAGUE.search(f2) or PROSE.search(re.sub(r"para (?:hornear|masa|panes?|preservar|conservar)|mejorador para \w+", "", f2)) or ANALYSIS.search(f2) or NOT_FULL.search(f2):
         return None, "vague_or_prose"
     if re.search(r"(?:^|[ ,(])(?:de|del|y|e|o|con|sin|la|el|los|las|en|para|por)$", f.rstrip(" .,;:-")):
         return None, "cut_off"                              # ends on a joining word: the rest of the list is missing
@@ -228,7 +242,7 @@ def check_field(v, name="", domain="food"):
         return None, "advert"
     items = split_items(t.replace("\uff0c", ","))
     # a short list with unnamed groups ("agua, avena, sabores naturales") is not the label list: it could hide an allergen
-    if len(items) <= 5 and re.search(r"\b(sabores?|saboriz\w+|aromas?|conservantes?|colorantes?|estabilizantes?|emulsificantes?|especias|vitaminas|edulcorantes?|condimentos?|grasa)\b(?!\s*[:(\[]| (?:vegetal|de |artificial \())", f):
+    if len(items) <= 5 and not full and re.search(r"\b(sabores?|saboriz\w+|aromas?|conservantes?|colorantes?|estabilizantes?|emulsificantes?|especias|vitaminas|edulcorantes?|condimentos?|grasa)\b(?!\s*[:(\[]| (?:vegetal|de |artificial \())", f):
         return None, "unnamed_groups"
     if len(items) == 1 and re.search(r"\w\s*-\s*\w+.*-", t):
         items = [x.strip() for x in re.split(r"\s*-\s*", t) if x.strip()]; t = ", ".join(items)
@@ -236,10 +250,14 @@ def check_field(v, name="", domain="food"):
     if any(len(b.split()) > 14 for b in bare):
         return None, "long_item"
     share = words_ok(t)
-    if len(items) >= 3:
+    if len(items) >= 3 or full:
         if not BASE.search(f) and len(items) < 5 and share < 0.95:
             return None, "highlights_only"
         return (t, "ok") if share >= 0.85 else (None, "unknown_words")
+    # dry pasta is made of wheat alone: the list says "semola de trigo", the pack says "spaghetti"
+    if domain == "food" and re.fullmatch(r"(?:harina|semola|semolina|semolato|sem\w+)(?: de)? trigo(?: (?:duro|durum|ecologica|organica|100 ?%?))*", f.strip(" .")) and re.search(r"spagh?ett?i|espagueti|fusilli|penne|macarron|fideo|linguin|fettuc|tornill|conch|\bpasta\b", fold(name)) \
+            and not re.search(r"salsa|relleno|ravioli|sopa|base|instant|huevo|espinac|dental", fold(name)):
+        return t, "ok"
     # one or two ingredients: only when the product is named after it (rice, coffee, chickpeas, olive oil with garlic)
     stem = lambda s: {w[:5] for w in re.findall(r"[a-z]{4,}", fold(s))} - {"organ", "natur", "extra", "virge", "entero", "blanc"}
     if domain == "food" and len(t) >= 3 and share >= 0.95 and not re.search(r"sabor|lima limon", f) and stem(items[0]) and stem(items[0]) & stem(name):
