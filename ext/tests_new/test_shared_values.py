@@ -16,3 +16,6 @@ def test_recipe():
     assert s.is_recipe('<hr class="linea"/> 1 pepino 2 naranjas')
     assert not s.is_recipe("Agua, azúcar, jugo de manzana 10%, sal")
     assert not s.is_recipe("Harina de trigo, hojas de laurel, sal")
+def test_one_brand_line_keeps_it():
+    it = [("Endulzante Splenda 25 sobres", ""), ("SPLENDA X100 SOBRES", ""), ("Splenda granular", ""), ("ENDULZANTE SPLENDA 300U", "Splenda")]
+    assert s.judge_list("Dextrosa, Maltodextrina, sucralosa", it) == set()

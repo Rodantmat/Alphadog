@@ -26,10 +26,22 @@ def related(items):
     return (c.most_common(1)[0][1] / len(items)) if c else 0.0
 
 
+def same_line(items):
+    """share of products that carry the most common word of the group, brand names included (Splenda, Royal Canin, Catrice)."""
+    c = collections.Counter(w for n, b in items for w in set(words(n) + words(b)) if w not in GENERIC)
+    return (c.most_common(1)[0][1] / len(items)) if c else 1.0
+
+
+def unrelated(items):
+    rel = related(items)
+    if rel >= 0.6:
+        return False
+    return same_line(items) < 0.6 or (rel < 0.25 and len(items) >= 8)
+
+
 def judge_list(text, items):
     """-> set of positions to hide. Product names that repeat two words of the first ingredients keep the list."""
-    share = related(items)
-    if share >= 0.6:
+    if not unrelated(items):
         return set()
     first = set(words(" ".join(re.split(r"[,.;]", text)[:2])[:90]))
     return {i for i, (n, b) in enumerate(items) if len(name_words(n, "") & first) < 2}
@@ -73,7 +85,7 @@ def main():
             with con.transaction():
                 if con.execute("UPDATE cpdb.products SET ingredients=NULL, updated_at=now() WHERE ean=%s AND ingredients=%s", (ean, ing)).rowcount:
                     con.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key, applied_at) VALUES (%s,%s,NULL,'clean',%s,now())", (ean, ing, why))
-    rows = con.execute("""WITH n AS MATERIALIZED (SELECT ean, name, brand, nutrition, (nutrition->'per_100')::text t FROM cpdb.products WHERE nutrition ? 'per_100' AND nutrition->>'quality' IS DISTINCT FROM 'suspect'
+    rows = con.execute("""WITH n AS MATERIALIZED (SELECT ean, name, brand, nutrition, (nutrition->'per_100')::text t FROM cpdb.products WHERE jsonb_typeof(nutrition->'per_100')='object' AND nutrition->>'quality' IS DISTINCT FROM 'suspect'
           AND coalesce(nutrition->>'source','') !~* '(plain_water|invima|usda|tcac)' AND coalesce((nutrition#>>'{per_100,energy_kcal}')::numeric,0) > 5
           AND (SELECT count(*) FROM jsonb_object_keys(nutrition->'per_100')) >= 4),
         g AS (SELECT t FROM n GROUP BY t HAVING count(*) >= 4) SELECT n.t, ean, name, brand, nutrition FROM n JOIN g USING (t)""").fetchall()
@@ -90,7 +102,7 @@ def main():
         src = collections.Counter(str(r[4].get("source"))[:24] for r in rs).most_common(2)
         maker = all(str(r[4].get("source") or "").startswith("maker") for r in rs)
         act = not maker and (inshared >= 0.6 and len(rs) >= 5 and rel < 0.5)
-        print(f"TABLE {'HIDE' if act else 'keep'} n={len(rs)} rel={rel:.2f} brands={brands} shared={inshared:.2f} {src} kcal={rs[0][4]['per_100'].get('energy_kcal')} || {[r[2][:28] for r in rs][:6]}", flush=True)
+        print(f"TABLE {'HIDE' if act else 'keep'} n={len(rs)} rel={rel:.2f} brands={brands} shared={inshared:.2f} {src} kcal={(rs[0][4].get('per_100') or {}).get('energy_kcal')} || {[r[2][:28] for r in rs][:6]}", flush=True)
         if act:
             stats["table groups"] += 1
             for _, ean, _, _, nut in rs:
