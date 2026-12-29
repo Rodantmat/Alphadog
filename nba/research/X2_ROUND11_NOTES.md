@@ -180,6 +180,17 @@
 - Cause: baseline v2 gate waits while P1 runs. NBA P1 Weekly Static (Mondays 19:00 UTC, run 52363758682) was still running at 22:14 (step 3f since 20:20). First try deferred after 902 s, second waited about 600 s.
 - Recovery: dispatch tasks=score:2026-12-28; 3 Underdog slips inserted 22:10:56, the first 5 unchanged. Pages OK: owner 8, Jon 8, Jessi 5. No second text.
 - Repeats on Mondays while P1 is long (next 01-04). Two fixes to prepare, not deployed: the baseline does not wait for P1; scoring waits for, or reruns after, the DAY baseline. alert.diff only covers "no X2 row at all", so extend it to a missing set.
+- 23:40 UTC late check: 8 slips pending, same built_at, pages 8/8/5. No leg player flagged in sources stamped up to ~22:00 UTC; nothing fresher found, posted lines not rechecked (last boards 21:19-21:29). x_online_* has no rows with game_date 12-28 and injury_report_snapshots stopped at 21:15: check why.
+- P1 run 52363758682 ended FAILURE 22:29:58 (officials register, verify loads, certify weekly layer, stale sources, step 3f). Also failed 12-21 and 12-14, then a rerun passed. Look at 3f (over 2 h) with backlog 56. NBA Final Chain 23:29 failed: cause not checked.
+
+## MONDAY11 - prepared 12-29 01:5x UTC, NOT deployed (monday/monday.diff, RUNBOOK.md)
+- Baseline waited for P1 until its claim passed 3 h (claimed 19:01:28, wait ended about 22:01:30). Its real needs from P1 are loaded in ~43 min. Fix: ignore P1 after 75 min; scoring waits up to 12 min for the DAY baseline. Tests pass.
+## RECHECK FAULT 12-28: no late scratch check ran on the X2 slips
+- nba-final-recheck crons (22:00-00:30 UTC) did not start before tip; the only evening run (00:16) was the delayed 15:35 tracker cron. All 8 slips: recheck NULL. The official 00:00 UTC report lists none of the 17 players, so no harm. 12-23 verify log shows the same (41 slips, no stamps).
+- Workaround: dispatch nba-final-recheck.yml env AUTO=1 at about T-60 and T-35. Permanent: dispatch from the scheduler as NBA Close Capture is (it fires on time). Needs owner yes.
+- CORRECTION: the injury feed did NOT break. injury_report_snapshots loads around P3 and next day by design; x_online_inj_live loaded 00:00 UTC report at 00:12.
+- NBA Friend Page Run (schedule, grade, FLIFF) fails with KeyError 'team' in old-engine nba_friend.slips grading (also 12-25, 12-26, 12-27). Jon's X2 page is served and correct.
+- NBA Close Capture already stores app closing boards (PP, UD, Sleeper, Fliff) daily; backlog closing-price item is only the sportsbook close.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -237,4 +248,6 @@
 53 FTOP11 is the Fliff top-5 surplus real or an artefact (stale prices, long odds, one stat, legs gone when placed) - CLOSED (PAPER, R78)
 54 EARLY11 first weeks of a season have more lines off the books: do off-book legs pay more then (24-25, 25-26, 26-27), as a rule for next October - CLOSED (no gain)
 55 PAGE11 slips page first open 8-92 s: warm it after publish and recheck, make the board query faster - READY, owner OK needed
-56. MONDAY FAULT (12-28): P1 weekly blocks the DAY baseline, so Underdog sets miss the first publish. Prepare the fix and tests before Mon 01-04; extend alert.diff to partial misses. Needs owner yes.
+56. MONDAY FAULT (12-28): P1 weekly blocks the DAY baseline, so Underdog sets miss the first publish. Prepare the fix and tests before Mon 01-04; extend alert.diff to partial misses. Needs owner yes. - READY (monday/), owner OK needed
+57. RECHECK timers: dispatch the late scratch check from the scheduler; count how often a leg's player is ruled out between build and tip, and its cost. OPEN
+58. CLV11: use the stored app closing boards (Close Capture) to measure whether our legs' lines move our way before tip, per set. No new cost. OPEN
