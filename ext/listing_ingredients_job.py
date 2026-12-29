@@ -235,7 +235,7 @@ def check_field(v, name="", domain="food"):
     f2 = BENIGN.sub(" ", f) if full else f
     if VAGUE.search(f2) or PROSE.search(re.sub(r"para (?:hornear|masa|panes?|preservar|conservar)|mejorador para \w+", "", f2)) or ANALYSIS.search(f2) or NOT_FULL.search(f2):
         return None, "vague_or_prose"
-    if re.search(r"(?:^|[ ,(])(?:de|del|y|e|o|con|sin|la|el|los|las|en|para|por)$", f.rstrip(" .,;:-")):
+    if re.search(r"(?:^|[ ,(])(?:de|del|y|e|o|con|sin|la|el|los|las|en|para|por)$", f.rstrip(" .,;:-")) or re.search(r"[,;(\[]\s*[a-z]{1,2}$", f):
         return None, "cut_off"                              # ends on a joining word: the rest of the list is missing
     if len(t) > 3500 or abs(t.count("(") - t.count(")")) > 1:
         return None, "brackets"
