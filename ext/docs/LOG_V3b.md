@@ -305,3 +305,5 @@ Full-size re-read finished: 4,154 photos, 7 tables, 5 lists (most thumbnails had
 Colanta label PDFs (taken off the site, stored copies): 8 lists, 1 table, exact product matches only.
 ### 2026-12-28 20:10 UTC
 Crawl loss (L35) and water (L36) fixed. Red Bull Colombia page: 9 products (table), fat/protein zero from the maker Mexico page and the calorie sum. Gatorade, Ensure Advance: no official Colombian table found online.
+### 2026-12-29 00:20 UTC
+Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY, finder off until that secret exists. Failed crawl discovery-e: 91 stores requeued. Mr Tea, Nescafe Tradicion, Monster: only foreign or third-party tables found, nothing stored. 142 widely sold single-ingredient foods (739 in all) have a list but no table: official ICBF composition table is an option, owner decision.
