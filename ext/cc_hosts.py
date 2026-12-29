@@ -7,7 +7,6 @@ import psycopg, requests
 from cc_discovery import DENY, NOT_OURS
 
 PLACE = re.compile(r"colombia|bogota|medellin|barranquilla|bucaramanga|cartagena(?!spain)|manizales|pereira|villavicencio|antioquia|cundinamarca|santander(?!bank)|paisa", re.I)
-STRONG = re.compile(r"colombia|bogota|medellin|barranquilla|bucaramanga|manizales|villavicencio|antioquia", re.I)
 SHOP = re.compile(r"tienda|store|shop|market|mercado|super|droguer|farmac|pharma|cosmet|bellez|beauty|natur|organic|saludable|health|vital|nutri|suplement|protein|fit|gym|pet|mascot|veterin|canin|felin|agro|campo|"
                   r"cafe|coffee|cacao|choco|dulce|candy|snack|galle|pan(?:ader|ela)|leche|lacte|queso|carne|pollo|huevo|pesc|fruta|verdura|aliment|food|gourmet|bebida|vino|licor|cervez|beer|aseo|limpi|clean|deterg|"
                   r"jabon|soap|skin|piel|cabello|hair|capilar|perfum|maquill|makeup|bebe|baby|panal|distribu|comerci|product|miel|aceite|especia|salsa|arepa|helad|te-|tea|kombucha|vegan|keto|gluten|asia|oriental|import", re.I)
@@ -39,6 +38,8 @@ def names(url):
 def keep(dom):
     if dom.endswith(".co") or not PLACE.search(dom) or DENY.search(dom) or NOT_OURS.search(dom) or NOT.search(dom):
         return False
+    if len(dom.rsplit(".", 1)[-1]) == 2 or re.search(r"paisaj|paisag|cartagenas", dom):      # another country's address
+        return False
     return bool(SHOP.search(dom)) or bool(re.fullmatch(r"[a-z0-9-]{2,18}colombia\.(?:com|net|store|shop|online)", dom))
 
 
@@ -60,12 +61,13 @@ def main():
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     known = {d for (d,) in con.execute("SELECT domain FROM cpdb.domain_registry UNION SELECT domain FROM cpdb.found_domains").fetchall()}
     new = [d for d in dict.fromkeys(got) if d not in known and "www." + d not in known]
-    print("CCH new", len(new), "strong", sum(bool(STRONG.search(d)) for d in new), flush=True)
-    for d in new[::max(1, len(new) // 90)]:
+    print("CCH new", len(new), "shop words", sum(bool(SHOP.search(PLACE.sub("", d))) for d in new), flush=True)
+    for d in new[::max(1, len(new) // 25)]:
         print("CCH ex", d)
     if "--apply" in sys.argv:
         with con.cursor() as cur:
-            cur.executemany("INSERT INTO cpdb.found_domains (domain, hits, first_seen) VALUES (%s, 1, now()) ON CONFLICT DO NOTHING", [(d,) for d in new])
+            cur.executemany("INSERT INTO cpdb.found_domains (domain, hits, first_seen) VALUES (%s, %s, now()) ON CONFLICT DO NOTHING",
+                            [(d, 4 if SHOP.search(PLACE.sub("", d)) else 1) for d in new])      # names that say what they sell go first
         print("CCH written", len(new), flush=True)
 
 

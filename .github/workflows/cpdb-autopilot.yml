@@ -116,10 +116,10 @@ jobs:
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=reparse-auto -f cmd="python ../ext/reparse_apply_job.py"
             echo "reparse-apply started (report line in that run's Crawl step log and cpdb.ingredient_reparse_log)" >> $GITHUB_STEP_SUMMARY
           fi
-      - name: Recompute product flags (flags.py domain fix) daily, after the reparse
+      - name: Recompute product flags (flags.py domain fix) every 8 h, after the reparse
         run: |
           . "$RUNNER_TEMP/due.sh"
-          if due flags-auto 24; then
+          if due flags-auto 8; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=flags-auto -f cmd="python ../ext/flags_job.py"
             echo "flags recompute started" >> $GITHUB_STEP_SUMMARY
           fi
@@ -184,6 +184,10 @@ jobs:
           if due ccstores-auto 12; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=ccstores-auto -f cmd="python ../ext/cc_discovery.py"
             echo "web index store search started" >> $GITHUB_STEP_SUMMARY
+          fi
+          if due cchosts-auto 168; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=cchosts-auto -f cmd="python ../ext/cc_hosts.py --apply"
+            echo "public domain list search started" >> $GITHUB_STEP_SUMMARY
           fi
       - name: More site crawlers in parallel while stores are waiting
         run: |
