@@ -20,6 +20,25 @@ def nums(t):
     return out or None
 
 
+# the reader's own warnings are refusals, never footnotes
+W_BARCODE = re.compile(r"(barcode|c[oó]digo|\bean\b)[^.;]{0,60}(differ|does not match|doesn't match|not match|no coincide|distint|diferente|otro)|(different|other|otro) (barcode|ean|c[oó]digo)", re.I)
+W_TABLE = re.compile(r"misprint|implausib|inconsisten|contradict|garbled|do(?:es)? not agree|disagree|no coincide|not trust|doubtful|dudos|AI-generated|inveros[ií]mil", re.I)
+W_PREPARED = re.compile(r"prepar(?:ed|ad[oa])|reconstitu|infusi[oó]n|as consumed|diluid|diluted|brewed", re.I)
+
+
+def refused(r, derived):
+    note = str(r.get("note") or "")
+    if W_BARCODE.search(note) and r.get("match") != "yes":
+        return "barcode differs"
+    if W_TABLE.search(note):
+        return "reader doubts the table"
+    if W_PREPARED.search(note) and (derived or not (nums(r.get("per_100")) or {}).get("energy_kcal")):
+        return "values of the prepared product"
+    if r.get("match") != "yes" and not (nums(r.get("per_100")) or nums(r.get("per_serving")) or {}).get("energy_kcal"):
+        return "all-zero table without a visible brand"
+    return None
+
+
 def build(r, name):
     """-> (nutrition json or None, reason)"""
     h, ps, sg, unit = nums(r.get("per_100")), nums(r.get("per_serving")), r.get("serving_g"), r.get("serving_unit") or "g"
@@ -33,6 +52,9 @@ def build(r, name):
             return None, "portion too small to scale"            # 0.5 g rounding on a 5 g portion is a 10 g error per 100 g
         h = {k: round(v * 100 / sg, 2) for k, v in ps.items()}; derived = True
         basis = "100ml" if unit == "ml" else "100g"
+    no = refused(r, derived)
+    if no:
+        return None, "gate: " + no
     res = {"nutrition_per_100": copy.deepcopy(h), "nutrition_per_serving": ps, "serving_g": sg, "serving_size": f"{sg:g} {unit}" if sg else None,
            "label_text": r.get("not_significant") or "", "per_100_derived_from_serving": derived}
     h = res["nutrition_per_100"]
@@ -100,6 +122,13 @@ def main():
             else:
                 (nut, v1), (ing, v2) = build(r, name or ""), ingredients(r)
             why["nut " + v1] += 1; why["ing " + v2] += 1
+            if ing and W_BARCODE.search(str(r.get("note") or "")) and r.get("match") != "yes":
+                ing, v2 = None, "barcode differs"
+            if apply and v1 != "ok" and nut is None and (old or {}).get("source") == SOURCE:           # an earlier, softer rule let it in: take it back
+                prev = con.execute("SELECT old_nutrition FROM cpdb.nutrition_fill_log WHERE ean=%s AND source=%s ORDER BY applied_at DESC LIMIT 1", (ean, SOURCE)).fetchone()
+                con.execute("UPDATE cpdb.products SET nutrition=%s::jsonb, updated_at=now() WHERE ean=%s AND nutrition->>'source'=%s", (json.dumps(prev[0]) if prev and prev[0] is not None else None, ean, SOURCE))
+                con.execute("INSERT INTO cpdb.nutrition_fill_log (ean, old_nutrition, new_nutrition, source, applied_at) VALUES (%s,%s::jsonb,%s::jsonb,'vision-taken-back',now())", (ean, json.dumps(old), json.dumps(prev[0]) if prev and prev[0] is not None else None))
+                st["taken back"] += 1; print("VIS back", ean, (name or "")[:40], v1, str(r.get("note"))[:120], flush=True)
             nut = nut if no_nut else None; ing = ing if no_ing else None
             st["nutrition"] += bool(nut); st["ingredients"] += bool(ing); st["either"] += bool(nut or ing)
             if v1.startswith(("gate", "incomplete")) and why["nut " + v1] <= 3:

@@ -25,3 +25,9 @@ def test_salt_and_printed_limit():
     assert w == "ok" and n["per_100"]["sodium_mg"] == 60 and n["per_100"]["sugars_g"] == 0.5
     n, w = v.build(dict(per_100=t, note="Sugars '<0,5 g' left out; salt 0,07 g, no sodium."), "Galletas")
     assert w == "ok" and n["per_100"]["sodium_mg"] == 28
+def test_readers_warnings_refuse():
+    s = {k: x * 0.3 for k, x in T.items()}
+    assert v.build(dict(per_serving=s, serving_g=30, note="Per serving is the prepared drink"), "x")[1] == "gate: values of the prepared product"
+    assert v.build(dict(per_100=T, match="unsure", note="printed barcode differs from listed EAN"), "x")[1] == "gate: barcode differs"
+    assert v.build(dict(per_100=T, match="yes", note="energy looks like a misprint"), "x")[1] == "gate: reader doubts the table"
+    assert v.build(dict(per_100=T, match="yes", note="per 100 g de polvo; prepared column not used"), "x")[1] == "ok"
