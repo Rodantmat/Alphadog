@@ -4,6 +4,8 @@ say the food, and any sign of processing (dried, jam, juice, canned, tea, spice)
 (uchuva, lulo, yerbabuena, mangostino). Usage: python reference_foods.py [--apply]   Env: DATABASE_URL"""
 import json, os, re, sys, unicodedata
 
+import reference_staples as staples
+
 K = ("energy_kcal", "protein_g", "fat_g", "saturated_fat_g", "trans_fat_g", "carbohydrates_g", "fiber_g", "sugars_g", "sodium_mg")
 # word pattern -> (fdc_id, USDA name, values in the order of K; None = not given by USDA). First match wins.
 FOODS = [
@@ -83,21 +85,25 @@ def main():
     apply = "--apply" in sys.argv
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
     rows = con.execute("""SELECT p.ean, p.name, p.ingredients, p.category, p.nutrition, cpdb.nut_missing(p.nutrition), coalesce(s.n_stores,0) FROM cpdb.products p JOIN cpdb.product_flags f USING (ean) LEFT JOIN cpdb.price_summary s USING (ean)
-        WHERE f.domain='food' AND length(p.ingredients) < 45 AND cpdb.nut_missing(p.nutrition)""").fetchall()
-    n = wide = done = 0
+        WHERE f.domain='food' AND cpdb.nut_missing(p.nutrition)""").fetchall()
+    n = wide = done = 0; by = {}
     for ean, name, ing, cat, nut, _, st in rows:
-        got = match(name, ing, cat)
-        if not got:
+        got = match(name, ing, cat) if ing and len(ing) < 45 else None
+        key = None if got else staples.match(plain(name), plain(ing), plain(cat))
+        if not got and not key:
             continue
+        got = got or staples.R[key]
         n += 1; wide += st >= 3
-        print("REF", ean, st, (name or "")[:46], "||", ing[:30], "->", got[1][:34], "| had", json.dumps((nut or {}).get("per_100"))[:60] if nut else "none", flush=True)
+        by[got[1][:38]] = by.get(got[1][:38], 0) + 1
+        print("REF", ean, st, (name or "")[:58], "||", (ing or "")[:40], "->", key or got[1][:34], "| had", json.dumps((nut or {}).get("per_100"))[:60] if nut else "none", flush=True)
         if apply:
-            new = table(*got)
+            new = staples.table(key) if key else table(*got)
             assert not con.execute("SELECT cpdb.nut_missing(%s::jsonb)", (json.dumps(new),)).fetchone()[0], got
             with con.transaction():
                 if con.execute("UPDATE cpdb.products SET nutrition=%s::jsonb, updated_at=now() WHERE ean=%s AND cpdb.nut_missing(nutrition)", (json.dumps(new, ensure_ascii=False), ean)).rowcount:
                     done += 1
                     con.execute("INSERT INTO cpdb.nutrition_fill_log (ean, old_nutrition, new_nutrition, source, applied_at) VALUES (%s,%s::jsonb,%s::jsonb,'usda_reference',now())", (ean, json.dumps(nut) if nut is not None else None, json.dumps(new, ensure_ascii=False)))
+    print("REF by", json.dumps(by), flush=True)
     print("REF total", n, "widely sold", wide, "written", done, flush=True)
 
 
