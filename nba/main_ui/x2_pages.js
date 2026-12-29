@@ -31,7 +31,7 @@ export async function x2Config(sql) {
     const c = r && J(r.config_json);
     if (!c || c.on !== true) return { on: false };
     const cap = Number(c.max_unit);
-    return { on: true, since: c.since ? String(c.since).slice(0, 10) : null, sets: Array.isArray(c.sets) && c.sets.length ? c.sets.map(String) : X2_SETS, maxUnit: c.max_unit != null && cap >= 1 ? cap : null, table: ladderTable(c.ladder) };
+    return { on: true, since: c.since ? String(c.since).slice(0, 10) : null, accSince: c.acc_since ? String(c.acc_since).slice(0, 10) : "", sets: Array.isArray(c.sets) && c.sets.length ? c.sets.map(String) : X2_SETS, maxUnit: c.max_unit != null && cap >= 1 ? cap : null, table: ladderTable(c.ladder) };
   } catch (_e) { return { on: false }; }
 }
 
@@ -160,9 +160,9 @@ export async function x2Jessi(sql, cfg, today, labels, order, save) {
   const rows = await x2Rows(sql, since, today);
   const all = rows.map(parseRow).filter(Boolean);
   const mine = pageRows(rows, JESSI_X2_APPS, cfg.sets, TOP_N);
-  const lad = ladder(dayDollars(all.filter(s => s.d < today && graded(s))), cfg.maxUnit, cfg.table);
+  const lad = ladder(dayDollars(all.filter(s => s.d < today && s.d >= (cfg.accSince || "") && graded(s))), cfg.maxUnit, cfg.table);
   const unit = all.reduce((u, s) => (s.d === today && s.stake > u ? s.stake : u), 0) || lad.unit;   // today's rows fix today's unit
-  const done = mine.filter(s => s.d < today && graded(s));
+  const done = mine.filter(s => s.d < today && s.d >= (cfg.accSince || "") && graded(s));   // accSince: x2_live.acc_since, the total counts from here
   const hers = u => Math.min(u, JESSI_MAX), won = s => hers(s.stake || 1) * s.profit;   // her own bet on the slip
   const units = {};
   for (const a of order) units[a] = { unit: hers(unit), capped: lad.capped || unit >= JESSI_MAX, acc: r2(done.filter(s => s.app === a).reduce((t, s) => t + won(s), 0)), units_won: r2(lad.acc), next_at: lad.next_at, next_unit: hers(lad.next_unit || unit + 1), down_below: lad.down_below };
