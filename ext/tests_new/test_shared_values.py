@@ -19,3 +19,7 @@ def test_recipe():
 def test_one_brand_line_keeps_it():
     it = [("Endulzante Splenda 25 sobres", ""), ("SPLENDA X100 SOBRES", ""), ("Splenda granular", ""), ("ENDULZANTE SPLENDA 300U", "Splenda")]
     assert s.judge_list("Dextrosa, Maltodextrina, sucralosa", it) == set()
+def test_active_ingredients_are_not_a_recipe():
+    assert not s.is_recipe("Principios activos según INVIMA (CUM), por 100 ML DE SOLUCION ORAL: CLORURO DE CALCIO 0.03 g; 5 ml de agua 10 ml de sorbitol")
+def test_nameless_products_are_not_judged():
+    assert s.judge_list(SOY, [("Azúcar pulverizada", ""), ("", ""), (None, None), ("", "")]) == set()

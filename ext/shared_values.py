@@ -33,6 +33,9 @@ def same_line(items):
 
 
 def unrelated(items):
+    items = [(n, b) for n, b in items if (n or "").strip()]
+    if len(items) < 4:
+        return False                                              # too few names to judge
     rel = related(items)
     if rel >= 0.6:
         return False
@@ -44,11 +47,11 @@ def judge_list(text, items):
     if not unrelated(items):
         return set()
     first = set(words(" ".join(re.split(r"[,.;]", text)[:2])[:90]))
-    return {i for i, (n, b) in enumerate(items) if len(name_words(n, "") & first) < 2}
+    return {i for i, (n, b) in enumerate(items) if (n or "").strip() and len(name_words(n, "") & first) < 2}
 
 
 def is_recipe(text):
-    return bool(RECIPE.search(text or ""))
+    return not re.match(r"\s*principios activos", text or "", re.I) and bool(RECIPE.search(text or ""))
 
 
 def main():
@@ -63,7 +66,7 @@ def main():
         groups[r[0]].append(r)
     hide = []
     for h, rs in groups.items():
-        if rs[0][4].startswith("Principios activos"):
+        if rs[0][4].startswith("Principios activos") or sum(r[5] == "medicine" for r in rs) > len(rs) / 2:
             continue                                              # INVIMA active ingredients: many brands of one medicine is normal
         bad = judge_list(rs[0][4], [(r[2], r[3]) for r in rs])
         if len(bad) >= 3:
