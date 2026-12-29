@@ -311,3 +311,9 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 ## 2026-12-29 05:15 UTC – ICBF check and shared values
 - ICBF fill approved by the owner (fresh single foods). Findings: the 2018 PDF is page images only; the 2015 PDF (minsalud.gov.co, robots allow) has text: proximal p.114-156, minerals 158-192, fatty acids 226-250, sugars only in Annex A (p.256-258) for a few dozen foods, several per dry weight (banana 64 g, mango 47.6 g). No sugars for pear, apple, date, spinach, egg. Our rule needs sugars, so NOTHING was filled from ICBF. Asked the owner about USDA FoodData Central (public domain) instead.
 - shared_values.py: 549 lists and 53 tables hidden (207 of the lists were recipes). Old values in the fill logs.
+
+## 2026-12-29 05:45 UTC – USDA reference values for fresh foods (owner said yes 00:14 Bogota)
+- reference_foods.py: 68 fresh foods filled (14 widely sold), source usda_reference, note in the table; daily with identity-auto. Only fresh fruit, vegetables, eggs and natural dates; processed items refused.
+- Left empty, USDA row lacks a required value: uchuva, lulo, yerbabuena, mangostino.
+- Prepared, NOT deployed: product.js says "Valor de referencia (USDA), no es de la etiqueta" instead of "del empaque". Needs the owner's yes.
+- Seen: the WHO sodium-per-calorie gate caps spinach, celery, carrot, kale at 74 because they have so few calories. Scoring change, owner decision.
