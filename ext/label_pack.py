@@ -1,10 +1,12 @@
 """Label photos our free reader saw but could not read, packed for a careful reader (2026-12-29: 7,351 foods). Pictures only from shops that serve them;
 refused hosts and shared banners are never fetched. Writes <out>/<batch>/<n>_<ean>.jpg (long side <= 1500 px) and list.json.
 Usage: python label_pack.py <out> <min_stores> <limit> <offset> [per_batch]   Env: DATABASE_URL"""
-import concurrent.futures as cf, io, json, os, re, sys
+import concurrent.futures as cf, io, json, os, sys
 from PIL import Image, ImageOps
-import ocr_batch as ob
-from db_retry import Conn
+_argv, sys.argv = sys.argv, sys.argv[:1]                    # ocr_batch reads argv at import
+import ocr_batch as ob  # noqa: E402
+sys.argv = _argv
+from db_retry import Conn  # noqa: E402
 
 NUT = r"(tama[nñ]o (de )?(la )?porci|informaci.n nutri|nutrition(al)? (facts|info)|por(ci[oó]n)? 100 ?(g|ml)|serving size|carbohidrat|carbohydrate|prote[ií]nas?\M|tabla nutri)"
 ING = r"(ingredient(es|s)? ?[:/.]|ingredientes)"
