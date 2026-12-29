@@ -325,7 +325,7 @@ DOMAIN_RX = [
                             r"detergentes?|lavaloza\w*|lavaplatos|lavavajillas|desinfectantes?|blanqueadores?|suavizantes?|limpiadores? (multiusos|de pisos|de superficies|de vidrios)|"
                             r"ambientadores?|insecticidas?|cuidado (del hogar|de la ropa)|lavanderia|cloro|quitamanchas|desengrasantes?|limpiavidrios)\b")),
     ("pet", re.compile(r"\b(mascotas?|perros?|gatos?|concentrado para|alimento para (perro|gato)|arena para gato)\b")),
-    ("tobacco", re.compile(r"cigarrill|\btabaco|\bheets\b|\biqos\b|\bvuse\b|vaper|\bvape\b|nicotina|cigarro|\bpuros?\b|terea")),
+    ("tobacco", re.compile(r"cigarrill|\btabaco|\bheets\b|\biqos\b|\bvuse\b|vaper|\bvape\b|nicotina|cigarro|\bhabanos?\b|\bpuros? (?:cubano|dominicano|nicarag|habano|robusto|corona)|^puros?\b(?! (?:verde|campo|aroma))|terea")),
     ("alcohol", re.compile(r"\bvinos?\b|licor|cerveza|aguardiente|whisk(e)?y|\bron\b|vodka|tequila|ginebra|espumoso|champana")),
     ("supplement", re.compile(r"\b(suplemento\w*|vitamina\w*|proteina whey|nutricion deportiva|multivitamin\w*|colageno|collagen|clorofila)\b")),
     ("food", re.compile(r"supermercado|despensa|alimento|lacteo|bebida|snack|pasabocas|dulce|galleta|panaderia|carne|fruta|verdura|"
@@ -433,6 +433,16 @@ PET_NAME = re.compile(r"\bpara (?:perr[oa]s?|gat[oa]s?|mascotas?|cachorros?|gati
 GYM_NAME = re.compile(r"\b(?:whey|proscience|nutramerican|megaplex|muscletech|nitro tech|cell tech|bipro|smart muscle|hydroxycut|creatina|creatine|bcaa|pre ?workout)\b")
 
 
+# 2026-12-29: names in English/French/Spanish that settle the section by themselves ('pasta de dientes' was food, 'eau de parfum' was "other")
+PC_LEAD = re.compile(r"\b(?:pasta de dientes|pasta dental|dentifrico|toothpaste|toothbrush|mouthwash|gel de ducha|shower gel|body ?wash|body (?:lotion|butter|milk|mist)|aceite lavante|eau de (?:parfum|toilette|cologne)|extrait de parfum|"
+                     r"conditioner|hair (?:mask|oil|spray|gel)|nail polish|lip (?:liner|gloss|balm|tint|stick)|lipstick|sunscreen|eye ?(?:cream|liner|shadow)|(?:night|day|hand|face|facial) cream|contorno de ojos|mascara de pestanas|pestanina|"
+                     r"perfilador de labios|rol+ ?on|deodorant|cepillo (?:colgate|oral ?b|de dientes)|cleansing gel|micellar|facial cleanser|face wash)\b|\b(?:edp|edt)\b.{0,12}\b\d+ ?ml\b|\b\d+ ?ml\b.{0,12}\b(?:edp|edt)\b")
+FOOD_LEAD2 = re.compile(r"^(?:siggis?\b|chobani|(?:\w+ ){0,3}yogh?urt\b|yogurt|huevos?\b|polen\b|miel (?:de|maple|pura|organica|x)|coco (?:rallado|deshidratado)|sirope|syrup|jarabe de (?:maple|agave|arce|chocolate|maiz)|perlas explosivas|escarchador|"
+                        r"tomates?\b|aceite (?:de |extra |virgen )*oliva|arepas?\b|tamarindo|laurel\b|comino\b|condimento|oregano\b|canela\b)|\b(?:cookies|brownies?|iced tea|cheddar|mozzarella|parmesan|parmesano|cream cheese)\b")
+FOOD_LEAD2_NOT = re.compile(r"shampoo|champu|jabon|corporal|capilar|cabello|facial|piel|mascarilla|perfum|colonia|\bvela|ambientador|juguete|molde|esencial|locion|serum|crema (?:de manos|para)|canguil|incubad|cartucho|cubeta|kinder|dispensador|"
+                            r"\bbra\b|unas|esmalte|labial|\bgel\b|tinte|planta|matera|semillas? de siembra|suplement|capsul|tablet|scent|candle|\bbody\b|\bhair\b|\blip\b|decora|taza|plato|peluche|vibrador|afrodis|dispenser|bote|estuche|cortador|separador|cocedor|hervidor|vape|smok|nicot|mg/ml")
+
+
 def domain_of(p):
     g = (p.get("invima_group") or "").upper()
     name = norm(p.get("name") or "")
@@ -446,6 +456,12 @@ def domain_of(p):
         return "personal_care"
     if re.search(r"\bjohnson'?s?\b", name) and not re.search(r"cera|raid|glade|pledge|ziploc", name):
         return "personal_care"
+    if re.search(r"^jabon\b", name) and re.search(r"detergente|lavanderia|cuidado de la ropa", norm(p.get("category") or "")) and not re.search(r"manos|tocador|intimo|facial|corporal|antibacterial", name):
+        return "cleaning"
+    if PC_LEAD.search(name) and not FOOD_NAME.search(name) and not SUPP_PET_CAT.search(name) and not re.search(r"\bcanin|\bfelin|\bdogs?\b|\bcats?\b|juguete|porta|estuche para|organizador|molde", name):
+        return "personal_care"
+    if FOOD_LEAD2.search(name) and not FOOD_LEAD2_NOT.search(name) and not LEAD_PET.search(name + " " + norm(p.get("category") or "")):
+        return "food"
     if re.search(r"\bjarabe (?:para )?(?:la )?tos\b", name):
         return "medicine"
     if GYM_NAME.search(name) and not re.search(r"shampoo|jabon|crema|camiseta|vaso|shaker|guante", name):

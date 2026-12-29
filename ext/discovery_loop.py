@@ -15,7 +15,7 @@ Every search reveals new domains; every domain covers thousands of products. So 
 
 Usage: python discovery_loop.py <out_dir> [max_probe=40] [max_crawl=8] [pages_per_domain=6000]
 """
-import os, re, sys, json, subprocess, time
+import os, re, shutil, sys, json, subprocess, tempfile, time
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlparse
@@ -115,6 +115,15 @@ for d, _ in due:   # claim first, so a parallel discovery run never crawls the s
 ADULT = re.compile(r"vibrador|dildo|consolador|masturbador|anal\b|plug\b|clitor|fetish|bondage|lencer[ií]a|er[oó]tic|sexual|lubricante|bdsm|strap|succionador|body ?stocking|pene\b", re.I)
 
 
+WEAPON = re.compile(r"\bglock\b|pistolera|\bpistolas? (?:9|\.|de aire|semi)|munici[oó]n|holster|escopeta|\brifle\b|carabina|airsoft|\brev[oó]lver|sickinger|silenciador|\bfunda (?:interior|exterior|pistola|glock)", re.I)
+FOREIGN_SUB = re.compile(r"^(?:argentina|paraguay|chile|peru|ecuador|mexico|panama|uruguay|bolivia|importados\w*)\.")      # country copies of one import site
+
+
+def foreign_address(d):
+    tld = d.rsplit(".", 1)[-1]
+    return (len(tld) == 2 and tld != "co") or bool(re.search(r"\.(com|net|org)\.(?!co$)[a-z]{2}$", d)) or bool(FOREIGN_SUB.search(d))
+
+
 def whole_lines(f):
     """Rows of a crawl file; a file cut short (time limit, killed writer) keeps every complete row and is rewritten whole."""
     recs, broken = [], False
@@ -136,12 +145,14 @@ def whole_lines(f):
 
 def crawl(d, rx):
     sid = "dl_" + re.sub(r"[^a-z0-9]+", "_", d)[:40]
+    # 2026-12-29: a run cut by the time limit uploads its raw files; a foreign shop's file must not be there before it is filtered
+    raw_dir = tempfile.mkdtemp() if foreign_address(d) else OUT
     try:
-        subprocess.run([sys.executable, os.path.join(HERE, "page_crawl.py"), sid, d, rx, os.path.join(OUT, sid + ".jsonl.gz"), str(PAGES)],
+        subprocess.run([sys.executable, os.path.join(HERE, "page_crawl.py"), sid, d, rx, os.path.join(raw_dir, sid + ".jsonl.gz"), str(PAGES)],
                        timeout=float(os.environ.get("CRAWL_SECONDS", "15000")))
     except subprocess.TimeoutExpired:
         print("crawl timeout", d, flush=True)
-    f = os.path.join(OUT, sid + ".jsonl.gz")
+    f = os.path.join(raw_dir, sid + ".jsonl.gz")
     if not os.path.exists(f):
         return
     import gzip
@@ -150,9 +161,12 @@ def crawl(d, rx):
     if len(recs) >= 20 and adult >= 0.12 * len(recs):      # out of scope for a family app: never loaded
         os.remove(f); q("update cpdb.domain_registry set status='blocked', note=%s where domain=%s", (f"out of scope: adult shop ({adult} of {len(recs)} names)", d))
         print("adult shop, not loaded", d, adult, len(recs), flush=True); return
+    guns = sum(bool(WEAPON.search(r.get("name") or "")) for r in recs)
+    if len(recs) >= 20 and guns >= 0.12 * len(recs):
+        os.remove(f); q("update cpdb.domain_registry set status='blocked', note=%s where domain=%s", (f"out of scope: weapon shop ({guns} of {len(recs)} names)", d))
+        print("weapon shop, not loaded", d, guns, len(recs), flush=True); return
     eans = [r.get("ean") or "" for r in recs if r.get("ean")]
-    tld = d.rsplit(".", 1)[-1]
-    cc_foreign = (len(tld) == 2 and tld != "co") or bool(re.search(r"\.(com|net|org)\.(?!co$)[a-z]{2}$", d))
+    cc_foreign = foreign_address(d)
     co_share = sum(e.startswith("770") for e in eans) / max(1, len(eans))
     known_share = sum(e in KNOWN for e in eans) / max(1, len(eans))
     # foreign = other country's domain, or a generic .com whose catalogue is barely Colombian (770 prefix) and mostly unknown
@@ -175,6 +189,8 @@ def crawl(d, rx):
                 rows.append(json.dumps(r, ensure_ascii=False) + "\n")
         with gzip.open(f, "wt", encoding="utf-8") as g:
             g.writelines(rows)
+        if raw_dir != OUT:
+            shutil.move(f, os.path.join(OUT, sid + ".jsonl.gz"))
         q("update cpdb.domain_registry set note=%s where domain=%s", (f"foreign: kept {len(rows)} known, no prices", d))
         print("foreign site", d, "kept", len(rows), "known-barcode records (prices dropped)", flush=True)
 
