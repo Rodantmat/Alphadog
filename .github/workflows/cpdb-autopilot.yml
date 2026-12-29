@@ -220,7 +220,7 @@ jobs:
         run: |
           . "$RUNNER_TEMP/due.sh"
           if due identity-auto 24; then
-            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=identity-auto -f cmd="python ../ext/identity_guard.py --apply; python ../ext/single_ingredient.py --apply; python ../ext/plain_water.py --apply; python ../ext/shared_values.py --apply"
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=identity-auto -f cmd="python ../ext/identity_guard.py --apply; python ../ext/single_ingredient.py --apply; python ../ext/plain_water.py --apply; python ../ext/shared_values.py --apply; python ../ext/reference_foods.py --apply"
             echo "identity guard started" >> $GITHUB_STEP_SUMMARY
           fi
       - name: Fast lane for products users scanned without data, every 3 h
