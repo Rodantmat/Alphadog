@@ -12,7 +12,8 @@ NUT_MISSING_SQL = """CREATE OR REPLACE FUNCTION cpdb.nut_missing(n jsonb) RETURN
     AND (n->'per_100' ? 'protein_g' OR n->'per_100' ? 'proteins_100g')) $$"""
 _NSIG = re.compile(r"(?:no\s+es\s+(?:una\s+)?fuente\s+significativa\s+de|not\s+a\s+significant\s+source\s+of)\s*:?\s*([^.]{3,260})", re.I)
 _NSIG_MAP = (("saturated_fat_g", r"saturad|saturat"), ("trans_fat_g", r"\btrans\b"), ("added_sugars_g", r"az[uú]car(?:es)?\s+a[nñ]adid|added\s+sugar"),
-             ("sugars_g", r"az[uú]car|sugar"), ("fiber_g", r"fibra|fiber"), ("sodium_mg", r"\bsodi"), ("protein_g", r"prote[ií]n"))
+             ("sugars_g", r"az[uú]car|sugar"), ("fiber_g", r"fibra|fiber"), ("sodium_mg", r"\bsodi"), ("protein_g", r"prote[ií]n"),
+             ("fat_g", r"^(?:de\s+)?(?:las?\s+)?(?:grasas?(?:\s+total(?:es)?)?|total\s+fat|fat)$"), ("carbohydrates_g", r"^(?:de\s+)?(?:carbohidratos?(?:\s+total(?:es)?)?|total\s+carbohydrates?)$"))      # 2026-12-29
 
 
 def not_significant(text):
