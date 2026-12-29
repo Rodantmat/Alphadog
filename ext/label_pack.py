@@ -25,7 +25,7 @@ SQL = """WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS 
 SQL_NOLABEL = """WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS NULL no_ing, cpdb.nut_missing(p.nutrition) no_nut, coalesce(s.n_stores,0) st, p.img1
    FROM cpdb.products p JOIN cpdb.product_flags g USING(ean) LEFT JOIN cpdb.price_summary s USING(ean)
    WHERE g.domain='food' AND coalesce(s.n_stores,0) BETWEEN %s AND %s AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition)) AND NOT EXISTS (SELECT 1 FROM cpdb.vision_reads v WHERE v.ean = p.ean)),
- r AS (SELECT f.*, l.image_url, coalesce(l.result->>'ocr_text','') t FROM f JOIN cpdb.label_reads l USING(ean) WHERE l.result->>'gate' IS DISTINCT FROM 'shared_image' AND l.image_url !~ 'vtex' AND l.image_url IS DISTINCT FROM f.img1),
+ r AS (SELECT f.*, l.image_url, coalesce(l.result->>'ocr_text','') t FROM f JOIN cpdb.label_reads l USING(ean) WHERE l.result->>'gate' IS DISTINCT FROM 'shared_image' AND l.image_url IS DISTINCT FROM f.img1),
  g AS (SELECT *, bool_or(t ~* %s OR t ~* %s) OVER (PARTITION BY ean) lab, row_number() OVER (PARTITION BY ean ORDER BY length(t) DESC) k FROM r)
  SELECT ean, name, brand, quantity, no_ing, no_nut, st, (array_agg(image_url ORDER BY k))[1:4] FROM g WHERE NOT lab GROUP BY 1,2,3,4,5,6,7 HAVING max(length(t)) >= 25 ORDER BY md5(ean) LIMIT %s OFFSET %s"""
 
