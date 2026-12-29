@@ -191,13 +191,23 @@
 - CORRECTION: the injury feed did NOT break. injury_report_snapshots loads around P3 and next day by design; x_online_inj_live loaded 00:00 UTC report at 00:12.
 - NBA Friend Page Run (schedule, grade, FLIFF) fails with KeyError 'team' in old-engine nba_friend.slips grading (also 12-25, 12-26, 12-27). Jon's X2 page is served and correct.
 - NBA Close Capture already stores app closing boards (PP, UD, Sleeper, Fliff) daily; backlog closing-price item is only the sportsbook close.
+## SCRATCH11 - done 12-29 04:0x UTC (coordinator, x2_pub_dry hist, 10-20..12-22, sampled days, small)
+- Six live sets: 9 of 228 legs void (3.9%), 9 of 88 slips touched (10%). Slips with a void: none lost money, together +5.71 at $1. All-board void rate 12-18..12-27: Fliff 2.5, UD 3.0, PP 3.5% (PP includes pushes).
+- Voids also include scratches after the last check and pushes, so the re-check can save only part of this. Fixing its timer is right but worth little; priority below the Monday fix.
+- CLV11 not run: already answered by LINEMON11/TIMING11/PPGONE11.
+## OWNER DECISION 12-28 23:43 Bogota: item 7 YES. The rest (1-6, 8-10) "not really useful": DECLINED. Do not deploy, do not ask again.
+- So: the stored-price clean-up is NOT run before 01-01; PrizePicks sets stay as they are; cpdb job untouched; Monday and re-check fixes not deployed. If an Underdog set is missing on a Monday, rerun scoring by dispatch (tasks=score:DATE), as on 12-28.
+## CLOSEODDS11 - LIVE 12-29 04:5x UTC (nba/x2_close_odds.py, .github/workflows/nba-x2-close-odds.yml)
+- Starts with NBA Close Capture (first tip - 25 min). Only games and markets of the day's X2 legs, PP first, hard cap 10 credits a date. Tables nba_research.x2_close_odds, x2_close_odds_runs. Nothing live reads them.
+- Full pull would be ~20 credits a game (80-240 a day), hence the narrow pull. 8 tests, dry run, one paid test: 1 market = 1 credit, 123 prices.
+- Limits: quarter and half legs not covered; for later games it is the last price before the first tip. First real night 12-29.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
 2 POOL11 hierarchical pooling of residual edge; which live sets are real; when to retire or scale a set - CLOSED (no ranking gain; pause rule PAPER, needs owner)
 3 OFFER11 which legs get offered: selection, rounding, who copies whom, first listing, thin menus - CLOSED (no gain)
 4 PROXY11 PP anchor and Fliff favourites rebuilt from sportsbooks on 24-25 and 25-26, and playoffs - CLOSED (stand-ins fail; 4 of 6 sets have 60 days only)
-5 Gemini new-angle pass (quota error 429 at 05:15 UTC 12-28, retry each check); 429 again 06:12 and 07:28 UTC (3 models), 09:09 UTC - OPEN
+5 Gemini new-angle pass (quota error 429 at 05:15 UTC 12-28, retry each check); 429 again 06:12 and 07:28 UTC (3 models), 09:09 UTC; 429 again 04:0x UTC 12-29 - OPEN
 6 COMBO11 joint model of two stats of one player (copula) for combo props - CLOSED (no gain)
 7 PERIOD11 quarter-1 / first-half markets as their own rank family (small lines, separate model); plus period combos from parts - STOPPED (was stuck on a web permission prompt; main questions answered by coord/ud.py, ATTRIB11, PERBASE11; period model for combos still OPEN)
 8 Rank by probability that p_win is right (conformal selection), not by p_win - CLOSED (uncertainty penalty no gain, IDEA9A)
@@ -247,7 +257,8 @@
 52 DEPTH11 how deep in the ranking to go (top 4 to 10) as the ordinary Underdog pool shrinks - CLOSED (UD no; Fliff top 5 PAPER)
 53 FTOP11 is the Fliff top-5 surplus real or an artefact (stale prices, long odds, one stat, legs gone when placed) - CLOSED (PAPER, R78)
 54 EARLY11 first weeks of a season have more lines off the books: do off-book legs pay more then (24-25, 25-26, 26-27), as a rule for next October - CLOSED (no gain)
-55 PAGE11 slips page first open 8-92 s: warm it after publish and recheck, make the board query faster - READY, owner OK needed
-56. MONDAY FAULT (12-28): P1 weekly blocks the DAY baseline, so Underdog sets miss the first publish. Prepare the fix and tests before Mon 01-04; extend alert.diff to partial misses. Needs owner yes. - READY (monday/), owner OK needed
-57. RECHECK timers: dispatch the late scratch check from the scheduler; count how often a leg's player is ruled out between build and tip, and its cost. OPEN
-58. CLV11: use the stored app closing boards (Close Capture) to measure whether our legs' lines move our way before tip, per set. No new cost. OPEN
+55 PAGE11 slips page first open 8-92 s: warm it after publish and recheck, make the board query faster - READY, owner OK needed -> OWNER DECLINED 12-28
+56. MONDAY FAULT (12-28): P1 weekly blocks the DAY baseline, so Underdog sets miss the first publish. Prepare the fix and tests before Mon 01-04; extend alert.diff to partial misses. Needs owner yes. - READY (monday/), owner OK needed -> OWNER DECLINED 12-28
+57. RECHECK timers: dispatch the late scratch check from the scheduler; count how often a leg's player is ruled out between build and tip, and its cost. - MEASURED (low value, see SCRATCH11); scheduler fix waits for owner OK -> OWNER DECLINED 12-28
+58. CLV11: use the stored app closing boards (Close Capture) to measure whether our legs' lines move our way before tip, per set. No new cost. - CLOSED (duplicate of LINEMON11, TIMING11, PPGONE11)
+59. Closing sportsbook price against our legs, PP first: judge after 2-3 weeks of CLOSEODDS11 (from 12-29) - RUNNING
