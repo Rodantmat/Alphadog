@@ -19,6 +19,15 @@ SQL = """WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS 
  SELECT ean, name, brand, quantity, no_ing, no_nut, st, (array_agg(image_url ORDER BY n+i DESC, length(t) DESC))[1:2] FROM g WHERE n+i > 0 GROUP BY 1,2,3,4,5,6,7 ORDER BY st DESC, ean LIMIT %s OFFSET %s"""
 
 
+# MODE=nolabel: several photos, no label text found by the free reader (small, turned or pale print): the photos with most text, front pictures last
+SQL_NOLABEL = """WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS NULL no_ing, cpdb.nut_missing(p.nutrition) no_nut, coalesce(s.n_stores,0) st, p.img1
+   FROM cpdb.products p JOIN cpdb.product_flags g USING(ean) LEFT JOIN cpdb.price_summary s USING(ean)
+   WHERE g.domain='food' AND coalesce(s.n_stores,0) BETWEEN %s AND %s AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition)) AND NOT EXISTS (SELECT 1 FROM cpdb.vision_reads v WHERE v.ean = p.ean)),
+ r AS (SELECT f.*, l.image_url, coalesce(l.result->>'ocr_text','') t FROM f JOIN cpdb.label_reads l USING(ean) WHERE l.result->>'gate' IS DISTINCT FROM 'shared_image' AND l.image_url !~ 'vtex' AND l.image_url IS DISTINCT FROM f.img1),
+ g AS (SELECT *, bool_or(t ~* %s OR t ~* %s) OVER (PARTITION BY ean) lab, row_number() OVER (PARTITION BY ean ORDER BY length(t) DESC) k FROM r)
+ SELECT ean, name, brand, quantity, no_ing, no_nut, st, (array_agg(image_url ORDER BY k))[1:4] FROM g WHERE NOT lab GROUP BY 1,2,3,4,5,6,7 HAVING max(length(t)) >= 25 ORDER BY md5(ean) LIMIT %s OFFSET %s"""
+
+
 def get(u):
     b = ob.fetch(u)                                              # same rules as our reader: refused hosts are never asked, full-size copy first
     if not b:
@@ -38,7 +47,7 @@ def main():
     con = Conn()
     con.execute("""CREATE TABLE IF NOT EXISTS cpdb.vision_reads (ean text, image_urls text[], batch text, result jsonb, verdict text, applied jsonb, read_at timestamptz DEFAULT now())""")
     ob.load_refused(con)
-    rows = con.execute(SQL, (st, int(os.environ.get('MAX_STORES', '999')), NUT, ING, limit, off)).fetchall()
+    rows = con.execute(SQL_NOLABEL if os.environ.get('MODE') == 'nolabel' else SQL, (st, int(os.environ.get('MAX_STORES', '999')), NUT, ING, limit, off)).fetchall()
     shared = {u for (u,) in con.execute("SELECT image_url FROM cpdb.label_reads WHERE image_url = ANY(%s) GROUP BY 1 HAVING count(DISTINCT ean) > 3", (sorted({u for r in rows for u in r[7]}),)).fetchall()}
     jobs = [(r, [u for u in r[7] if u not in shared]) for r in rows]
     jobs = [j for j in jobs if j[1]]
