@@ -1,0 +1,67 @@
+"""Label photos our free reader saw but could not read, packed for a careful reader (2026-12-29: 7,351 foods). Pictures only from shops that serve them;
+refused hosts and shared banners are never fetched. Writes <out>/<batch>/<n>_<ean>.jpg (long side <= 1500 px) and list.json.
+Usage: python label_pack.py <out> <min_stores> <limit> <offset> [per_batch]   Env: DATABASE_URL"""
+import concurrent.futures as cf, io, json, os, re, sys
+from PIL import Image, ImageOps
+import ocr_batch as ob
+from db_retry import Conn
+
+NUT = r"(tama[nñ]o (de )?(la )?porci|informaci.n nutri|nutrition(al)? (facts|info)|por(ci[oó]n)? 100 ?(g|ml)|serving size|carbohidrat|carbohydrate|prote[ií]nas?\M|tabla nutri)"
+ING = r"(ingredient(es|s)? ?[:/.]|ingredientes)"
+SQL = """WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS NULL no_ing, cpdb.nut_missing(p.nutrition) no_nut, coalesce(s.n_stores,0) st
+   FROM cpdb.products p JOIN cpdb.product_flags g USING(ean) LEFT JOIN cpdb.price_summary s USING(ean)
+   WHERE g.domain='food' AND coalesce(s.n_stores,0) >= %s AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition))
+     AND NOT EXISTS (SELECT 1 FROM cpdb.vision_reads v WHERE v.ean = p.ean)),
+ r AS (SELECT f.*, l.image_url, l.result->>'ocr_text' t FROM f JOIN cpdb.label_reads l USING(ean) WHERE l.result ? 'ocr_text' AND l.result->>'gate' IS DISTINCT FROM 'shared_image'),
+ g AS (SELECT *, (no_nut AND t ~* %s)::int n, (no_ing AND t ~* %s)::int i FROM r)
+ SELECT ean, name, brand, quantity, no_ing, no_nut, st, (array_agg(image_url ORDER BY n+i DESC, length(t) DESC))[1:3] FROM g WHERE n+i > 0 GROUP BY 1,2,3,4,5,6,7 ORDER BY st DESC, ean LIMIT %s OFFSET %s"""
+
+
+def get(u):
+    b = ob.fetch(u)                                              # same rules as our reader: refused hosts are never asked, full-size copy first
+    if not b:
+        return None
+    try:
+        im = ImageOps.exif_transpose(Image.open(io.BytesIO(b))).convert("RGB")
+    except Exception:  # noqa: BLE001
+        return None
+    if max(im.size) < 350:
+        return None
+    im.thumbnail((1500, 1500)); return im
+
+
+def main():
+    out, st, limit, off = sys.argv[1], int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+    per = int(sys.argv[5]) if len(sys.argv) > 5 else 30
+    con = Conn()
+    con.execute("""CREATE TABLE IF NOT EXISTS cpdb.vision_reads (ean text, image_urls text[], batch text, result jsonb, verdict text, applied jsonb, read_at timestamptz DEFAULT now())""")
+    ob.load_refused(con)
+    rows = con.execute(SQL, (st, NUT, ING, limit, off)).fetchall()
+    shared = {u for (u,) in con.execute("SELECT image_url FROM cpdb.label_reads WHERE image_url = ANY(%s) GROUP BY 1 HAVING count(DISTINCT ean) > 3", (sorted({u for r in rows for u in r[7]}),)).fetchall()}
+    jobs = [(r, [u for u in r[7] if u not in shared]) for r in rows]
+    jobs = [j for j in jobs if j[1]]
+    print("PACK products", len(rows), "with own picture", len(jobs), flush=True)
+    with cf.ThreadPoolExecutor(12) as ex:
+        ims = list(ex.map(lambda j: [(u, get(u)) for u in j[1]], jobs))
+    n = 0; batch = []; b = 0; pics = 0
+    def flush():
+        nonlocal batch, b
+        if batch:
+            json.dump(batch, open(f"{out}/{b:03d}/list.json", "w"), ensure_ascii=False, indent=0); b += 1; batch = []
+    for (r, _), got in zip(jobs, ims):
+        got = [(u, im) for u, im in got if im is not None]
+        if not got:
+            continue
+        os.makedirs(f"{out}/{b:03d}", exist_ok=True)
+        files = []
+        for k, (u, im) in enumerate(got):
+            fn = f"{len(batch):02d}_{r[0]}_{k}.jpg"; im.save(f"{out}/{b:03d}/{fn}", quality=82); files.append([fn, u]); pics += 1
+        batch.append(dict(ean=r[0], name=r[1], brand=r[2], quantity=r[3], need=[x for x, y in (("ingredients", r[4]), ("nutrition", r[5])) if y], stores=r[6], files=files)); n += 1
+        if len(batch) == per:
+            flush()
+    flush()
+    print("PACK packed", n, "pictures", pics, "batches", b, flush=True)
+
+
+if __name__ == "__main__":
+    main()
