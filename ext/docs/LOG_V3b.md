@@ -329,3 +329,10 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - 3,250 of 7,889 new sites checked, 186 readable; 4,639 waiting; five runs of 450 started with the working gate.
 - LEAKS L40 (gate had crashed since Dec 28), L41 (database restart). 102 tests.
 - Counts after the clean-up: products 207,998; foods 53,552; tables 11,755; lists 33,972; widely sold complete 2,174 of 7,254.
+
+## 2026-12-29 15:05 UTC – label photos read by careful readers
+- Owner: coverage grows too slowly. Finding: 7,351 foods had a label photo whose text our free reader saw but could not read into data.
+- label_pack.py packs those photos; helpers (Sonnet) copy the label into ext/vision_in/*.jsonl under strict rules; vision_apply.py stores through our own strict checks, logs in cpdb.vision_reads. 17 of 17 sampled tables exact.
+- First 1,886 products: about 540 tables and 160 lists stored. Reader warnings (prepared values, other barcode, misprint, all-zero without brand) refuse the value.
+- vtex picture hosts refuse us: about 1,900 pictures not fetched, respected.
+- App: USDA wording deployed 14:20 UTC on the owner's yes, verified live.

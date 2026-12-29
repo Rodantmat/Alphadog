@@ -32,7 +32,7 @@ def refused(r, derived):
         return "barcode differs"
     if W_TABLE.search(note):
         return "reader doubts the table"
-    if W_PREPARED.search(note) and (derived or not (nums(r.get("per_100")) or {}).get("energy_kcal")):
+    if W_PREPARED.search(note) and not re.search(r"dry[ -]?(?:mix|powder|product)?[ -]?column|powder column", note, re.I) and (derived or not (nums(r.get("per_100")) or {}).get("energy_kcal")):
         return "values of the prepared product"
     if r.get("match") != "yes" and not (nums(r.get("per_100")) or nums(r.get("per_serving")) or {}).get("energy_kcal"):
         return "all-zero table without a visible brand"
@@ -61,7 +61,7 @@ def build(r, name):
     note = str(r.get("note") or "")
     fixed = []
     # EU labels print salt; by law (Reg. 1169/2011, Annex I) salt = sodium x 2.5
-    m = re.search(r"\b(?:salt|sal)\s*(?:is\s*|printed\s*)?[:=]?\s*(\d+(?:[.,]\d+)?)\s*g", note, re.I)
+    m = re.search(r"\b(?:salt|sal)\s*(?:is\s*|printed\s*|only\s*)?[:=(]?\s*(\d+(?:[.,]\d+)?)\s*g", note, re.I)
     if "sodium_mg" not in h and m and not derived:
         h["sodium_mg"] = round(float(m.group(1).replace(",", ".")) * 400, 1); fixed.append("salt_to_sodium")
     # 'menos de 0,5 g': the printed limit itself is stored, never a guess below it
