@@ -19,3 +19,9 @@ def test_not_significant_fat():
     assert "fat_g" not in not_significant("No es fuente significativa de grasa saturada, grasas trans")
 def test_ingredients_cut():
     assert v.ingredients(dict(ingredients="Agua, azúcar (caña, ... "))[0] is None
+def test_salt_and_printed_limit():
+    t = dict(T); del t["sodium_mg"]; del t["sugars_g"]
+    n, w = v.build(dict(per_100=t, note="Sugars <0.5 g; salt 0.15 g/100 g printed, no sodium. Brand not visible."), "Galletas")
+    assert w == "ok" and n["per_100"]["sodium_mg"] == 60 and n["per_100"]["sugars_g"] == 0.5
+    n, w = v.build(dict(per_100=t, note="Sugars '<0,5 g' left out; salt 0,07 g, no sodium."), "Galletas")
+    assert w == "ok" and n["per_100"]["sodium_mg"] == 28

@@ -35,8 +35,27 @@ def build(r, name):
         basis = "100ml" if unit == "ml" else "100g"
     res = {"nutrition_per_100": copy.deepcopy(h), "nutrition_per_serving": ps, "serving_g": sg, "serving_size": f"{sg:g} {unit}" if sg else None,
            "label_text": r.get("not_significant") or "", "per_100_derived_from_serving": derived}
-    if not ob.plausible_rec(res, name):
-        return None, "gate: " + str(res.get("nutrition_rejected_reason") or "plausible")
+    h = res["nutrition_per_100"]
+    note = str(r.get("note") or "")
+    fixed = []
+    # EU labels print salt; by law (Reg. 1169/2011, Annex I) salt = sodium x 2.5
+    m = re.search(r"\b(?:salt|sal)\s*(?:is\s*|printed\s*)?[:=]?\s*(\d+(?:[.,]\d+)?)\s*g", note, re.I)
+    if "sodium_mg" not in h and m and not derived:
+        h["sodium_mg"] = round(float(m.group(1).replace(",", ".")) * 400, 1); fixed.append("salt_to_sodium")
+    # 'menos de 0,5 g': the printed limit itself is stored, never a guess below it
+    for key, rx in (("sugars_g", r"(?:sugars?|az[uú]cares)"), ("saturated_fat_g", r"(?:saturated fat|saturates|saturad[ao]s?)"), ("fiber_g", r"(?:fib(?:er|re)|fibra)"), ("protein_g", r"prote[ií]n\w*")):
+        m = re.search(rx + r"[^\d<;.]{0,14}<\s*(0?[.,]\d+|[01])\s*g", note, re.I)
+        if key not in h and m and not derived and float(m.group(1).replace(",", ".")) <= 0.5:
+            h[key] = float(m.group(1).replace(",", ".")); fixed.append("printed_limit:" + key)
+    # a careful reader does not shift rows or drop decimal commas, so the text reader's repair rules are not used: the strict checks decide alone
+    done = ob.complete_from_label(h, res["label_text"], ps)
+    if done or fixed:
+        res["completed"] = done + fixed
+    if h.get("sodium_mg", 0) > 40000 or h.get("energy_kcal", 0) > 950:
+        return None, "gate: impossible value"
+    bad = ob.strict_reason(h, res)
+    if bad:
+        return None, "gate: " + bad
     clean = ob.clean_per100(res["nutrition_per_100"], name, res)
     if not clean or res.get("nutrition_sanity_rules"):
         return None, "gate: sanity " + str(res.get("nutrition_sanity_rules"))
@@ -56,8 +75,8 @@ def ingredients(r):
         return None, "none" if len(t) < 3 else "unreadable part"
     if t.count("(") > t.count(")") + 1:
         return None, "cut off"
-    if len(t) >= 15 and len(ob.norm_words(t)) >= 3 and not ob.good_ingredients(t):
-        return None, "gate: vocabulary"
+    if len(t) >= 15 and len(ob.norm_words(t)) >= 3 and sum(x in ob.VOCAB for x in ob.norm_words(t)) < 0.4 * len(ob.norm_words(t)):
+        return None, "gate: vocabulary"          # 0.7 is for garbled OCR text; this reader copies whole words
     return t[:4000], "ok"
 
 
