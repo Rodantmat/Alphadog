@@ -25,7 +25,7 @@ jobs:
       - name: Label batch (${{ github.event.inputs.mode || 'cancel' }})
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_FREE_KEY }}   # free budget only (owner, 2026-12-28): never the billed key
         working-directory: cpdb/labels
         run: |
           if [ "${{ github.event.inputs.mode }}" = "collect" ]; then python label_batch.py collect; else python label_batch.py cancel; fi

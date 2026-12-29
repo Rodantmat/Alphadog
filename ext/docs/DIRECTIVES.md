@@ -95,3 +95,5 @@ Re-read every hour; all work must stay aligned with this file.
 | 32-36, 41 mining | Running: OCR, store pages, barcode-named pictures, galleries (probe), source scouting |
 | 40 growth report | ext/docs/GROWTH.md last entry is 2026-12-23: **stale** |
 | 46-47 consent and policy inside the app | **open** (needs his deploy approval) |
+
+50. 2026-12-28: Gemini uses the free budget only, never paid. When the free budget is used up it stops. He may give a separate key later to control the budget (secret GEMINI_FREE_KEY, from a project without billing).

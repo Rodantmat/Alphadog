@@ -60,7 +60,8 @@ jobs:
       - name: Gemini source finder twice a day
         run: |
           . "$RUNNER_TEMP/due.sh"
-          if due gemfinder-auto 24; then
+          # free budget only (owner, 2026-12-28): off until he adds a key from a project without billing as GEMINI_FREE_KEY
+          if [ "${{ secrets.GEMINI_FREE_KEY != '' }}" = true ] && due gemfinder-auto 24; then
             gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=gemfinder-auto -f cmd="python ../ext/gemini_source_finder.py 120 ../out/web_found.jsonl.gz"
             echo "source finder started (120)" >> $GITHUB_STEP_SUMMARY
           fi

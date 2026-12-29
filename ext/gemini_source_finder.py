@@ -12,7 +12,9 @@ from urllib.parse import urlparse, urljoin
 import psycopg, requests
 
 MAXP, OUT = int(sys.argv[1]), sys.argv[2]
-KEY = os.environ["GEMINI_API_KEY"]
+KEY = os.environ.get("GEMINI_API_KEY") or ""
+if not KEY:
+    sys.exit("No free Gemini key (secret GEMINI_FREE_KEY): the finder is off, nothing spent")
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
 S = requests.Session(); S.headers.update({"User-Agent": UA})

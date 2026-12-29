@@ -23,7 +23,7 @@ jobs:
           path: cpdb
       - name: Lookup
         env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_FREE_KEY }}   # free budget only (owner, 2026-12-28): never the billed key
           MODEL: ${{ github.event.inputs.model }}
         run: python cpdb/labels/barcode_lookup.py result.json ${{ github.event.inputs.eans }}
       - name: Print full result

@@ -28,5 +28,5 @@ jobs:
       - name: Read labels
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_FREE_KEY }}   # free budget only (owner, 2026-12-28): never the billed key
         run: python cpdb/labels/label_reader.py "${{ github.event.inputs.limit || '200' }}" "${{ github.event.inputs.model || 'gemini-3.1-flash-lite' }}"
