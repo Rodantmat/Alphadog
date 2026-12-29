@@ -1,13 +1,25 @@
-import re, requests, subprocess
+import re, requests
+from urllib.robotparser import RobotFileParser
 UA = "AlphaDogSaludBot/1.0 (+https://github.com/Rodantmat/colombia-product-db; product-data research)"
-r = requests.get("https://www.icbf.gov.co/sites/default/files/tcac_web.pdf", headers={"User-Agent": UA}, timeout=180); r.raise_for_status()
+S = requests.Session(); S.headers["User-Agent"] = UA
+r = S.get("https://www.minsalud.gov.co/robots.txt", timeout=60); print("ROB", r.status_code)
+rp = RobotFileParser(); rp.parse(r.text.splitlines() if r.status_code == 200 else [])
+u = "https://www.minsalud.gov.co/sites/rid/Lists/BibliotecaDigital/RIDE/INEC/IETS/tabla-de-composicion-alimentos-colombianos-2015.pdf"
+print("ALLOWED", rp.can_fetch(UA, u)); assert rp.can_fetch(UA, u)
+r = S.get(u, timeout=240); print("GET", r.status_code, len(r.content), r.headers.get("content-type")); r.raise_for_status()
+assert r.content[:4] == b"%PDF", "not a pdf"
 open("/tmp/t.pdf", "wb").write(r.content)
 import pdfplumber
 with pdfplumber.open("/tmp/t.pdf") as p:
-    lens = [len(pg.extract_text() or "") for pg in p.pages]
-    print("LENS", lens)
-    print("IMGS", [len(pg.images) for pg in p.pages])
-    for i in (3, 20, 40, 45, 50, 60, 90):
-        t = p.pages[i].extract_text() or ""
-        print("PG", i, p.pages[i].width, p.pages[i].height, p.pages[i].rotation)
-        for l in t.split("\n")[:16]: print("T|", l[:200])
+    ts = [pg.extract_text() or "" for pg in p.pages]
+print("PAGES", len(ts), "with text", sum(len(t) > 200 for t in ts))
+az = [i for i, t in enumerate(ts) if re.search(r"az[uú]cares", t, re.I)]
+print("AZUCARES pages", az[:40])
+for i in az[:6]:
+    for l in ts[i].split("\n"):
+        if re.search(r"az[uú]cares", l, re.I): print("AZ", i, l[:200])
+seen = 0
+for i, t in enumerate(ts):
+    if re.search(r"\bPera\b|Manzana", t) and len(re.findall(r"\d", t)) > 400 and seen < 5:
+        seen += 1; print("PG", i)
+        for l in t.split("\n")[:45]: print("T|", l[:220])
