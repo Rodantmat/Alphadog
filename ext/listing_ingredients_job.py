@@ -230,7 +230,7 @@ def check_field(v, name="", domain="food"):
         t = t[:m.start()].strip(" .,;:-"); f = fold(t)
     # ...with every bracket closed, not cut in its last word, not a list of highlights in code form, and not only additive classes
     whole = t.count("(") == t.count(")") and t.count("[") == t.count("]") and not t.lstrip().startswith("['") \
-        and not re.search(r"[,;(\[]\s*\w{0,2}\s*$", t) and not re.match(r"\W*(?:acidulantes?|edulcorantes?|colorantes?|sabor\w*)\b", f)
+        and not re.search(r"[,;(\[]\s*\w{0,2}\s*$", t) and not re.search(r"\.\s?[A-ZÁÉÍÓÚ]\w+$", t) and not re.match(r"\W*(?:acidulantes?|edulcorantes?|colorantes?|sabor\w*)\b", f)
     full = whole and leaves(t) >= 8 and words_ok(t) >= 0.9            # a long list of known ingredient words
     f2 = BENIGN.sub(" ", f) if full else f
     if VAGUE.search(f2) or PROSE.search(re.sub(r"para (?:hornear|masa|panes?|preservar|conservar)|mejorador para \w+", "", f2)) or ANALYSIS.search(f2) or NOT_FULL.search(f2):
@@ -293,6 +293,8 @@ def best_per_ean(rows):
                 by[r["ean"]].append((got, r["source"], r["k"]))
             continue
         got, reason = extract(v)
+        if got and (re.search("[\U0001F300-\U0001FAFF]", got) or re.match(r"contiene\b", fold(got))):
+            got, reason = None, "advert"
         why[reason] += 1
         if got:
             by[r["ean"]].append((got, r["source"], r["k"]))
