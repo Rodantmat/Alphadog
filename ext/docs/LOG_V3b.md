@@ -360,3 +360,4 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - Maker sites: Alpina pages print no ingredient list; Colanta already read; Zenu refuses; the Nutresa shop refuses ClaudeBot -> blocked (benet.com.co, tiendanutresaencasa.com). Its ~700 listings stay for now: owner decision.
 - Leak fixed: page_crawl and four other crawlers asked robots.txt only for our own name. New ext/robots_rules.py (tests); 2,558 shops re-checked, 7 more refuse -> blocked.
 - Waiting for the owner's yes: server deploy (better options speed, USDA text, types, sizes) and iPhone release.
+- Leak: 58 products had a piece of the nutrition table as their ingredient list (Arroz Diana: "NUTRICIONAL Composicion por porcion"); the cleaner had no rule for lists that START as a table and was never on a schedule. Rule + test added, now daily with identity-auto. About 180 lists hidden (table pieces and cut-off lists), 7 trimmed; old text kept in ingredients_fill_log.
