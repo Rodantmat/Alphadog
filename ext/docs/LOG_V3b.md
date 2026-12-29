@@ -336,3 +336,4 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - First 1,886 products: about 540 tables and 160 lists stored. Reader warnings (prepared values, other barcode, misprint, all-zero without brand) refuse the value.
 - vtex picture hosts refuse us: about 1,900 pictures not fetched, respected.
 - App: USDA wording deployed 14:20 UTC on the owner's yes, verified live.
+- 15:25 UTC: third pack (508 foods without a price) stored; 23 of 23 sampled tables exact. Pool of 2,385 widely sold foods with photos but no label text: sampled, almost all front-of-pack pictures, nothing to read. Next routes: photos of back labels, maker sources, USDA reference values for plain staples (about 6,600 foods, 730 widely sold; owner decision).
