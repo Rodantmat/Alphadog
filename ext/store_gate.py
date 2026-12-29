@@ -3,7 +3,7 @@ loaded (2026-12-29: a missing import made the old checks crash for every shop fr
 Usage: python store_gate.py [--since 2026-12-28] [--apply]    Env: DATABASE_URL"""
 import collections, re, sys
 
-ADULT = re.compile(r"vibrador|dildo|consolador|masturbador|anal\b|plug\b|clitor|fetish|bondage|lencer[ií]a|er[oó]tic|sexual|lubricante|bdsm|strap|succionador|body ?stocking|pene\b", re.I)
+ADULT = re.compile(r"vibrador|dildo|consolador|masturbador|\banal\b|\bplug anal|\bbutt plug|clitor|fetish|bondage|lencer[ií]a|er[oó]tic|\bsexual(?:es)?\b|lubricante (?:intimo|[ií]ntimo)|\bbdsm\b|strap[- ]?on\b|succionador|body ?stocking|pene\b", re.I)
 WEAPON = re.compile(r"\bglock\b|pistolera|\bpistolas? (?:9|\.|de aire|semi)|munici[oó]n|holster|escopeta|\brifle\b|carabina|airsoft|\brev[oó]lver|sickinger|silenciador|\bfunda (?:interior|exterior|pistola|glock)", re.I)
 FOREIGN_SUB = re.compile(r"^(?:argentina|paraguay|chile|peru|ecuador|mexico|panama|uruguay|bolivia|importados\w*)\.")      # country copies of one import site
 
@@ -11,6 +11,9 @@ FOREIGN_SUB = re.compile(r"^(?:argentina|paraguay|chile|peru|ecuador|mexico|pana
 def foreign_address(d):
     tld = d.rsplit(".", 1)[-1]
     return (len(tld) == 2 and tld != "co") or bool(re.search(r"\.(com|net|org)\.(?!co$)[a-z]{2}$", d)) or bool(FOREIGN_SUB.search(d))
+
+
+COLOMBIAN = re.compile(r"\.co$|colombia|bogota|medellin|antioquia|barranquilla|bucaramanga|manizales|villavicencio", re.I)
 
 
 def num(v):                                                      # JSON-LD offers often give the price as a string ("7.84")
@@ -42,13 +45,13 @@ def judge(d, recs, known):
     prices = sorted(x for x in (num(r.get("price_cop")) for r in recs) if x)
     # Colombian peso prices are in the thousands; a median under 500 means another currency
     other_currency = len(prices) >= 20 and prices[len(prices) // 2] < 500
-    if foreign_address(d) or other_currency or (not d.endswith(".co") and len(eans) >= 50 and co < 0.05 and kn < 0.3):
+    if foreign_address(d) or other_currency or (not COLOMBIAN.search(d) and len(eans) >= 50 and co < 0.05 and kn < 0.3):
         keep = [{k: v for k, v in r.items() if k not in ("price_cop", "price", "list_price")} for r in recs if r.get("ean") in known]
         return "foreign", keep, f"foreign: kept {len(keep)} known, no prices"
     if n >= 20:
         mine = [ours(r) for r in recs]
         if sum(mine) < 0.3 * n:
-            keep = [r for r, m in zip(recs, mine) if m or r.get("ean") in known]
+            keep = [r for r, m in zip(recs, mine) if m or r.get("ean") in known or str(r.get("ean") or "").startswith("770")]      # a Colombian barcode always stays
             return "mixed", keep, f"mixed shop: kept {len(keep)} of {n}"
     return "ok", recs, ""
 
