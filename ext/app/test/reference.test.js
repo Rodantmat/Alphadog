@@ -11,6 +11,11 @@ describe("reference values", () => {
     expect(r.disclaimer).toContain("valores de referencia");
     expect(r.nutrition.reference).toBe(true);
   });
+  it("coffee and tea say the values are for the plain drink", () => {
+    const r = buildProductResponse({ ean: "7702032252121", name: "Café molido 500 g", ingredients: "Café", category: "", nutrition: { basis: "100ml", source: "usda_reference", per_100: { energy_kcal: 1, protein_g: 0.12, saturated_fat_g: 0.002, sugars_g: 0, sodium_mg: 2 } } }, bundle);
+    expect(r.disclaimer).toContain("preparada solo con agua");
+    expect(r.disclaimer).not.toContain("fresco");
+  });
   it("a real label keeps its text", () => {
     const r = mk("ocr-v6");
     expect(r.score.confidence_label).toContain("del empaque");
