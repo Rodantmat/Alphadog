@@ -112,7 +112,7 @@ def stake_unit(conn, d, cfg, table=LIVE_TBL):
     have = conn.execute(f"SELECT max(stake) FROM {table} WHERE game_date=%s AND left(cand,3)='X2_'", (d,)).fetchone()[0]
     if have:
         return float(have)
-    since = str(cfg.get("since") or "2000-01-01")
+    since = max(str(cfg.get("since") or "2000-01-01")[:10], str(cfg.get("acc_since") or "")[:10])    # acc_since (owner 2026-12-29): the total counts from here; a far date holds it at zero
     rows = conn.execute(f"SELECT game_date, sum(stake*profit)::float8 FROM {table} WHERE left(cand,3)='X2_' AND status='graded' "
                         "AND profit IS NOT NULL AND game_date < %s AND game_date >= %s GROUP BY 1 ORDER BY 1", (d, since)).fetchall()
     return float(ladder_unit([p for _, p in rows], cfg.get("max_unit"), ladder_table(cfg)))
