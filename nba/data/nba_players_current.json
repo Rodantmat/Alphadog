@@ -1486,14 +1486,14 @@
       "id": 201942,
       "full_name": "DeMar DeRozan",
       "last_comma_first": "DeRozan, DeMar",
-      "roster_status": 1,
+      "roster_status": 0,
       "from_year": "2009",
       "to_year": "2026",
       "player_code": "demar_derozan",
-      "team_id": 1610612743,
-      "team_city": "Denver",
-      "team_name": "Nuggets",
-      "team_abbreviation": "DEN"
+      "team_id": null,
+      "team_city": "",
+      "team_name": "",
+      "team_abbreviation": ""
     },
     {
       "id": 1642484,
