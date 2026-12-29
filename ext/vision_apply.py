@@ -76,7 +76,7 @@ def main():
                 st["gone"] += 1; continue
             name, no_ing, no_nut, old = row
             st["products"] += 1; st["match " + str(r.get("match"))] += 1
-            if r.get("match") != "yes":
+            if r.get("match") == "no":
                 nut = ing = None; v1 = v2 = "not this product"
             else:
                 (nut, v1), (ing, v2) = build(r, name or ""), ingredients(r)
