@@ -201,6 +201,12 @@
 - Starts with NBA Close Capture (first tip - 25 min). Only games and markets of the day's X2 legs, PP first, hard cap 10 credits a date. Tables nba_research.x2_close_odds, x2_close_odds_runs. Nothing live reads them.
 - Full pull would be ~20 credits a game (80-240 a day), hence the narrow pull. 8 tests, dry run, one paid test: 1 market = 1 credit, 123 prices.
 - Limits: quarter and half legs not covered; for later games it is the last price before the first tip. First real night 12-29.
+## CHECK 12-29 06:0x UTC: backlog 7 (period model) not rerun. PERMOD11 already did it (UV2 25.4 -> 16.3, UVF4 64.5 -> 40.2) and its rule stops the combo variant too. CLOSED.
+- RULE: before queuing a study, search RESULTS11, r9/r10 results and the prior-work index. Two queued items (CLV11, PERIOD) were already answered.
+- 24 candidate ideas searched against past notes: nearly all already covered. Not covered: national TV games (data not stored), team exposure across a day's slips. What moves the answer now is graded live slips and CLOSEODDS11.
+## TEAM11 - done 12-29 (coordinator, team11/, rule written first). NO GAIN: no team cap needed on Underdog
+- Top-20 legs of the live-filtered UD pool, 484 days, 9,108 legs. Pair correlation: same team -.012 (n 9,654), opponents +.004, other games +.002. Same team minus other games -.014 [-.035,+.007].
+- 26-27 alone -.090 [-.143,-.031], i.e. teammates offset each other (60 days, one of three cuts: not used). PP and Fliff not tested.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -209,7 +215,7 @@
 4 PROXY11 PP anchor and Fliff favourites rebuilt from sportsbooks on 24-25 and 25-26, and playoffs - CLOSED (stand-ins fail; 4 of 6 sets have 60 days only)
 5 Gemini new-angle pass (quota error 429 at 05:15 UTC 12-28, retry each check); 429 again 06:12 and 07:28 UTC (3 models), 09:09 UTC; 429 again 04:0x UTC 12-29 - OPEN
 6 COMBO11 joint model of two stats of one player (copula) for combo props - CLOSED (no gain)
-7 PERIOD11 quarter-1 / first-half markets as their own rank family (small lines, separate model); plus period combos from parts - STOPPED (was stuck on a web permission prompt; main questions answered by coord/ud.py, ATTRIB11, PERBASE11; period model for combos still OPEN)
+7 PERIOD11 quarter-1 / first-half markets as their own rank family (small lines, separate model); plus period combos from parts - STOPPED (was stuck on a web permission prompt; main questions answered by coord/ud.py, ATTRIB11, PERBASE11; period model done in PERMOD11: worse picks; combos stop by its own pre-set rule) - CLOSED 12-29
 8 Rank by probability that p_win is right (conformal selection), not by p_win - CLOSED (uncertainty penalty no gain, IDEA9A)
 9 Leg reuse across apps: same leg on two apps, exposure vs edge - CLOSED (exposure caps covered in VARY)
 10 DYNLEG11 dynamic number of legs by available edge that day - CLOSED (no gain)
@@ -262,3 +268,4 @@
 57. RECHECK timers: dispatch the late scratch check from the scheduler; count how often a leg's player is ruled out between build and tip, and its cost. - MEASURED (low value, see SCRATCH11); scheduler fix waits for owner OK -> OWNER DECLINED 12-28
 58. CLV11: use the stored app closing boards (Close Capture) to measure whether our legs' lines move our way before tip, per set. No new cost. - CLOSED (duplicate of LINEMON11, TIMING11, PPGONE11)
 59. Closing sportsbook price against our legs, PP first: judge after 2-3 weeks of CLOSEODDS11 (from 12-29) - RUNNING
+60. TEAM11 team exposure across all slips of a day: several legs of one team on different slips, effect on losing days and drawdown; replay, no new data - CLOSED (no gain)
