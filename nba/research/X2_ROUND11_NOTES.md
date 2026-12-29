@@ -215,6 +215,9 @@
 - Baseline replay DIFF of 12-28 (and 12-26): most likely NBA box-score rewrites overnight (10,505 rows updated in player_game_log); not proven. Live rows used what was known.
 ## REPEAT11 - done 12-29 (coordinator, rule first). NO GAIN
 - Same player, stat and side again within 14 days vs fresh: edge -1.2 pts [-2.6,+0.3], negative in all 3 seasons (9,484 repeats). After a win vs after a loss: +0.8 [-1.5,+3.0]. Underdog pool, 23,390 legs.
+## TEAM11/REPEAT11 extension - done 12-29 17:0x UTC (rule first). Same questions on every other stored pool with 400+ legs (19 pools, tests 57, Bonferroni)
+- Cells that exclude zero: 0. Fliff pools have only 26-27 (about 1,350 legs) so a small effect would not show. Output repeat11/ext.txt.
+- Gemini 429 again 17:00 UTC. "Legs offered per player" not run: breadth already covered in an earlier study (H1 breadth).
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
