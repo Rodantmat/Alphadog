@@ -1,7 +1,9 @@
 """Label photos our free reader saw but could not read, packed for a careful reader (2026-12-29: 7,351 foods). Pictures only from shops that serve them;
 refused hosts and shared banners are never fetched. Writes <out>/<batch>/<n>_<ean>.jpg (long side <= 1500 px) and list.json.
 Usage: python label_pack.py <out> <min_stores> <limit> <offset> [per_batch]   Env: DATABASE_URL"""
-import concurrent.futures as cf, io, json, os, sys
+import concurrent.futures as cf, hashlib, io, json, os, re, sys, threading
+
+import requests
 from PIL import Image, ImageOps
 _argv, sys.argv = sys.argv, [sys.argv[0], "0", "1", "1"]      # ocr_batch reads argv at import
 import ocr_batch as ob  # noqa: E402
@@ -28,8 +30,34 @@ SQL_NOLABEL = """WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, p.ingredi
  SELECT ean, name, brand, quantity, no_ing, no_nut, st, (array_agg(image_url ORDER BY k))[1:4] FROM g WHERE NOT lab GROUP BY 1,2,3,4,5,6,7 HAVING max(length(t)) >= 25 ORDER BY md5(ean) LIMIT %s OFFSET %s"""
 
 
-def get(u):
-    b = ob.fetch(u)                                              # same rules as our reader: refused hosts are never asked, full-size copy first
+# Our own storage first (2026-12-29: 1,996 foods had a label photo on store servers that now refuse us, while the copy we made earlier was never read).
+APP = "https://alphadog-salud.rodolfoaamattos.workers.dev"
+KIN, OWN, LOCAL = {}, {"own": 0, "store": 0}, threading.local()
+
+
+def pic_id(u):
+    """The same picture under another link: VTEX id without size and version, else the path without the query."""
+    m = re.search(r"/arquivos/ids/(\d+)", u or "")
+    return "vtex:" + m.group(1) if m else re.sub(r"^https?:|\?.*$", "", u or "")
+
+
+def own_copy(ean, u):
+    if not hasattr(LOCAL, "s"):
+        LOCAL.s = requests.Session()
+    for link in dict.fromkeys([u, *KIN.get((ean, pic_id(u)), [])]):
+        try:
+            r = LOCAL.s.get(f"{APP}/photo/{ean}/1", params={"v": hashlib.sha1(link.encode()).hexdigest()}, timeout=30)
+        except requests.RequestException:
+            continue
+        if r.status_code == 200 and len(r.content) > 1000:
+            return r.content
+    return None
+
+
+def get(u, ean=None):
+    b = own_copy(ean, u) if ean else None
+    OWN["own" if b else "store"] += 1
+    b = b or ob.fetch(u)                                              # same rules as our reader: refused hosts are never asked, full-size copy first
     if not b:
         return None
     try:
@@ -52,8 +80,13 @@ def main():
     jobs = [(r, [u for u in r[7] if u not in shared]) for r in rows]
     jobs = [j for j in jobs if j[1]]
     print("PACK products", len(rows), "with own picture", len(jobs), flush=True)
+    for ean, links in con.execute("""SELECT p.ean, array_remove(array[p.img1,p.img2,p.img3] || coalesce((SELECT array_agg(x) FROM cpdb.listings l, unnest(l.images) x WHERE l.ean=p.ean), '{}'), NULL)
+          FROM cpdb.products p WHERE p.ean = ANY(%s)""", ([j[0][0] for j in jobs],)).fetchall():
+        for x in dict.fromkeys(links):
+            KIN.setdefault((ean, pic_id(x)), []).append(x)
     with cf.ThreadPoolExecutor(12) as ex:
-        ims = list(ex.map(lambda j: [(u, get(u)) for u in j[1]], jobs))
+        ims = list(ex.map(lambda j: [(u, get(u, j[0][0])) for u in j[1]], jobs))
+    print("PACK source", OWN, "sizes", sorted(max(im.size) for g in ims for _, im in g if im is not None)[::max(1, sum(1 for g in ims for _, im in g if im is not None) // 12)], flush=True)
     n = 0; batch = []; b = 0; pics = 0
     def flush():
         nonlocal batch, b
