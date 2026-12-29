@@ -1,0 +1,52 @@
+name: NBA X2 Close Odds
+
+# Owner's yes 2026-12-28 (item 7). Sportsbook closing prices for the legs of the day's X2 slips, at most 10 Odds API credits a day.
+# Hard cap in the script: 10 credits per slate date over all runs. If this workflow fails, no live job is affected: nothing reads its tables.
+# For games after the first tip the stored price is the last one before the first tip of the night, not that game's own close.
+# Manual test: env CO_DRY=1 prints the plan without a paid call; CO_SMOKE=1 pays for one market of one game and stores no prices.
+# Starts with NBA Close Capture, which the scheduler fires at first tip - 25 min. Writes only nba_research.x2_close_odds*. Commits nothing.
+on:
+  workflow_run:
+    workflows: ["NBA Close Capture"]
+    types: [requested]
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "env pairs: CO_DRY=1 | CO_SMOKE=1 | CO_DATE=YYYY-MM-DD | CO_CAP=n (max 10)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nba-x2-close-odds
+  cancel-in-progress: false
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            /nba/x2_close_odds.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q "psycopg[binary]==3.2.3"
+      - name: Closing prices
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ODDS2_API_KEY: ${{ secrets.ODDS2_API_KEY }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^CO_[A-Z]+=[A-Za-z0-9-]+$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/x2_close_odds.py
