@@ -210,6 +210,11 @@
 ## FIRST LIVE NIGHT 12-28, graded 12-29 12:43 UTC: -6.88 at $1 (Fliff 0-3 -3.00, PP 0-2 -2.00, UD UV2 0-2, UVF4 3 of 4 pays 1.12 -> +0.12). Unique legs 8 of 17. 12 full-game legs checked against the box score by hand: all match; 5 quarter/half legs not checked by hand.
 - FAULT FIXED (reported to owner): Final Chain graded at 11:45:39, settlement written by X2 Legs Daily about 11:46, so all 8 stayed pending. Regraded by dispatch; added step "Grade the published X2 slips" to nba-x2-legs-daily.yml (commit b014739e), test run ok. First real use 12-30.
 - OPEN, small: baseline replay check for 12-28 says DIFF (C max 1781, D max 16; the phi values are stored as scaled integers). Not explained; likely input rows corrected between the live build and the replay. Look before 12-30.
+## OWNER 12-29 09:17 Bogota: did not place 12-28, probably not 12-29. Accumulated HELD AT ZERO, tracking goes on, forever research goes on.
+- New key x2_live.acc_since = 2099-01-01 (stake, "Accumulated" line of the three texts, Jessi's page total). since stays 2026-12-28, so pages, results and grading are unchanged. When he says he starts placing: set acc_since to that date. Files: x2_publish_slips.py, p3_text.py, main_ui/x2_pages.js, Jessi page v1.6.3. Tests: 2 new, page suites pass; engine test not run (needs a local database, file not changed).
+- Baseline replay DIFF of 12-28 (and 12-26): most likely NBA box-score rewrites overnight (10,505 rows updated in player_game_log); not proven. Live rows used what was known.
+## REPEAT11 - done 12-29 (coordinator, rule first). NO GAIN
+- Same player, stat and side again within 14 days vs fresh: edge -1.2 pts [-2.6,+0.3], negative in all 3 seasons (9,484 repeats). After a win vs after a loss: +0.8 [-1.5,+3.0]. Underdog pool, 23,390 legs.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -272,3 +277,4 @@
 58. CLV11: use the stored app closing boards (Close Capture) to measure whether our legs' lines move our way before tip, per set. No new cost. - CLOSED (duplicate of LINEMON11, TIMING11, PPGONE11)
 59. Closing sportsbook price against our legs, PP first: judge after 2-3 weeks of CLOSEODDS11 (from 12-29) - RUNNING
 60. TEAM11 team exposure across all slips of a day: several legs of one team on different slips, effect on losing days and drawdown; replay, no new data - CLOSED (no gain)
+61. REPEAT11 repeat picks, and last pick won or lost - CLOSED (no gain)
