@@ -145,7 +145,8 @@ def _x2_block(c, cfg, who, today):
             tot += v
             lines.append(f"{APP_NAME[a]}: {fmt(v)}")
     lines.append(f"Total: {fmt(tot)}")
-    acc = sum(val(r) for r in rows)
+    hold = str(cfg.get("acc_since") or "")[:10]      # owner 2026-12-29: total held at zero until he places; yesterday's results still show
+    acc = sum(val(r) for r in rows if r["d"] >= hold)
     total = units_txt(acc) if who == "friend" else (_money2(acc) if acc else "$0")
     return nb + "\n".join(lines) + nb + "Accumulated: " + total
 
