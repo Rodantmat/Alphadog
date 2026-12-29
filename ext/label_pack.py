@@ -12,7 +12,7 @@ NUT = r"(tama[nñ]o (de )?(la )?porci|informaci.n nutri|nutrition(al)? (facts|in
 ING = r"(ingredient(es|s)? ?[:/.]|ingredientes)"
 SQL = """WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS NULL no_ing, cpdb.nut_missing(p.nutrition) no_nut, coalesce(s.n_stores,0) st
    FROM cpdb.products p JOIN cpdb.product_flags g USING(ean) LEFT JOIN cpdb.price_summary s USING(ean)
-   WHERE g.domain='food' AND coalesce(s.n_stores,0) >= %s AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition))
+   WHERE g.domain='food' AND coalesce(s.n_stores,0) >= %s AND coalesce(s.n_stores,0) <= %s AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition))
      AND NOT EXISTS (SELECT 1 FROM cpdb.vision_reads v WHERE v.ean = p.ean)),
  r AS (SELECT f.*, l.image_url, l.result->>'ocr_text' t FROM f JOIN cpdb.label_reads l USING(ean) WHERE l.result ? 'ocr_text' AND l.result->>'gate' IS DISTINCT FROM 'shared_image'),
  g AS (SELECT *, (no_nut AND t ~* %s)::int n, (no_ing AND t ~* %s)::int i FROM r)
@@ -38,7 +38,7 @@ def main():
     con = Conn()
     con.execute("""CREATE TABLE IF NOT EXISTS cpdb.vision_reads (ean text, image_urls text[], batch text, result jsonb, verdict text, applied jsonb, read_at timestamptz DEFAULT now())""")
     ob.load_refused(con)
-    rows = con.execute(SQL, (st, NUT, ING, limit, off)).fetchall()
+    rows = con.execute(SQL, (st, int(os.environ.get('MAX_STORES', '999')), NUT, ING, limit, off)).fetchall()
     shared = {u for (u,) in con.execute("SELECT image_url FROM cpdb.label_reads WHERE image_url = ANY(%s) GROUP BY 1 HAVING count(DISTINCT ean) > 3", (sorted({u for r in rows for u in r[7]}),)).fetchall()}
     jobs = [(r, [u for u in r[7] if u not in shared]) for r in rows]
     jobs = [j for j in jobs if j[1]]

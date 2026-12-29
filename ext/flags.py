@@ -428,7 +428,7 @@ LEAD_OTHER = re.compile(r"^(?:orquidea|tulipan|alstroemeria|girasoles x|rosas x|
 
 # a new store's own aisle text must not decide what the name already says (2026-12-28: 'Alimento Humedo Dog' into food, whey into toiletries)
 BUN = re.compile(r"^lenguas? de gatos?\b|^(?:pan|panes|salchichas?|salchichon|salsa)\b.{0,20}\bperros?\b(?!.*(?:mascota|canin|dog ))")
-PET_NAME = re.compile(r"\bpara (?:perr[oa]s?|gat[oa]s?|mascotas?|cachorros?|gatitos?)\b|\b(?:perros|gatos|gatitos|kitten|puppy|mascotas|pets)\b|\b(?:cat|dog) (?:snacks?|food|treats?|adult|chow)\b|\bdiet (?:dog|cat)\b"
+PET_NAME = re.compile(r"\bcanine?\b|\bcanino\b|\bfelino?\b|\bhill'?s\b(?=.*(?:adult|science|diet|dog|cat|[ikzcw]/d|kitten|puppy|senior|lata))|\bpro ?plan\b|\bagility gold\b|\bnutra nuggets\b|\bsmartbones\b|\bdonkan\b|\bpedigree\b|\bbr for (?:dog|cat)|\bn&d\b|\bfarmina\b|\bequilibrio veterinary\b|\bdiamond care\b|\btotal max\b.*(?:adulto|raza|mature|cachorr|puppy)|\bexcellent adulto\b|\brazas? (?:pequen|median|grande)|\bpara (?:perr[oa]s?|gat[oa]s?|mascotas?|cachorros?|gatitos?)\b|\b(?:perros|gatos|gatitos|kitten|puppy|mascotas|pets)\b|\b(?:cat|dog) (?:snacks?|food|treats?|adult|chow)\b|\bdiet (?:dog|cat)\b"
                       r"|\b(?:churu|disugual|nexgard|simparica|credelio|bravecto|marboquin|prednizoo|predni zoo|michiko|supercan|bolfo|renalof pets)\b")
 GYM_NAME = re.compile(r"\b(?:whey|proscience|nutramerican|megaplex|muscletech|nitro tech|cell tech|bipro|smart muscle|hydroxycut|creatina|creatine|bcaa|pre ?workout)\b")
 

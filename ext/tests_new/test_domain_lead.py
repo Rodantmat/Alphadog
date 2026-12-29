@@ -11,7 +11,8 @@ CASES = [("Crema Líquida Johnson's Original", "", "personal_care"), ("Mielterto
          ("Siggi's Fat Free Mixed Berries & Acai Yogurt", "Dairy", "food"), ("Huevos Yemita Blancos Grandes 12 un.", "", "food"), ("Aceite de Oliva Andaluz Puro 250 ml", "PRODUCTOS NATURALES", "food"),
          ("Jabon Barra Puro Con Bicarbonato De 360g", "/Aseo del hogar/Detergentes, jabones y limpiadores/", "cleaning"), ("Sirope Bubols Frutos Amarillos 750ml", "/Vinos y licores/", "food"),
          ("Comino puro El Rey bolsa x25g", "/Despensa/", "food"), ("Cigarrillos Marlboro Gold", "", "tobacco"), ("Puro Cohiba habano", "", "tobacco"), ("Vaporizador VUSE", "", "tobacco"),
-         ("Shampoo de huevo 500 ml", "", "personal_care"), ("Huevos de juguete para perro", "", "pet"), ("Champú tomate para gatos", "", "pet"), ("Nitro Tech 4 Libras Cookies & Cream", "", "supplement"),
+         ("Shampoo de huevo 500 ml", "", "personal_care"), ("Huevos de juguete para perro", "", "pet"), ("Champú tomate para gatos", "", "pet"), ("HILLS ADULTO SENSITIVE STOMACH & SKIN POLLO 15.5 LB", "", "pet"), ("N&D QUINOA CANINE ADULT SKIN PEIXE 10,1KG- FARMINA", "", "pet"), ("AGILITY GOLD POUCH CORDERO CACHORRO 100 GR", "", "pet"),
+         ("Pro Plan Adulto Raza Mediana Optihealth 3Kg.", "", "pet"), ("Colmillo canino", "", "pet"), ("Pollo entero 2 kg", "/Carnes/", "food"), ("Nitro Tech 4 Libras Cookies & Cream", "", "supplement"),
          ("Vichy Détranspirant Intensif 72H Roll-On 50ml", "", "personal_care"), ("Aceite de romero puro para el cabello y difusor", "", "personal_care")]
 
 
