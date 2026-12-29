@@ -88,6 +88,35 @@ BAD_ING = re.compile(r"azucar(?! (?:blanco|morena|refinad|de cana$))|edulcor|suc
 ADD_OK = re.compile(r"vitaminas?(?: [abcde]\d{0,2})?|tbhq|tocoferol\w*|antioxidante\w*|sinergista|acido (?:citrico|folico|ascorbico)|niacina|hierro|zinc|fumarato ferroso|carboximetil\w*(?: ?celulosa)?|celulosa|gelificante|carbonato de calcio|yod\w+|fluor\w+|potasio|anti\w*glomerante|anticompactante|ferrocianuro|premezcla|minerales|sulfitos?|e ?\d{3}\w?")
 
 
+# found by reading the first dry run (2,994 names): colours, merchandise, snacks and dishes that share the word
+OILS = {"oil_olive": r"oliv|aceituna", "oil_sunflower": r"girasol|sunflower", "oil_canola": r"canola|colza", "oil_soy": r"soya|soja", "oil_coconut": r"\bcoco|coconut", "oil_avocado": r"aguacate|avocado", "oil_sesame": r"ajonjoli|sesam", "oil_flax": r"linaza|lino\b",
+        "oil_grape": r"\buva"}
+COFFEE_NO = re.compile(r"airtag|closet|escritorio|sobrecama|calcetin|cargador|canguro|portabolsas|globo|mural|plato|maquina|molino|manila|\bedt\b|display|\bporta\b|electric|espumador|mueble|silla|camis|zapat|bolso|cojin|tapete|alfajor|turron|maxti ?cafe|panderito|"
+                       r"liquipop|yexis|choco|cacao|mocc|cookies|cream|avellana|frut|tropical|bergamota|vitalset|melena|saltin|bandeja|\bpr\b|\bgts\b|arroz|milo|\bpalo\b|cuyabrito|salts|konfyt|aceite|harina|iced|caps\b|capsul|\bconf\b|\d+ ?(?:cm|mm|mt)\b|x metro|surt|teja|\by\b (?!maria|molido|tostado)")
+COFFEE_YES = re.compile(r"molid|\ben grano\b|\bgrano\b|tostad|tostion|solubl|instant|liofil|descaf|granulad|sello rojo|juan valdez|lukafe|bastilla|colcafe|nescafe|aguila roja|matiz|buendia|arabic|excelso|microlote|\b\d{2,4}(?:[.,]\d+)? ?(?:g|gr|grs|gm|gramos)\b|\b\d(?:[.,]\d+)? ?(?:kg|kilos?|lb|libras?)\b")
+NO_IN = {   # per group: words that make it another food or another thing
+    "oil": re.compile(r"\batun\b|\bbody\b|\bcare\b|medislab|nutribell|coste?me|formulas|\bmct\b|titote|orujo|pomace|tostad|chile|\bcon\b|unif"),
+    "rice": re.compile(r"natuchip|chaufa|teriyak|curry|primavera|congelad|porcion|coliflor|brocoli|pasas|nueces|arandan|maiz|tocinet|chocolat|jengibre|\bsusi\b|multigran|calentado|\broj[oa]\b(?! )|\brojo\b|delistto|\bcon\b|tarrina|tarr\b|\b\d{1,2} ?(?:g|gr|grs)\b|\b1[0-9]{2} ?(?:g|gr|grs)\b"),
+    "legume": re.compile(r"miel|crunchy|petite|carmesi|\bsal\b|marina|carga?mento|cagamanto|\blentes\b|contacto|snack"),
+    "sweet": re.compile(r"escarcha|bubols|practix|violeta|fucsia|\broj[ao]\b|verde|azul|\bnegr[ao]\b|amarill|dorad[ao](?! x)|platead|rosad[ao](?=.*azucar)|trufa|fumage|sa?ozon|parrillera|pina|uchuva|manzana|frutos|semillas|tomillo|syrup|cereza|blue|\bcon\b"),
+    "nut": re.compile(r"\bres\b|mimos|estelar|salad|topping|bombon|italo|\by\b|tost|descortez|\bmix\b|candelosa|garap"),
+    "tea": re.compile(r"chia|frutal|fruity|berries|berry|frambues|mango|melocoton|\bpina\b|manzana(?!illa)|arandan|aloe|moringa|surt|bioseven|\bella\b|mujer|x ?480|benefits|juventud|grosella|sauco|acacia|coco\b|alivio"),
+    "other": re.compile(r"hojaldre|premezcla"),
+}
+GROUP = lambda k: ("coffee" if k.startswith("coffee") else "tea" if k.startswith("tea") else "oil" if k.startswith("oil") else "rice" if k.startswith("rice") else "legume" if k.startswith(("bean", "lentil", "chick", "pea_")) else
+                   "sweet" if k.startswith(("sugar", "salt", "honey")) else "nut" if k in ("almond", "cashew", "macadamia", "walnut", "pecan", "hazelnut", "pistachio", "peanut", "flaxseed", "sesame", "sunflower_seed", "pumpkin_seed") else "other")
+
+
+def refused(key, n, has_list):
+    g = GROUP(key)
+    if g == "coffee":
+        return bool(COFFEE_NO.search(n)) or not (n.startswith("cafe") or re.search(r"molid|grano|solubl|instant", n)) or not (has_list or COFFEE_YES.search(n))
+    if NO_IN[g].search(n.replace("abeja dorada", "").replace("cana dorada", "")):
+        return True
+    # these are usually sold roasted and salted: the name must say otherwise, or the list must
+    return key in ("almond", "cashew", "macadamia", "pistachio", "peanut") and not has_list and not re.search(r"natural|crud|sin sal|lamina|tajad|lonja", n)
+
+
 def food(name, category):
     """-> (key, words the ingredient list may use) or None. name/category already plain (lower case, no accents)."""
     n, c = name, category
@@ -205,6 +234,10 @@ def match(plain_name, plain_ing, plain_cat):
         return None
     key, ok = got
     i = re.sub(r"^\W+|\W+$", "", plain_ing or "")
+    if key in OILS and any(re.search(rx, i) for k, rx in OILS.items() if k != key):
+        return None                                                          # "aceite de oliva" cut with another oil
+    if refused(key, n, bool(i)):
+        return None
     if not i:
         return None if ok.startswith("LIST_REQUIRED") else key
     i = re.sub(r"\([^)]*\)", lambda m: " " + m.group(0)[1:-1] + " ", i)

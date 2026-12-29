@@ -92,7 +92,7 @@ export function buildProductResponse(p, bundle, { profile = null, healthConsent 
   const verdict = verdictFor(score, fit);
   const source = p.nutrition?.source || null;
   const status = whyStatus(score);
-  const reference = source === "usda_reference";   // fresh food without a label: public reference values, never "del empaque"
+  const reference = source === "usda_reference";   // plain food without a table: public reference values, never "del empaque"
   const confidenceLabel = reference && score.score !== null ? "Valor de referencia (USDA), no es de la etiqueta" : score.score === null ? (score.band === "Informacion" ? "Información de referencia" : "Sin datos") : score.model === "pet" ? (score.confidence >= 0.7 ? "Basado en ingredientes y análisis garantizado" : "Basado en la lista de ingredientes") : score.confidence >= 0.8 ? (score.model === "food" ? "Basado en ingredientes y tabla nutricional del empaque" : "Basado en la lista de ingredientes del empaque")
     : score.confidence >= 0.5 ? "Datos incompletos" : "Dato estimado";
   // data-quality block: what the score rests on and what is missing (a missing value is "no listado", never 0)
@@ -104,7 +104,7 @@ export function buildProductResponse(p, bundle, { profile = null, healthConsent 
     can_contribute: missing.length > 0 && status !== "not_applicable" && status !== "info" };
   const disclaimer = score.model === "pet" ? "Información de la etiqueta; no reemplaza a tu veterinario. Es una opinión informativa y otras apps pueden calificar distinto."
     : score.band === "Informacion" ? "Información de referencia; no reemplaza la consulta con tu médico o farmacéutico. Verifica el registro en INVIMA."
-    : reference ? "Alimento fresco sin tabla propia: usamos valores de referencia públicos (USDA FoodData Central); pueden variar según variedad y madurez. No reemplaza el consejo médico."
+    : reference ? (p.nutrition?.basis === "100ml" ? "Valores de la bebida preparada solo con agua, sin azúcar ni leche. " : "") + "Alimento sin tabla propia en nuestros datos: usamos valores de referencia públicos (USDA FoodData Central) para ese alimento natural; los de esta marca pueden variar. No reemplaza el consejo médico."
     : "Información del empaque y fuentes públicas; no reemplaza el consejo médico. Es una opinión informativa y otras apps pueden calificar distinto. Si tienes alergia severa, confirma siempre en la etiqueta.";
   const alerts = (bundle.alerts || []).map((a) => {
     const ageDays = Math.floor((now - new Date(a.alert_date).getTime()) / 86400000);
