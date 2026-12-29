@@ -337,3 +337,11 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - vtex picture hosts refuse us: about 1,900 pictures not fetched, respected.
 - App: USDA wording deployed 14:20 UTC on the owner's yes, verified live.
 - 15:25 UTC: third pack (508 foods without a price) stored; 23 of 23 sampled tables exact. Pool of 2,385 widely sold foods with photos but no label text: sampled, almost all front-of-pack pictures, nothing to read. Next routes: photos of back labels, maker sources, USDA reference values for plain staples (about 6,600 foods, 730 widely sold; owner decision).
+
+## 2026-12-29 16:00 UTC – plain staples from USDA (owner's yes, 10:31 Bogota)
+- ext/reference_staples.py (rules + 60 USDA rows), used by reference_foods.py: 2,601 tables stored, 379 widely sold. Coffee and tea = plain drink per 100 ml.
+- First dry run matched 2,994 names; reading them all removed about 390: "cafe" the colour (desks, socks, closets), beef "almendra", contact lenses, ice cream, dishes, flavoured or salted versions, a sweetener. Nuts need natural/raw/unsalted in the name.
+- Left out (USDA lacks a value): panela, laurel, romero, chia, quinoa, cargamanto, arborio. Raw fish needs a one-item list. Raw meat not filled.
+- Runs daily with identity-auto. App: disclaimer reworded (it said "Alimento fresco"), tested, NOT deployed: needs the owner's yes.
+- Counts: products 211,047; foods 53,607; tables 15,193; lists 34,207; widely sold with table 4,134, complete 2,414 of 7,179.
+- 15:40 check: shop gate runs without errors; new sites waiting 840; three extra runs started. Last 24 h: USDA 2,669, careful readers 816 tables / 221 lists, shop pages almost none: label photos are the source that matters.
