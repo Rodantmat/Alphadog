@@ -345,3 +345,10 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - Runs daily with identity-auto. App: disclaimer reworded (it said "Alimento fresco"), tested, NOT deployed: needs the owner's yes.
 - Counts: products 211,047; foods 53,607; tables 15,193; lists 34,207; widely sold with table 4,134, complete 2,414 of 7,179.
 - 15:40 check: shop gate runs without errors; new sites waiting 840; three extra runs started. Last 24 h: USDA 2,669, careful readers 816 tables / 221 lists, shop pages almost none: label photos are the source that matters.
+
+## 2026-12-29 17:00 UTC – owner's phone: rosquillas 49 "too harsh?", "Sin conexion" in better options
+- Score checked: label values right (271 mg / 36 g = 753 mg/100 g). Nutri-Score 2023: energy 4 + saturated fat 2 + salt 9 = 15, minus fibre 1 = 14 = D. Protein (15 g) does not count at 11+ points. Class D is capped at 49. Not changed.
+- "Sin conexion" was a slow server: better options joined the price view (whole price history) to the candidates, 16-24 s; the app gives up at 12 s. Prices now asked by barcode (28 ms). 3 s cold on real data.
+- Types: snacks typed as rice/cheese/salt/meat by ingredient or flavour, cooking cream as milk, ravioli as meat, spreads as salt. Fixed with tests; table refilled, index created (it was missing), daily refill (42,343 newer products had no type).
+- iPhone app: a timeout no longer says "no connection"; names no longer end in "x"; size taken from the name when the shop gives none (server).
+- NOT deployed: server and app release wait for the owner's yes.
