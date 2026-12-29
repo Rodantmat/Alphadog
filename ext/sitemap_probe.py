@@ -4,8 +4,10 @@ fetch them (1 req/s) and report whether pages carry JSON-LD Product data, a GTIN
 
 Usage: python sitemap_probe.py domains.txt out.json
 """
-import concurrent.futures as cf, gzip, json, os, re, sys, threading, time, urllib.robotparser
+import concurrent.futures as cf, gzip, json, os, re, sys, threading, time
 import requests
+
+import robots_rules
 
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
 S = requests.Session(); S.headers.update({"User-Agent": UA})
@@ -71,8 +73,8 @@ def probe(dom):
     rec = {"domain": dom}
     rb = get(base.rstrip("/") + "/robots.txt")
     txt = rb.text if rb is not None and rb.status_code == 200 else ""
-    rec["ai_block"] = bool(AI_BLOCK.search(txt))
-    rp = urllib.robotparser.RobotFileParser(); rp.parse(txt.splitlines())
+    rec["ai_block"] = bool(AI_BLOCK.search(txt)) or not robots_rules.allowed(robots_rules.parse(txt), base + "/", UA)
+    rp = robots_rules.parse(txt)
     smaps = re.findall(r"(?im)^\s*sitemap:\s*(\S+)", txt) or [base.rstrip("/") + "/sitemap.xml", base.rstrip("/") + "/sitemap_index.xml"]
     urls = []
     for sm in smaps[:6]:
@@ -80,7 +82,7 @@ def probe(dom):
         if len(urls) > 3000:
             break
     rec["sitemap_urls"] = len(urls)
-    cand = [u for u in urls if rp.can_fetch(UA, u) and re.search(r"/p$|/p/|product|producto|/tienda/|/shop/|\d{6,}|-\d+-?(g|gr|ml|kg|l)\b|/[a-z0-9-]{12,}$", u, re.I)]
+    cand = [u for u in urls if robots_rules.allowed(rp, u, UA) and re.search(r"/p$|/p/|product|producto|/tienda/|/shop/|\d{6,}|-\d+-?(g|gr|ml|kg|l)\b|/[a-z0-9-]{12,}$", u, re.I)]
     rec["candidates"] = len(cand)
     step = max(1, len(cand) // 6)
     sample = cand[::step][:6]

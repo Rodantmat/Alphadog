@@ -4,7 +4,7 @@ VTEX "Ingredientes" specification embedded in the page state, "Material o Ingred
 robots.txt honoured, ~1 req/s per host, a host is dropped at the first 403/429/challenge.
   python ext/page_ingredients_job.py probe <per_source>            (no writes; yield per source)
   python ext/page_ingredients_job.py apply <source,source,...> [max_pages_per_source]        (DATABASE_URL)"""
-import collections, html as H, json, os, re, sys, threading, time, urllib.robotparser
+import collections, html as H, json, os, re, sys, threading, time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 import psycopg, requests
@@ -12,7 +12,7 @@ import psycopg, requests
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from inci_parse import html_to_text
 from listing_ingredients_job import extract, similar
-import vocab_gate
+import robots_rules, vocab_gate
 
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
 MODE = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -84,10 +84,9 @@ def crawl(src, links):
                 if r.status_code in (401, 403, 429):
                     c["robots_%d" % r.status_code] += 1
                     break
-                rp = urllib.robotparser.RobotFileParser()
-                rp.parse(r.text.splitlines() if r.status_code == 200 else [])
+                rp = robots_rules.parse(r.text if r.status_code == 200 else "")
                 rps[h] = rp
-            if not rps[h].can_fetch(UA, u):
+            if not robots_rules.allowed(rps[h], u, UA):
                 c["robots_disallow"] += 1
                 continue
             r = s.get(u, timeout=40)

@@ -6,10 +6,12 @@ For every product still missing ingredients or nutrition we ask each template wi
 (robots.txt respected, ~3 req/s per host, hosts in parallel; sites that refused or blocked us are never asked) and keep the URLs that exist as listing images
 (source ean_cdn), so the OCR queue reads them.
 Usage: python ean_image_probe.py <offset> <count> <out.jsonl.gz>"""
-import os, sys, json, gzip, time, datetime, threading, urllib.robotparser
+import os, sys, json, gzip, time, datetime, threading
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import requests, psycopg
+
+import robots_rules
 
 OFFSET, COUNT, OUT = int(sys.argv[1]), int(sys.argv[2]), sys.argv[3]
 DEADLINE = time.time() + float(os.environ.get("MAX_SECONDS", "19000"))
@@ -52,15 +54,13 @@ def check_refusal(r, missing_403=False):
 
 
 def robots_ok(host, path):
-    rp = urllib.robotparser.RobotFileParser()
     try:
         r = requests.get(f"https://{host}/robots.txt", headers={"User-Agent": UA}, timeout=20)
         if r.status_code in (401, 403, 429):
             return False
         if r.status_code >= 400:
             return True
-        rp.parse(r.text.splitlines())
-        return rp.can_fetch(UA, f"https://{host}{path}")
+        return robots_rules.allowed(robots_rules.parse(r.text), f"https://{host}{path}", UA)
     except Exception:  # noqa: BLE001
         return True
 

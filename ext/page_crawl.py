@@ -4,10 +4,12 @@ gallery images (back/label shots feed our own OCR). Pages without a barcode are 
 
 Usage: python page_crawl.py <source_id> <domain> <url_regex> <out.jsonl.gz> [max_pages]
 """
-import gzip, json, re, sys, time, urllib.robotparser
+import gzip, json, re, sys, time
 from datetime import datetime, timezone
 from urllib.parse import urljoin
 import requests
+
+import robots_rules
 
 source, dom, rx, out = sys.argv[1], sys.argv[2], re.compile(sys.argv[3], re.I), sys.argv[4]
 MAX = int(sys.argv[5]) if len(sys.argv) > 5 else 30000
@@ -108,12 +110,12 @@ def products(html):
 
 rb = get(base.rstrip("/") + "/robots.txt")
 rtxt = rb.text if rb else ""
-rp = urllib.robotparser.RobotFileParser(); rp.parse(rtxt.splitlines())
+rp = robots_rules.parse(rtxt)
 smaps = re.findall(r"(?im)^\s*sitemap:\s*(\S+)", rtxt) or [base.rstrip("/") + "/sitemap.xml"]
 urls = []
 for sm in smaps:
     urls += locs(sm)
-urls = [u for u in dict.fromkeys(urls) if rx.search(u) and rp.can_fetch(UA, u)][:MAX]
+urls = [u for u in dict.fromkeys(urls) if rx.search(u) and robots_rules.allowed(rp, u, UA)][:MAX]
 print(f"[{source}] {len(urls)} product URLs from {len(smaps)} sitemaps", flush=True)
 n = n_ean = n_ing = n_nut = 0
 with gzip.open(out, "wt", encoding="utf-8") as f:

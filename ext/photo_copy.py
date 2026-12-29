@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 import requests
 
+import robots_rules
+
 APP = "https://alphadog-salud.rodolfoaamattos.workers.dev"
 UA = "AlphaDogSaludBot/1.0 (+https://github.com/Rodantmat/colombia-product-db; product-data research)"
 REFUSED, stopped, robots = set(), set(), {}
@@ -36,11 +38,11 @@ def allowed(url, sess):
             r = sess.get(base + "/robots.txt", timeout=15, headers={"User-Agent": UA}, allow_redirects=False)
             if r.status_code == 429:
                 stopped.add(site(p.netloc))
-            rp.parse(r.text.splitlines() if r.status_code == 200 else [])   # image servers often answer 403/404: no rules file
+            rp = robots_rules.parse(r.text if r.status_code == 200 else "")   # image servers often answer 403/404: no rules file
         except requests.RequestException:
             rp.parse([])
         robots[base] = rp
-    return robots[base].can_fetch(UA, url)
+    return robots_rules.allowed(robots[base], url, UA)
 
 
 def copy_one(ean, n, link, sess):
