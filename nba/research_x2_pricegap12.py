@@ -30,6 +30,27 @@ def dci(v, g):
     return f"{1e4*v.mean():+.1f} [{1e4*np.percentile(z,2.5):+.1f},{1e4*np.percentile(z,97.5):+.1f}]"
 
 
+def noprice(A):
+    A[["pw", "pb", "px", "be"]] = A[["pw", "pb", "px", "be"]].astype(float); A["y"] = A.y.astype(float); A["mo"] = A.d.str[:7]
+    for ap, nm in ((1, "UD"), (0, "PP")):
+        X = A[A.app.astype(int) == ap].copy(); X["rb"] = np.nan; months = sorted(X.mo.unique())
+        for m in months[2:]:
+            h = X[X.mo < m]; h = h.sample(min(len(h), 60000), random_state=1); b, _ = fit(np.asarray(lg(h.pb)).reshape(-1, 1), h.y.values, h.d.values)
+            g = X.mo == m; X.loc[g, "rb"] = 1 / (1 + np.exp(-(b[0] + b[1] * lg(X.loc[g, "pb"]))))
+        X = X.dropna(subset=["rb"]); X["ea"] = X.pw / X.be; X["eb"] = X.rb / X.be; X["ec"] = X.px / X.be
+        for topn in (10, 20):
+            R = {}
+            for k in ("ea", "eb", "ec"):
+                t = X.sort_values(k, ascending=False).drop_duplicates(["d", "nk"]).groupby("d").head(topn); R[k] = (t.assign(z=t.y - t.be).groupby("d").z.mean(), t)
+            J = pd.concat({k: v[0] for k, v in R.items()}, axis=1).dropna(); se = np.where(J.index < "2025-08", "24-25", np.where(J.index < "2026-08", "25-26", "26-27")); rng = np.random.default_rng(1)
+            for s in ("24-25", "25-26", "26-27", "all"):
+                z = J[(se == s) | (s == "all")].values
+                if len(z) < 15: continue
+                W = rng.integers(0, len(z), (5000, len(z))); f = lambda v: f"{100*v.mean():+.1f} [{100*np.percentile(v[W].mean(1),2.5):+.1f},{100*np.percentile(v[W].mean(1),97.5):+.1f}]"
+                log(f"NOPRICE {nm} top{topn} {s} days {len(z)} | edge pts: with price+model {100*z[:,0].mean():+.1f} no price {100*z[:,1].mean():+.1f} price only {100*z[:,2].mean():+.1f} | A-B {f(z[:,0]-z[:,1])} | A-C {f(z[:,0]-z[:,2])}")
+            ta, tb = R["ea"][1], R["eb"][1]; log(f"   {nm} top{topn} A claimed {ta.pw.mean():.3f} hit {ta.y.mean():.3f} be {ta.be.mean():.3f} | B claimed {tb.rb.mean():.3f} hit {tb.y.mean():.3f} be {tb.be.mean():.3f}")
+
+
 def main():
     c = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); c.execute("SET default_transaction_read_only = on"); c.execute("SET max_parallel_workers_per_gather = 0"); c.execute("SET statement_timeout='300s'"); c.execute("SET enable_nestloop = off")
     out = []
@@ -53,6 +74,7 @@ def main():
             if len(z) > 200: log(f"   selected (claimed edge 2%+) n {len(z)} hit {z.y.mean():.3f} p_win {z.pw.mean():.3f} price {z.px.mean():.3f} base {z.pb.mean():.3f} break-even {z.be.mean():.3f}")
             v = x[(x.px / x.be >= 1.02)]
             if len(v) > 200: log(f"   price alone 2%+ n {len(v)} hit {v.y.mean():.3f} price {v.px.mean():.3f} break-even {v.be.mean():.3f}")
+    noprice(pd.concat(out).dropna(subset=["pw", "pb", "px", "be"]))
     log("DONE")
 
 
