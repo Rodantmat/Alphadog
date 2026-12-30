@@ -81,13 +81,48 @@ def plain(h):
     return re.sub(r"[ \t]+", " ", t)
 
 
+# a heading may stand alone on its line without a colon (Colanta, Novaventa, La Munecca): that form was never read before 2026-12-30
+ING_HEAD = r"ingredientes\s*:|ingredients\s*:|composici[oó]n\s*:|(?:^|\n)[ \t]*(?:lista de |material o |componentes o )?(?:ingredientes|ingredients)[ \t]*(?:\n[ \t]*)+"
+PRODUCT_URL = re.compile(r"(?i)/(p|producto|productos|product|products|tienda|shop|item|detalle)/.|/p$|\d{5,}|-\d+-?(g|gr|ml|kg|l|und)\b")
+SKIP_URL = re.compile(r"(?i)\.(jpe?g|png|webp|gif|pdf|css|js|svg|ico|xml|zip)($|\?)|carrito|/cart|login|cuenta|account|politica|terminos|wishlist|compare|add-to-cart|[?&](orderby|filter|sort|order|q)=")
+
+
+def walk(rp, cap):
+    """No product pages in the sitemap: follow the shop's own links instead (same site, widest first)."""
+    from urllib.parse import urlsplit
+    host = urlsplit(base).netloc.replace("www.", ""); todo, seen, found, n = [base + "/"], {base + "/"}, [], 0
+    while todo and n < 400 and len(found) < cap:
+        u = todo.pop(0); r = get(u); n += 1
+        if not r or "html" not in r.headers.get("content-type", "html"):
+            continue
+        for x in re.findall(r'href=["\']([^"\'#]+)', r.text):
+            x = urljoin(r.url, x.replace("&amp;", "&"))
+            if x in seen or urlsplit(x).netloc.replace("www.", "") != host or SKIP_URL.search(x) or not robots_rules.allowed(rp, x, UA):
+                continue
+            seen.add(x); (found if PRODUCT_URL.search(urlsplit(x).path) and rx.search(x) else todo).append(x)
+            if PRODUCT_URL.search(urlsplit(x).path) and len(urlsplit(x).path.strip("/").split("/")) <= 2:
+                todo.append(x)   # may be a list page too
+    return found
+
+
 def section(t, head_rx, n=1500):
     m = re.search(head_rx, t, re.I)
     if not m:
         return None
-    s = t[m.end():m.end() + n]
+    s = t[m.end():m.end() + n].lstrip()
     s = re.split(r"\n\s*\n\s*\n|modo de (uso|empleo)|instrucciones|advertencias?:|precauci[oó]n|recomendaciones|condiciones de|productos relacionados|t[eé]rminos", s, flags=re.I)[0]
-    s = " ".join(s.split())
+    ls, keep = [x.strip() for x in s.split("\n") if x.strip()], []
+    for x in ls:   # the next heading ("Caracteristicas", "Pais de fabricacion") ends the list
+        if keep and "," in " ".join(keep) and "," not in x and len(x.split()) <= 5 and x[:1].isupper() and not keep[-1].endswith((",", "(", "-", " y")):
+            break
+        keep.append(x)
+    s = " ".join(" ".join(keep).split())
+    return s if len(s) >= 10 else None
+
+
+def section_all(t, head_rx, n):
+    m = re.search(head_rx, t, re.I)
+    s = " ".join(t[m.end():m.end() + n].split()) if m else ""
     return s if len(s) >= 10 else None
 
 
@@ -116,8 +151,11 @@ urls = []
 for sm in smaps:
     urls += locs(sm)
 urls = [u for u in dict.fromkeys(urls) if rx.search(u) and robots_rules.allowed(rp, u, UA)][:MAX]
+if not urls and BLOCKS[0] < 3:
+    urls = [u for u in walk(rp, MAX) if robots_rules.allowed(rp, u, UA)][:MAX]
+    print(f"[{source}] sitemap had no product pages, followed links: {len(urls)}", flush=True)
 print(f"[{source}] {len(urls)} product URLs from {len(smaps)} sitemaps", flush=True)
-n = n_ean = n_ing = n_nut = 0
+n = n_ean = n_ing = n_nut = skipped = 0
 with gzip.open(out, "wt", encoding="utf-8") as f:
     for i, u in enumerate(urls):
         r = get(u)
@@ -155,8 +193,11 @@ with gzip.open(out, "wt", encoding="utf-8") as f:
             k = re.sub(r"-\d+x\d+(?=\.\w+$)", "", x.rsplit("/", 1)[-1].lower())
             if k not in seen and "logo" not in k:
                 seen.add(k); allimg.append(x)
-        ing = section(t, r"ingredientes\s*:|ingredients\s*:|composici[oó]n\s*:")
-        nut = section(t, r"informaci[oó]n nutricional|tabla nutricional|nutrition facts|supplement facts|datos nutricionales", 1200)
+        ing = section(t, ING_HEAD)
+        nut = section_all(t, r"informaci[oó]n nutricional|tabla nutricional|nutrition facts|supplement facts|datos nutricionales", 1200)
+        if not ps and not code and not ing and not nut:   # an article or an "about us" page is not a product
+            skipped += 1
+            continue
         br = p.get("brand"); br = br.get("name") if isinstance(br, dict) else br
         off = p.get("offers"); off = off[0] if isinstance(off, list) and off else off
         cat = p.get("category")
@@ -170,5 +211,5 @@ with gzip.open(out, "wt", encoding="utf-8") as f:
         n += 1; n_ean += bool(code); n_ing += bool(ing); n_nut += bool(nut)
         if (i + 1) % 200 == 0:
             print(f"[{source}] {i+1}/{len(urls)} pages: {n} products, {n_ean} barcode, {n_ing} ingredients, {n_nut} nutrition text", flush=True)
-stats = {"source": source, "base": base, "skus": n, "with_ean": n_ean, "with_ingredients": n_ing, "with_nutrition_text": n_nut, "finished_at": now}
+stats = {"source": source, "base": base, "skus": n, "with_ean": n_ean, "with_ingredients": n_ing, "with_nutrition_text": n_nut, "not_products": skipped, "finished_at": now}
 print(f"[{source}] http statuses: {STATUS}"); print(json.dumps(stats)); json.dump(stats, open(out + ".stats.json", "w"))
