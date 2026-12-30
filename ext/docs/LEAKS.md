@@ -74,3 +74,6 @@ Zooming into the table was tested and did not help (same misses): not used.
 | 52 | A list hidden as wrong could be filled again the next night | only "revert" marks were respected | "hidden" marks count too | on every fill |
 | 53 | "sin" and "con" were dropped before comparing names: 40 shop pages crossed (Agua con gas / sin gas, mantequilla con sal / sin sal); prices and photos, never a table or list | stop words | "sin X" is one word now; the 40 are unlinked (old barcode kept in specs.unmatched_from) | nightly |
 | 54 | A maker's official table hidden behind a button as a picture (Colanta: 579 pictures) | only the page text was read | colanta_maker.py pairs by exact words and packs the pictures for reading | when a maker page says "Ver tabla nutricional" |
+
+- **L55 (2026-12-30) A second photo wiped a good table.** `vision_apply` took a stored table back when ANY later read of the product had no table (a photo of the ingredients side). 15 tables lost that way, all restored from the fill log. Now only the same batch can take its own table back; test_vision_same_read.py.
+- **L56 (2026-12-30) A regex join on products and price_summary ran 35 minutes a site** and looked like a slow web site. Read the tables plainly once and match in Python.
