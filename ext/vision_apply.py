@@ -13,6 +13,10 @@ KEYS = ("energy_kcal", "fat_g", "saturated_fat_g", "trans_fat_g", "carbohydrates
 SOURCE = "vision-read"
 
 
+# salt as printed in the languages of imported labels; '<' only for limits up to 0.1 g (the printed limit itself is used)
+SALT = re.compile(r"\b(?:salt|sal|sel|salz|sale|zout|sol)\b\s*(?:\([^)]{0,20}\)\s*)?(?:is\s*|printed\s*(?:as\s*)?|only\s*)?[:=(]?\s*(?:<\s*(?=0[.,]0|0[.,]1\b))?(\d+(?:[.,]\d+)?)\s*g(?!\s*/\s*(?!100)\d)", re.I)
+
+
 def nums(t):
     if not isinstance(t, dict):
         return None
@@ -61,7 +65,7 @@ def build(r, name):
     note = str(r.get("note") or "")
     fixed = []
     # EU labels print salt; by law (Reg. 1169/2011, Annex I) salt = sodium x 2.5
-    m = re.search(r"\b(?:salt|sal)\s*(?:is\s*|printed\s*|only\s*)?[:=(]?\s*(\d+(?:[.,]\d+)?)\s*g", note, re.I)
+    m = re.search(SALT, note)
     if "sodium_mg" not in h and m and not derived:
         h["sodium_mg"] = round(float(m.group(1).replace(",", ".")) * 400, 1); fixed.append("salt_to_sodium")
     # 'menos de 0,5 g': the printed limit itself is stored, never a guess below it
