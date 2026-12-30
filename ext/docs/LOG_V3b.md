@@ -387,3 +387,4 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - Imported labels print salt: converter now knows sel/salz/sale/zout.
 - Tables 17,112 -> 18,388 foods; lists 13,369 -> 13,473; widely sold with table 4,569 -> 4,688; complete 2,710 -> 2,777 of 7,165.
 - 2026-12-29 23:20 Makro: the shop's sitemap is empty, so our probe called it dead. Its category pages carry name, barcode, price and the ingredient text of 50 products each (LEAKS L47). New crawler ext/makro_crawl.py. Farmatodo stays excluded (its llms.txt refuses intensive scraping).
+- 2026-12-30 01:05 Makro crawl done: 4,212 products, 3,851 barcodes, 3,998 ingredient texts, 657 foods it can fill. Never-read pictures: 74k reads gave 464 label texts, 176 products packed and read (i_000-i_004), 12 of 12 checked equal.
