@@ -70,6 +70,32 @@ def conflict(r):
     return n > 0 and bad >= 2
 
 
+FREE = re.compile(r"\b(?:sin azucar(?:es)?|zero|cero|light|diet|sugar free|sans sucres?|no sugar|0 ?% ?azucar(?:es)?|sin endulzar|unsweetened|descremad[ao]|deslactosad[ao]|semidescremad[ao])\b")
+STOP = set("para con sin por del los las the and with und mit der die das pour avec les des une aux con de la el en al x gr grs und unds unidades unidad bolsa caja lata frasco paquete marca exclusiva original producto sabor".split())
+
+
+def fold(t):
+    import unicodedata
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", unicodedata.normalize("NFKD", str(t or "").lower()).encode("ascii", "ignore").decode()).split())
+
+
+def words(t):
+    return {w[:5] for w in fold(t).split() if len(w) >= 4 and w not in STOP and not w.isdigit()}
+
+
+def wrong_product(r, name, brand):
+    """Same digits, other product: store-internal codes, or a name that says something else."""
+    e = r["ean"]
+    if len(e.lstrip("0")) < 11 or re.match(r"0?2\d{11}$", e) or e.startswith("0000"):
+        return "store-internal or short code"
+    if (sorted(set(x.replace("semi", "") for x in FREE.findall(fold(name)))) == []) != (FREE.findall(fold(r.get("name"))) == []):
+        return "light or sugar-free in only one of the names"
+    ours, theirs = words(name) | words(brand), words(r.get("name")) | words(r.get("brand"))
+    if not (ours & theirs):
+        return "no shared word"
+    return None
+
+
 def scan(out):
     import psycopg
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
@@ -113,30 +139,36 @@ def fill(path, apply):
     rows = [json.loads(l) for l in gzip.open(path, "rt", encoding="utf-8")]
     E = [r["ean"] for r in rows]
     for i in range(0, len(E), 2000):
-        for e, n, miss in con.execute("SELECT ean, name, cpdb.nut_missing(nutrition) FROM cpdb.products WHERE ean = ANY(%s)", (E[i:i + 2000],)).fetchall():
-            names[e] = (n or "", miss)
+        for e, n, miss, b in con.execute("SELECT ean, name, cpdb.nut_missing(nutrition), brand FROM cpdb.products WHERE ean = ANY(%s)", (E[i:i + 2000],)).fetchall():
+            names[e] = (n or "", miss, b)
     shown = collections.Counter()
     for r in rows:
-        name, miss = names.get(r["ean"], ("", False))
+        name, miss, brand = names.get(r["ean"], ("", False, None))
         st["records"] += 1
-        if conflict(r):
+        no = wrong_product(r, name, brand)
+        if no:
+            nut, v = None, no
+        elif conflict(r):
             nut, v = None, "columns disagree"
         else:
             nut, v = va.build(dict(r, match="yes", note=""), name)
         why[v] += 1
+        two = bool(r.get("per_100") and r.get("per_serving") and r.get("serving_g"))
+        strata = ["co" if r["co"] or r["ean"].startswith("770") else "abroad", "derived" if nut and nut["derived_from_serving"] else "two columns" if two else "per 100 only"]
         if r["ean"] in careful and nut:                       # accuracy against the label read by eye
             ref, _ = va.build(careful[r["ean"]][0], name)
             if ref:
                 a, b = nut["per_100"], ref["per_100"]
                 off = [k for k, ab in (("energy_kcal", 12), ("fat_g", 1.2), ("carbohydrates_g", 2), ("protein_g", 1.2), ("sugars_g", 1.5), ("saturated_fat_g", 1), ("sodium_mg", 30)) if k in a and k in b and abs(a[k] - b[k]) > max(ab, 0.12 * b[k])]
-                val["same" if not off else "1 differs" if len(off) == 1 else "different"] += 1
-                if len(off) > 1 and val["different"] <= 12:
+                verdict = "same" if not off else "1 differs" if len(off) == 1 else "different"
+                val[verdict] += 1; val[" ".join(strata) + ": " + verdict] += 1
+                if len(off) > 1 and val["different"] <= 45:
                     print("OFFN differs", r["ean"], name[:40], off, {k: (a[k], b[k]) for k in off}, "derived" if nut["derived_from_serving"] else "", flush=True)
         if not (nut and miss):
             continue
-        st["can fill"] += 1; st["from serving"] += nut["derived_from_serving"]
+        st["can fill"] += 1; st[" ".join(strata)] += 1
         nut.update(source=SOURCE, url=r["url"])
-        if shown["x"] < 40 and hash(r["ean"]) % 40 == 0:
+        if shown["x"] < 40 and hash(r["ean"]) % 60 == 0:
             shown["x"] += 1; print("OFFN new", r["ean"], name[:40], "|", (r.get("name") or "")[:40], json.dumps(nut["per_100"]), flush=True)
         if apply:
             with con.con.transaction():

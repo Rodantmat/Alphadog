@@ -26,3 +26,12 @@ def test_columns_and_conflict():
     r = O.columns(p(half))
     assert r["serving_g"] == 50 and r["basis"] == "100g" and not O.conflict(r)
     assert O.conflict(O.columns(p(n)))
+
+
+def test_wrong_product():
+    r = lambda e, n, b="": {"ean": e, "name": n, "brand": b}
+    assert O.wrong_product(r("24043434", "Thunfisch Dose"), "ALCACHOFA X KG", None)
+    assert O.wrong_product(r("7702535021729", "Coca cola sin azucar"), "Gaseosa Coca Cola Lata X 330 Ml", "Coca Cola")
+    assert O.wrong_product(r("3222474768829", "Huile de tournesol"), "Chocolate blanco", "x")
+    assert O.wrong_product(r("7702025142460", "Tosh Galletas de Arroz"), "Galletas TOSH arroz", None) is None
+    assert O.wrong_product(r("3222477001992", "Confiture de cerises", "Casino"), "Mermelada CASINO (370 gr)", "CASINO") is None
