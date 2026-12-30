@@ -28,6 +28,8 @@ MUST = {r"tilapia": r"tilapia", r"salmon": r"salmon", r"\batun": r"atun", r"truc
 def fits(name, ing):
     from listing_ingredients_job import fold
     n, i = fold(re.sub(r"sabor (?:a )?\w+", " ", name)), fold(ing or "")
+    if re.search(r"ingredientes\s*:", i) or re.search(r"surtid", n) or re.search(r"deslactosad", n) and re.search(r"\blactosa", i) and "lactasa" not in i or re.search(r"gallet", n) and not re.search(r"harina|avena|almendra|arroz|trigo|sagu|maiz|yuca|coco", i):
+        return False
     return all(re.search(v, i) for k, v in MUST.items() if re.search(k, n))
 
 

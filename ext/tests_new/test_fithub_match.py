@@ -40,3 +40,5 @@ def test_list_must_contain_the_food_in_the_name():
     assert not f.fits("FILETE TILAPIA ANTILLANA", "Pescado (corvina).")
     assert not f.fits("Marañones Monterojo Creme Brulee", "Harina de trigo, grasa vegetal, leche")
     assert f.fits("Yogurt Griego sin Stevia", "Leche descremada, fermentos lácticos") and f.fits("Granola Cocoa", "Avena, cacao")
+    assert not f.fits("Leche Deslactosada Alpina", "Leche parcialmente descremada, Lactosa, Vitamina A") and f.fits("Leche Deslactosada Alpina", "Leche, enzima (lactasa)")
+    assert not f.fits("Mini Galletas Chocolate UAU", "Agua carbonatada, cacao") and not f.fits("Yogurt griego surtido", "Leche, cultivos")
