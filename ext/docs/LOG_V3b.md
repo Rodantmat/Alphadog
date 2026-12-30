@@ -386,3 +386,4 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - New measure, typed table against its own label photo, foreign records: 422 same, 63 one value differs, 45 two or more differ (8.5% of 530). Better than the first estimate of 19% (that sample was 90 products and mixed label versions).
 - Imported labels print salt: converter now knows sel/salz/sale/zout.
 - Tables 17,112 -> 18,388 foods; lists 13,369 -> 13,473; widely sold with table 4,569 -> 4,688; complete 2,710 -> 2,777 of 7,165.
+- 2026-12-29 23:20 Makro: the shop's sitemap is empty, so our probe called it dead. Its category pages carry name, barcode, price and the ingredient text of 50 products each (LEAKS L47). New crawler ext/makro_crawl.py. Farmatodo stays excluded (its llms.txt refuses intensive scraping).
