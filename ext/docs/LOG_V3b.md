@@ -379,3 +379,10 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - 12 web text agents, 480 best sellers: 214 pages certain, about 97 usable tables, 39 lists (batches g_). 79 of them came from Open Food Facts, which is how the leak was found. Paid Parallel search credit is used up.
 - Released with the owner's yes (20:32 local): server deploy run 52655503188, iPhone 1.2.1 build 9 (native run 52655505757).
 - To improve: better options for Oreo start with a pancake mix (product type too wide).
+
+## 2026-12-29 22:45: local labels first, foreign tables second (owner, 21:20)
+- Open Food Facts label photos: 2,405 products, 3,051 photos from their official bulk copy on AWS (the image server answered 429 and was left alone). 20 careful readers; 24 of 24 random checks equal to the photo. Stored 978 tables, 204 lists (batches h_). ext/off_photo_pack.py.
+- 679 of the 800 held foreign tables had a label photo. Then 319 foreign tables stored for barcodes with no usable label (reading missing or incomplete); 22 stopped because the photo was another product or two values differed.
+- New measure, typed table against its own label photo, foreign records: 422 same, 63 one value differs, 45 two or more differ (8.5% of 530). Better than the first estimate of 19% (that sample was 90 products and mixed label versions).
+- Imported labels print salt: converter now knows sel/salz/sale/zout.
+- Tables 17,112 -> 18,388 foods; lists 13,369 -> 13,473; widely sold with table 4,569 -> 4,688; complete 2,710 -> 2,777 of 7,165.

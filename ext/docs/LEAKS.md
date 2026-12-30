@@ -64,3 +64,5 @@ Zooming into the table was tested and did not help (same misses): not used.
 **L44 – Toiletries counted as food.** A nutrition line or "naranja" in the name was enough. Fix: NOT_EATEN / HOUSE_ITEM in flags.py.
 
 **L45 – A source changed its file layout and we stored empty tables.** Open Food Facts moved nutrition to a new field; the importer reported success with {} for 84% of the records, and the log said "fully synced". Fix: off_nutrition.py. Rule: an import must report how many records carry a table and a list, and stop when the share falls.
+
+**L46 – Allergens in French, Italian, German and Portuguese lists said "not detected".** Also English plurals (hazelnuts) and "oeufs" written with the ligature. About 66 products were wrong in the app. Fix: FOREIGN terms in flags.py, tests in test_foreign_allergens.py, all flags recalculated (flags-v2.2). Lists in languages the check cannot read are refused.
