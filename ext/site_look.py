@@ -13,7 +13,7 @@ for b, n in B:
     k = re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", b).encode("ascii", "ignore").decode())
     if len(k) >= 4: G[k] += n
 C = [k + t for k, n in G.most_common(1200) for t in (".com.co", ".co", ".com")]
-C = [d for d in C if d not in BAD and "www." + d not in BAD and not any(x in d for x in DENY)]
+C = [d for d in C if d not in BAD and "www." + d not in BAD and not DENY.search(d)]
 print("LOOK brands", len(G), "addresses", len(C), flush=True)
 def one(d):
     T = requests.Session(); T.headers["User-Agent"] = rr.UA
@@ -43,7 +43,7 @@ def one(d):
             t = vis(x.text); m = re.search(r"(?i)ingredientes?\s*:?\s", t); ing += bool(m and t[m.end():m.end() + 250].count(",") >= 3); nut += bool(re.search(r"(?i)(calor[ií]as|energ[ií]a).{0,120}(grasa|prote)", t))
             p = re.findall(r'(?i)["\'(]([^"\'()\s]*(?:tabla|nutri|ingredientes)[^"\'()\s]*\.(?:jpe?g|png|webp|pdf))', x.text); pic += bool(p); px = px or (p[0][:110] if p else "")
             if m and not ex: ex = u + " >> " + t[m.start():m.start() + 130]
-        if not (ing or nut or pic) or not re.search(r"(?i)colombia|bogot|medell|\\bcali\\b|\\+57|invima|[.]com[.]co", h.text): return
+        if not (ing or nut or pic) or not re.search(r"(?i)colombia|bogot|medell|\bcali\b|\+57|invima|[.]com[.]co", h.text): return
         print("LOOK", G[d.split(".")[0]], d, h.url, "urls", len(L), "prod-like", len(P), dirs, "| read", len(S), "ing", ing, "nut", nut, "pic", pic, px, "|", ex[:330] or S[:2], flush=True)
     except Exception: return
 with ThreadPoolExecutor(60) as ex: list(ex.map(one, C))
