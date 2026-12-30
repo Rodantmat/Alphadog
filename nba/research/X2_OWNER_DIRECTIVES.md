@@ -518,3 +518,7 @@ Reading (x2): owner ladder +$1 per $25, no cap, stays live. Jessi: best 4 per ap
 - 00:04: "What to really expect from this season, from the rest of its tomorrow and on, conting playoffs! Give me the best options, too 3 safest , top 3 profit , top 3 ROI"
 - 00:10: "Leave the one we got. Keep looking for improvements on ROI, slips, signals, structure, composition, correlation, exposures, rankings, trailings and all possible, that will still be a forever research! Use Gemini for insight when you get stuck, always new angles! Never stop, never idle! Once in a while I'll check a report from you and we will deploy improvements after my approval. Autonomous and continuous, never stop! No exceptions, no excuses!"
 Reading (x2): live ladder and six sets unchanged. Research runs continuously in rounds; NOTHING new is deployed without his approval (production fixes for a break are the exception, reported). Reports ready at any time.
+
+## 2026-12-30 08:52 Bogota (answer to: check one game for 1st-quarter prices, up to 3 credits, then record nightly, up to about 24 credits)
+"If we get something and there is no loss, we use it. If it doesn't compromise slip amount, negative impact on ROI or similar damage, we can use. Just be sure it is positive and does not change negatively any aspect"
+Reading: YES to the check and the recording. An improvement may go live only when it is proven positive AND does not lower slip count, ROI or anything else; if in doubt, not live. Report every change.
