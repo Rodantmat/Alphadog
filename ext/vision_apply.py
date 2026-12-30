@@ -108,6 +108,12 @@ def ingredients(r):
     return t[:4000], "ok"
 
 
+def same_read(con, ean, batch):
+    """the stored table came from this very batch"""
+    r = con.execute("SELECT batch FROM cpdb.vision_reads WHERE ean=%s AND (applied->>'nutrition')::boolean ORDER BY read_at DESC LIMIT 1", (ean,)).fetchone()
+    return bool(r and r[0] == batch)
+
+
 def main():
     from db_retry import Conn
     prefix, apply = sys.argv[1], "--apply" in sys.argv
@@ -130,7 +136,8 @@ def main():
             why["nut " + v1] += 1; why["ing " + v2] += 1
             if ing and W_BARCODE.search(str(r.get("note") or "")) and r.get("match") != "yes":
                 ing, v2 = None, "barcode differs"
-            if apply and v1 != "ok" and nut is None and (old or {}).get("source") == SOURCE:           # an earlier, softer rule let it in: take it back
+            # an earlier, softer rule let THIS read in: take it back. A read of another photo says nothing about it (2026-12-30: 11 good tables taken back and restored)
+            if apply and v1 != "ok" and nut is None and (old or {}).get("source") == SOURCE and same_read(con, ean, b):
                 prev = con.execute("SELECT old_nutrition FROM cpdb.nutrition_fill_log WHERE ean=%s AND source=%s ORDER BY applied_at DESC LIMIT 1", (ean, SOURCE)).fetchone()
                 con.execute("UPDATE cpdb.products SET nutrition=%s::jsonb, updated_at=now() WHERE ean=%s AND nutrition->>'source'=%s", (json.dumps(prev[0]) if prev and prev[0] is not None else None, ean, SOURCE))
                 con.execute("INSERT INTO cpdb.nutrition_fill_log (ean, old_nutrition, new_nutrition, source, applied_at) VALUES (%s,%s::jsonb,%s::jsonb,'vision-taken-back',now())", (ean, json.dumps(old), json.dumps(prev[0]) if prev and prev[0] is not None else None))

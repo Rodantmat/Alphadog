@@ -52,7 +52,8 @@ def one(d, out):
                 v = H.unescape(v); (maps if v.split("?")[0].endswith((".xml", ".gz")) else L).append(v)
         home = g(b + "/"); q = [urljoin(home.url, v) for v in re.findall(r'href=["\']([^"\'#?]+)', home.text)]; L += q
         todo = list(dict.fromkeys(v for v in L if urlsplit(v).netloc.replace("www.", "") == d.replace("www.", "") and rule.search(urlsplit(v).path) and rr.allowed(rp, v))); rows, i = [], 0
-        while i < len(todo) and i < 500:
+        t0 = time.time()
+        while i < len(todo) and i < 500 and time.time() - t0 < 1500:                      # one slow site must not hold the others
             u = todo[i]; i += 1
             try: x = g(u)
             except Exception: continue
