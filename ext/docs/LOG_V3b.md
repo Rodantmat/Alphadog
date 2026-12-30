@@ -417,3 +417,4 @@ Order: "No! Mine and scrape data and image! There are tons of them, just find th
 - recipe_twin.py: same maker + same name words + identical 7-value table. Lists agree in ~98 % of 613 pairs (remaining differences are wording). 253 lists filled, source 'same-recipe'.
 - ing_edit.py: 8,383 suspicious stored lists read one by one; adverts, recipes, other products' lists and broken readings hidden, tails trimmed. Old text in cpdb.ingredients_fill_log (source clean, key hidden:read:* / read:cut).
 - DB trigger zy_keep_hidden_text: a hidden text never comes back; generic pet text and "naturales que..." starts are refused at the door.
+- 15:30 local: filling a list from another size on the NAME alone was measured (1,652 pairs): 5-9 % real recipe differences (Lindt 70/85, Fitness, La Constancia). NOT done; only name + identical table is used.
