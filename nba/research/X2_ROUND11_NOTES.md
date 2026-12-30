@@ -263,6 +263,14 @@
 - RESULT: NO GAIN, no stat passes on either app. Underdog big stats (points, PRA, rebounds, reb+ast, assists, pts+ast, pts+reb, threes; n 700-1,400 each) pooled gap within +-1.4 pts: claims are honest by stat.
 - Closest: Underdog steals Under, same sign in all three seasons (-5.9 / -9.9 / -6.1), pooled -6.7, t -2.5, n 338 (261 this season), leg ROI -2.7. Fails the t > 3 rule; 1 of ~40 cells. PAPER watch only: re-read once at n >= 600, no other look.
 - PrizePicks: signs flip between seasons everywhere (e.g. assists Under +4.5 / -2.1 / -10.5; rebounds Over -1.2 / +8.7 / -16.1). Nothing to act on.
+## BACKLOG 64 Fliff part: CLOSED as duplicate of DEPTH11 / FTOP11 (top 5 PAPER, R78). Gemini 429 again 17:0x UTC 12-30. Web pass: blowouts, stale lines, Under lean only; all closed families.
+## ANCHOR12 - rule written 12-30 17:1x UTC before outcomes. Live-pool top 10 (UD Under; PP regular) split by price source: P same line, L moved from another line, C apps' median, N none. Drop or replace a group only if its leg ROI is below the rest in all three seasons AND the pooled gap > 3 se; then paired slip test. 8 cells. Days to 11-21-2026 (later scores lacked prices).
+- RESULT: NO GAIN. No price-source group is below the rest in all three seasons on either app; nothing to drop.
+- Leg ROI (se), 24-25 / 25-26 / 26-27 to 11-21. UD: P +8.4 (2.4) / +2.7 (2.3) / n 19; L -6.5 (9.6) / +7.0 / -8.0; C +21.2 / +18.4 (9.3) / -1.2 (10.7); N -7.3 (6.0) / +9.9 (6.1) / +8.6. PP: P -1.5 (3.6) / +4.2 (3.5) / n 12; L +3.3 (2.5) / +5.0 (2.7) / -14.2 (10.8); C n 22 / +19.8 (9.1) / +3.8 (6.4).
+- Fact: this season to 11-21 only 19 of 295 UD and 12 of 281 PP top-10 picks had a same-line price, against 82% (UD) and 35% (PP) in the two past seasons.
+## PRICESHARE12 - done 12-30. No fault. Same-line price on the regular main-stat board, sampled days: PP 61-78% in 25-26, 72-81% in 26-27; UD 98-99% in 25-26, but 13-82% in 26-27 because Underdog's ordinary board shrank (78-137 main-stat Unders and Overs on December nights) and what is left is lines books do not post.
+- Every stored price is used by the formula (P legs = legs with a price; under 1% exceptions, 367 of 50,000+).
+- So top picks are mostly unpriced by SELECTION: a price pulls a claimed edge down, so priced legs rarely reach the top 10. Expect the 12-29 repair to work mainly by REMOVING bad priced picks, not by filling the slips with priced ones.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -328,7 +336,9 @@
 61. REPEAT11 repeat picks, and last pick won or lost - CLOSED (no gain)
 62. AGREE11 two rankers agree - CLOSED (no gain)
 63. PRICEGAP12 on legs with a sportsbook price: does our probability still add once the price is known, per season and app; and does it add more where the books are wide or few? If not, rank priced legs by price and unpriced by model (search notes first) - CLOSED: mix right; missing price costs about 2.5 pts a leg (NOPRICE13)
-64. RANK12 PrizePicks part CLOSED (no change); Fliff with its live rule - OPEN
+64. RANK12 - CLOSED (PP no change; Fliff = DEPTH11, FTOP11, R78)
 65. NEARMISS12 -> STATBIAS12 - CLOSED (no gain); Underdog steals Under on paper watch, re-read at n >= 600
 66. PERIODPRICE quarter-1 prices: RECORDING from 12-30 (see Q1ODDS); judge after 3-4 weeks
 67. ONESIDE12/13 one-sided prices - CLOSED (no gain)
+68. ANCHOR12 picks by price source - CLOSED (no gain)
+69. PRICESHARE12 why only ~6% of our top picks had a same-line price in Oct-Nov 2026 (82% before): feed, books, new markets or lines; what more could be covered at no cost - CLOSED (feed is fine)
