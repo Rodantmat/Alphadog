@@ -16,6 +16,13 @@ if os.environ.get("ING_TEXT"):          # photos where our text reader saw the w
       SELECT ean, name, brand, quantity, domain, st, nn, array_agg(u ORDER BY n DESC) FROM (SELECT f.*, l.image_url u, least(length(l.result->>'ocr_text'),1200) n FROM f JOIN cpdb.label_reads l USING(ean)
       WHERE l.result->>'ocr_text' ~* 'ingredient|\\mingr[a-z]{3,8}:|composici[oó]n' AND l.result->>'gate' IS DISTINCT FROM 'shared_image' AND NOT EXISTS (SELECT 1 FROM cpdb.vision_reads v WHERE v.ean=f.ean AND v.image_urls::text LIKE '%%'||l.image_url||'%%')) q GROUP BY 1,2,3,4,5,6,7 ORDER BY st DESC, ean""", (os.environ.get("DOMAINS", "food").split(","),)).fetchall()[k::n]
     P = [dict(ean=r[0], name=r[1], brand=r[2], quantity=r[3], domain=r[4], need=["ingredients"] + (["nutrition"] if r[6] and r[4] == "food" else []), stores=r[5], urls=r[7][:2]) for r in R]
+elif os.environ.get("NUT_TEXT"):        # photos where our reader saw 3+ nutrition words (or "ingredientes") and the product still misses that part; never shown to a careful reader
+    R = con.execute("""WITH m AS (SELECT p.ean, p.name, p.brand, p.quantity, coalesce(s.n_stores,0) st, cpdb.nut_missing(p.nutrition) nn, p.ingredients IS NULL ni FROM cpdb.products p JOIN cpdb.product_flags f USING(ean) LEFT JOIN cpdb.price_summary s USING(ean)
+      WHERE f.domain='food' AND (cpdb.nut_missing(p.nutrition) OR p.ingredients IS NULL)), h AS (SELECT l.ean, l.image_url u, (l.result->>'ocr_text' ~* 'ingredient|composici[oó]n') hi, length(l.result->>'ocr_text') n,
+      ((l.result->>'ocr_text' ~* 'grasa|fat')::int + (l.result->>'ocr_text' ~* 'sodio|sodium')::int + (l.result->>'ocr_text' ~* 'carbohid|carbohyd')::int + (l.result->>'ocr_text' ~* 'prote[ií]n')::int + (l.result->>'ocr_text' ~* 'calor[ií]a|kcal|energ')::int + (l.result->>'ocr_text' ~* 'porci[oó]n|serving')::int) w
+      FROM cpdb.label_reads l JOIN m USING(ean) WHERE l.result->>'gate' IS DISTINCT FROM 'shared_image' AND length(l.result->>'ocr_text') > 60 AND NOT EXISTS (SELECT 1 FROM cpdb.vision_reads v WHERE v.ean=l.ean AND l.image_url = ANY(v.image_urls)))
+      SELECT ean, name, brand, quantity, st, nn, ni, array_agg(u ORDER BY w DESC, n DESC) FROM m JOIN h USING(ean) WHERE (nn AND w >= 3) OR (ni AND hi) GROUP BY 1,2,3,4,5,6,7 ORDER BY st DESC, ean""").fetchall()
+    P = [dict(ean=r[0], name=r[1], brand=r[2], quantity=r[3], domain="food", need=[x for x, y in (("ingredients", r[6]), ("nutrition", r[5])) if y], stores=r[4], urls=r[7][:2]) for r in R]
 else:
     P = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "sheet_picks.json")))
 
