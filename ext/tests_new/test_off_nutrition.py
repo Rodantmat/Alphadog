@@ -35,3 +35,10 @@ def test_wrong_product():
     assert O.wrong_product(r("3222474768829", "Huile de tournesol"), "Chocolate blanco", "x")
     assert O.wrong_product(r("7702025142460", "Tosh Galletas de Arroz"), "Galletas TOSH arroz", None) is None
     assert O.wrong_product(r("3222477001992", "Confiture de cerises", "Casino"), "Mermelada CASINO (370 gr)", "CASINO") is None
+
+
+def test_type_range():
+    R = {"chocolatina": [450, 590]}
+    assert O.outside_type({"per_100": {"energy_kcal": 250}}, "chocolatina", R)
+    assert O.outside_type({"per_100": {"energy_kcal": 540}}, "chocolatina", R) is None
+    assert O.outside_type({"per_100": {"energy_kcal": 540}}, "otro", R) == "type unknown"

@@ -96,6 +96,22 @@ def wrong_product(r, name, brand):
     return None
 
 
+def type_ranges(con):
+    """Energy range of each product type from tables that do not come from this source."""
+    rows = con.execute("""SELECT t.ptype, percentile_cont(ARRAY[0.05,0.95]) WITHIN GROUP (ORDER BY (p.nutrition->'per_100'->>'energy_kcal')::float) FROM cpdb.products p JOIN cpdb.product_ptype t USING (ean)
+        WHERE p.nutrition->'per_100' ? 'energy_kcal' AND p.nutrition->>'source' NOT IN ('off','openfoodfacts') AND NOT cpdb.nut_missing(p.nutrition) GROUP BY 1 HAVING count(*) >= 15""").fetchall()
+    return {t: q for t, q in rows}
+
+
+def outside_type(nut, ptype, ranges):
+    """Per-serving values typed into the per-100 column show as an energy far below (or above) the product type."""
+    q = ranges.get(ptype)
+    if not q:
+        return "type unknown"
+    e = nut["per_100"]["energy_kcal"]
+    return None if q[0] * 0.8 - 5 <= e <= q[1] * 1.2 + 5 else "energy outside the product type"
+
+
 def scan(out):
     import psycopg
     con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
@@ -133,7 +149,7 @@ def fill(path, apply):
     import vision_apply as va
     from db_retry import Conn
     con = Conn()
-    names = {}
+    names = {}; ranges = type_ranges(con); types = {}
     st, why, val = collections.Counter(), collections.Counter(), collections.Counter()
     careful = {e: (r, u) for e, r, u in con.execute("SELECT ean, result, 1 FROM cpdb.vision_reads WHERE result->>'match'='yes'").fetchall()}
     rows = [json.loads(l) for l in gzip.open(path, "rt", encoding="utf-8")]
@@ -141,6 +157,7 @@ def fill(path, apply):
     for i in range(0, len(E), 2000):
         for e, n, miss, b in con.execute("SELECT ean, name, cpdb.nut_missing(nutrition), brand FROM cpdb.products WHERE ean = ANY(%s)", (E[i:i + 2000],)).fetchall():
             names[e] = (n or "", miss, b)
+        types.update(con.execute("SELECT ean, ptype FROM cpdb.product_ptype WHERE ean = ANY(%s)", (E[i:i + 2000],)).fetchall())
     shown = collections.Counter()
     for r in rows:
         name, miss, brand = names.get(r["ean"], ("", False, None))
@@ -152,6 +169,10 @@ def fill(path, apply):
             nut, v = None, "columns disagree"
         else:
             nut, v = va.build(dict(r, match="yes", note=""), name)
+        if nut:
+            o = outside_type(nut, types.get(r["ean"]), ranges)
+            if o and not (o == "type unknown" and nut["derived_from_serving"]):
+                nut, v = None, o
         why[v] += 1
         two = bool(r.get("per_100") and r.get("per_serving") and r.get("serving_g"))
         strata = ["co" if r["co"] or r["ean"].startswith("770") else "abroad", "derived" if nut and nut["derived_from_serving"] else "two columns" if two else "per 100 only"]
@@ -162,13 +183,13 @@ def fill(path, apply):
                 off = [k for k, ab in (("energy_kcal", 12), ("fat_g", 1.2), ("carbohydrates_g", 2), ("protein_g", 1.2), ("sugars_g", 1.5), ("saturated_fat_g", 1), ("sodium_mg", 30)) if k in a and k in b and abs(a[k] - b[k]) > max(ab, 0.12 * b[k])]
                 verdict = "same" if not off else "1 differs" if len(off) == 1 else "different"
                 val[verdict] += 1; val[" ".join(strata) + ": " + verdict] += 1
-                if len(off) > 1 and val["different"] <= 45:
+                if len(off) > 1 and val["different"] <= 6:
                     print("OFFN differs", r["ean"], name[:40], off, {k: (a[k], b[k]) for k in off}, "derived" if nut["derived_from_serving"] else "", flush=True)
         if not (nut and miss):
             continue
         st["can fill"] += 1; st[" ".join(strata)] += 1
         nut.update(source=SOURCE, url=r["url"])
-        if shown["x"] < 40 and hash(r["ean"]) % 60 == 0:
+        if shown["x"] < 12 and hash(r["ean"]) % 60 == 0:
             shown["x"] += 1; print("OFFN new", r["ean"], name[:40], "|", (r.get("name") or "")[:40], json.dumps(nut["per_100"]), flush=True)
         if apply:
             with con.con.transaction():
