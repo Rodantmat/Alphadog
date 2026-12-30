@@ -32,7 +32,7 @@ def main():
     try: left = int(h.get("x-requests-remaining"))
     except Exception: left = None
     spent = c.execute(f"SELECT coalesce(sum(credits),0) FROM {T}_runs WHERE game_date=%s", (day,)).fetchone()[0]
-    done = {r[0] for r in c.execute(f"SELECT DISTINCT event_id FROM {T}_runs WHERE game_date=%s AND n_rows>0", (day,)).fetchall()}
+    done = {r[0] for r in c.execute(f"SELECT DISTINCT event_id FROM {T}_runs WHERE game_date=%s AND n_rows>0 AND at>now()-interval '2 hours'", (day,)).fetchall()}
     todo = plan(events, day, now, done, cap - spent, games)
     print(f"QO|{day} plan {len(todo)} games, at most {len(todo)*len(MARKETS)} credits | already stored {len(done)} games | used today {spent} of {cap} | remaining {left}", flush=True)
     if os.environ.get("QO_DRY") == "1": return
