@@ -1,0 +1,156 @@
+"""Nutrition from the CURRENT Open Food Facts layout. Since schema 1003 the dump has no "nutriments": values are in nutrition.input_sets (what people typed from the
+label, per 100 g/ml or per serving) and nutrition.aggregated_set. Our importer read only "nutriments", so 19,362 of 23,109 records came in empty (found 2026-12-29).
+Same barcode only; estimates are never used; tables go through the same gates as our label readings (vision_apply.build). Empty tables only, nothing is replaced.
+Usage: python off_nutrition.py scan <out.jsonl.gz>   |   python off_nutrition.py fill <in.jsonl.gz> [--apply]      Env: DATABASE_URL      Data licence: ODbL"""
+import collections, gzip, io, json, os, re, sys, urllib.request
+
+URL = "https://static.openfoodfacts.org/data/openfoodfacts-products.jsonl.gz"
+KEY = {"energy-kcal": "energy_kcal", "fat": "fat_g", "saturated-fat": "saturated_fat_g", "trans-fat": "trans_fat_g", "carbohydrates": "carbohydrates_g", "fiber": "fiber_g",
+       "sugars": "sugars_g", "added-sugars": "added_sugars_g", "proteins": "protein_g", "sodium": "sodium_mg", "polyols": "polyols_g"}
+UNIT = {"kg": 1000.0, "g": 1.0, "mg": 1e-3, "µg": 1e-6, "mcg": 1e-6}
+SOURCE = "openfoodfacts"
+
+
+def variants(e):
+    return {e, e.lstrip("0"), e.zfill(12), e.zfill(13), e.zfill(14)}
+
+
+def typed(s):
+    """One typed column -> our keys. Only numbers a person typed (value), never computed or estimated ones, never '<' values."""
+    out = {}
+    for k, v in (s.get("nutrients") or {}).items():
+        x = v.get("value")
+        if k == "salt" or k in KEY:
+            if not isinstance(x, (int, float)) or isinstance(x, bool) or v.get("modifier") or x < 0:
+                continue
+            if k == "energy-kcal":
+                if v.get("unit") == "kcal":
+                    out["energy_kcal"] = float(x)
+                continue
+            u = UNIT.get(v.get("unit") or "g")
+            if u is None:
+                continue
+            g = x * u
+            out["salt" if k == "salt" else KEY[k]] = round(g * 1000, 2) if k == "sodium" else round(g, 4)
+    salt = out.pop("salt", None)
+    if salt is not None:
+        if "sodium_mg" not in out:
+            out["sodium_mg"] = round(salt * 400, 1)
+    return out
+
+
+def columns(p):
+    """-> dict(per_100, basis, per_serving, serving_g, serving_unit) from the typed 'as sold' columns, or None."""
+    r = {}
+    for s in ((p.get("nutrition") or {}).get("input_sets") or []):
+        if s.get("source") not in ("packaging", "manufacturer") or s.get("preparation") not in (None, "as_sold"):
+            continue
+        t = typed(s)
+        if len(t) < 3:
+            continue
+        if s.get("per") in ("100g", "100ml"):
+            if "per_100" not in r or s["source"] == "packaging":
+                r["per_100"], r["basis"] = t, s["per"]
+        elif s.get("per") == "serving":
+            q, u = s.get("per_quantity"), s.get("per_unit") or "g"
+            r["per_serving"], r["serving_unit"] = t, u
+            r["serving_g"] = float(q) if isinstance(q, (int, float)) and q > 0 and u in ("g", "ml") else None
+    return r or None
+
+
+def conflict(r):
+    """The two typed columns must tell the same story."""
+    h, ps, sg = r.get("per_100"), r.get("per_serving"), r.get("serving_g")
+    if not (h and ps and sg):
+        return False
+    bad = n = 0
+    for k, ab in (("energy_kcal", 8), ("fat_g", .7), ("carbohydrates_g", 1), ("protein_g", .7), ("sugars_g", 1), ("sodium_mg", 15)):
+        if k in h and k in ps:
+            n += 1; bad += abs(h[k] * sg / 100 - ps[k]) > max(ab, 0.15 * max(ps[k], h[k] * sg / 100))
+    return n > 0 and bad >= 2
+
+
+def scan(out):
+    import psycopg
+    con = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+    want = {}
+    for e, in con.execute("""SELECT p.ean FROM cpdb.products p JOIN cpdb.product_flags g USING (ean) WHERE g.domain IN ('food','supplement') AND length(p.ean) BETWEEN 8 AND 14
+                             AND (cpdb.nut_missing(p.nutrition) OR EXISTS (SELECT 1 FROM cpdb.vision_reads v WHERE v.ean = p.ean AND v.result->>'match' = 'yes'))"""):
+        for v in variants(e):
+            want.setdefault(v, e)
+    con.close()
+    rx = re.compile(rb'"code":\s*"(\d+)"')
+    st = collections.Counter()
+    with urllib.request.urlopen(urllib.request.Request(URL, headers={"User-Agent": "AlphaDogSalud/1.0 (Colombian product database; github.com/Rodantmat/Alphadog)"}), timeout=120) as resp, gzip.open(out, "wt", encoding="utf-8") as f:
+        for line in io.BufferedReader(gzip.GzipFile(fileobj=resp), 1 << 20):
+            st["records"] += 1
+            if not any(m.decode() in want for m in rx.findall(line)):
+                continue
+            try:
+                p = json.loads(line)
+            except ValueError:
+                continue
+            e = want.get(str(p.get("code") or "").strip())
+            if not e:
+                continue
+            st["ours"] += 1
+            r = columns(p)
+            if not r:
+                st["no typed table"] += 1; continue
+            r.update(ean=e, name=p.get("product_name_es") or p.get("product_name"), brand=p.get("brands"), quantity=p.get("quantity"), co="en:colombia" in (p.get("countries_tags") or []),
+                     url="https://world.openfoodfacts.org/product/" + str(p["code"]))
+            f.write(json.dumps(r, ensure_ascii=False) + "\n"); st["with typed table"] += 1
+    print("OFFN scan", json.dumps(st), flush=True)
+
+
+def fill(path, apply):
+    import vision_apply as va
+    from db_retry import Conn
+    con = Conn()
+    names = {}
+    st, why, val = collections.Counter(), collections.Counter(), collections.Counter()
+    careful = {e: (r, u) for e, r, u in con.execute("SELECT ean, result, 1 FROM cpdb.vision_reads WHERE result->>'match'='yes'").fetchall()}
+    rows = [json.loads(l) for l in gzip.open(path, "rt", encoding="utf-8")]
+    E = [r["ean"] for r in rows]
+    for i in range(0, len(E), 2000):
+        for e, n, miss in con.execute("SELECT ean, name, cpdb.nut_missing(nutrition) FROM cpdb.products WHERE ean = ANY(%s)", (E[i:i + 2000],)).fetchall():
+            names[e] = (n or "", miss)
+    shown = collections.Counter()
+    for r in rows:
+        name, miss = names.get(r["ean"], ("", False))
+        st["records"] += 1
+        if conflict(r):
+            nut, v = None, "columns disagree"
+        else:
+            nut, v = va.build(dict(r, match="yes", note=""), name)
+        why[v] += 1
+        if r["ean"] in careful and nut:                       # accuracy against the label read by eye
+            ref, _ = va.build(careful[r["ean"]][0], name)
+            if ref:
+                a, b = nut["per_100"], ref["per_100"]
+                off = [k for k, ab in (("energy_kcal", 12), ("fat_g", 1.2), ("carbohydrates_g", 2), ("protein_g", 1.2), ("sugars_g", 1.5), ("saturated_fat_g", 1), ("sodium_mg", 30)) if k in a and k in b and abs(a[k] - b[k]) > max(ab, 0.12 * b[k])]
+                val["same" if not off else "1 differs" if len(off) == 1 else "different"] += 1
+                if len(off) > 1 and val["different"] <= 12:
+                    print("OFFN differs", r["ean"], name[:40], off, {k: (a[k], b[k]) for k in off}, "derived" if nut["derived_from_serving"] else "", flush=True)
+        if not (nut and miss):
+            continue
+        st["can fill"] += 1; st["from serving"] += nut["derived_from_serving"]
+        nut.update(source=SOURCE, url=r["url"])
+        if shown["x"] < 40 and hash(r["ean"]) % 40 == 0:
+            shown["x"] += 1; print("OFFN new", r["ean"], name[:40], "|", (r.get("name") or "")[:40], json.dumps(nut["per_100"]), flush=True)
+        if apply:
+            with con.con.transaction():
+                c = con.con.cursor()
+                old = c.execute("SELECT nutrition FROM cpdb.products WHERE ean=%s", (r["ean"],)).fetchone()[0]
+                c.execute("UPDATE cpdb.products SET nutrition=%s::jsonb, updated_at=now() WHERE ean=%s AND cpdb.nut_missing(nutrition)", (json.dumps(nut), r["ean"]))
+                if c.rowcount:
+                    st["written"] += 1
+                    c.execute("INSERT INTO cpdb.nutrition_fill_log (ean, old_nutrition, new_nutrition, source, applied_at) VALUES (%s,%s::jsonb,%s::jsonb,'openfoodfacts:layout1003',now())", (r["ean"], json.dumps(old) if old is not None else None, json.dumps(nut)))
+    print("OFFN why", json.dumps(why.most_common(30)), flush=True)
+    print("OFFN against labels read by eye", json.dumps(val), flush=True)
+    print("OFFN total", json.dumps(st), "applied" if apply else "dry", flush=True)
+
+
+if __name__ == "__main__":
+    a, sys.argv = sys.argv, sys.argv[:1]
+    scan(a[2]) if a[1] == "scan" else fill(a[2], "--apply" in a)
