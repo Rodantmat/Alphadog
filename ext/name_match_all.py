@@ -18,6 +18,7 @@ import psycopg
 
 from match_guards import process_conflict
 from listing_ingredients_job import extract
+from shared_values import JUNK as NOT_LIST, key as shelf_key, shelf_texts
 
 
 def clean_list(ing):
@@ -73,6 +74,9 @@ def main():
                    and coalesce(specs->>'matched_by','') <> 'name_match_all' limit %s""", (SRC_LIKE, MAXPAGES))
     pages = cur.fetchall()
     print("pages", len(pages), "brands", len(brands), flush=True)
+    shelf = shelf_texts([(p[0], p[5], p[2]) for p in pages if p[5]])   # one text on pages of unrelated products is never a product's list
+    print("shelf texts left out", len(shelf), flush=True)
+    pages = [p[:5] + (None if p[5] and ((p[0], shelf_key(p[5])) in shelf or NOT_LIST.search(p[5])) else p[5],) for p in pages]
     by_brand = defaultdict(list)
     for src, sku, name, link, imgs, ing in pages:
         title = re.split(r"\s+(?:&mdash;|—|–|-|\|)\s+", name)[0]

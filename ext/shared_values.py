@@ -50,6 +50,25 @@ def judge_list(text, items):
     return {i for i, (n, b) in enumerate(items) if (n or "").strip() and len(name_words(n, "") & first) < 2}
 
 
+def key(text):
+    return re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", str(text or "").lower()).encode("ascii", "ignore").decode())[:160]
+
+
+def shelf_texts(rows):
+    """rows = [(source, text, name)] of shop PAGES -> {(source, key)}: one text printed on pages of unrelated products is a "related products"
+    shelf or a template (buffalo-cheese list on sodas, capsule shell list on honey). Three such pages are enough: they are the same shop."""
+    g = collections.defaultdict(dict)
+    for src, text, name in rows:
+        if text and name:
+            g[(src, key(text))][" ".join(sorted(name_words(name)))] = (name, "")
+    return {k for k, v in g.items() if len(v) >= 3 and related(list(v.values())) < 0.6}
+
+
+# text that is not a list at all: shop templates, cut-off "Ver mas" texts, what "usually" is in such a product
+JUNK = re.compile(r"materiales habituales|^\W*pued[ae]n? contener:?\s+(?:una?\s|bases?\s|ingredientes como|aceites ligeros)|familias generales|\.\.\.\s*ver m[aá]s|procuramos que la informaci|^enlistados\.|producto no alimenticio|"
+                  r"no contiene ingredientes nutricionales|suelen (?:contener|incluir)|^\W*(?:fabricad[oa]|hech[oa]|elaborad[oa]) (?:con|en) (?:fibras|pl[aá]stico|acero|madera)", re.I)
+
+
 def is_recipe(text):
     return not re.match(r"\s*principios activos", text or "", re.I) and bool(RECIPE.search(text or ""))
 
@@ -79,6 +98,12 @@ def main():
             if stats["recipe"] <= 12:
                 print("RECIPE", ean, (name or "")[:35], "||", ing[:110].replace("\n", " "), flush=True)
             hide.append((ean, ing, "hidden:recipe"))
+    for ean, name, ing in con.execute("SELECT ean, name, ingredients FROM cpdb.products WHERE ingredients ~* '(habituales|contener|familias generales|ver m[aá]s|procuramos|enlistados|no alimenticio|nutricionales|suelen|fibras|pl[aá]stico|acero|madera)'").fetchall():
+        if JUNK.search(ing):
+            stats["not a list"] += 1
+            if stats["not a list"] <= 25:
+                print("JUNK", ean, (name or "")[:35], "||", ing[:140].replace("\n", " "), flush=True)
+            hide.append((ean, ing, "hidden:not_a_list"))
     seen = set()
     for ean, ing, why in hide:
         if ean in seen:
