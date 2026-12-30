@@ -12,11 +12,18 @@ P = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "dat
 con = Conn(); lp.ob.load_refused(con)
 
 
+BIG = []
+
+
 def one(p):
     r = []
     for u in p["urls"]:
         try: im = lp.get(u, p["ean"])
         except Exception: im = None
+        if im is None or max(im.size) < 1100:                    # our stored copy is small: the shop's own full-size file, where the shop serves it
+            try: big = lp.get(u)
+            except Exception: big = None
+            if big is not None and (im is None or max(big.size) > max(im.size) * 1.15): im = big; BIG.append(u)
         if im is not None: r.append((u, im))
     return p, r
 
@@ -31,4 +38,4 @@ with cf.ThreadPoolExecutor(16) as ex:
         L.append({**{k: v for k, v in p.items() if k != "urls"}, "files": f}); n += 1
         if len(L) == per: json.dump(L, open(d + "/list.json", "w"), ensure_ascii=False, indent=0); b += 1; L = []
 if L: json.dump(L, open(f"{out}/{b:03d}/list.json", "w"), ensure_ascii=False, indent=0)
-print("FULL products", n, "of", len(P), lp.OWN, flush=True)
+print("FULL products", n, "of", len(P), lp.OWN, 'larger from shop', len(BIG), flush=True)
