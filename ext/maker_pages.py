@@ -14,10 +14,11 @@ SITES = {
     "vitamar.com.co": ("vitamar", r"/producto/"), "www.casaluker.com": ("luker|sol\\b|la especial", r"/producto/"), "hatsu.co": ("hatsu", r"/producto/"), "www.incauca.com": ("incauca", r"/es/producto/"), "toning.com.co": ("toning", r"/[a-z-]+/[a-z0-9-]+"),
     "heladospopsy.com": ("popsy", r"/ecommerce/product/"),
 }
+WAVE = next((a for a in sys.argv if a.startswith('--wave')), None)
 # second wave: sites found by asking for <brand>.com.co / .co / .com of every brand with gaps (site_look.py, 2026-12-30)
-SITES.update({d: tuple(v) for d, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "maker_sites_2.json"))).items()} if "--wave2" in sys.argv else {})
-if "--wave2" in sys.argv:
-    sys.argv.remove("--wave2"); SITES = {d: v for d, v in SITES.items() if d in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "maker_sites_2.json")))}
+SITES.update({d: tuple(v) for d, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", WAVE.replace("--wave", "maker_sites_") + ".json"))).items()} if WAVE else {})
+if WAVE:
+    sys.argv.remove(WAVE); SITES = {d: v for d, v in SITES.items() if d in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", WAVE.replace("--wave", "maker_sites_") + ".json")))}
 TAG = re.compile(r"(?is)<(script|style|noscript|header|footer|nav)[^>]*>.*?</\1>")
 BLOCK = re.compile(r"(?i)</?(?:p|div|li|h\d|br|tr|table|section|dt|dd|summary|details|button)\b[^>]*>")
 
@@ -76,14 +77,16 @@ def main():
     import psycopg
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); D = sys.argv[2:] or list(SITES)
     with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on -c statement_timeout=600000") as c:      # one plain pass each, joined here: the joined regex took 35 minutes a site
-        F = {e for (e,) in c.execute("SELECT ean FROM cpdb.product_flags WHERE domain IN ('food','supplement','other')")}; N = dict(c.execute("SELECT ean, n_stores FROM cpdb.price_summary").fetchall())
+        F = {e for (e,) in c.execute("SELECT ean FROM cpdb.product_flags WHERE domain <> 'medicine'")}; N = dict(c.execute("SELECT ean, n_stores FROM cpdb.price_summary").fetchall())
         R = c.execute("SELECT ean, name, brand, ingredients IS NULL, cpdb.nut_missing(nutrition) FROM cpdb.products").fetchall()
     P = {}
+    import unicodedata
+    SQ = lambda b: re.sub(r'[^a-z0-9]', '', unicodedata.normalize('NFKD', (b or '').lower()).encode('ascii', 'ignore').decode())
     for d in D:
-        x = re.compile(SITES[d][0], re.I); P[d] = [[*r, N.get(r[0], 0)] for r in R if r[0] in F and (x.search(r[1] or "") or x.search(r[2] or ""))]
+        x = re.compile(SITES[d][0], re.I); P[d] = [[*r, N.get(r[0], 0)] for r in R if r[0] in F and (x.search(r[1] or "") or x.search(r[2] or "") or (WAVE == '--wave3' and SITES[d][0] == SQ(r[2])))]
         print("MP products", d, len(P[d]), "gaps", sum(r[3] or r[4] for r in P[d]), flush=True)
     json.dump(P, open(os.path.join(out, "products.jgz"), "w"), ensure_ascii=False)
-    with ThreadPoolExecutor(75) as ex: list(ex.map(lambda d: one(d, out), D))
+    with ThreadPoolExecutor(110) as ex: list(ex.map(lambda d: one(d, out), D))
 
 
 if __name__ == "__main__":

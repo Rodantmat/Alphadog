@@ -1,0 +1,410 @@
+{
+"www.nivea.com.co": [
+"nivea",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"herbacol.com.co": [
+"herbacol",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.anyeluz.com": [
+"anyeluz",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"naturalconexion.com": [
+"naturalconexion",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"botanitas.com": [
+"botanitas",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.mariasalome.com": [
+"mariasalome",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"nutramerican.com": [
+"nutramerican",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"gooms.com.co": [
+"gooms",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"stylesxxi.com": [
+"stylesxxi",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"somosutai.co": [
+"somosutai",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.nutren.com.co": [
+"nutren",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"dermalogica.com.co": [
+"dermalogica",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"okobo.co": [
+"okobo",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"zubu.com.co": [
+"zubu",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.ecolepont.com": [
+"ecolepont",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"roldacolombia.com": [
+"roldacolombia",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"7plantas.com.co": [
+"7plantas",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.panchoskitchen.com.co": [
+"panchoskitchen",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"taimarituals.com": [
+"taimarituals",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"cincoavellanas.com": [
+"cincoavellanas",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"greenlike.com.co": [
+"greenlike",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"thegummybox.com": [
+"thegummybox",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.everydaylove.com.co": [
+"everydaylove",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"isashi.com.co": [
+"isashi",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"etnico.co": [
+"etnico",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"dermohelp.co": [
+"dermohelp",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"best4u.com.co": [
+"best4u",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"lafavorita.com.co": [
+"lafavorita",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.nutti.co": [
+"nutti",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"pffarmaceutica.com": [
+"pffarmaceutica",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"kaffeto.com": [
+"kaffeto",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"danslefood.com": [
+"danslefood",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"hooli.com.co": [
+"hooli",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"imnnutrition.com.co": [
+"imnnutrition",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"recamier.com": [
+"recamier",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.olaplex.com.co": [
+"olaplex",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"verbena.co": [
+"verbena",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"etniker.co": [
+"etniker",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"briller.com.co": [
+"briller",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"clickhair.com.co": [
+"clickhair",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"lactovit.co": [
+"lactovit",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.fhnnutrition.com": [
+"fhnnutrition",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"revitalash.com.co": [
+"revitalash",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.natupet.com.co": [
+"natupet",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.optimumnutrition.com.co": [
+"optimumnutrition",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"vivance.co": [
+"chocolissherbal",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"inbiotech.co": [
+"inbiotech",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.phyto.com": [
+"phyto",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.naturcol.com": [
+"naturcol",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.ingeabejas.com": [
+"ingeabejas",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"natnack.com": [
+"natnack",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"gudu.co": [
+"gudu",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"novamed.com.co": [
+"novamed",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"vitajuz.co": [
+"vitajuz",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"laboratoriosnovaderma.com": [
+"laboratoriosnovaderma",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"anaboliccream.com": [
+"anaboliccream",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"vitalisnavitas.co": [
+"vitalisnavitas",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"cocoafusion.co": [
+"cocoafusion",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"turbanachips.com": [
+"turbanachips",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"ohyesparfum.com": [
+"ohyesparfum",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.frommedi.com": [
+"frommedi",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.lecarne.co": [
+"lecarne",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"castipan.com": [
+"castipan",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"tabiclean.com": [
+"tabiclean",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.palmolive.co": [
+"palmolive",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"purpuremakeup.com": [
+"purpuremakeup",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"skindrug.com.co": [
+"skindrug",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"naturalplus.com.co": [
+"naturalplus",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"nutrivita.com": [
+"nutrivita",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"wowcan.com.co": [
+"wowcan",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"hairfit.co": [
+"hairfit",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"fauno.com.co": [
+"fauno",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"dermaelite.com.co": [
+"dermaelite",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"dinky.com.co": [
+"dinky",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"antioxidantech.com": [
+"antioxidantech",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.slimactive.co": [
+"slimactive",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"omnitural.com": [
+"omnitural",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"reelds.com": [
+"reelds",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.veet.com.co": [
+"veet",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"edervit.com": [
+"edervit",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.ricola.com": [
+"ricola",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"mrmorron.co": [
+"mrmorron",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.serifoods.com": [
+"serifoods",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"bestelite.com.co": [
+"bestelite",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"emigalife.com": [
+"emigalife",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"deliricura.com": [
+"deliricura",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"johnvery.com": [
+"johnvery",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"losreyesdelakeratina.com": [
+"losreyesdelakeratina",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"almacosmetics.com.co": [
+"almacosmetics",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"blendit.com.co": [
+"blendit",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"dowolf.co": [
+"dowolf",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"vitalgood.co": [
+"vitalgood",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.pambu.co": [
+"pambu",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"hair2you.co": [
+"hair2you",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"vitakreme.com": [
+"vitakreme",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"sigra.com": [
+"sigra",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"brookezia.com": [
+"brookezia",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.tiendasenforma.com": [
+"tiendasenforma",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"fitnology.co": [
+"fitnology",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.oceanspray.com": [
+"oceanspray",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"www.oceanspray.co": [
+"oceanspray",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+],
+"masvital.co": [
+"masvital",
+"/(?:[a-z]{2}(?:-[a-z]{2})?/)?(?:productos?|products?|tienda|shop|portafolio|catalogo)/."
+]
+}
