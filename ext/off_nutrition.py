@@ -10,6 +10,7 @@ KEY = {"energy-kcal": "energy_kcal", "fat": "fat_g", "saturated-fat": "saturated
 UNIT = {"kg": 1000.0, "g": 1.0, "mg": 1e-3, "µg": 1e-6, "mcg": 1e-6}
 SOURCE = "openfoodfacts"
 FLAGS = sys.argv[1:]
+HELD = []
 
 
 def variants(e):
@@ -189,7 +190,7 @@ def fill(path, apply):
         if not (nut and miss):
             continue
         if strata[0] == "abroad" and "--abroad" not in FLAGS:      # 19% differ from the label (13% for Colombian records): held, 2026-12-29
-            st["held, foreign record"] += 1; continue
+            st["held, foreign record"] += 1; HELD.append(dict(ean=r["ean"], name=name, brand=brand, off_name=r.get("name"), url=r["url"], nut=nut)); continue
         st["can fill"] += 1; st[" ".join(strata)] += 1
         nut.update(source=SOURCE, url=r["url"])
         if shown["x"] < 12 and hash(r["ean"]) % 60 == 0:
@@ -202,6 +203,8 @@ def fill(path, apply):
                 if c.rowcount:
                     st["written"] += 1
                     c.execute("INSERT INTO cpdb.nutrition_fill_log (ean, old_nutrition, new_nutrition, source, applied_at) VALUES (%s,%s::jsonb,%s::jsonb,'openfoodfacts:layout1003',now())", (r["ean"], json.dumps(old) if old is not None else None, json.dumps(nut)))
+    if HELD and os.path.isdir("../out"):
+        os.makedirs("../out/pack", exist_ok=True); json.dump(HELD, open("../out/pack/held.jgz", "w"), ensure_ascii=False)
     print("OFFN why", json.dumps(why.most_common(30)), flush=True)
     print("OFFN against labels read by eye", json.dumps(val), flush=True)
     print("OFFN total", json.dumps(st), "applied" if apply else "dry", flush=True)
