@@ -146,7 +146,7 @@ def flush():
                     continue
                 ing, src, kind = c[0]
                 old = con.execute("SELECT ingredients FROM cpdb.products WHERE ean=%s AND coalesce(ingredients,'')='' FOR UPDATE", (ean,)).fetchone()
-                if old and con.execute("SELECT 1 FROM cpdb.ingredients_fill_log WHERE ean=%s AND source_key LIKE 'revert:%%' AND old_ingredients=%s LIMIT 1", (ean, ing)).fetchone():
+                if old and con.execute("SELECT 1 FROM cpdb.ingredients_fill_log WHERE ean=%s AND (source_key LIKE 'revert:%%' OR source_key LIKE 'hidden:%%') AND old_ingredients=%s LIMIT 1", (ean, ing)).fetchone():
                     continue                    # reverted once: never write the same value again
                 if old:
                     con.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key) VALUES (%s,%s,%s,%s,%s)",

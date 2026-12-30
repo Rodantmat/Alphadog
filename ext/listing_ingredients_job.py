@@ -285,6 +285,7 @@ def inci_list(v):
     t = re.sub(r"^(?:ingredientes?|ingredients|inci|es)\s*:\s*", "", t, flags=re.I)
     if t.count("\u2022") >= 5:
         t = re.sub(r"\s*\u2022\s*", ", ", t)
+    t = re.sub(r"\.\s+(?:s[oó]lo |muy )?(?:l?igeramente|propiedades|no teste|libre de|sin (?:parab|alcohol|fragan)|modo de|dermatol[oó]g|hipoalerg).*$", ".", t, flags=re.I | re.S)
     f = fold(t)
     if re.search(r"[-\u2013\u2014] (?:helps?|ayuda|natural|rich|protect)|&#|\b(?:ayudan?|gracias|piel|cabello|skin|hair|contiene|activos?)\b", f) or len(set(re.findall(INCI, f))) < 2:
         return None
@@ -400,7 +401,7 @@ def main():
                 old = con.execute("SELECT ingredients FROM cpdb.products WHERE ean=%s AND coalesce(ingredients,'')='' FOR UPDATE", (ean,)).fetchone()
                 if not old:
                     continue
-                if con.execute("SELECT 1 FROM cpdb.ingredients_fill_log WHERE ean=%s AND source_key LIKE 'revert%%' AND old_ingredients=%s LIMIT 1", (ean, ing)).fetchone():
+                if con.execute("SELECT 1 FROM cpdb.ingredients_fill_log WHERE ean=%s AND (source_key LIKE 'revert%%' OR source_key LIKE 'hidden:%%') AND old_ingredients=%s LIMIT 1", (ean, ing)).fetchone():
                     continue
                 con.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key) VALUES (%s,%s,%s,%s,%s)",
                             (ean, old[0], ing, src, key))
