@@ -69,7 +69,7 @@ STAPLE = {171890: ("Café", None), 174130: ("Café soluble", None), 169655: ("Az
           170931: ("Pimienta", PURE), 170938: ("Tomillo", PURE), 171326: ("Nuez moscada", PURE), 172231: ("Cúrcuma", PURE), 170567: ("Almendras", RAW), 170182: ("Nuez pecana", RAW),
           172430: ("Maní", r"crud"), 170150: ("Ajonjolí", None), 169414: ("Linaza", None), 173904: ("Avena", None), 170556: ("Semillas de calabaza", RAW), 170562: ("Semillas de girasol", RAW),
           171413: ("Aceite de oliva", r"\bvirge|extravirgen"), 171412: ("Aceite de coco", r"\bvirgen|extravirgen|prensad"), 173573: ("Aceite de aguacate", r"\bvirgen|extravirgen|prensad|100\s*%")}
-NOT_ONE = re.compile(r"earl grey|jazmin|limon|menta|yerbabuena|hierbabuena|jengibre|\bcon\b|\+|sabor|mezcla|\bmix\b|\bblend\b|instant.*avena|avena.*instant|fortific|vitamin|light|stevia|dietetic|endulz|torrad|tostad.*sal\b|desodoriz|sal y|ajonjoli y|bebida|galleta|leche|vainilla|caramel|chocolat|capuc|moka|mocca", re.I)
+NOT_ONE = re.compile(r"earl grey|dolca|jazmin|limon|menta|yerbabuena|hierbabuena|jengibre|\bcon\b|\+|sabor|mezcla|\bmix\b|\bblend\b|instant.*avena|avena.*instant|fortific|vitamin|light|stevia|dietetic|endulz|torrad|tostad.*sal\b|desodoriz|sal y|ajonjoli y|bebida|galleta|leche|vainilla|caramel|chocolat|capuc|moka|mocca", re.I)
 
 
 def staple(note, name):
