@@ -10,9 +10,9 @@ from fithub_match import line  # noqa: E402
 BRAND = "Colanta"
 # how it is packed or cut; says nothing about the recipe
 PACK = {"bloque", "tajado", "tajada", "porcionado", "porcionada", "molde", "slim", "familiar", "personal", "edicion", "especial", "economica", "economico", "ultrapasteurizada", "ultrapasteurizado", "uht", "larga", "vida",
-        "higienizada", "precio", "ahorro", "gratis", "pague", "lleve", "six", "institucional", "barra", "presentacione", "refrigerado", "refrigerada", "fresco", "entera", "entero", "tajadas", "cremosa", "copia", "tabla", "surt"}
+        "higienizada", "precio", "ahorro", "gratis", "pague", "lleve", "six", "institucional", "barra", "presentacione", "refrigerado", "refrigerada", "fresco", "entera", "entero", "tajadas", "cremosa", "copia", "tabla", "surt", "tipo", "cuna", "peso", "variable", "vacio", "maxilitro", "mlx", "gfa", "tretapack", "tretrapack", "cubito"}
 SYN = {"mozzarela": "mozzarella", "mozarella": "mozzarella", "mozarela": "mozzarella", "mozz": "mozzarella", "yogourt": "yogur", "desl": "deslactosado", "deslactosada": "deslactosado", "semidescremada": "semidescremado", "descremada": "descremado",
-       "arequ": "arequipe", "salch": "salchicha", "chicharronera": "chicharronera", "embolsada": "", "leche": "leche", "fre": "fresa", "melocot": "melocoton", "queso": "queso", "ques": "queso"}
+       "arequ": "arequipe", "salch": "salchicha", "chicharronera": "chicharronera", "embolsada": "", "leche": "leche", "fre": "fresa", "monterrey": "monterey", "desl": "deslactosado", "melocot": "melocoton", "queso": "queso", "ques": "queso"}
 
 
 def core(text):
@@ -30,14 +30,11 @@ def page(html):
     t = re.sub(r"(?s)<script.*?</script>|<style.*?</style>", " ", html)
     title = re.search(r"<h1[^>]*>(.*?)</h1>", t, re.S) or re.search(r"<title>(.*?)(?:&mdash;|—|</title>)", t, re.S)
     clean = lambda s: " ".join(H.unescape(re.sub(r"<[^>]+>", " ", s)).split())
-    out, last = [], ""
-    for m in re.finditer(r'(?s)elementor-widget-text-editor".*?<div class="elementor-widget-container">(.*?)</div>|elementor-widget-text-editor"[^>]*>(.*?)</div>|class="[^"]*campo-tabla[^"]*"[^>]*>(.*?)</a>', t):
-        if m.group(3) is None:
-            last = clean(m.group(1) or m.group(2) or "") or last
-        else:
-            a = re.search(r'href="([^"]+\.(?:jpe?g|png|webp))"', m.group(3), re.I)
-            if a:
-                out.append((last[:120], a.group(1)))
+    out = []
+    for m in re.finditer(r'(?s)campo-tabla.{0,900}?<a\b([^>]*)>', t):
+        a = re.search(r'href="([^"]+\.(?:jpe?g|png|webp))"', m.group(1), re.I)
+        if a and not any(a.group(1) == u for _, u in out):   # the picture's own file name says product and size: Salchichon-Fino-125-g-Tabla-...
+            out.append((re.split(r"(?i)-?tabla", a.group(1).rsplit("/", 1)[1])[0].replace("-", " "), a.group(1)))
     return clean(title.group(1)) if title else "", out
 
 
@@ -58,12 +55,14 @@ def main():
         if r.status_code in (403, 429):
             print("refused, stopping"); break
         ttl, tabs = page(r.text); ttl = ttl or re.split(r"&mdash;|—", name)[0]; n_tab += len(tabs)
-        for nm in {ttl, *(a for a, _ in tabs)}:
-            if nm and not re.search(r"(?i)surtid|sabores", nm):
-                by[core(nm)].append((link, ttl, nm, ing, [(a, urljoin(link, u)) for a, u in tabs if not re.search(r"(?i)surtid|sabores", a)], entire(nm)))
+        for nm in {ttl}:
+            if nm and not re.search(r"(?i)surtid|sabores|combo|especial de temporada|paquete", nm):
+                by[core(nm)].append((link, ttl, nm, ing, [(a, urljoin(link, u)) for a, u in tabs if not re.search(r"(?i)surt|sabores", a)], entire(nm)))
     print("CM pages", len(pages), "tables", n_tab, "names", len(by), "products with a gap", len(prods), flush=True)
     img, pairs, st = {}, [], collections.Counter()
     for ean, pname, no_ing, no_nut, n in prods:
+        if re.search(r"(?i)combo|surtid|sabores|\+", pname):
+            st["assortment"] += 1; continue
         k = core(pname); hit = [h for h in by.get(k, []) if k and (h[5] == entire(pname) or not re.search(r"(?i)leche|yogur|kumis|avena", pname))]
         if len({h[0] for h in hit}) != 1:
             st["no exact page" if not hit else "two pages"] += 1
