@@ -399,3 +399,11 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - `label_pack.py` MODE=named: 791 products whose shop named the file "tabla nutricional" or "ingredientes" and where our own reader got nothing. Read by careful readers, 12 of 12 checked equal, 82 written (36 tables, 46 lists). Most were supplements with portions under 15 g or pictures of another product.
 - Galenica: 79 rows, 1 barcode, no lists. Blocked and left alone (403): Postobon (tomatelavida, infonutricional), alimentosdoria, yupi, manitoba, cremhelado.
 - Foods 54,465; tables 18,692; lists 15,267; both 10,480. Sold in 3+ shops 7,320: table 4,818, complete 3,112 (04:25: 18,589 / 15,117 / 10,352 / 4,804 / 3,067).
+
+## 2026-12-30, 11:35 local: second wave of maker sites, found by asking for the brand's own address
+- `site_look.py` asked for <brand>.com.co / .co / .com of the 1,214 brands with 6+ incomplete foods (robots first, blocked hosts left out). About 75 Colombian sites carried label text or table pictures; most were never in domain_registry. `maker_pages.py --wave2` with `data/maker_sites_2.json`.
+- Pairing (`maker_pair_wave2*.py`): exact words, plus near matches where only shop or pack words differ ("porcionado en tienda", "6 pack"). A text that stands on many pages of a site belongs to the page frame and is dropped (Alfresco showed one olive list on every page).
+- 150 table pictures read by careful readers, 24 of 24 checked equal. Written: 156 products, 83 tables, 97 lists. Left out: surtidos, two different tables for one product (8), prepared values, Krima matcha (portions do not fit).
+- Pictures in AVIF need pillow-avif-plugin (17 pictures looked broken).
+- Foods 54,465; tables 18,756; lists 15,349; both 10,547. Sold in 3+ shops 7,320: table 4,823, complete 3,125.
+- Next: same question for brands with 2 to 5 incomplete foods and for personal care, cleaning and pet brands; adro lists; barcode shops whose table picture hides on the page only.
