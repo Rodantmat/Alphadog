@@ -1,291 +1,29 @@
 [
 {
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/leche-entera-uht-colacteos/",
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/pechuga-de-pavo-ahumada-250gr",
+"name": "Pechuga de Pavo Ahumada",
 "pics": [
-"https://colacteos.com/wp-content/uploads/2022/03/leche-entera-tabla-nutricional.jpg"
+"https://www.delipavo.com/cdn/shop/files/TablanutricionaleingredientesdePechugadePavoAhumada.png?v=1795640142&width=1445"
 ],
 "eans": [
 [
-"7702434104233",
-"Leche COLACTEOS larga vida (1100  ml)",
+"7700516000268",
+"Pechuga de pavo DELIPAVO ahumada tajada (250  gr)",
 true,
 false,
-1
-],
-[
-"7702434101331",
-"leche COLACTEOS LARGA VIDA ENTERA (6600  ml)",
-true,
-true,
-0
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/leche-deslactosada-uht/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/03/leche-deslactosada-tabla-nutricional.jpg"
-],
-"eans": [
-[
-"7702434702071",
-"Leche COLACTEOS DESLACTOSADA (1100  ml)",
-true,
-true,
-0
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/queso-casero-colacteos-torta/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/01/INFORMACION-NUTRICONAL-QUESO-CASERO-200-G.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/INFORMACION-NUTRICONAL-QUESO-CASERO-350-G.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/INFORMACION-NUTRICONAL-QUESO-CASERO-1000-G.jpg"
-],
-"eans": [
-[
-"7702434101355",
-"Queso  COLACTEOS casero (200  gr)",
-true,
-false,
-0
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/queso-doble-crema-colacteos/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Doble-Crema-variable-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Doble-Crema-tajado-2500-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Doble-Crema-tajado-450-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Doble-Crema-tajado-350-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Doble-Crema-tajado-250-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Doble-Crema-2500-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Doble-Crema-1000-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Doble-Crema-350-Colacteos-scaled.jpg"
-],
-"eans": [
-[
-"7702434880151",
-"Queso Doble Crema Fresco Colacteos",
-true,
-true,
-0
-],
-[
-"7702434701531",
-"Queso doble crema Colácteos x300g",
-false,
-true,
-2
-],
-[
-"7702434205107",
-"Queso doble crema Colácteos tajado x450g",
-false,
-true,
-2
-],
-[
-"7702434205114",
-"Queso doble crema Colácteos tajado x250g",
-true,
-false,
-1
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/queso-papialpa-colacteos/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/01/informacion-nutricional-queso-papialpa-500-g-colacteos-1.jpg"
-],
-"eans": [
-[
-"2970352000004",
-"Queso Papialpa Asar Trozo x200g",
-false,
-true,
-1
-],
-[
-"7702434102048",
-"Queso COLACTEOS papialpa x500 g",
-false,
-true,
-4
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/queso-parmesano-colacteos/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Parmesano-40-Colacteos-1.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Parmesano-100-Colacteos-1.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Parmesano-250-Colacteos-1.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Parmesano-1000-Colacteos-1.jpg"
-],
-"eans": [
-[
-"7702434103045",
-"Queso COLACTEOS parmesano madurado semigraso (250  gr)",
-true,
-false,
-0
-],
-[
-"7702434103069",
-"Queso COLACTEOS maduro y semigraso (40  gr)",
-true,
-true,
-1
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/holandes-comino-colacteos/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/01/QUESO-GOUDA-COMINO-450-G-INFORMACION-NUTRICONAL.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Gouda-Comino-1000-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/Tabla-nutricional-Gouda-Comino-Variable-Colacteos-scaled.jpg"
-],
-"eans": [
-[
-"7702434102024",
-"Queso gouda Colácteos comino x450g",
-false,
-true,
-1
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/holandes-gouda-colacteos/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/01/QUESO-GOUDA-250-G-INFORMACION-NUTRICONAL.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/QUESO-GOUDA-450-G-INFORMACION-NUTRICONAL.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/TABLAN1-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/TABLAN4-scaled.jpg"
-],
-"eans": [
-[
-"7702434101034",
-"Queso COLACTEOS gouda x250 g",
-false,
-true,
 3
 ],
 [
-"7702434101027",
-"Queso gouda Colácteos tradicional x450g",
-true,
-true,
-2
-],
-[
-"7702434104455",
-"Queso  COLACTEOS holandés gouda tajado (120  gr)",
-false,
-true,
-0
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/kumis/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/03/kumis-tabla-nutricional.jpg"
-],
-"eans": [
-[
-"7702434204124",
-"Kumis COLACTEOS  (849  ml)",
-true,
-true,
-1
-],
-[
-"7702434290042",
-"Kumis COLACTEOS entero con dulce vaso (840  gr)",
-true,
-true,
-1
-],
-[
-"7702434204049",
-"Kumis COLACTEOS x210 g",
-true,
-true,
-4
-],
-[
-"7702434204117",
-"Kumis COLACTEOS entero con dulce bolsa (1000  gr)",
-true,
-false,
-1
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/yogur-cafe/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/03/tabla-nutricional-yogurt-dde-cafe.jpg"
-],
-"eans": [
-[
-"7702434115123",
-"Yogurt COLACTEOS entero dulce café (1750  gr)",
+"29516070",
+"Pechuga de pavo DELIPAVO ahumada porcionada en tienda",
 true,
 true,
 0
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/queso-fundido-colacteos/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/01/QUESO-FUNDIDO-500-G-COLACTEOS-2026-INFORMACION-NUTRICIONAL.jpg",
-"https://colacteos.com/wp-content/uploads/2022/01/QUESO-FUNDIDO-2500-G-COLACTEOS-2026-INFORMACION-NUTRICIONAL.jpg"
 ],
-"eans": [
 [
-"7702434701548",
-"Queso COLACTEOS fundido x500 g",
-false,
-true,
-2
-]
-]
-},
-{
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/queso-sanduchero-tapioka/",
-"pics": [
-"https://colacteos.com/wp-content/uploads/2022/03/Tabla-nutricional-Sandwich-120-tajado-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/03/Tabla-nutricional-Sandwich-200-tajado-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/03/Tabla-nutricional-Sandwich-200-12-tajadas-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/03/Tabla-nutricional-Sandwich-250-tajado-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/03/Tabla-nutricional-Sandwich-450-tajado-Colacteos-scaled.jpg",
-"https://colacteos.com/wp-content/uploads/2022/03/Tabla-nutricional-Sandwich-1.000g.jpg",
-"https://colacteos.com/wp-content/uploads/2022/03/Tabla-nutricional-Sandwich-peso-variable-Colacteos-scaled.jpg"
-],
-"eans": [
-[
-"2970305000006",
-"Queso Tapioca Colacteos x500g",
+"0000029516070",
+"Pechuga de pavo DELIPAVO ahumada porcionada en tienda",
 true,
 true,
 1
@@ -293,31 +31,116 @@ true,
 ]
 },
 {
-"site": "colacteos.com",
-"page": "https://colacteos.com/productos/queso-campesino/",
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/salchicha-de-pavo-campesina",
+"name": "Salchichas de Pavo Campesina",
 "pics": [
-"https://colacteos.com/wp-content/uploads/2022/04/QUESO-CAMPESINO-350-G-2026-informacion-nutricional.jpg"
+"https://www.delipavo.com/cdn/shop/files/TablanutricionaleingredientesdeSalchichadePavoCampesinas.png?v=1795641691&width=1445"
 ],
 "eans": [
 [
-"7702434201048",
-"Queso COLACTEOS campesino fresco semiduro (350  gr)",
+"7700516000299",
+"Salchicha de pavo DELIPAVO campesinas (250  gr)",
+true,
 false,
+3
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/pechuga-de-pavo-a-las-pimientas-250gr",
+"name": "Pechuga de Pavo a las Pimientas",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/TablanutricionaleingredientesdePechugadePavoalaspimientas.png?v=1795639957&width=1445"
+],
+"eans": [
+[
+"7700516301198",
+"Pechuga Delipavo de pavo a las pimientas x 250g",
+true,
+true,
+1
+],
+[
+"7700516301624",
+"Pechuga de pavo DELIPAVO a la pimienta (120  gr)",
+true,
+false,
+0
+],
+[
+"29516179",
+"Pechuga de pavo DELIPAVO a la pimienta porcionado tienda",
+true,
 true,
 0
+],
+[
+"0000029516179",
+"Pechuga de pavo DELIPAVO a la pimienta porcionado tienda",
+true,
+false,
+1
 ]
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/mezcla-polvo-pandeyuca-levapan-300g/",
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/jamon-de-pavo",
+"name": "Jamón de Pavo",
 "pics": [
-"https://www.levapan.com/wp-content/uploads/2026/10/tabla-nutricional-mezcla-polvo-pandeyuca-levapan-300g-754x1024.webp"
+"https://www.delipavo.com/cdn/shop/files/TablanutricionaleingredientesdeJamondePavo.png?v=1795639812&width=1445"
 ],
 "eans": [
 [
-"7702014539295",
-"MEZCLA PARA PANDEYUCA LEVAPAN 300G",
+"24450966",
+"JAMON PAVO DELIPAVO",
+true,
+true,
+1
+],
+[
+"2951610000004",
+"Jamón de pavo DELIPAVO porcionado en tienda",
+true,
+true,
+1
+],
+[
+"7700516000275",
+"Jamón de pavo DELIPAVO porcionado (250  gr)",
+true,
+false,
+3
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/pastrami-de-pavo",
+"name": "Pastrami de Pavo",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/TablanutricionaleingredientesdePastramidepavo.png?v=1795639878&width=1445"
+],
+"eans": [
+[
+"24450997",
+"PASTRAMI PAVO DELIPAVO",
+true,
+true,
+1
+],
+[
+"7700516000183",
+"Pastrami de pavo DELIPAVO tajado (250  gr)",
+true,
+false,
+3
+],
+[
+"0000029516087",
+"Pastrami de pavo DELIPAVO porcionado en tienda",
 true,
 true,
 1
@@ -325,22 +148,315 @@ true,
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/mezcla-polvo-pandebono-levapan-300g/",
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/salchicha-de-pavo-polaca",
+"name": "Salchicha de Pavo Polaca",
 "pics": [
-"https://www.levapan.com/wp-content/uploads/2026/10/tabla-nutricional-mezcla-polvo-pandebono-levapan-300g-756x1024.webp"
+"https://www.delipavo.com/cdn/shop/files/TablanutricionaleingredientesdeSalchichadePavoPolaca.png?v=1795641737&width=1445"
 ],
 "eans": [
 [
-"7702014352610",
-"Mezcla Pandebono LEVAPAN Mezcla (300  gr)",
+"2951625000006",
+"Salchicha De Pavo Polaca x300g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/pechuga-de-pavo-mediterranea-250gr",
+"name": "Pechuga de Pavo Mediterránea",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/TablanutricionaleingredientesdePechugadePavoMediterranea.png?v=1795640367&width=1445"
+],
+"eans": [
+[
+"7700516301594",
+"Pechuga de pavo DELIPAVO mediterránea (120  gr)",
+true,
+false,
+0
+],
+[
+"7700516300214",
+"Pechuga Delipavo de pavo mediterránea x 250g",
+true,
+false,
+1
+],
+[
+"29516094",
+"Pechuga de pavo DELIPAVO mediterránea porcionada en tienda",
+true,
+true,
+0
+],
+[
+"0000029516094",
+"Pechuga de pavo DELIPAVO mediterránea porcionada en tienda",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/rollo-de-pavo-ahumado-250gr",
+"name": "Rollo de Pavo Ahumado",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/TablanutricionaleingredientesdeRollodepavoAhumado.png?v=1795641636&width=1445"
+],
+"eans": [
+[
+"7700516000169",
+"Rollo de pavo DELIPAVO ahumado tajado (250  gr)",
+true,
+true,
+2
+],
+[
+"0000024687980",
+"Rollo de pavo DELIPAVO ahumado porcionado en tienda",
 true,
 true,
 1
 ],
 [
-"7702014162585",
-"Mezcla LEVAPAN para pandebono x300 g",
+"2951601000006",
+"Rollo De Pavo Ahumado Trozo x250g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/rollo-de-pavo-ahumado-250gr",
+"name": "Rollo de Pavo Ahumado",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/rollo-pavo-14kg-tabla-20261229.jpg?v=1798564493&width=1445"
+],
+"eans": [
+[
+"7700516000169",
+"Rollo de pavo DELIPAVO ahumado tajado (250  gr)",
+true,
+true,
+2
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/tocineta-de-pavo",
+"name": "Tocineta de Pavo",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/TablanutricionaleingredientesdeTocientadePavo.png?v=1795641776&width=1445"
+],
+"eans": [
+[
+"7700516000954",
+"TOCINETA PAVO DELIPAVO 250g",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/tocineta-de-pavo",
+"name": "Tocineta de Pavo",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/Delipavo-tocineta-de-pavo.png?v=1744216083&width=1300"
+],
+"eans": [
+[
+"7700516000954",
+"TOCINETA PAVO DELIPAVO 250g",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/jamon-de-pavo-ahumado",
+"name": "Jamón de Pavo Ahumado",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/TablenutricionaleingredientesdeJamondepavoAhumado.png?v=1795641813&width=1445"
+],
+"eans": [
+[
+"7700516001142",
+"Jamón de pavo Delipavo ahumado x250g",
+true,
+true,
+2
+],
+[
+"0000029516124",
+"Jamón de pavo DELIPAVO ahumado porcionado en tienda",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/pechuga-de-pavo",
+"name": "Pechuga de pavo",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/Pechuga_de_pavo_4e0ad9a7-5791-47f6-acd2-43970e41cbec.webp?v=1772041516&width=4647"
+],
+"eans": [
+[
+"7700516300283",
+"Pechuga Delipavo de pavo x 250g",
+true,
+true,
+2
+],
+[
+"2951611000003",
+"Pechuga de pavo DELIPAVO natural porcionada en tienda",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/salchichas-de-pavo-tipo-coctel",
+"name": "Salchichas de Pavo Tipo Coctel",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/Salchichas_de_pavo_tipo_coctel_9758283c-2b07-488f-9812-45a2da46250c.webp?v=1772041792&width=4646"
+],
+"eans": [
+[
+"7700516311043",
+"Salchicha de pavo DELIPAVO tipo coctel (120  gr)",
+true,
+true,
+0
+],
+[
+"7700516310718",
+"Salchicha de pavo DELIPAVO tipo coctel (250  gr)",
+true,
+false,
+3
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/pechuga-de-pavo-al-estilo-cajun-250gr",
+"name": "Pechuga de Pavo al estilo Cajún",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/TablanutricionaleingredientesdePechugadePavoalEstilonCajun.png?v=1795640185&width=1445"
+],
+"eans": [
+[
+"7700516301600",
+"Pechuga de pavo DELIPAVO al estilo cajún (120  gr)",
+true,
+true,
+0
+],
+[
+"7700516301174",
+"Pechuga Delipavo de pavo cajun x 250g",
+true,
+true,
+2
+],
+[
+"29516131",
+"Pechuga de pavo DELIPAVO estilo cajún porcionado en tienda",
+true,
+true,
+0
+],
+[
+"0000029516131",
+"Pechuga de pavo DELIPAVO estilo cajún porcionado en tienda",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "www.delipavo.com",
+"page": "https://www.delipavo.com/products/pechuga-de-pavo-ahumada-con-miel-250gr",
+"name": "Pechuga de Pavo Ahumada con Miel",
+"pics": [
+"https://www.delipavo.com/cdn/shop/files/Pechuga_de_pavo_ahumada_con_miel_4acb0af9-b3e8-45a9-8460-e7b4adbe07d6.webp?v=1744152190&width=4646"
+],
+"eans": [
+[
+"7700516300252",
+"Pechuga de pavo DELIPAVO ahumada con miel tajada (250  gr)",
+false,
+true,
+2
+],
+[
+"0000029516025",
+"Pechuga de pavo DELIPAVO ahumada miel porcionada en tienda",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "www.milo.com.co",
+"page": "https://www.milo.com.co/productos/milo-modificador-500g",
+"name": "MILO®\nEN POLVO",
+"pics": [
+"https://www.milo.com.co/sites/default/files/2022-10/7702024056409_3.webp"
+],
+"eans": [
+[
+"7702024232155",
+"BEBIDA MILO EN POLVO X 25G",
+true,
+true,
+0
+],
+[
+"7702024544722",
+"BEBIDA MILO EN POLVO X 25G",
+true,
+false,
+0
+],
+[
+"7702024801986",
+"BEBIDA MILO EN POLVO X 25G",
+true,
+true,
+0
+],
+[
+"7702024880288",
+"BEBIDA MILO EN POLVO X 25G",
+true,
+true,
+1
+],
+[
+"7702024024729",
+"BEBIDA POLVO MILO BOLSA 2000G",
 true,
 false,
 2
@@ -348,124 +464,75 @@ false,
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/coco-rallado-deshidratado-azucarado-levapan-1kg/",
+"site": "www.milo.com.co",
+"page": "https://www.milo.com.co/productos/galletas-milo-anillos",
+"name": "GALLETAS MILO®\nANILLOS",
 "pics": [
-"https://www.levapan.com/wp-content/uploads/2026/10/tabla-nutricional-coco-rallado-deshidratado-azucarado-levapan-1kg-1024x932.webp"
+"https://www.milo.com.co/sites/default/files/2025-03/7702024064510_2_11zon.png"
 ],
 "eans": [
 [
-"7702014021509",
-"COCO RALLADO LEVAPAN AZUCARADO 1KG",
+"0028000961954",
+"GALLETA MILO 12U 390G ANILLOS",
 true,
-true,
-1
-],
-[
-"7702014021523",
-"COCO RALLADO LEVAPAN AZUCARADO 2.5KG",
-true,
-true,
-1
-]
-]
-},
-{
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/coco-rallado-deshidratado-levapan-1kg/",
-"pics": [],
-"eans": [
-[
-"7702014021615",
-"COCO RALLADO LEVAPAN DESHIDRATADO 1KG",
-true,
-true,
-1
-]
-]
-},
-{
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/levadura-activa-seca-levapan-80g/",
-"pics": [],
-"eans": [
-[
-"7702014000221",
-"LEVADURA LEVAPAN ACTIVA SECA 500G",
-true,
-true,
-1
-],
-[
-"7702014590821",
-"Levadura LEVAPAN Activa seca (80  gr)",
 false,
-true,
-9
+0
 ],
 [
-"7702014000252",
-"Levadura Levapan Seca x 7 g",
-false,
+"7702024076391",
+"Galletas Milo Anillos X 16 Unidades",
 true,
+true,
+0
+],
+[
+"7702024064503",
+"GALLETA MILO ANILLOS SKU150766",
+true,
+false,
 2
 ]
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/arequipe-reposteria-levapan-5kg/",
+"site": "www.gourmet.com.co",
+"page": "https://www.gourmet.com.co/productos/aceite-gourmet-vitaplus/",
+"name": "Aceite Gourmet Vitaplus - Gourmet",
 "pics": [
-"https://www.levapan.com/wp-content/uploads/2026/10/tabla-nutricional-arequipe-reposteria-levapan-5kg-1024x967.webp"
+"https://www.gourmet.com.co/wp-content/uploads/2026/11/tabla-nutricional-Vitaplus-scaled.jpeg"
 ],
 "eans": [
 [
-"7702014023916",
-"Arequipe Repostería x 5 Kg Levapan",
+"7702109000266",
+"ACEITE GOURMET VITAPLUS 420ML",
 true,
 true,
-1
-]
-]
-},
-{
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/dulce-gragea-colores-levapan-500g/",
-"pics": [
-"https://www.levapan.com/wp-content/uploads/2026/10/tabla-nutricional-dulce-gragea-colores-levapan-500g-1024x951.webp"
-],
-"eans": [
-[
-"7702014024418",
-"GRAGEAS LEVAPAN DE COLORES 500G",
-true,
-true,
-1
-]
-]
-},
-{
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/polvo-hornear-levapan-80g/",
-"pics": [],
-"eans": [
-[
-"7702014000443",
-"POLVO HORNEAR X KILO LEVAPAN",
-true,
-true,
-2
+5
 ],
 [
-"7702014592023",
-"Polvo para hornear LEVAPAN Tarro (80  gr)",
+"7702109184461",
+"ACEITE GOURMET 1800ML VITAPLUS",
+true,
+true,
+8
+],
+[
+"7702109217886",
+"ACEITE GOURMET VITAPLUS 900ML",
 false,
 true,
 8
 ],
 [
-"7702014592030",
-"Polvo para Hornear Levapan x 20 g",
+"7702109753452",
+"Aceite GOURMET vitaplus 2 unds x1800 ml c/u",
+true,
+true,
+1
+],
+[
+"7702109868453",
+"ACEITE GOURMET VITAPLUS 2600ML",
 true,
 true,
 6
@@ -473,125 +540,126 @@ true,
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/esencia-arequipe-levapan-500ml/",
-"pics": [],
+"site": "www.gourmet.com.co",
+"page": "https://www.gourmet.com.co/productos/aceite-gourmet-oliva-extra-virgen/",
+"name": "Aceite Gourmet Oliva Extra Virgen - Gourmet",
+"pics": [
+"https://www.gourmet.com.co/wp-content/uploads/2026/11/tabla-nutricional-Oliva.png"
+],
 "eans": [
 [
-"77045034",
-"Esencia Levapan Arequipe x 60 ml",
+"7702109014836",
+"Aceite de oliva GOURMET extra virgen (500  ml)",
+true,
+false,
+2
+],
+[
+"8410660059676",
+"Aceite de oliva extra vírgen GOURMET 700ml",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "www.gourmet.com.co",
+"page": "https://www.gourmet.com.co/productos/aceite-gourmet-line/",
+"name": "Aceite Gourmet Line - Gourmet",
+"pics": [
+"https://www.gourmet.com.co/wp-content/uploads/2026/11/tabla-nutricional-Line-scaled.png"
+],
+"eans": [
+[
+"7702141034953",
+"Aceite GOURMET line x1800 ml",
+true,
+false,
+6
+]
+]
+},
+{
+"site": "www.gourmet.com.co",
+"page": "https://www.gourmet.com.co/productos/aceite-gourmet-multiusos/",
+"name": "Aceite Gourmet Multiusos - Gourmet",
+"pics": [
+"https://www.gourmet.com.co/wp-content/uploads/2026/11/tabla-nutricional-Multiusos-900-ml-scaled.jpeg"
+],
+"eans": [
+[
+"7702141129697",
+"Aceite Gourmet Multiusos X 1800ml + Aceite Gourmet X 200ml",
+true,
+true,
+0
+],
+[
+"7702109577553",
+"ACEITE GOURMET 900ML FAMILIA MULTIUSOS",
+true,
+true,
+0
+],
+[
+"7702109684305",
+"ACEITE GOURMET 900ML FAMILIA MULTIUSOS",
+true,
+true,
+0
+],
+[
+"7702109473732",
+"ACEITE GOURMET 1800ML FAMILIA MULTIUSOS",
+true,
+true,
+0
+],
+[
+"7702141549761",
+"Aceite Gourmet Familia Multiusos 2Und 1800ml",
 true,
 true,
 4
 ],
 [
-"0000077045034",
-"Esencia LEVAPAN sabor artificial a arequipe (60  ml)",
+"7702141871190",
+"Aceite Gourmet Multiusos Pague 750ml Y Lleve 900ml",
 true,
-true,
-1
-]
-]
-},
-{
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/esencia-naranja-honora-60ml/",
-"pics": [],
-"eans": [
-[
-"77084354",
-"ESENCIA DE NARANJA LEVAPAN BOTELLA X 60ML",
-true,
-true,
-3
-],
-[
-"0000077084354",
-"Esencia De Naranja Levapan",
-true,
-true,
-1
-]
-]
-},
-{
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/esencia-coco-levapan-20l/",
-"pics": [],
-"eans": [
-[
-"77088529",
-"Esencia Levapan Sabor a Coco x 60 g",
-false,
-true,
-5
-],
-[
-"0000077088529",
-"ESENCIA LEVAPAN 60ML COCO",
-false,
 true,
 0
 ]
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/esencia-vainilla-caramelo-levapan-20l/",
-"pics": [],
+"site": "www.gourmet.com.co",
+"page": "https://www.gourmet.com.co/productos/aceite-gourmet-coco/",
+"name": "Aceite Gourmet Coco - Gourmet",
+"pics": [
+"https://www.gourmet.com.co/wp-content/uploads/2026/11/tabla-nutricional-COCO-300ml.png"
+],
 "eans": [
 [
-"0000077066800",
-"Esencia De Vainilla Caramelo Levapan",
-false,
+"7702141254252",
+"Aceite GOURMET de coco x300 ml",
 true,
-1
-],
-[
-"77066800",
-"Esencia Levapan Vainilla Caramelo x 60 g",
 false,
-true,
-5
+3
 ]
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/esencia-vainilla-blanca-levapan-20l/",
-"pics": [],
+"site": "www.gourmet.com.co",
+"page": "https://www.gourmet.com.co/productos/aceite-gourmet-spray-multiusos/",
+"name": "Aceite Gourmet Spray Multiusos - Gourmet",
+"pics": [
+"https://www.gourmet.com.co/wp-content/uploads/2026/11/tabla-nutricional-Multiusos-Spray.png"
+],
 "eans": [
 [
-"7702014011913",
-"ESENCIA LEVAPAN SABOR VAINILLA BLANCA 500CC",
-true,
-true,
-1
-],
-[
-"77071385",
-"ESENCIA DE VAINILLA BLANCA LEVAPAN BOTELLA X 60ML",
-false,
-true,
-7
-]
-]
-},
-{
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/esencia-canela-levapan-60ml/",
-"pics": [],
-"eans": [
-[
-"0000077087720",
-"Esencia de Canela Levapan",
-false,
-true,
-1
-],
-[
-"77087720",
-"ESENCIA LEVAPAN CANELA",
+"7702109014461",
+"Aceite GOURMET multiusos en spray (160  ml)",
 false,
 true,
 4
@@ -599,13 +667,176 @@ true,
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/esencia-banano-levapan-60ml/",
-"pics": [],
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/queso-crema/queso-crema-350g/",
+"name": "Queso Crema 350g – Pasco",
+"pics": [
+"https://cdn-ileokno.nitrocdn.com/BqRQbIPjtktUsKOPpkEZmVTvjVzqtreZ/assets/images/optimized/rev-9e8e66e/pasco.com.co/wp-content/uploads/2026/05/1Queso-crema-350-Tabla-nutricional-1.png"
+],
 "eans": [
 [
-"77093677",
-"Esencia Levapan Sabor A Banano De 60ml",
+"7702247049882",
+"QUESO CREMA PASCO 350G",
+true,
+true,
+0
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/yoghurt-griego/yoghurt-griego-natural-500g/",
+"name": "Yoghurt Griego Natural 500g – Pasco",
+"pics": [
+"https://pasco.com.co/wp-content/uploads/2026/05/1Griego-natural-500g-Tabla-Nutricional-1.png"
+],
+"eans": [
+[
+"7702247010134",
+"Yogurt Griego Natural Pasco x 170Gr",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/yoghurt-griego/yoghurt-griego-natural-500g/",
+"name": "Yoghurt Griego Natural 500g – Pasco",
+"pics": [
+"https://cdn-ileokno.nitrocdn.com/BqRQbIPjtktUsKOPpkEZmVTvjVzqtreZ/assets/images/optimized/rev-9e8e66e/pasco.com.co/wp-content/uploads/2026/05/1Griego-natural-170g-Tabla-Nutricional-1.png"
+],
+"eans": [
+[
+"7702247010134",
+"Yogurt Griego Natural Pasco x 170Gr",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/yoghurt-griego/yoghurt-griego-fresa-170g/",
+"name": "Yoghurt Griego Fresa 170g – Pasco",
+"pics": [
+"https://pasco.com.co/wp-content/uploads/2025/05/1Griego-fresa-170-Tabla-Nutricional-2.png"
+],
+"eans": [
+[
+"7702247010141",
+"Yogurt Griego Fresa Pasco x 170Gr",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/yoghurt-griego/yoghurt-griego-melocoton-150g/",
+"name": "Yoghurt Griego Melocotón 150g – Pasco",
+"pics": [
+"https://cdn-ileokno.nitrocdn.com/BqRQbIPjtktUsKOPpkEZmVTvjVzqtreZ/assets/images/optimized/rev-9e8e66e/pasco.com.co/wp-content/uploads/2026/05/1Griego-melocoton-170g-Tabla-Nutricional-1.png"
+],
+"eans": [
+[
+"7702247010202",
+"Yogurt griego PASCO con melocotón (164.25  ml)",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/queso/queso-doble-crema-450g/",
+"name": "Queso Doble Crema 450g – Pasco",
+"pics": [
+"https://cdn-ileokno.nitrocdn.com/BqRQbIPjtktUsKOPpkEZmVTvjVzqtreZ/assets/images/optimized/rev-9e8e66e/pasco.com.co/wp-content/uploads/2026/05/Queso-doble-crema-450-Tabla-nutricional-1.png"
+],
+"eans": [
+[
+"7702247000371",
+"Queso doble crema Pasco x450g",
+true,
+false,
+2
+],
+[
+"7702247000371",
+"Queso doble crema Pasco x450g",
+true,
+false,
+2
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/yoghurt-griego/yoghurt-griego-mora-150g/",
+"name": "Yoghurt Griego Mora 150g – Pasco",
+"pics": [
+"https://cdn-ileokno.nitrocdn.com/BqRQbIPjtktUsKOPpkEZmVTvjVzqtreZ/assets/images/optimized/rev-9e8e66e/pasco.com.co/wp-content/uploads/2026/05/1Griego-mora-170g-Tabla-Nutricional-2.png"
+],
+"eans": [
+[
+"7702247010240",
+"Yogurt griego PASCO con mora (164.25  ml)",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/kumis/kumis-1000g/",
+"name": "Kumis 1000g – Pasco",
+"pics": [
+"https://cdn-ileokno.nitrocdn.com/BqRQbIPjtktUsKOPpkEZmVTvjVzqtreZ/assets/images/optimized/rev-9e8e66e/pasco.com.co/wp-content/uploads/2026/05/1Kumis-1000g-Tabla-Nutricional-1.png"
+],
+"eans": [
+[
+"7702247010271",
+"Kumis PASCO  (1699  ml)",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/kumis/kumis-1000g/",
+"name": "Kumis 1000g – Pasco",
+"pics": [
+"https://cdn-ileokno.nitrocdn.com/BqRQbIPjtktUsKOPpkEZmVTvjVzqtreZ/assets/images/optimized/rev-9e8e66e/pasco.com.co/wp-content/uploads/2026/05/1Kumis-150g-Tabla-Nutricional-1.png"
+],
+"eans": [
+[
+"7702247010271",
+"Kumis PASCO  (1699  ml)",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/arequipe/arequipe-280g/",
+"name": "Arequipe 280g – Pasco",
+"pics": [
+"https://cdn-ileokno.nitrocdn.com/BqRQbIPjtktUsKOPpkEZmVTvjVzqtreZ/assets/images/optimized/rev-9e8e66e/pasco.com.co/wp-content/uploads/2026/05/1Arequipe-280g-Tabla-nutricional-1.png"
+],
+"eans": [
+[
+"7702247342235",
+"Arequipe Pasco x280g",
 true,
 true,
 1
@@ -613,27 +844,33 @@ true,
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/mezcla-polvo-torta-red-velvet-levapan-5kg/",
-"pics": [],
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/kefir/kefir-deslactosado-melocoton-1000g/",
+"name": "Kéfir Deslactosado Melocotón 1000g – Pasco",
+"pics": [
+"https://pasco.com.co/wp-content/uploads/2026/05/1Kefir-Melocoton-1000g-Tabla-Nutricional-1.png"
+],
 "eans": [
 [
-"7702014578065",
-"Premezcla LEVAPAN torta red velvet x400 g",
+"7702247010547",
+"Kéfir deslactosado Pasco melocotón x1000ml",
 true,
-true,
+false,
 3
 ]
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/mezcla-polvo-torta-zanahoria-levapan-5kg/",
-"pics": [],
+"site": "elzarzal.com",
+"page": "https://elzarzal.com/producto/queso-fit-deslactosado-tajado-240-grs/",
+"name": "Queso FIT deslactosado tajado 240 g",
+"pics": [
+"https://elzarzal.com/wp-content/uploads/2020/03/tablafit.jpg"
+],
 "eans": [
 [
-"7702014036848",
-"Mezcla para torta LEVAPAN zanahoria (400  gr)",
+"7703022200405",
+"Queso El Zarzal Fit Deslactosado Tajado x240g",
 true,
 true,
 1
@@ -641,18 +878,2220 @@ true,
 ]
 },
 {
-"site": "www.levapan.com",
-"page": "https://www.levapan.com/productos/glasse-fresa-levapan-1kg/",
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/cornitos-lima-limon",
+"name": "Cornitos Lima Limón 200gr",
 "pics": [
-"https://www.levapan.com/wp-content/uploads/2026/10/tabla-nutricional-glasse-fresa-levapan-1kg-971x1024.webp"
+"https://monterojo.co/cdn/shop/files/COLL27_7709845280297_2.png?v=1744043745"
 ],
 "eans": [
 [
-"7702014020403",
-"Azúcar pulverizada (glass) Levapan 1 kg",
+"7709845280242",
+"Cornitos lima limon x200gr Monte rojo",
+true,
+true,
+1
+],
+[
+"7709845280297",
+"Cornitos Monterojo Lima Limon - Cornitos Monterojo Lima Limon",
+true,
 false,
+7
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/cornitos-lima-limon",
+"name": "Cornitos Lima Limón 200gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/COLL27_7709845280297_3.png?v=1744043745"
+],
+"eans": [
+[
+"7709845280242",
+"Cornitos lima limon x200gr Monte rojo",
+true,
+true,
+1
+],
+[
+"7709845280297",
+"Cornitos Monterojo Lima Limon - Cornitos Monterojo Lima Limon",
+true,
+false,
+7
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/3-pack-papas-mayonesa-x-olimpica-300gr",
+"name": "3 Pack Papas Mayonesa x Olímpica 300gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/POMO100_TABLA.png?v=1779289240"
+],
+"eans": [
+[
+"7709789410217",
+"3 Pack Papas Mayonesa x Olímpica 300gr",
+true,
 true,
 2
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/3-pack-papas-lima-limon-pimienta",
+"name": "3 Pack Papas Lima Limón y Pimienta Negra 300 gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PLP_BACK-100_5bc1e5c2-c409-49b8-becb-eec87fae89eb.jpg?v=1721763592"
+],
+"eans": [
+[
+"7707699957099",
+"3 Pack Papas Lima Limón y Pimienta Negra 300 gr",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/3-pack-papas-lima-limon-pimienta",
+"name": "3 Pack Papas Lima Limón y Pimienta Negra 300 gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PLLP_TABLA_NUTRICIONAL_c088350d-f7d4-48ce-94ec-2b2f206d49c8.jpg?v=1721763592"
+],
+"eans": [
+[
+"7707699957099",
+"3 Pack Papas Lima Limón y Pimienta Negra 300 gr",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/3-pack-platano-maduro-sal-marina",
+"name": "3 Pack Plátano Maduro Sal Marina 330 gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PMSM_BACK.png?v=1739307857"
+],
+"eans": [
+[
+"7709304189260",
+"3 Pack Plátano Maduro Sal Marina 330 gr",
+true,
+true,
+1
+],
+[
+"7709440091311",
+"Plátanos Monterojo Maduro Sal Marina 6Und 180g",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/3-pack-platano-maduro-sal-marina",
+"name": "3 Pack Plátano Maduro Sal Marina 330 gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PMSM_TABLA_NUTRICIONAL.png?v=1739307857"
+],
+"eans": [
+[
+"7709304189260",
+"3 Pack Plátano Maduro Sal Marina 330 gr",
+true,
+true,
+1
+],
+[
+"7709440091311",
+"Plátanos Monterojo Maduro Sal Marina 6Und 180g",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/cornitos-bbq-dulce",
+"name": "Cornitos BBQ Dulce 200gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/COBD200_7709845280228_2.png?v=1744043482"
+],
+"eans": [
+[
+"7709845280211",
+"Monte Rojo Cornitos Bbq Dulce Bolsa 27 G",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/cornitos-bbq-dulce",
+"name": "Cornitos BBQ Dulce 200gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/COBD200_7709845280228_3.png?v=1744043482"
+],
+"eans": [
+[
+"7709845280211",
+"Monte Rojo Cornitos Bbq Dulce Bolsa 27 G",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/cornitos-sal-marina",
+"name": "Cornitos Sal Marina 200gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/COSM200_7709845280280_2.png?v=1744043882"
+],
+"eans": [
+[
+"7709845280235",
+"Cornitos sal marina x200gr Monte rojo",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/cornitos-sal-marina",
+"name": "Cornitos Sal Marina 200gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/COSM200_7709845280280_3.png?v=1744043882"
+],
+"eans": [
+[
+"7709845280235",
+"Cornitos sal marina x200gr Monte rojo",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/salsa-bbq-trinidad-scorpion",
+"name": "Salsa BBQ Trinidad Scorpion 1kg",
+"pics": [
+"https://monterojo.co/cdn/shop/products/Salsas2022-10_3e116a04-a960-4d0b-a697-f9b9c54f016a.png?v=1674484805"
+],
+"eans": [
+[
+"7702378038878",
+"Salsa BBQ Trinidad Scorpion 1kg",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/12-pack-platano-verde-lima-limon",
+"name": "12 Pack Plátanos Verde Lima Limon 360gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/12PPVLL_7707699955972_2.png?v=1750955730"
+],
+"eans": [
+[
+"7707699955972",
+"12 Pack Plátanos Verde Lima Limon 360gr",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/12-pack-platano-verde-lima-limon",
+"name": "12 Pack Plátanos Verde Lima Limon 360gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/12_PACK_PVLL_TABLA_NUTRICIONAL-100.jpg?v=1750955730"
+],
+"eans": [
+[
+"7707699955972",
+"12 Pack Plátanos Verde Lima Limon 360gr",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/12-pack-platano-verde-sal-marina-monterojo",
+"name": "12 Pack Plátanos Verde Sal Marina 360gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/12PPVSM_7707699955958_2.png?v=1750964184"
+],
+"eans": [
+[
+"7707699955958",
+"12 Pack Plátanos Verde Sal Marina 360gr",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/3-pack-platano-verde-sal-marina",
+"name": "3 Pack Plátano Verde Sal Marina 330gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PVSMBACK.png?v=1739307543"
+],
+"eans": [
+[
+"7709263021946",
+"3 Pack Plátano Verde Sal Marina 330gr",
+true,
+true,
+1
+],
+[
+"7709440091335",
+"Plátanos Monterojo Verde Sal Marina 6Und 180g",
+true,
+false,
+1
+],
+[
+"7707699955439",
+"Plátano Verde Monte Rojo Sal Marina x 100 g",
+true,
+false,
+6
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/3-pack-platano-verde-sal-marina",
+"name": "3 Pack Plátano Verde Sal Marina 330gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PVSMTABLANUT.png?v=1739307543"
+],
+"eans": [
+[
+"7709263021946",
+"3 Pack Plátano Verde Sal Marina 330gr",
+true,
+true,
+1
+],
+[
+"7709440091335",
+"Plátanos Monterojo Verde Sal Marina 6Und 180g",
+true,
+false,
+1
+],
+[
+"7707699955439",
+"Plátano Verde Monte Rojo Sal Marina x 100 g",
+true,
+false,
+6
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/6-pack-crispetas-sal-marina",
+"name": "6 Pack Crispetas Sal Marina 84gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/Tabla_324dc6b4-ec7e-4147-9541-34d5e526ef7e.png?v=1776712031"
+],
+"eans": [
+[
+"7709377767006",
+"6 Pack Crispetas Sal Marina 84gr",
+true,
+false,
+2
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/12-pack-papas-crema-y-cebolla",
+"name": "12 Pack Papas Crema y Cebolla 300gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PCC_25_BACK.png?v=1750956829"
+],
+"eans": [
+[
+"7709394437739",
+"12 Pack Papas Crema y Cebolla 300gr",
+true,
+true,
+2
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/12-pack-papas-crema-y-cebolla",
+"name": "12 Pack Papas Crema y Cebolla 300gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PCC_25_TN.png?v=1750956829"
+],
+"eans": [
+[
+"7709394437739",
+"12 Pack Papas Crema y Cebolla 300gr",
+true,
+true,
+2
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/12-pack-platano-maduro-sal-marina",
+"name": "12 Pack Plátano Maduro Sal Marina 360 gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PMSM_30_BACK.png?v=1739310597"
+],
+"eans": [
+[
+"7709440091373",
+"12 Pack Plátano Maduro Sal Marina 360 gr",
+true,
+true,
+2
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/12-pack-platano-maduro-sal-marina",
+"name": "12 Pack Plátano Maduro Sal Marina 360 gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PMSM_30_TABLA_NUTRICIONAL.png?v=1739310597"
+],
+"eans": [
+[
+"7709440091373",
+"12 Pack Plátano Maduro Sal Marina 360 gr",
+true,
+true,
+2
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/monterojo-salsa-de-maracuya-bhut-jolokia",
+"name": "Salsa Maracuyá & Bhut Jolokia 175gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/CPT0_7709990576887__3.jpg?v=1740425720"
+],
+"eans": [
+[
+"7709990576887",
+"Salsa Maracuyá & Bhut Jolokia 175gr",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "mccain.com.co",
+"page": "https://mccain.com.co/para-tu-casa-categoria/productos/vegetales-mixtos/",
+"name": "Vegetales Mixtos",
+"pics": [
+"https://mccain.com.co/wp-content/uploads/2024/03/TN-Vegetales-mixtos.png"
+],
+"eans": [
+[
+"5411916120655",
+"Vegetales Mixtos Mc Cain X 500 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "mccain.com.co",
+"page": "https://mccain.com.co/para-tu-casa-categoria/productos/empanadas-con-carne-mccain/",
+"name": "Empanadas con Carne McCain",
+"pics": [
+"https://mccain.com.co/wp-content/uploads/2024/03/TN-Empanadas.png"
+],
+"eans": [
+[
+"7707203351313",
+"Empanadas Mccain carne x1000g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "mccain.com.co",
+"page": "https://mccain.com.co/para-tu-casa-categoria/productos/arvejas/",
+"name": "Arvejas",
+"pics": [
+"https://mccain.com.co/wp-content/uploads/2024/03/TN-Arvejas.png"
+],
+"eans": [
+[
+"5411916120891",
+"Arveja Mc Cain 500 g",
+true,
+true,
+1
+],
+[
+"7707203350712",
+"Arveja x500gr  MC CAIN 500  gr",
+true,
+false,
+4
+]
+]
+},
+{
+"site": "mccain.com.co",
+"page": "https://mccain.com.co/para-tu-casa-categoria/productos/hashbrown/",
+"name": "Hashbrown",
+"pics": [
+"https://mccain.com.co/wp-content/uploads/2024/03/TN-Hashbrown.png"
+],
+"eans": [
+[
+"7707203351924",
+"Hashbrown Mc Cain 215 Gr",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "mccain.com.co",
+"page": "https://mccain.com.co/para-tu-casa-categoria/productos/anillos-de-cebolla-mccain/",
+"name": "Anillos de Cebolla McCain",
+"pics": [
+"https://mccain.com.co/wp-content/uploads/2024/03/TN-Anillos-de-Cebolla.png"
+],
+"eans": [
+[
+"7707203353096",
+"Anillos Cebolla MC CAIN 200  gr",
+true,
+true,
+0
+]
+]
+},
+{
+"site": "pavosdelcampo.co",
+"page": "https://pavosdelcampo.co/products/hamburguesa-de-pavo",
+"name": "Hamburguesas de Pavo Pavos del Campo",
+"pics": [
+"https://pavosdelcampo.co/cdn/shop/files/hamburguesadepavo500gtablanutriciona.webp?v=1767641712&width=1500"
+],
+"eans": [
+[
+"7700387000299",
+"Hamburguesa De Pavo x500g",
+true,
+false,
+2
+]
+]
+},
+{
+"site": "www.alcaguete.com",
+"page": "https://www.alcaguete.com/products/prem-waffles-pandebono-con-chia",
+"name": "Premezcla Waffles de Pandebono",
+"pics": [
+"https://www.alcaguete.com/cdn/shop/files/PREMWAFFLEPANDEBONO_4.png?v=1790612613&width=1946"
+],
+"eans": [
+[
+"7708556112194",
+"Premezcla Waffles de Pandebono",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "www.alcaguete.com",
+"page": "https://www.alcaguete.com/products/prem-waffles-pandebono-con-chia",
+"name": "Premezcla Waffles de Pandebono",
+"pics": [
+"https://www.alcaguete.com/cdn/shop/files/PREMWAFFLEPANDEBONO_3.png?v=1790612612&width=1946"
+],
+"eans": [
+[
+"7708556112194",
+"Premezcla Waffles de Pandebono",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "www.alcaguete.com",
+"page": "https://www.alcaguete.com/products/arroz-basmati",
+"name": "Arroz Basmati 500g",
+"pics": [
+"https://www.alcaguete.com/cdn/shop/files/TN_ARROZ_BASMATI.png?v=1726255834&width=1946"
+],
+"eans": [
+[
+"7708001180570",
+"Arroz Basmati",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/pepinillo-vinagre/",
+"name": "Pepinillo Vinagre",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/06/Tabla_Nutricional_Pepinillos_Vinagre.jpg?resize=300%2C330&ssl=1"
+],
+"eans": [
+[
+"7702544015429",
+"Gran Union Pepinillo de Vinagre",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/pepinillo-agridulce/",
+"name": "Pepinillo Agridulce Entero",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/06/Tabla_Nutricional_Pepinillos.jpg?resize=300%2C329&ssl=1"
+],
+"eans": [
+[
+"7702544016280",
+"Pepinillos GRANUNION agridulces enteros (160  gr)",
+true,
+true,
+0
+],
+[
+"7702544017287",
+"Pepinillos Granunión Rodajas Agridulce 250 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/aceituna-manzanilla/",
+"name": "Aceituna Manzanilla",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/TablaPesosAceitunaManzanillaDeshuesada-1.jpg?resize=640%2C58&ssl=1"
+],
+"eans": [
+[
+"7702544000289",
+"Aceituna Gran Union Manzanilla 250 g",
+true,
+true,
+1
+],
+[
+"7702544000142",
+"ACEITUNAS MANZANILLA GRAN UNION 125 GR",
+true,
+true,
+0
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/aceituna-manzanilla/",
+"name": "Aceituna Manzanilla",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/TablaNutricionalAceitunaManzanillaDeshuesada.jpg?resize=273%2C300&ssl=1"
+],
+"eans": [
+[
+"7702544000289",
+"Aceituna Gran Union Manzanilla 250 g",
+true,
+true,
+1
+],
+[
+"7702544000142",
+"ACEITUNAS MANZANILLA GRAN UNION 125 GR",
+true,
+true,
+0
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/aceituna-rellena/",
+"name": "Aceituna Rellena",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Pesos_Aceituna_Rellena.jpg?resize=300%2C28&ssl=1"
+],
+"eans": [
+[
+"7702544001149",
+"Aceitunas Rellenas Granunión  125 g",
+true,
+true,
+1
+],
+[
+"7702544001286",
+"Aceituna Gran Union Rellena 250 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/aceituna-rellena/",
+"name": "Aceituna Rellena",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Nutricional_Aceituna_Rellena.jpg?resize=272%2C300&ssl=1"
+],
+"eans": [
+[
+"7702544001149",
+"Aceitunas Rellenas Granunión  125 g",
+true,
+true,
+1
+],
+[
+"7702544001286",
+"Aceituna Gran Union Rellena 250 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/alcaparras/",
+"name": "Alcaparras",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Pesos_Alcaparras.jpg?resize=640%2C66&ssl=1"
+],
+"eans": [
+[
+"7702544010141",
+"Alcaparra Gran Union 125 g Alcaparra Gran Union",
+true,
+true,
+1
+],
+[
+"7702544010288",
+"Alcaparra Gran Union 250 g",
+true,
+true,
+1
+],
+[
+"7702544010424",
+"Gran Union Alcaparras",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/alcaparras/",
+"name": "Alcaparras",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Nutricional_Alcaparras.jpg?resize=273%2C300&ssl=1"
+],
+"eans": [
+[
+"7702544010141",
+"Alcaparra Gran Union 125 g Alcaparra Gran Union",
+true,
+true,
+1
+],
+[
+"7702544010288",
+"Alcaparra Gran Union 250 g",
+true,
+true,
+1
+],
+[
+"7702544010424",
+"Gran Union Alcaparras",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/cebollita-blanca/",
+"name": "Cebollita Blanca",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Pesos_Cebollita_Blanca.jpg?resize=637%2C70&ssl=1"
+],
+"eans": [
+[
+"7702544020287",
+"Cebollitas Gran Unión Blanca 250 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/cebollita-blanca/",
+"name": "Cebollita Blanca",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Nutricional_Cebollita_Blanca.jpg?resize=411%2C453&ssl=1"
+],
+"eans": [
+[
+"7702544020287",
+"Cebollitas Gran Unión Blanca 250 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/arveja-con-zanahoria/",
+"name": "Arveja con Zanahoria",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Pesos_Arveja_Zanahoria.jpg?resize=514%2C69&ssl=1"
+],
+"eans": [
+[
+"7702544091492",
+"Arveja Con Zanahoria Gran Union x580 g",
+true,
+true,
+1
+],
+[
+"7702544091201",
+"Arveja Zanahoria Gran Unión 190 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/arveja-con-zanahoria/",
+"name": "Arveja con Zanahoria",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Nutricional_Arveja_Zanahoria.jpg?resize=408%2C452&ssl=1"
+],
+"eans": [
+[
+"7702544091492",
+"Arveja Con Zanahoria Gran Union x580 g",
+true,
+true,
+1
+],
+[
+"7702544091201",
+"Arveja Zanahoria Gran Unión 190 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/mix-vegetales/",
+"name": "Mix de Vegetales",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Pesos_Mix_Vegetales.jpg?resize=449%2C71&ssl=1"
+],
+"eans": [
+[
+"7702544095193",
+"Mix De Vegetales Granunión 190 g",
+true,
+true,
+1
+],
+[
+"7702544095322",
+"Mix De Vegetales Granunion x 300 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/mix-vegetales/",
+"name": "Mix de Vegetales",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Nutricional_Mix_Vegetakes.jpg?resize=410%2C451&ssl=1"
+],
+"eans": [
+[
+"7702544095193",
+"Mix De Vegetales Granunión 190 g",
+true,
+true,
+1
+],
+[
+"7702544095322",
+"Mix De Vegetales Granunion x 300 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/maiz-tierno/",
+"name": "Maíz Tierno",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Pesos_Maiz_Tierno.jpg?resize=448%2C68&ssl=1"
+],
+"eans": [
+[
+"7702544205202",
+"Maíz Tierno Granunión 190 g",
+true,
+true,
+1
+],
+[
+"7702544561957",
+"Maiz Tierno Granunion x 300 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/maiz-tierno/",
+"name": "Maíz Tierno",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Nutricional_Maiz_Tierno.jpg?resize=407%2C450&ssl=1"
+],
+"eans": [
+[
+"7702544205202",
+"Maíz Tierno Granunión 190 g",
+true,
+true,
+1
+],
+[
+"7702544561957",
+"Maiz Tierno Granunion x 300 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/cereza-marrasquino/",
+"name": "Cereza Marrasquino",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Pesos_Cereza.jpg?resize=640%2C63&ssl=1"
+],
+"eans": [
+[
+"7702544050284",
+"Cerezas Gran Unión Marrasquino 250 g",
+true,
+true,
+1
+],
+[
+"7702544050147",
+"Cerezas Gran Unión Marrasquino 125 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/cereza-marrasquino/",
+"name": "Cereza Marrasquino",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Nutricional_Cereza.jpg?resize=273%2C300&ssl=1"
+],
+"eans": [
+[
+"7702544050284",
+"Cerezas Gran Unión Marrasquino 250 g",
+true,
+true,
+1
+],
+[
+"7702544050147",
+"Cerezas Gran Unión Marrasquino 125 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/cebollita-roja/",
+"name": "Cebollita Roja",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Pesos_Cebollitas_Rojas.jpg?resize=603%2C72&ssl=1"
+],
+"eans": [
+[
+"7702544021284",
+"Cebollitas Roja Granunión  250 g",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "granunion.com",
+"page": "https://granunion.com/producto/cebollita-roja/",
+"name": "Cebollita Roja",
+"pics": [
+"https://i0.wp.com/granunion.com/wp-content/uploads/2024/07/Tabla_Nutricional_Cebollitas_Rojas.jpg?resize=440%2C453&ssl=1"
+],
+"eans": [
+[
+"7702544021284",
+"Cebollitas Roja Granunión  250 g",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "fazan.com.co",
+"page": "https://fazan.com.co/producto/salchichon-cervecero/",
+"name": "Salchichón Cervecero",
+"pics": [
+"https://fazan.com.co/wp-content/uploads/2024/07/Tabla-Salchichon-Cervecero.png"
+],
+"eans": [
+[
+"7707346660600",
+"Salchichon Cervecero fazán 750  gr",
+true,
+true,
+0
+],
+[
+"7707346660815",
+"Salchichon Cervecero Faizan 1500 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "fazan.com.co",
+"page": "https://fazan.com.co/producto/chorizo-con-ternera/",
+"name": "Chorizo con ternera",
+"pics": [
+"https://fazan.com.co/wp-content/uploads/2024/07/Tabla-Nutricional-Chorizo-con-Ternera.png"
+],
+"eans": [
+[
+"7707346661867",
+"Chorizo con Ternera Faizan 440 g 8 Und",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "fazan.com.co",
+"page": "https://fazan.com.co/producto/salchicha-desayuno-premium/",
+"name": "Salchicha Desayuno Premium",
+"pics": [
+"https://fazan.com.co/wp-content/uploads/2024/07/Tabla-Nutricional-Salchicha-Desayuno-Premium.png"
+],
+"eans": [
+[
+"7707346669696",
+"Salchicha fazán desayuno premium (240  gr)",
+true,
+true,
+0
+],
+[
+"7707346669696",
+"Salchicha fazán desayuno premium (240  gr)",
+true,
+true,
+0
+]
+]
+},
+{
+"site": "fazan.com.co",
+"page": "https://fazan.com.co/producto/salchichon-cervecerito-premium/",
+"name": "Salchichón Cervecerito Premium",
+"pics": [
+"https://fazan.com.co/wp-content/uploads/2024/07/Tabla-Nutricional-Cervecerito.png"
+],
+"eans": [
+[
+"7707346669832",
+"Salchichon Premium Cervecerito fazán 300  gr",
+true,
+true,
+0
+]
+]
+},
+{
+"site": "fazan.com.co",
+"page": "https://fazan.com.co/producto/salchichon-cervecerito-premium/",
+"name": "Salchichón Cervecerito Premium",
+"pics": [
+"https://fazan.com.co/wp-content/uploads/2025/04/Tabla-de-picada-de-Salchichon-Cervecero.jpg"
+],
+"eans": [
+[
+"7707346669832",
+"Salchichon Premium Cervecerito fazán 300  gr",
+true,
+true,
+0
+]
+]
+},
+{
+"site": "fazan.com.co",
+"page": "https://fazan.com.co/producto/chorizo-de-cerdo/",
+"name": "Chorizo de cerdo",
+"pics": [
+"https://fazan.com.co/wp-content/uploads/2024/07/Tabla-Nutricional-Chorizo-de-cerdo.png"
+],
+"eans": [
+[
+"7707346660587",
+"Chorizo fazán de cerdo (250  gr)",
+true,
+true,
+0
+],
+[
+"7707346660945",
+"Chorizo de Cerdo Fazan 400 g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "fazan.com.co",
+"page": "https://fazan.com.co/producto/hamburguesa/",
+"name": "Hamburguesa",
+"pics": [
+"https://fazan.com.co/wp-content/uploads/2024/08/Tabla-Nutricional-Hamburguesa-hogar.png"
+],
+"eans": [
+[
+"7707346660709",
+"Hamburguesa Faizan 450 g 5 Unds",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "fazan.com.co",
+"page": "https://fazan.com.co/producto/hamburguesa/",
+"name": "Hamburguesa",
+"pics": [
+"https://fazan.com.co/wp-content/uploads/2024/07/Tabla-Nutricional-Hamburguesa.png"
+],
+"eans": [
+[
+"7707346660709",
+"Hamburguesa Faizan 450 g 5 Unds",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "bucatti.co",
+"page": "https://bucatti.co/producto/salsa-pannarosa/",
+"name": "Salsa Salsa PannaRosa",
+"pics": [
+"https://bucatti.co/wp-content/uploads/2024/12/TABLAS-WEB-BUCATTI_PANNAROSA-240G.png"
+],
+"eans": [
+[
+"7702020784429",
+"SALSA BUCATTI 480G PANNAROSA",
+true,
+true,
+0
+]
+]
+},
+{
+"site": "bucatti.co",
+"page": "https://bucatti.co/producto/salsa-arrabbiata/",
+"name": "Salsa Salsa Arrabbiata",
+"pics": [
+"https://bucatti.co/wp-content/uploads/2024/12/TABLAS-WEB-BUCATTI_ARRABIATA-240G.png"
+],
+"eans": [
+[
+"7702020080767",
+"SALSA BUCATTI 240G ARRABBIATA",
+true,
+false,
+3
+]
+]
+},
+{
+"site": "castanuela.com.co",
+"page": "https://castanuela.com.co/products/snack-maranon-tostado-30g",
+"name": "Frutos Secos Tostados Marañón 30 g – Snack Sin Sal ni Aceite",
+"pics": [
+"https://castanuela.com.co/cdn/shop/files/TABLA_NUTRICIONAL_-_MARANON_TOSTADA-01.png?v=1774467372&width=1200"
+],
+"eans": [
+[
+"7708237483414",
+"Frutos Secos Tostados · Marañón 30 g – Snack Sin Sal ni Aceite",
+true,
+false,
+1
+],
+[
+"7708237483988",
+"Frutos Secos Tostados · Marañón 112 g – Snack Sin Sal ni Aceite",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "castanuela.com.co",
+"page": "https://castanuela.com.co/products/barra-almendras-datiles-canela-60g",
+"name": "Barra Energética de Dátiles y Almendras Canela 60 g – Sin Azúcar",
+"pics": [
+"https://castanuela.com.co/cdn/shop/files/TABLA_NUTRICIONAL_-_BARRA_CANELA-01.png?v=1774023237&width=1200"
+],
+"eans": [
+[
+"7708237483780",
+"Barra Energética de Dátiles y Almendras Canela 60 g – Sin Azúcar",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "castanuela.com.co",
+"page": "https://castanuela.com.co/products/snack-macadamias-tostadas-30g",
+"name": "Frutos Secos Tostados Macadamia 30 g – Snack Sin Sal ni Aceite",
+"pics": [
+"https://castanuela.com.co/cdn/shop/files/TABLA_NUTRICIONAL_-_MACADAMIA_TOSTADA_X30G-01.png?v=1774466412&width=1200"
+],
+"eans": [
+[
+"7708237483803",
+"Frutos Secos Tostados · Macadamia 30 g – Snack Sin Sal ni Aceite",
+true,
+false,
+1
+],
+[
+"7708237483360",
+"Frutos Secos Tostados · Macadamia 112 g – Snack Sin Sal ni Aceite",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "castanuela.com.co",
+"page": "https://castanuela.com.co/products/barra-almendras-datiles-cafe-60g",
+"name": "Barra Energética de Dátiles y Almendras Café 60 g – Sin Azúcar",
+"pics": [
+"https://castanuela.com.co/cdn/shop/files/TABLA_NUTRICIONAL_-_BARRA_CAFE-01.png?v=1774025661&width=1200"
+],
+"eans": [
+[
+"7708237483902",
+"Barra Energética de Dátiles y Almendras Café 60 g – Sin Azúcar",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "castanuela.com.co",
+"page": "https://castanuela.com.co/products/barra-almendras-datiles-cacao-60g",
+"name": "Barra Energética de Dátiles y Almendras Cacao 60 g – Sin Azúcar",
+"pics": [
+"https://castanuela.com.co/cdn/shop/files/TABLA_NUTRICIONAL_-_BARRA_CACAO-01.png?v=1774023404&width=1200"
+],
+"eans": [
+[
+"7708237483391",
+"Barra Energética de Dátiles y Almendras Cacao 60 g – Sin Azúcar",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "mama-ia.com",
+"page": "https://mama-ia.com/productos/mini-brownie-chocolate/",
+"name": "Mini Brownie Chocolate",
+"pics": [
+"https://mama-ia.com/wp-content/uploads/2025/09/tabla-nutricional-doypack-chocolate.png"
+],
+"eans": [
+[
+"7702020101639",
+"Brownie MAMAIA mini chocolate (180  gr)",
+true,
+false,
+5
+],
+[
+"7702020101691",
+"Brownie MAMAIA mini M&M chocolate (180 gr)",
+true,
+false,
+3
+]
+]
+},
+{
+"site": "mama-ia.com",
+"page": "https://mama-ia.com/productos/brownie-mms/",
+"name": "Brownie m&m’s",
+"pics": [
+"https://mama-ia.com/wp-content/uploads/2025/08/tabla-nutricional-mym.png"
+],
+"eans": [
+[
+"7702256020001",
+"Brownie Mama Ia",
+true,
+false,
+0
+],
+[
+"7702256012518",
+"Brownie MAMAIA  (140  gr)",
+true,
+false,
+0
+],
+[
+"7702256016318",
+"Brownie MAMAIA  (170  gr)",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "mama-ia.com",
+"page": "https://mama-ia.com/productos/brownie-azucar/",
+"name": "Brownie Azúcar",
+"pics": [
+"https://mama-ia.com/wp-content/uploads/2025/08/tabla-nutricional-azucar.png"
+],
+"eans": [
+[
+"7702256011108",
+"Brownie MAMAIA x6und azúcar (320  gr)",
+true,
+true,
+0
+]
+]
+},
+{
+"site": "mama-ia.com",
+"page": "https://mama-ia.com/productos/brownie-arequipe/",
+"name": "Brownie Arequipe",
+"pics": [
+"https://mama-ia.com/wp-content/uploads/2025/08/tabla-nutricional-arequipe-70.png"
+],
+"eans": [
+[
+"7702256012105",
+"Brownie MAMAIA x6und arequipe (420  gr)",
+true,
+true,
+0
+],
+[
+"7702256012303",
+"Brownie MAMAIA arequipe (300  gr)",
+true,
+false,
+2
+]
+]
+},
+{
+"site": "mama-ia.com",
+"page": "https://mama-ia.com/productos/brownie-arequipe/",
+"name": "Brownie Arequipe",
+"pics": [
+"https://mama-ia.com/wp-content/uploads/2025/08/informacion-nutricional-100g.png"
+],
+"eans": [
+[
+"7702256012105",
+"Brownie MAMAIA x6und arequipe (420  gr)",
+true,
+true,
+0
+],
+[
+"7702256012303",
+"Brownie MAMAIA arequipe (300  gr)",
+true,
+false,
+2
+]
+]
+},
+{
+"site": "www.globalgourmetmarket.com",
+"page": "https://www.globalgourmetmarket.com/products/kimuchi-no-moto-base-para-kimchi-190-gr",
+"name": "Kimuchi No Moto Base para Kimchi 190 gr",
+"pics": [
+"https://www.globalgourmetmarket.com/cdn/shop/files/TablanutricionalKimuchiNoMoto.jpg?v=1715870638&width=1946"
+],
+"eans": [
+[
+"4902880063099",
+"Kimuchi No Moto Base para Kimchi 1200 g",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/base-de-maranones-90g",
+"name": "Base de Marañones 90g",
+"pics": [
+"https://krima.com.co/cdn/shop/files/Tabla_Maranones_fa2fcd88-a429-4355-8d62-0f8c802789f6.jpg?v=1760449653"
+],
+"eans": [
+[
+"7708379366439",
+"Base de Marañones 90g",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/base-de-maranones-90g",
+"name": "Base de Marañones 90g",
+"pics": [
+"https://krima.com.co/cdn/shop/files/TABLA_COMP_MARANONES.png?v=1760198635&width=3000"
+],
+"eans": [
+[
+"7708379366439",
+"Base de Marañones 90g",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/krima-esparcible-de-almendras-everything-bagel",
+"name": "Queso Crema de Almendras Krimy Everything Bagel 170g",
+"pics": [
+"https://krima.com.co/cdn/shop/files/WhatsApp_Image_2026-10-08_at_12.08.52_1.jpg?v=1791479651&width=2000"
+],
+"eans": [
+[
+"7709692204224",
+"Queso Crema de Almendras Krimy Everything Bagel 170g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/krima-esparcible-de-almendras-everything-bagel",
+"name": "Queso Crema de Almendras Krimy Everything Bagel 170g",
+"pics": [
+"https://krima.com.co/cdn/shop/files/tabla-comparativo-bagel.jpg?v=1774541108"
+],
+"eans": [
+[
+"7709692204224",
+"Queso Crema de Almendras Krimy Everything Bagel 170g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/base-de-almendras-te-matcha-90g",
+"name": "Base de Almendras & Té Matcha 90g",
+"pics": [
+"https://krima.com.co/cdn/shop/files/Matcha3_e193e6f0-6b2e-430b-82d5-b0c77bfc2410.webp?v=1771954984&width=2000"
+],
+"eans": [
+[
+"7708379366217",
+"Base de Almendras & Té Matcha 90g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/leche-de-almendra-coco-1kg",
+"name": "Base Almendra Coco 1kg",
+"pics": [
+"https://krima.com.co/cdn/shop/files/BaseCoco1Kg.png?v=1774540294&width=2000"
+],
+"eans": [
+[
+"7708950751388",
+"Base Almendra Coco 1kg",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/leche-de-almendra-coco-1kg",
+"name": "Base Almendra Coco 1kg",
+"pics": [
+"https://krima.com.co/cdn/shop/files/TABLA_COMPARATIVA.png?v=1742325425&width=3000"
+],
+"eans": [
+[
+"7708950751388",
+"Base Almendra Coco 1kg",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/base-de-maranones-200g",
+"name": "Base de Marañones 200g",
+"pics": [
+"https://krima.com.co/cdn/shop/files/BaseMaranon200g.png?v=1774539703&width=2000"
+],
+"eans": [
+[
+"7708379366026",
+"Base de Marañones 200g",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/base-de-maranones-200g",
+"name": "Base de Marañones 200g",
+"pics": [
+"https://krima.com.co/cdn/shop/files/maranon_200_g.webp?v=1790356610&width=2000"
+],
+"eans": [
+[
+"7708379366026",
+"Base de Marañones 200g",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/base-maranones-1kg",
+"name": "Base Marañones 1kg",
+"pics": [
+"https://krima.com.co/cdn/shop/files/BaseMaranon1Kg.png?v=1774540004&width=2000"
+],
+"eans": [
+[
+"7708379366194",
+"Base Marañones 1kg",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/base-maranones-1kg",
+"name": "Base Marañones 1kg",
+"pics": [
+"https://krima.com.co/cdn/shop/files/carrusel_maranones-10.webp?v=1790349531&width=2000"
+],
+"eans": [
+[
+"7708379366194",
+"Base Marañones 1kg",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/crunchy-spread-maranon",
+"name": "Crunchy Spread Marañón 200 grs",
+"pics": [
+"https://krima.com.co/cdn/shop/files/Tabla_Original.jpg?v=1774567680"
+],
+"eans": [
+[
+"7708379366828",
+"Crunchy Spread Marañón 200 grs",
+false,
+true,
+1
+],
+[
+"7708379366392",
+"Crunchy Spread Marañón 370 grs",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/queso-crema-de-almendras-italiano-200g",
+"name": "Queso Crema de Almendras Krimy Italiano 170g",
+"pics": [
+"https://krima.com.co/cdn/shop/files/WhatsApp_Image_2026-10-08_at_12.08.52.jpg?v=1791479660&width=2000"
+],
+"eans": [
+[
+"7709692204279",
+"Queso Crema de Almendras Krimy Italiano 170g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/queso-crema-de-almendras-italiano-200g",
+"name": "Queso Crema de Almendras Krimy Italiano 170g",
+"pics": [
+"https://krima.com.co/cdn/shop/files/tabla-comparativo-italiano.jpg?v=1774541161"
+],
+"eans": [
+[
+"7709692204279",
+"Queso Crema de Almendras Krimy Italiano 170g",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/crunchy-spread-canela-copia",
+"name": "Crunchy Spread Marañón Canela 370 grs",
+"pics": [
+"https://krima.com.co/cdn/shop/files/Tabla_Cinnamon.jpg?v=1774567630"
+],
+"eans": [
+[
+"7709997687005",
+"Crunchy Spread Marañón Canela 370 grs",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "krima.com.co",
+"page": "https://krima.com.co/products/crunchy-spread-canela-copia",
+"name": "Crunchy Spread Marañón Canela 370 grs",
+"pics": [
+"https://krima.com.co/cdn/shop/files/Crunchy_cinnamon_370-_Back.png?v=1774567071&width=2000"
+],
+"eans": [
+[
+"7709997687005",
+"Crunchy Spread Marañón Canela 370 grs",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "www.milo.com.co",
+"page": "https://www.milo.com.co/productos/milo-cajita-menos-azucar",
+"name": "MILO® EN CAJITA MENOS AZÚCARES",
+"pics": [
+"https://www.milo.com.co/sites/default/files/2022-10/7702024238409_3.webp"
+],
+"eans": [
+[
+"7702024238409",
+"Leche malteada MILO menos azúcares cajita (180  ml)",
+true,
+false,
+4
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/yoghurt-griego/yoghurt-griego-frutos-rojos-150g/",
+"name": "Yoghurt Griego Frutos Rojos 150g – Pasco",
+"pics": [
+"https://cdn-ileokno.nitrocdn.com/BqRQbIPjtktUsKOPpkEZmVTvjVzqtreZ/assets/images/optimized/rev-9e8e66e/pasco.com.co/wp-content/uploads/2026/05/1Griego-mora-170g-Tabla-Nutricional-1.png"
+],
+"eans": [
+[
+"7702247012381",
+"YOGURT GRIEGO FRUTOS ROJOS VAS PASCO 96.62 ml",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "pasco.com.co",
+"page": "https://pasco.com.co/products/queso/queso-light-multiempaque-40g-x-6-unidades/",
+"name": "Queso Light Multiempaque 40g x 6 unidades – Pasco",
+"pics": [
+"https://cdn-ileokno.nitrocdn.com/BqRQbIPjtktUsKOPpkEZmVTvjVzqtreZ/assets/images/optimized/rev-9e8e66e/pasco.com.co/wp-content/uploads/2026/05/1Queso-mozarella-paquete-Tabla-nuticional.png"
+],
+"eans": [
+[
+"7702247000135",
+"Queso Pasco light x6und x240g",
+true,
+false,
+3
+]
+]
+},
+{
+"site": "elzarzal.com",
+"page": "https://elzarzal.com/producto/leche-entera-uht-x-1100-paq-x-6-6600-grs/",
+"name": "Leche entera UHT Superlitro 1.100 ml x 6",
+"pics": [
+"https://elzarzal.com/wp-content/uploads/2020/03/TABLA-UHT1.1.jpg.webp"
+],
+"eans": [
+[
+"7703022630011",
+"Leche Entera El Zarzal x6 Und x900ml",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/6-pack-uau-ditos-sabor-caramelo",
+"name": "6 Pack UAU Ditos sabor caramelo 60gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/Tabla_b09389f9-8616-48f2-be84-3831b3d85406.png?v=1776778987"
+],
+"eans": [
+[
+"7709445467401",
+"Pasabocas Uau! Ditos Caramelo 6Und 60g",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/6-pack-mini-galletas-sabor-chocolate",
+"name": "6 Pack mini galletas sabor Chocolate 180gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/MiniGalletasChocolateBACK.png?v=1756215116"
+],
+"eans": [
+[
+"7709445467425",
+"Mini galletas chocolate 30gr UAU",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/6-pack-mini-galletas-sabor-chocolate",
+"name": "6 Pack mini galletas sabor Chocolate 180gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/MiniGalletasChocolateTABLA.png?v=1756215116"
+],
+"eans": [
+[
+"7709445467425",
+"Mini galletas chocolate 30gr UAU",
+true,
+false,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/3-pack-platano-verde-lima-limon",
+"name": "3 Pack Plátano Verde Lima Limón 300gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PVLLBACK.png?v=1739307672"
+],
+"eans": [
+[
+"7709263021915",
+"Plátano Verde Lima Limón x25Gr x6 Unidades Monte Rojo",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/3-pack-platano-verde-lima-limon",
+"name": "3 Pack Plátano Verde Lima Limón 300gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PVLLTABLANUT.png?v=1739307619"
+],
+"eans": [
+[
+"7709263021915",
+"Plátano Verde Lima Limón x25Gr x6 Unidades Monte Rojo",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/3-pack-papas-bbq-dulce",
+"name": "3 Pack Papas BBQ Dulce 300 gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/PBD_TB_5a07c465-86fe-406e-9531-b2ed48bfed1b.png?v=1772741225"
+],
+"eans": [
+[
+"7709622165953",
+"Papas BBQ Dulce x100Gr Monte Rojo",
+true,
+false,
+0
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/6-pack-mini-galletas-frutos-rojos",
+"name": "6 Pack mini galletas sabor Frutos Rojos 180gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/Mini_Galletas_Frutos_Rojos_BACK.png?v=1756215213"
+],
+"eans": [
+[
+"7709445467470",
+"Mini galletas frutos rojos 30gr UAU",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/6-pack-mini-galletas-frutos-rojos",
+"name": "6 Pack mini galletas sabor Frutos Rojos 180gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/Mini_Galletas_Frutos_Rojos_TABLA.png?v=1756215213"
+],
+"eans": [
+[
+"7709445467470",
+"Mini galletas frutos rojos 30gr UAU",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/6-pack-cornitos-picantes",
+"name": "6 Pack Cornitos Picantes 162gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/COP27_7709435033982_2.png?v=1744044473"
+],
+"eans": [
+[
+"7709435033906",
+"SNACKS CORNITOS PICANTES 200G",
+true,
+false,
+3
+],
+[
+"7709435033982",
+"Monte Rojo Cornitos Picantes Bolsa 27 G",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/6-pack-cornitos-picantes",
+"name": "6 Pack Cornitos Picantes 162gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/COP27_7709435033982_3.png?v=1744044473"
+],
+"eans": [
+[
+"7709435033906",
+"SNACKS CORNITOS PICANTES 200G",
+true,
+false,
+3
+],
+[
+"7709435033982",
+"Monte Rojo Cornitos Picantes Bolsa 27 G",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/1-pack-nachos-sal-marina",
+"name": "1 Pack Nachos Sal Marina 140 gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/NSM_BACK_5b67fce9-f6af-4fb1-ab56-c3085f254523.png?v=1739479239"
+],
+"eans": [
+[
+"7709990576863",
+"500gr Nachos Sal Marina",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/1-pack-nachos-sal-marina",
+"name": "1 Pack Nachos Sal Marina 140 gr",
+"pics": [
+"https://monterojo.co/cdn/shop/files/NSM_TABLA_NUT_62c73c1a-bfae-48f6-a533-13123b93be05.png?v=1739479239"
+],
+"eans": [
+[
+"7709990576863",
+"500gr Nachos Sal Marina",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "monterojo.co",
+"page": "https://monterojo.co/products/1-pack-papas-miel-mostaza",
+"name": "1 Pack Papas Miel Mostaza 100 gr MonteRojo",
+"pics": [
+"https://monterojo.co/cdn/shop/files/Tabla_9b28f597-68b2-4e98-8e83-89896c67097d.png?v=1772747893"
+],
+"eans": [
+[
+"7707699953404",
+"Papas Monterojo Miel Mostaza 100g",
+true,
+false,
+2
+]
+]
+},
+{
+"site": "mccain.com.co",
+"page": "https://mccain.com.co/para-tu-casa-categoria/productos/rusticas/",
+"name": "Rústicas",
+"pics": [
+"https://mccain.com.co/wp-content/uploads/2024/03/TN-Rusticas.png"
+],
+"eans": [
+[
+"7707203359852",
+"Papa rustica  MC CAIN 1000  gr",
+true,
+false,
+3
+],
+[
+"7707203357391",
+"Papa Rústica Mc Cain x 500Gr",
+true,
+false,
+2
+]
+]
+},
+{
+"site": "mccain.com.co",
+"page": "https://mccain.com.co/para-tu-casa-categoria/productos/airfryer/",
+"name": "Airfryer",
+"pics": [
+"https://mccain.com.co/wp-content/uploads/2024/02/Tabla-Nutricional-Airfryer.png"
+],
+"eans": [
+[
+"7707203352624",
+"Papa Airfryer Mccain X 500 G",
+true,
+true,
+1
+]
+]
+},
+{
+"site": "www.alcaguete.com",
+"page": "https://www.alcaguete.com/products/granola-vainilla-canela",
+"name": "Granola con proteína sabor Vainilla Canela 250 grm",
+"pics": [
+"https://www.alcaguete.com/cdn/shop/files/GRANOLAVAINILLA250g_4.png?v=1790621336&width=1946"
+],
+"eans": [
+[
+"7702079000013",
+"Granola Alcaguete Vainilla Canela Proteína x600g",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "www.alcaguete.com",
+"page": "https://www.alcaguete.com/products/granola-vainilla-canela",
+"name": "Granola con proteína sabor Vainilla Canela 250 grm",
+"pics": [
+"https://www.alcaguete.com/cdn/shop/files/GRANOLAVAINILLA250g_3.png?v=1790621336&width=1946"
+],
+"eans": [
+[
+"7702079000013",
+"Granola Alcaguete Vainilla Canela Proteína x600g",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "www.alcaguete.com",
+"page": "https://www.alcaguete.com/products/granola-chocolate-250-grm",
+"name": "Granola con proteína sabor chocolate 250 grm",
+"pics": [
+"https://www.alcaguete.com/cdn/shop/files/GRANOLACHOCOLATE250g_4.png?v=1790621267&width=1946"
+],
+"eans": [
+[
+"7702079002253",
+"Granola Alcaguete Chocolate Proteína x600g",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "www.alcaguete.com",
+"page": "https://www.alcaguete.com/products/granola-chocolate-250-grm",
+"name": "Granola con proteína sabor chocolate 250 grm",
+"pics": [
+"https://www.alcaguete.com/cdn/shop/files/GRANOLACHOCOLATE250g_3.png?v=1790621266&width=1946"
+],
+"eans": [
+[
+"7702079002253",
+"Granola Alcaguete Chocolate Proteína x600g",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "www.alcaguete.com",
+"page": "https://www.alcaguete.com/products/granola-frutos-rojos-250-grm",
+"name": "Granola con proteína sabor Frutos rojos 250 grm",
+"pics": [
+"https://www.alcaguete.com/cdn/shop/files/GRANOLAFRUTOSROJOS250g_4.png?v=1790621295&width=1946"
+],
+"eans": [
+[
+"7702079300007",
+"Granola Alcaguete Frutos Rojos Proteína x600g",
+false,
+true,
+1
+]
+]
+},
+{
+"site": "www.alcaguete.com",
+"page": "https://www.alcaguete.com/products/granola-frutos-rojos-250-grm",
+"name": "Granola con proteína sabor Frutos rojos 250 grm",
+"pics": [
+"https://www.alcaguete.com/cdn/shop/files/GRANOLAFRUTOSROJOS250g_3.png?v=1790621296&width=1946"
+],
+"eans": [
+[
+"7702079300007",
+"Granola Alcaguete Frutos Rojos Proteína x600g",
+false,
+true,
+1
 ]
 ]
 }
