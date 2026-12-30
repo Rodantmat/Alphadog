@@ -241,6 +241,21 @@
 - History: p_strict restored from x2_legs.p_mkt, 11-22..12-29: x2_strict_price 207,617 rows, x2_final2_price 38,821 rows; check: 0 missing, 0 different. Backups x2_repair11_strict_bak, x2_repair11_f2price_bak. Undo: repair/cleanup_rollback.sql (run by date ranges; the one-shot update of the big table is too slow).
 - First live use: P3 of 12-30. Expect price_used = price_available in x2_daily_final2 for UD and PP.
 
+## 12-29 graded by itself 11:46 UTC (grading step works): 16 slips, 5 won, -0.69 at 1 (PP 0/5 -5.00, UD 3/6 +1.62, Fliff 2/5 +2.69). Two test nights -7.57 on 24. Accumulated held at 0.
+## ONESIDE12/13 - done 12-30. One-sided sportsbook prices (fanatics steals+blocks Over only; Over-only alternate ladders, 9 books), which the legs builder drops. NO GAIN.
+- Runs 52757819526 (leg) and 52760709028 (slip). Rules written first (oneside/STATE.md), 2 leg hypotheses, 2 slip variants.
+- Leg level: alternates beat our number on log loss in all three seasons (core +61e-4, combo +84e-4 joint v recalibrated baseline; price t 27-29, baseline t 10). Steals+blocks: 26-27 only, joint +16e-4 [-1.3,+31.5]; not proven.
+- Slip level, live pool, 454-456 slates to 11-21. B = joint number on those legs, C = drop those legs:
+  UD 2-pick: 24-25 B +2.8 C +2.1; 25-26 B -4.3 [-8.0,-1.1] C +0.2; 26-27 B -0.2 C -2.5. UD 4-flex all: A +17.6 B +15.4 C +18.4; B-A -2.2 [-6.5,+1.6], C-A +0.8 [-4.4,+5.4].
+  PP 3-power all: A +8.8 B +4.0 C +9.0; B-A -4.7 [-8.1,-1.3], C-A +0.2 [-1.7,+2.0].
+- Why: only 5.6% of UD and 1.5% of PP live top-10 legs have such a price; more accurate on average, but it brings in worse picks (same as PERMOD11). Keep the current code.
+- Limit: slip step stops 11-21 (later stored scores lacked prices), so fanatics steals+blocks is hardly tested at slip level. Reopen only with 60+ more days.
+- Side check, UD live top 10 this season, leg ROI: quarter/half legs n 151: to 11-21 +24.8 (se 17), from 11-22 +1.1 (se 8.7). No fault. Priced full-game legs from 11-22 were chosen WITHOUT the price (-19.3, se 10.5): the fault repaired 12-29.
+- Fact: the odds source lists player_points_q1 / rebounds_q1 / assists_q1; not requested by us. No period price on any leg. Never bought. -> backlog 66.
+## RANK12 (PrizePicks part) - done 12-30. NO CHANGE. Leg ROI by rank, regular lines, stored p_win: 24-25 top 10 +0.1/+3.6/+0.4 (ranks 1-3/4-6/7-10), 11-20 -1.6/-2.7; 25-26 +5.7/+4.9/+5.7 v -0.2/-1.2; 26-27 -2.1/+1.7/-0.6 v +6.7/+8.0 (se 5-7).
+- This season's inversion is not in the two large seasons and is within noise; part of it was built without prices (from 11-22). Keep ranks 1-10. Fliff: raw pool only looked at, not the live rule, so no conclusion.
+- QUERY TRAP: x2_final2_v has null p_win rows; ORDER BY ... DESC puts them first. Always filter p_win>0 and p_win<1.
+
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
 2 POOL11 hierarchical pooling of residual edge; which live sets are real; when to retire or scale a set - CLOSED (no ranking gain; pause rule PAPER, needs owner)
@@ -305,5 +320,7 @@
 61. REPEAT11 repeat picks, and last pick won or lost - CLOSED (no gain)
 62. AGREE11 two rankers agree - CLOSED (no gain)
 63. PRICEGAP12 on legs with a sportsbook price: does our probability still add once the price is known, per season and app; and does it add more where the books are wide or few? If not, rank priced legs by price and unpriced by model (search notes first) - CLOSED: mix right; missing price costs about 2.5 pts a leg (NOPRICE13)
-64. RANK12 edge by single rank 1..20 for PP and Fliff live rankers, 26-27, against UD's shape - OPEN (search notes first)
+64. RANK12 PrizePicks part CLOSED (no change); Fliff with its live rule - OPEN
 65. NEARMISS12 legs lost by exactly half a point: share by stat and app against expected, to find stats where our line or push handling is biased - OPEN (search notes first)
+66. PERIODPRICE quarter-1 sportsbook prices (points, rebounds, assists): look first whether books return them (up to 3 credits a game), then record forward; up to ~24 credits on an 8-game night. No history in our DB. - needs owner OK (shared credits)
+67. ONESIDE12/13 one-sided prices - CLOSED (no gain)
