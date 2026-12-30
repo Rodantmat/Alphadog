@@ -224,6 +224,10 @@
 - Ranks 1-7 vs 8-20: edge +3.0 vs +0.8, diff +2.2 [-0.4,+4.7], positive in all 3 seasons but fails the 98.3% interval. No winner's curse at our top. In line with DEPTH11 (depth stays 10).
 - Reading: arXiv 2612.08019 (tennis): recalibration fixes levels, not ranking; the model adds little once the price is known near the start; ROI falls with edge size. arXiv 2605.16066 (football): ROI peaks near 0.2 EV, then declines (winner's curse). DFS articles: correlation pairs (we found the app discount larger), break-even tables (known).
 - CLOSEODDS11 first real night 12-29: started 23:35:19 UTC with Close Capture, 10 of 10 credits, 9 games, 895 prices, every PP leg's stat covered. 8 UD quarter/half/fantasy pairs not covered, Fliff mostly left out by the cap.
+## PRICEGAP12 - done 12-30 (coordinator, rule first, 759k priced legs, nba/research_x2_pricegap12.py). CURRENT MIX RIGHT, keep
+- Win on price and baseline together, UD 3 seasons: price t 37, baseline t 6.8; PP 26-27: price t 5.6, baseline t 2.0. p_win log loss beats price alone (UD -4.8e-4) and baseline alone (-141e-4). Same for few or many books. Claimed-edge 2%+ UD legs: claimed .550, hit .550.
+- NOPRICE12 (upper bound of a missing price, baseline only): UD top 10 -5.3 pts a leg [3.4,7.2], all 3 seasons; PP -1.5 [-0.3,3.3].
+- NOPRICE13 (exact live code, price blank, other apps' lines kept, 482 slates) running from 01:59 UTC 12-30.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
