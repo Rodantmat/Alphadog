@@ -19,7 +19,7 @@ def pick(L, R, app):
 def main():
     c = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True); c.execute("SET default_transaction_read_only = on"); c.execute("SET max_parallel_workers_per_gather = 0"); c.execute("SET statement_timeout='300s'")
     days = [str(r[0]) for r in c.execute("SELECT DISTINCT game_date FROM nba_research.x2_baseline_v2_rows WHERE layer='D' AND game_date<'2026-11-22' ORDER BY 1").fetchall()][::int(os.environ.get("STEP") or 1)]
-    a, n = map(int, (os.environ.get("PART") or "0/1").split("/")); days = days[a::n]; log("slates", len(days), days[0], days[-1]); bad = 0
+    a, n = map(int, (os.environ.get("PART") or "0:1").split(":")); days = days[a::n]; log("slates", len(days), days[0], days[-1]); bad = 0
     for k, D in enumerate(days):
         if time.time() - T0 > 60 * float(os.environ.get("MAXMIN") or 300): log("time limit at", D); break
         try:
