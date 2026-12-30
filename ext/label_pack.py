@@ -30,6 +30,26 @@ SQL_NOLABEL = """WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, p.ingredi
  SELECT ean, name, brand, quantity, no_ing, no_nut, st, (array_agg(image_url ORDER BY k))[1:4] FROM g WHERE NOT lab GROUP BY 1,2,3,4,5,6,7 HAVING max(length(t)) >= 25 ORDER BY md5(ean) LIMIT %s OFFSET %s"""
 
 
+# MODE=named: the shop itself named the file "tabla nutricional" / "ingredientes", our free reader got nothing usable, and no careful reader has seen that file (2026-12-30: 600 products)
+SQL_NAMED = """WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS NULL no_ing, cpdb.nut_missing(p.nutrition) no_nut, coalesce(s.n_stores,0) st
+   FROM cpdb.products p JOIN cpdb.product_flags g USING(ean) LEFT JOIN cpdb.price_summary s USING(ean)
+   WHERE g.domain IN ('food','supplement') AND coalesce(s.n_stores,0) BETWEEN %s AND %s AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition))),
+ r AS (SELECT DISTINCT f.*, x u, x ~* %s n, x ~* %s i FROM f JOIN cpdb.listings l USING(ean), unnest(l.images) x WHERE x !~* 'comparativ|tallas|medidas|naturales|clave|complementos-|suplementos-nut')
+ SELECT ean, name, brand, quantity, no_ing, no_nut, st, (array_agg(u ORDER BY (n::int+i::int) DESC, length(u)))[1:6] FROM r
+   WHERE (n OR i) AND NOT EXISTS (SELECT 1 FROM cpdb.vision_reads v WHERE v.ean=r.ean AND r.u = ANY(v.image_urls)) GROUP BY 1,2,3,4,5,6,7 ORDER BY st DESC, ean LIMIT %s OFFSET %s"""
+NAMED_NUT, NAMED_ING = r"[^/]*(tabla.?(nutri|de.?nutri)|[_-]tabla[_.-]|nutricional|nutri.?(info|fact)|(supplement|nutrition).?facts)[^/]*$", r"[^/]*ingredient[^/]*$"
+
+
+def one_size(us):
+    """The same picture in several widths counts once (name-600x600.jpg, name_1024x1024.jpg, ?width=)"""
+    seen, out = set(), []
+    for u in us:
+        k = re.sub(r"[-_](\d{2,4}x\d{0,4}|x\d{2,4})(?=\.\w+$)|-scaled(?=\.\w+$)", "", re.sub(r"\?.*$", "", u.rsplit("/", 1)[-1])).lower()
+        if k not in seen:
+            seen.add(k); out.append(u)
+    return out[:3]
+
+
 # Our own storage first (2026-12-29: 1,996 foods had a label photo on store servers that now refuse us, while the copy we made earlier was never read).
 APP = "https://alphadog-salud.rodolfoaamattos.workers.dev"
 KIN, OWN, LOCAL = {}, {"own": 0, "store": 0}, threading.local()
@@ -75,7 +95,10 @@ def main():
     con = Conn()
     con.execute("""CREATE TABLE IF NOT EXISTS cpdb.vision_reads (ean text, image_urls text[], batch text, result jsonb, verdict text, applied jsonb, read_at timestamptz DEFAULT now())""")
     ob.load_refused(con)
-    rows = con.execute(SQL_NOLABEL if os.environ.get('MODE') == 'nolabel' else SQL, (st, int(os.environ.get('MAX_STORES', '999')), NUT, ING, limit, off)).fetchall()
+    named = os.environ.get('MODE') == 'named'
+    rows = con.execute(SQL_NAMED if named else SQL_NOLABEL if os.environ.get('MODE') == 'nolabel' else SQL, (st, int(os.environ.get('MAX_STORES', '999')), NAMED_NUT if named else NUT, NAMED_ING if named else ING, limit, off)).fetchall()
+    if named:
+        rows = [(*r[:7], one_size(r[7])) for r in rows]
     shared = {u for (u,) in con.execute("SELECT image_url FROM cpdb.label_reads WHERE image_url = ANY(%s) GROUP BY 1 HAVING count(DISTINCT ean) > 3", (sorted({u for r in rows for u in r[7]}),)).fetchall()}
     jobs = [(r, [u for u in r[7] if u not in shared]) for r in rows]
     jobs = [j for j in jobs if j[1]]
