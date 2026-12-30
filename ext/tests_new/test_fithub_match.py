@@ -27,3 +27,9 @@ def test_only_the_same_words_match():
     assert L("Mostaza Hacienda Gourmet Hierbas 380g", "Hacienda Gourmet") != L("Mostaza Clásica", "Hacienda Gourmet")
     assert L("Yogurt Griego Natural San Martin 150g", "San Martín") != L("Yogurt Griego Vainilla", "San Martín")
     assert L("Salsa Tomate Sin Azucar Oz", "Oz") != L("Salsa Tomate", "Oz")
+
+
+def test_with_and_without_are_two_products():
+    assert f.line("Yogurt Griego sin Stevia", "Fithub") != f.line("Yogur griego c/stevia", "Fithub")
+    assert f.line("Arepas de yuca con queso", "Joyfuds") != f.line("Arepas de Yuca sin Queso", "JoyFuds")
+    assert f.line("Ghee s/sal", "Fithub") == f.line("Ghee sin Sal", "Fithub")

@@ -87,8 +87,23 @@ def main():
             if len({x["per_100"]["energy_kcal"] for x in full}) > 1 and not (ps & sizes(hits[0][2])):
                 st["pages disagree"] += 1; continue
             if not (no_ing or no_nut):
-                st["already complete"] += 1; continue
+                st["already complete"] += 1
+                if "--trust" in sys.argv:
+                    old = con.execute("SELECT nutrition->'per_100', ingredients, nutrition->>'source' FROM cpdb.products WHERE ean=%s", (ean,)).fetchone(); x = t[0]
+                    if x and old[0]:
+                        g = lambda k: old[0].get(k); a, b = x["per_100"], {"energy_kcal": g("energy-kcal_100g"), "fat_g": g("fat_100g"), "carbohydrates_g": g("carbohydrates_100g"), "protein_g": g("proteins_100g"), "sodium_mg": (g("sodium_100g") or 0) * 1000}
+                        bad = [k for k in b if b[k] is not None and abs(a.get(k, 0) - float(b[k])) > max(1.5 if k != "sodium_mg" else 15, .08 * float(b[k]))]
+                        st["trust: " + ("same" if not bad else "one differs" if len(bad) == 1 else "differs")] += 1
+                        if bad: print("TRUST", ean, pname[:40], old[2], hits[0][2][:40], {k: (a.get(k), b[k]) for k in bad}, flush=True)
+                    if hits[0][4] and old[1]:
+                        from listing_ingredients_job import similar
+                        z = similar(hits[0][4], old[1]); st["list: " + ("same" if z >= .7 else "close" if z >= .45 else "differs")] += 1
+                        if z < .45: print("LISTDIFF", ean, pname[:40], "| FH", hits[0][4][:150], "| HAVE", old[1][:150], flush=True)
+                continue
             p, x = hits[0], t[0] or {}
+            na = x.get("per_100", {}).get("sodium_mg")
+            if na is not None and 0 < na < 1 or x and x["per_100"].get("trans_fat_g", 0) > max(0.0, x["per_100"].get("fat_g", 0) - x["per_100"].get("saturated_fat_g", 0)) + .5:
+                st["typing error in the table"] += 1; x = {}   # grams typed as milligrams
             r = {"ean": ean, "urls": [p[3]], "match": "yes", "src": "store-page:fithub", "ingredients": p[4], "note": "", **x}
             out.append(r); st["needs data"] += 1; st["with table"] += bool(x); st["with list"] += bool(p[4])
             if len(out) <= show or len(out) % 25 == 0:

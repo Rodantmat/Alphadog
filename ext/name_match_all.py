@@ -45,6 +45,9 @@ def norm_text(t):
 
 def words(t, brand_words=()):
     t = norm_text(t)
+    # "sin stevia" and "con stevia" are two products; both small words were dropped before 2026-12-30
+    t = re.sub(r"\bs/\s*(?=[a-z])", "sin ", t); t = re.sub(r"\bc/\s*(?=[a-z])", "con ", t)
+    t = re.sub(r"\bsin (?:anadir |adicion de )?([a-z]{3,})", r"sin_\1", t)
     t = re.sub(r"\d+([.,]\d+)?\s*(ml|l|lt|g|gr|grs|kg|cc|oz|mg|und|unds|un)\b", " ", t)   # sizes/counts only
     t = re.sub(r"\bx\s*\d+\b", " ", t)
     out = {"n" + d for d in re.findall(r"\b\d{1,3}\b", t)}   # stage/variant numbers (Klim 1+, etapa 3) must agree
