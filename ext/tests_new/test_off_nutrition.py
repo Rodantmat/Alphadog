@@ -45,7 +45,7 @@ def test_type_range():
 
 
 def test_label_photos():
-    p = {"code": "3222471110478", "lang": "fr", "images": {"selected": {"nutrition": {"fr": {"rev": "12"}}}, "ingredients_es": {"rev": 3}, "1": {}}}
+    p = {"code": "3222471110478", "lang": "fr", "images": {"selected": {"nutrition": {"fr": {"rev": "12"}}}, "ingredients_es": {"rev": 3, "imgid": "4", "angle": 90}, "1": {}}}
     assert O.label_photos(p) == {"nutrition": "https://images.openfoodfacts.org/images/products/322/247/111/0478/nutrition_fr.12.full.jpg",
-                                 "ingredients": "https://images.openfoodfacts.org/images/products/322/247/111/0478/ingredients_es.3.full.jpg"}
+                                 "ingredients": "https://images.openfoodfacts.org/images/products/322/247/111/0478/ingredients_es.3.full.jpg", "ingredients_aws": ["https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/322/247/111/0478/4.jpg", 90]}
     assert O.label_photos({"code": "1", "images": None}) == {}

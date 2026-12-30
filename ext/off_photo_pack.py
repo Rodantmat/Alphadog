@@ -34,7 +34,7 @@ for i in range(0, len(want), 1000):
 jobs = []
 for e in want:
     ph = R[e].get("photos") or {}
-    us = [(u, "shop") for u in shop.get(e, [])] + [(ph[k], "off-" + k) for k in ("nutrition", "ingredients") if k in ph and (k == "nutrition" or P[e][3])]
+    us = [(u, "shop") for u in shop.get(e, [])] + [(ph[k + "_aws"], "off") for k in ("nutrition", "ingredients") if k + "_aws" in ph and (k == "nutrition" or P[e][3])]
     if us:
         jobs.append((e, us))
 jobs.sort(key=lambda j: (-P[j[0]][5], j[0]))
@@ -42,7 +42,13 @@ print("OFFP want", len(want), "refused", no, "with shop label photo", len(shop),
 
 
 def grab(j):
-    return [(u, w, lp.get(u, j[0] if w == "shop" else None)) for u, w in j[1]]
+    r = []
+    for u, w in j[1]:
+        if w == "shop":
+            r.append((u, w, lp.get(u, j[0]))); continue
+        im = lp.get(u[0])
+        r.append((u[0], w, im.rotate(-u[1], expand=True) if im is not None and u[1] % 360 else im))
+    return r
 
 
 with cf.ThreadPoolExecutor(6) as ex:

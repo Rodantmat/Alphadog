@@ -73,7 +73,11 @@ def label_photos(p):
         for lang in ["es", "en", str(p.get("lang") or "")] + sorted(pool):
             v = pool.get(lang)
             if isinstance(v, dict) and v.get("rev"):
-                out[kind] = f"https://images.openfoodfacts.org/images/products/{folder}/{kind}_{lang}.{v['rev']}.full.jpg"; break
+                out[kind] = f"https://images.openfoodfacts.org/images/products/{folder}/{kind}_{lang}.{v['rev']}.full.jpg"
+                if str(v.get("imgid") or "").isdigit():        # their guide: bulk downloads come from the AWS copy, not from the image server (429)
+                    ang = (v.get("generation") or {}).get("angle", v.get("angle")) or 0
+                    out[kind + "_aws"] = [f"https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/{folder}/{v['imgid']}.jpg", int(float(ang)) if str(ang).replace(".", "", 1).lstrip("-").isdigit() else 0]
+                break
     return out
 
 
