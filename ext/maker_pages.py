@@ -71,12 +71,13 @@ def one(d, out):
 def main():
     import psycopg
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); D = sys.argv[2:] or list(SITES)
-    with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on") as c:
-        P = {}
-        for d in D:
-            P[d] = c.execute("""SELECT p.ean, p.name, p.brand, p.ingredients IS NULL, cpdb.nut_missing(p.nutrition), coalesce(s.n_stores,0) FROM cpdb.products p LEFT JOIN cpdb.price_summary s USING(ean) LEFT JOIN cpdb.product_flags f USING(ean)
-              WHERE coalesce(f.domain,'food') IN ('food','supplement','other') AND (p.name ~* %s OR p.brand ~* %s)""", (SITES[d][0].replace("\\b", "\\y"),) * 2).fetchall()
-            print("MP products", d, len(P[d]), "gaps", sum(x[3] or x[4] for x in P[d]), flush=True)
+    with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on -c statement_timeout=600000") as c:      # one plain pass each, joined here: the joined regex took 35 minutes a site
+        F = {e for (e,) in c.execute("SELECT ean FROM cpdb.product_flags WHERE domain IN ('food','supplement','other')")}; N = dict(c.execute("SELECT ean, n_stores FROM cpdb.price_summary").fetchall())
+        R = c.execute("SELECT ean, name, brand, ingredients IS NULL, cpdb.nut_missing(nutrition) FROM cpdb.products").fetchall()
+    P = {}
+    for d in D:
+        x = re.compile(SITES[d][0], re.I); P[d] = [[*r, N.get(r[0], 0)] for r in R if r[0] in F and (x.search(r[1] or "") or x.search(r[2] or ""))]
+        print("MP products", d, len(P[d]), "gaps", sum(r[3] or r[4] for r in P[d]), flush=True)
     json.dump(P, open(os.path.join(out, "products.jgz"), "w"), ensure_ascii=False)
     with ThreadPoolExecutor(20) as ex: list(ex.map(lambda d: one(d, out), D))
 
