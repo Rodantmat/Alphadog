@@ -8,8 +8,16 @@ sys.argv = _a
 from db_retry import Conn  # noqa: E402
 
 out, per = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 30
-P = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "sheet_picks.json")))
 con = Conn(); lp.ob.load_refused(con)
+if os.environ.get("ING_TEXT"):          # photos where our text reader saw the word "ingredientes" while the product still has no list
+    k, n = map(int, os.environ["ING_TEXT"].split("/"))
+    R = con.execute("""WITH f AS (SELECT p.ean, p.name, p.brand, p.quantity, g.domain, coalesce(s.n_stores,0) st, cpdb.nut_missing(p.nutrition) nn FROM cpdb.products p JOIN cpdb.product_flags g USING(ean) LEFT JOIN cpdb.price_summary s USING(ean)
+      WHERE p.ingredients IS NULL AND g.domain = ANY(%s) AND NOT EXISTS (SELECT 1 FROM cpdb.vision_reads v WHERE v.ean=p.ean))
+      SELECT ean, name, brand, quantity, domain, st, nn, array_agg(u ORDER BY n DESC) FROM (SELECT f.*, l.image_url u, least(length(l.result->>'ocr_text'),1200) n FROM f JOIN cpdb.label_reads l USING(ean)
+      WHERE l.result->>'ocr_text' ~* 'ingredient|\\mingr[a-z]{3,8}:|composici[oó]n' AND l.result->>'gate' IS DISTINCT FROM 'shared_image') q GROUP BY 1,2,3,4,5,6,7 ORDER BY st DESC, ean""", (os.environ.get("DOMAINS", "food").split(","),)).fetchall()[k::n]
+    P = [dict(ean=r[0], name=r[1], brand=r[2], quantity=r[3], domain=r[4], need=["ingredients"] + (["nutrition"] if r[6] and r[4] == "food" else []), stores=r[5], urls=r[7][:2]) for r in R]
+else:
+    P = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "sheet_picks.json")))
 
 
 BIG = []
