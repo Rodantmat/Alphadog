@@ -1,0 +1,51 @@
+name: NBA X2 Q1 Odds
+
+# Owner's yes 2026-12-30. Records first-quarter points / rebounds / assists sportsbook prices, at most 24 Odds API credits a day (hard cap in the script).
+# Starts beside P3. Nothing live reads its tables and no live job waits for it: if it fails, no slip is affected.
+# Writes only nba_research.x2_q1_odds*. Commits nothing. Manual: env QO_DRY=1 plans only; QO_GAMES=1 buys one game.
+on:
+  workflow_run:
+    workflows: ["NBA P3 Afternoon Light"]
+    types: [requested]
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "env pairs: QO_DRY=1 | QO_GAMES=n | QO_DATE=YYYY-MM-DD | QO_CAP=n (max 24)"
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nba-x2-q1-odds
+  cancel-in-progress: false
+
+jobs:
+  q1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: |
+            /nba/x2_q1_odds.py
+            /nba/x2_close_odds.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -q "psycopg[binary]==3.2.3"
+      - name: First-quarter prices
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ODDS2_API_KEY: ${{ secrets.ODDS2_API_KEY }}
+          EXTRA_ENV: ${{ github.event.inputs.env }}
+        run: |
+          set -euo pipefail
+          for kv in $EXTRA_ENV; do
+            [[ "$kv" =~ ^QO_[A-Z]+=[A-Za-z0-9-]+$ ]] || { echo "refused env pair: $kv"; exit 1; }
+            export "$kv"
+          done
+          python -u nba/x2_q1_odds.py
