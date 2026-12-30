@@ -14,6 +14,10 @@ SITES = {
     "vitamar.com.co": ("vitamar", r"/producto/"), "www.casaluker.com": ("luker|sol\\b|la especial", r"/producto/"), "hatsu.co": ("hatsu", r"/producto/"), "www.incauca.com": ("incauca", r"/es/producto/"), "toning.com.co": ("toning", r"/[a-z-]+/[a-z0-9-]+"),
     "heladospopsy.com": ("popsy", r"/ecommerce/product/"),
 }
+# second wave: sites found by asking for <brand>.com.co / .co / .com of every brand with gaps (site_look.py, 2026-12-30)
+SITES.update({d: tuple(v) for d, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "maker_sites_2.json"))).items()} if "--wave2" in sys.argv else {})
+if "--wave2" in sys.argv:
+    sys.argv.remove("--wave2"); SITES = {d: v for d, v in SITES.items() if d in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "maker_sites_2.json")))}
 TAG = re.compile(r"(?is)<(script|style|noscript|header|footer|nav)[^>]*>.*?</\1>")
 BLOCK = re.compile(r"(?i)</?(?:p|div|li|h\d|br|tr|table|section|dt|dd|summary|details|button)\b[^>]*>")
 
@@ -79,7 +83,7 @@ def main():
         x = re.compile(SITES[d][0], re.I); P[d] = [[*r, N.get(r[0], 0)] for r in R if r[0] in F and (x.search(r[1] or "") or x.search(r[2] or ""))]
         print("MP products", d, len(P[d]), "gaps", sum(r[3] or r[4] for r in P[d]), flush=True)
     json.dump(P, open(os.path.join(out, "products.jgz"), "w"), ensure_ascii=False)
-    with ThreadPoolExecutor(20) as ex: list(ex.map(lambda d: one(d, out), D))
+    with ThreadPoolExecutor(75) as ex: list(ex.map(lambda d: one(d, out), D))
 
 
 if __name__ == "__main__":
