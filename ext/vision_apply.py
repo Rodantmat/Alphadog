@@ -99,6 +99,8 @@ def ingredients(r):
     t = re.sub(r"^ingredientes?\s*[:/]\s*", "", t, flags=re.I)
     if len(t) < 3 or re.search(r"\[|\.\.\.|…|ilegible|\?\?", raw):
         return None, "none" if len(t) < 3 else "unreadable part"
+    if re.search(r"[ăâîșşțţžėąęśłżźğőűřšč\u0400-\u04ff\u0600-\u06ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]", t.lower()):
+        return None, "language the allergen check cannot read"      # Spanish, English, Portuguese, French, Italian and German only
     if t.count("(") > t.count(")") + 1:
         return None, "cut off"
     if len(t) >= 15 and len(ob.norm_words(t)) >= 3 and sum(x in ob.VOCAB for x in ob.norm_words(t)) < 0.4 * len(ob.norm_words(t)):

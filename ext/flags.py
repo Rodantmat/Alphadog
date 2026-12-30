@@ -15,18 +15,19 @@ This is consumer information, not medical advice.
 import re
 import unicodedata
 
-VERSION = "flags-v2.1-2026-12-20"   # 80+ fragrance allergens, gout/celiac/IBS/heart/kidney calibration on owner photos
+VERSION = "flags-v2.2-2026-12-29"   # 80+ fragrance allergens, gout/celiac/IBS/heart/kidney calibration on owner photos
 
 
 def norm(s):
+    s = (s or "").replace("œ", "oe").replace("Œ", "OE").replace("ß", "ss").replace("æ", "ae").replace("Æ", "AE").replace("ø", "o").replace("’", "'")   # "œufs" became "ufs"
     s = unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower()
     return re.sub(r"\s+", " ", s)
 
 
-def rx(terms):
-    """Compile a list of (accent-free) phrases into one word-boundary regex."""
+def rx(terms, raw=()):
+    """Compile a list of (accent-free) phrases into one word-boundary regex. raw: ready patterns (German compounds)."""
     parts = sorted({t for t in terms if t}, key=len, reverse=True)
-    return re.compile(r"(?<![a-z0-9])(" + "|".join(re.escape(t).replace(r"\ ", r"[\s-]*") for t in parts) + r")(?![a-z0-9])")
+    return re.compile(r"(?<![a-z0-9])(" + "|".join(list(raw) + [re.escape(t).replace(r"\ ", r"[\s-]*") for t in parts]) + r")(?![a-z0-9])")
 
 
 def enums(*codes):
@@ -43,11 +44,14 @@ EXCLUDE = [
     "fermentos lacticos", "nuez moscada", "trigo sarraceno", "sin gluten", "libre de gluten", "gluten free", "sin lactosa",
     "libre de lactosa", "sin leche", "libre de leche", "sin huevo", "sin azucar", "sin azucar anadida", "cocoa butter",
     "coconut milk", "almond milk", "peanut butter", "lactic acid", "sodium lactate", "buckwheat", "nutmeg",
+    "beurre de cacao", "beurre de karite", "beurre de cacahuete", "lait de coco", "creme de coco", "noix de coco", "noix de muscade", "noix muscade", "farine de sarrasin", "burro di cacao",
+    "latte di cocco", "noce di cocco", "noci di cocco", "noce moscata", "noz moscada", "manteiga de cacau", "leite de coco", "sans gluten", "sans lactose", "sans lait", "senza glutine",
+    "senza lattosio", "sem gluten", "sem lactose", "glutenfrei", "laktosefrei", "butternut", "kokosmilch", "milchsaure", "milchsaurebakterien", "buchweizen", "buchweizenmehl",
     "huevo de chocolate", "sin mani", "libre de mani", "jabon de leche", "milk of magnesia",
 ]
 EXCLUDE_RX = rx(EXCLUDE)
 TRACES_SPLIT = re.compile(r"(puede contener|podria contener|contiene trazas|trazas de|puede tener trazas|elaborad[oa] en (una )?"
-                          r"(planta|linea|fabrica|instalacion)|procesad[oa] en (una )?(planta|linea)|may contain|traces of"
+                          r"(planta|linea|fabrica|instalacion)|peut (?:aussi )?contenir|traces? (?:eventuelles? )?d(?:e |'|autres)|puo contenere|kann (?:spuren|auch|andere)|pode conter|procesad[oa] en (una )?(planta|linea)|may contain|traces of"
                           r"|(se )?manufactur\w* en (una )?(planta|linea)|fabricad[oa] en (una )?(planta|linea)"
                           r"|en una planta (que|donde) (se )?(procesa|maneja|usa|utiliza))")
 
@@ -97,6 +101,37 @@ ALLERGENS = {
     "latex_fruits": dict(label_es="Látex / frutas del síndrome látex-fruta", terms=["latex", "caucho natural", "hevea brasiliensis",
         "kiwi", "aguacate", "banano", "castana"], off=[]),
 }
+# Imported labels (2026-12-29: a French list with milk, hazelnuts and wheat said "not detected"; the English plurals were missing too)
+FOREIGN = {
+    "gluten": (["froment", "orge", "seigle", "avoine", "epeautre", "semoule", "farine de ble", "amidon de ble", "gluten de ble", "germe de ble", "son de ble", "flocons de ble", "semoule de ble",
+                "ble tendre", "ble dur", "ble complet", "frumento", "grano duro", "grano tenero", "farina di grano", "orzo", "segale", "farro", "cevada", "centeio", "aveia", "barley malt", "couscous"],
+               [r"(?<=de )ble", r"(?<=, )ble", r"(?<=: )ble", r"(?!buch)[a-z]*weizen[a-z]*", r"gersten?[a-z]*", r"roggen[a-z]*", r"hafer[a-z]*", r"dinkel[a-z]*"]),
+    "crustaceans": (["crevette", "crevettes", "crabe", "crabes", "homard", "crustaces", "gambero", "gamberi", "gamberetti", "granchio", "crostacei", "camarao", "shrimps", "prawns", "crabs", "gamba", "gambas"],
+                    [r"garnelen?", r"krebs[a-z]*", r"krabben?"]),
+    "eggs": (["oeuf", "oeufs", "blanc d'oeuf", "jaune d'oeuf", "uovo", "uova", "albume", "tuorlo", "ovo", "ovos", "gema de ovo", "clara de ovo", "eggwhite", "egg yolks", "egg whites"],
+             [r"huhnerei[a-z]*", r"vollei[a-z]*", r"[a-z]*eigelb[a-z]*", r"eiklar[a-z]*", r"eier[a-z]*", r"eipulver"]),
+    "fish": (["poisson", "poissons", "thon", "saumon", "anchois", "morue", "cabillaud", "maquereau", "sardines", "pesce", "tonno", "acciughe", "acciuga", "merluzzo", "peixe", "atum", "bacalhau",
+              "anchovies", "sardine", "herring", "mackerel", "trout", "hake", "haddock", "pollock"], [r"[a-z]*fisch[a-z]*", r"lachs[a-z]*", r"sardellen?[a-z]*", r"hering[a-z]*"]),
+    "peanuts": (["arachide", "arachides", "arachidi", "cacahuetes", "cacahuates", "amendoim", "amendoins", "groundnuts"], [r"erdnu[a-z]*"]),
+    "soy": (["soybeans", "soia", "lecithine de soja"], [r"soja[a-z]*"]),
+    "milk": (["lait", "beurre", "creme fraiche", "creme de lait", "creme legere", "creme liquide", "creme entiere", "fromage", "fromages", "lactoserum", "petit lait", "caseine", "caseines", "babeurre", "yaourt",
+              "latte", "burro", "panna", "formaggio", "siero di latte", "lattosio", "leite", "manteiga", "queijo", "queijos", "soro de leite", "natas", "iogurte", "lactosoro", "butterfat", "cheeses", "dairy"],
+             [r"(?!kokos|mandel|soja|hafer|reis)[a-z]*milch[a-z]*", r"butterreinfett", r"butterfett", r"butterschmalz", r"sussrahm[a-z]*", r"sahne[a-z]*", r"rahm[a-z]*", r"[a-z]*molken?[a-z]*", r"kase[a-z]*", r"laktose", r"joghurt[a-z]*"]),
+    "tree_nuts": (["noisette", "noisettes", "amande", "amandes", "noix", "noix de cajou", "pistache", "pistaches", "nocciola", "nocciole", "mandorla", "mandorle", "noci", "pistacchio", "pistacchi", "anacardi", "anacardos",
+                   "avela", "avelas", "amendoa", "amendoas", "noz", "nozes", "castanha", "castanhas", "almonds", "hazelnuts", "cashews", "walnuts", "pecans", "pistachios", "brazil nuts", "macadamias", "tree nuts"],
+                  [r"haselnu[a-z]*", r"mandeln?[a-z]*", r"walnuss[a-z]*", r"cashew[a-z]*", r"pistazien?[a-z]*", r"pekannu[a-z]*"]),
+    "celery": (["celeri", "sedano", "aipo"], [r"sellerie[a-z]*"]),
+    "mustard": (["moutarde", "senape", "mostarda"], [r"senf[a-z]*"]),
+    "sesame": (["gergelim", "sesame seeds"], [r"sesam[a-z]*"]),
+    "sulphites": (["sulfites", "solfiti", "solfito", "metabisulfite", "anhydride sulfureux", "anidride solforosa", "schwefeldioxid", "sulphur dioxide", "disulfite"], []),
+    "lupin": (["lupins", "lupini", "tremoco"], [r"lupinen?[a-z]*"]),
+    "molluscs": (["moules", "palourdes", "huitres", "calmar", "calmars", "poulpe", "seiche", "mollusques", "vongole", "cozze", "calamari", "molluschi", "mussels", "clams", "oysters", "scallops", "calamares", "pulpos"], [r"tintenfisch[a-z]*", r"muscheln?"]),
+    "corn": (["mais", "farine de mais", "amidon de mais", "maisstarke", "milho"], []),
+    "coconut": (["noix de coco", "cocco", "coconuts"], [r"kokos[a-z]*"]),
+}
+for _k, (_t, _r) in FOREIGN.items():
+    ALLERGENS[_k]["terms"] = ALLERGENS[_k]["terms"] + _t
+    ALLERGENS[_k]["raw"] = _r
 ALLERGEN_NOTE = {"soy": "aceite de soya altamente refinado: normalmente tolerado, consulte a su médico"}
 
 # ---------------------------------- INTOLERANCES / SENSITIVITIES
@@ -294,7 +329,7 @@ CLAIMS = {
 # Compile
 R = {}
 for k, v in ALLERGENS.items():
-    R["al_" + k] = rx(v["terms"])
+    R["al_" + k] = rx(v["terms"], v.get("raw", ()))
     if v.get("refined"):
         R["al_" + k + "_ref"] = rx(v["refined"])
 for k, v in INTOLERANCES.items():

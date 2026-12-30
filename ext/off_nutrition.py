@@ -106,6 +106,20 @@ def words(t):
     return {w[:5] for w in fold(t).split() if len(w) >= 4 and w not in STOP and not w.isdigit()}
 
 
+def contradicted(typed_rec, reads):
+    """A careful reading of the label of this barcode against the typed table: two values that differ, or a photo of something else."""
+    for x in reads:
+        if x.get("match") == "no":
+            return "photo of another product"
+        for col in ("per_100", "per_serving"):
+            a, b = typed_rec.get(col) or {}, x.get(col) or {}
+            bad = [k for k, ab in (("energy_kcal", 12), ("fat_g", 1.2), ("carbohydrates_g", 2), ("protein_g", 1.2), ("sugars_g", 1.5), ("saturated_fat_g", 1), ("sodium_mg", 30))
+                   if isinstance(a.get(k), (int, float)) and isinstance(b.get(k), (int, float)) and abs(a[k] - b[k]) > max(ab, 0.12 * b[k])]
+            if len(bad) >= 2:
+                return "label numbers differ"
+    return None
+
+
 def wrong_product(r, name, brand):
     """Same digits, other product: store-internal codes, or a name that says something else."""
     e = r["ean"]
@@ -185,6 +199,10 @@ def fill(path, apply):
             names[e] = (n or "", miss, b)
         types.update(con.execute("SELECT ean, ptype FROM cpdb.product_ptype WHERE ean = ANY(%s)", (E[i:i + 2000],)).fetchall())
     shown = collections.Counter()
+    # label photos of the same barcode read by eye: a photo of another product, or label numbers that differ, stop the typed table
+    seen = {}
+    for e, x in con.execute("SELECT ean, result FROM cpdb.vision_reads WHERE ean = ANY(%s)", (E,)).fetchall():
+        seen.setdefault(e, []).append(x)
     for r in rows:
         name, miss, brand = names.get(r["ean"], ("", False, None))
         st["records"] += 1
@@ -216,6 +234,10 @@ def fill(path, apply):
         if strata[0] == "abroad" and "--abroad" not in FLAGS:      # 19% differ from the label (13% for Colombian records): held, 2026-12-29
             st["held, foreign record"] += 1; HELD.append(dict(ean=r["ean"], name=name, brand=brand, off_name=r.get("name"), url=r["url"], nut=nut)); continue
         st["can fill"] += 1; st[" ".join(strata)] += 1
+        no = contradicted(r, seen.get(r["ean"], []))
+        if no:
+            st["label says no: " + no] += 1; continue
+        st["no readable label"] += strata[0] == "abroad"
         nut.update(source=SOURCE, url=r["url"])
         if shown["x"] < 12 and hash(r["ean"]) % 60 == 0:
             shown["x"] += 1; print("OFFN new", r["ean"], name[:40], "|", (r.get("name") or "")[:40], json.dumps(nut["per_100"]), flush=True)

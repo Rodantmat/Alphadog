@@ -49,3 +49,10 @@ def test_label_photos():
     assert O.label_photos(p) == {"nutrition": "https://images.openfoodfacts.org/images/products/322/247/111/0478/nutrition_fr.12.full.jpg",
                                  "ingredients": "https://images.openfoodfacts.org/images/products/322/247/111/0478/ingredients_es.3.full.jpg", "ingredients_aws": ["https://openfoodfacts-images.s3.eu-west-3.amazonaws.com/data/322/247/111/0478/4.jpg", 90]}
     assert O.label_photos({"code": "1", "images": None}) == {}
+
+
+def test_contradicted():
+    t = {"per_100": {"energy_kcal": 250, "fat_g": 12, "protein_g": 2}}
+    assert O.contradicted(t, [{"match": "yes", "per_100": {"energy_kcal": 495, "fat_g": 23.3, "protein_g": 2}}]) == "label numbers differ"
+    assert O.contradicted(t, [{"match": "no"}]) and O.contradicted(t, []) is None
+    assert O.contradicted(t, [{"match": "yes", "per_100": {"energy_kcal": 252, "fat_g": 12}}]) is None
