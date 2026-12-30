@@ -33,3 +33,10 @@ def test_with_and_without_are_two_products():
     assert f.line("Yogurt Griego sin Stevia", "Fithub") != f.line("Yogur griego c/stevia", "Fithub")
     assert f.line("Arepas de yuca con queso", "Joyfuds") != f.line("Arepas de Yuca sin Queso", "JoyFuds")
     assert f.line("Ghee s/sal", "Fithub") == f.line("Ghee sin Sal", "Fithub")
+
+
+def test_list_must_contain_the_food_in_the_name():
+    assert not f.fits("Salchicha Pietrán Veggie", "Marañón, Azucar, Glucosa, Panela pulverizada")
+    assert not f.fits("FILETE TILAPIA ANTILLANA", "Pescado (corvina).")
+    assert not f.fits("Marañones Monterojo Creme Brulee", "Harina de trigo, grasa vegetal, leche")
+    assert f.fits("Yogurt Griego sin Stevia", "Leche descremada, fermentos lácticos") and f.fits("Granola Cocoa", "Avena, cacao")

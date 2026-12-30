@@ -18,6 +18,19 @@ ROW = {"calorías (kcal)": "energy_kcal", "grasa total": "fat_g", "grasa saturad
        "fibra dietaria": "fiber_g", "azúcares totales": "sugars_g", "azúcares añadidos": "added_sugars_g", "proteína": "protein_g", "sodio": "sodium_mg"}
 
 
+# a food named in the title has to be in the list (the shop pasted a cashew list on a veggie sausage, "corvina" on tilapia, biscuits on cashews)
+MUST = {r"tilapia": r"tilapia", r"salmon": r"salmon", r"\batun": r"atun", r"trucha": r"trucha", r"camaron": r"camaron", r"maranon": r"maranon|cashew|anacardo", r"almendra": r"almendra|almond", r"pistacho": r"pistacho",
+        r"\bmani\b": r"\bmani\b|cacahuate|peanut", r"avellana": r"avellana", r"\bcoco\b": r"\bcoco", r"\bavena": r"avena", r"\byuca": r"yuca|tapioca", r"platan|patacon": r"platano", r"\barroz": r"arroz", r"quin[uo]a": r"quin[uo]", r"\bmaiz|choclo|crispeta|nacho": r"maiz|\bmasa|maran|almendr|yuca",
+        r"lenteja": r"lenteja", r"garbanzo|hummus": r"garbanzo", r"chia": r"chia", r"linaza": r"linaza", r"\bpapas?\b": r"papa|patata", r"salchicha|jamon|hamburguesa|chorizo|mortadela|tocineta": r"carne|cerdo|pollo|pavo|res\b|soya|soja|proteina|lenteja|garbanzo|frijol|champin",
+        r"yogur|kefir|kumis|\bqueso|quesito|mozzarella|parmesano": r"leche|milk|suero|coco|almendra|maranon|lacteo|queso", r"chocolat|cacao|cocoa": r"cacao|cocoa|chocolate", r"\bcafe\b": r"cafe", r"huevo": r"huevo"}
+
+
+def fits(name, ing):
+    from listing_ingredients_job import fold
+    n, i = fold(re.sub(r"sabor (?:a )?\w+", " ", name)), fold(ing or "")
+    return all(re.search(v, i) for k, v in MUST.items() if re.search(k, n))
+
+
 def split_title(name):
     """-> (product words, brand, size text)"""
     t = re.sub(r"\s*\|\s*Fithub.*$", "", name or "").strip()
@@ -104,9 +117,10 @@ def main():
             na = x.get("per_100", {}).get("sodium_mg")
             if na is not None and 0 < na < 1 or x and x["per_100"].get("trans_fat_g", 0) > max(0.0, x["per_100"].get("fat_g", 0) - x["per_100"].get("saturated_fat_g", 0)) + .5:
                 st["typing error in the table"] += 1; x = {}   # grams typed as milligrams
-            r = {"ean": ean, "urls": [p[3]], "match": "yes", "src": "store-page:fithub", "ingredients": p[4], "note": "", **x}
-            out.append(r); st["needs data"] += 1; st["with table"] += bool(x); st["with list"] += bool(p[4])
+            r = {"ean": ean, "urls": [p[3]], "match": "yes", "src": "store-page:fithub", "ingredients": p[4] if p[4] and fits(pname, p[4]) and not re.search(r"(?i)debe consumirse|ha sido desarrollada|es una? (?:leche|bebida|producto)|se recomienda", p[4]) else None, "note": "", **x}
+            out.append(r); st["needs data"] += 1; st["with table"] += bool(x); st["with list"] += bool(r["ingredients"]); st["list does not fit"] += bool(p[4]) and not r["ingredients"]
             if len(out) <= show or len(out) % 25 == 0:
+                if p[4] and not r["ingredients"]: print("NOFIT", pname, "|", p[4][:90], flush=True)
                 print("PAIR", ean, "|", pname, "|", pb, "<-", p[2], "|", x.get("per_100"), "|", (p[4] or "")[:80], flush=True)
     with open(sys.argv[1], "w", encoding="utf-8") as f:
         f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in out)
