@@ -85,7 +85,7 @@ def build(r, name):
     clean = ob.clean_per100(res["nutrition_per_100"], name, res)
     if not clean or res.get("nutrition_sanity_rules"):
         return None, "gate: sanity " + str(res.get("nutrition_sanity_rules"))
-    nut = {"basis": basis, "source": SOURCE, "per_100": {k: v for k, v in clean.items() if k in KEYS}, "per_serving": ps, "serving_size": res["serving_size"], "derived_from_serving": derived}
+    nut = {"basis": basis, "source": r.get("src") or SOURCE, "per_100": {k: v for k, v in clean.items() if k in KEYS}, "per_serving": ps, "serving_size": res["serving_size"], "derived_from_serving": derived}
     if res.get("completed"):
         nut["completed"] = res["completed"]
     if nut_missing(nut):
@@ -149,12 +149,12 @@ def main():
                     c.execute("UPDATE cpdb.products SET nutrition=%s::jsonb, updated_at=now() WHERE ean=%s AND cpdb.nut_missing(nutrition)", (json.dumps(nut), ean))
                     if c.rowcount:
                         done["nutrition"] = True
-                        c.execute("INSERT INTO cpdb.nutrition_fill_log (ean, old_nutrition, new_nutrition, source, applied_at) VALUES (%s,%s::jsonb,%s::jsonb,%s,now())", (ean, json.dumps(old) if old is not None else None, json.dumps(nut), SOURCE))
+                        c.execute("INSERT INTO cpdb.nutrition_fill_log (ean, old_nutrition, new_nutrition, source, applied_at) VALUES (%s,%s::jsonb,%s::jsonb,%s,now())", (ean, json.dumps(old) if old is not None else None, json.dumps(nut), r.get("src") or SOURCE))
                 if ing:
                     c.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s AND ingredients IS NULL", (ing, ean))
                     if c.rowcount:
                         done["ingredients"] = True
-                        c.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key, applied_at) VALUES (%s,NULL,%s,%s,%s,now())", (ean, ing, SOURCE, b))
+                        c.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key, applied_at) VALUES (%s,NULL,%s,%s,%s,now())", (ean, ing, r.get("src") or SOURCE, b))
                 c.execute("INSERT INTO cpdb.vision_reads (ean, image_urls, batch, result, verdict, applied) VALUES (%s,%s,%s,%s::jsonb,%s,%s::jsonb)", (ean, r.get("urls"), b, json.dumps(r, ensure_ascii=False), f"nut: {v1} | ing: {v2}", json.dumps(done)))
                 st["written"] += bool(done)
     print("VIS why", json.dumps(why.most_common(30)), flush=True)

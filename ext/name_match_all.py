@@ -17,6 +17,13 @@ from collections import defaultdict
 import psycopg
 
 from match_guards import process_conflict
+from listing_ingredients_job import extract
+
+
+def clean_list(ing):
+    """Page text goes through the same gate as every other ingredient source before it reaches a product (it was stored as found until 2026-12-30)."""
+    got, _ = extract("Ingredientes: " + " ".join((ing or "").split()).strip(" .:") + ".")
+    return got
 
 SRC_LIKE = sys.argv[1] if len(sys.argv) > 1 else "%"
 DRY = os.environ.get("DRY") == "1"
@@ -71,8 +78,13 @@ def main():
         title = re.split(r"\s+(?:&mdash;|—|–|-|\|)\s+", name)[0]
         m = brand_rx.search(re.sub(r"[^a-z0-9 ]+", " ", norm_text(title + " " + (link or "").split("/")[2] if link and link.count("/") >= 2 else title)))
         if not m:
+            m = brand_rx.search(re.sub(r"[^a-z0-9 ]+", " ", norm_text(name)))
+        if not m:
             continue
         b = m.group(1)
+        part = re.split(r"\s+(?:&mdash;|—|–|-|\|)\s+", name)
+        if len(part) > 1 and not re.search(r"\b" + re.escape(b) + r"\b", re.sub(r"[^a-z0-9 ]+", " ", norm_text(title))) and re.search(r"\b" + re.escape(b) + r"\b", re.sub(r"[^a-z0-9 ]+", " ", norm_text(part[1]))):
+            title = title + " " + part[1]                       # "Mostaza Clasica - Hacienda Gourmet x 380 g": the brand stands after the dash
         L = words(title, set(b.split()))
         if len(L) >= 1:
             by_brand[b].append((src, sku, title, link, imgs or [], ing, L, sizes(name)))
@@ -132,8 +144,12 @@ def main():
                            VALUES (%s,%s,%s,%s,%s,%s,'{}',%s,%s,NULL,%s,NULL,%s,now())
                            ON CONFLICT (source, source_sku_id) DO UPDATE SET ean=EXCLUDED.ean, images=EXCLUDED.images, specs=EXCLUDED.specs, crawled_at=now()""",
                         (src, f"{sku}#{ean}", sku, ean, title, b.title(), link, images, json.dumps(specs, ensure_ascii=False), src))
-            if ing and len(ing) >= 15:
-                cur.execute("UPDATE cpdb.products SET ingredients = coalesce(ingredients, %s), updated_at=now() WHERE ean=%s", (ing[:2000], ean))
+            got = clean_list(ing) if ing and len(ing) >= 15 else None
+            if got:
+                cur.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s AND ingredients IS NULL", (got[:4000], ean))
+                if cur.rowcount:
+                    stats["lists stored"] = stats.get("lists stored", 0) + 1
+                    cur.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key) VALUES (%s,NULL,%s,%s,'name_match')", (ean, got[:4000], src))
     print(json.dumps(stats), flush=True)
 
 

@@ -12,6 +12,7 @@ import json, os, re, sys, unicodedata
 import psycopg
 
 from match_guards import process_conflict
+from listing_ingredients_job import extract
 
 SRC, BRAND = sys.argv[1], sys.argv[2]
 STOP = set("""de del la el los las con sin y en por para x und unds unidad unidades sabor sabores vaso bolsa garrafa botella
@@ -77,8 +78,11 @@ def main():
                        VALUES (%s,%s,%s,%s,%s,%s,'{}',%s,%s,NULL,%s,NULL,%s,now())
                        ON CONFLICT (source, source_sku_id) DO UPDATE SET ean=EXCLUDED.ean, images=EXCLUDED.images, specs=EXCLUDED.specs, crawled_at=now()""",
                     (SRC, f"{link}#{ean}", sku, ean, title, BRAND.split("|")[0].strip("()").title(), link, images, json.dumps(specs, ensure_ascii=False), SRC))
-        if ing and len(ing) >= 15:
-            cur.execute("UPDATE cpdb.products SET ingredients = coalesce(ingredients, %s), updated_at=now() WHERE ean=%s", (ing[:2000], ean))
+        got = extract("Ingredientes: " + " ".join(ing.split()).strip(" .:") + ".")[0] if ing and len(ing) >= 15 else None   # same gate as every source
+        if got:
+            cur.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s AND ingredients IS NULL", (got[:4000], ean))
+            if cur.rowcount:
+                cur.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key) VALUES (%s,NULL,%s,%s,'brand_match')", (ean, got[:4000], SRC))
         n += 1
         if n <= 15:
             print(f"  {ean} {pname!r} <- {title!r}", flush=True)

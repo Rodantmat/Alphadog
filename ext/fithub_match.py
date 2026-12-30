@@ -1,0 +1,102 @@
+"""Fithub pages ("Mostaza Clasica - Hacienda Gourmet x 380 g") carry the list and the table per 100 g but no barcode.
+Finds the barcode by strict words: same brand AND exactly the same product words (type, flavour, variant) after stop words;
+a different word on either side is another product. name_match_all.py lost these titles: it cut everything after the dash, the brand.
+Writes reader-style rows for vision_apply.py, so the usual gates decide.
+  python ext/fithub_match.py <out.jsonl> [--show N]     (DATABASE_URL, reads only)"""
+import collections, json, os, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+_a, sys.argv = sys.argv, sys.argv[:1]
+from name_match_all import norm_text, sizes, words  # noqa: E402
+sys.argv = _a
+from match_guards import process_conflict  # noqa: E402
+
+SYN = {"yogurt": "yogur", "yoghurt": "yogur", "cream": "crema", "chocolat": "chocolate", "cookie": "galleta", "bar": "barra", "strawberry": "fresa", "vanilla": "vainilla",
+       "peanut": "mani", "sin_azucar_anadida": "sin_azucar", "stevia": "stevia", "proteina": "protein", "yogures": "yogur", "bio": "organico", "organica": "organico", "integrale": "integral"}
+FILL = {"gluten", "free", "libre", "pack", "display", "doypack", "bote", "vidrio", "plastico", "importado", "nuevo", "promo", "bebida"}   # says nothing about the recipe on its own
+ROW = {"calorías (kcal)": "energy_kcal", "grasa total": "fat_g", "grasa saturada": "saturated_fat_g", "grasa trans": "trans_fat_g", "carbohidratos totales": "carbohydrates_g",
+       "fibra dietaria": "fiber_g", "azúcares totales": "sugars_g", "azúcares añadidos": "added_sugars_g", "proteína": "protein_g", "sodio": "sodium_mg"}
+
+
+def split_title(name):
+    """-> (product words, brand, size text)"""
+    t = re.sub(r"\s*\|\s*Fithub.*$", "", name or "").strip()
+    m = re.match(r"(.+)\s*[-–—]\s+(.+?)\s*[xX]\s*(\d.*)$", t) or re.match(r"(.+?)\s+[-–—]\s*(.+?)()$", t)
+    return (m.group(1).strip(" -–—"), m.group(2).strip(), m.group(3)) if m else (None, None, None)
+
+
+def line(text, brand):
+    b = set(re.findall(r"[a-z]+", norm_text(brand)))
+    w = {SYN.get(x, x) for x in words(re.sub(r"['’`]", "", text or ""), b)}
+    return frozenset(w - {SYN.get(x, x) for x in b} - {x.rstrip("s") for x in b} - FILL)
+
+
+def squeeze(t):
+    return re.sub(r"[^a-z0-9]", "", norm_text(t))
+
+
+def table(txt):
+    """'Por 100g / Por porción' columns -> (per_100, per_serving, serving_g, unit, basis, footnote). '-' is left out: only the label's own footnote makes it 0."""
+    L = [x.strip() for x in (txt or "").splitlines() if x.strip()]
+    if not any(re.fullmatch(r"Por 100\s?(g|ml)", x, re.I) for x in L):
+        return None
+    unit = "ml" if any(re.fullmatch(r"Por 100\s?ml", x, re.I) for x in L) else "g"
+    h, ps = {}, {}
+    for i, x in enumerate(L[:-2]):
+        k = ROW.get(x.lower())
+        if not k or k in h or k in ps:
+            continue
+        for d, v in ((h, L[i + 1]), (ps, L[i + 2])):
+            m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*(kcal|g|mg|mcg|μg)?", v, re.I)
+            want = {"energy_kcal": (None, "kcal"), "sodium_mg": ("mg",)}.get(k, ("g",))
+            if m and (m.group(2) or "").lower() in [(w or "") for w in want]:
+                d[k] = float(m.group(1))
+    s = re.search(r"Tama[nñ]o de la porci[oó]n:[^\n(]*\((\d+(?:[.,]\d+)?)\s*(g|ml)\)", txt)
+    foot = next((x for x in L if re.match(r"(?i)not a significant source|no es (una )?fuente", x)), "")
+    if "energy_kcal" not in h:
+        return None
+    return {"per_100": h, "per_serving": ps, "serving_g": float(s.group(1).replace(",", ".")) if s else None, "serving_unit": s.group(2).lower() if s else unit,
+            "basis": "100" + unit, "not_significant": foot}
+
+
+def main():
+    import psycopg
+    show = int(sys.argv[sys.argv.index("--show") + 1]) if "--show" in sys.argv else 25
+    con = psycopg.connect(os.environ["DATABASE_URL"])
+    pages = con.execute("SELECT name, link, specs->>'ingredients_text', specs->>'nutrition_text' FROM cpdb.listings WHERE source='fithub' AND coalesce(specs->>'matched_by','')='' "
+                        "AND (specs->>'ingredients_text' IS NOT NULL OR specs->>'nutrition_text' IS NOT NULL)").fetchall()
+    prods = con.execute("SELECT p.ean, p.name, coalesce(p.brand,''), coalesce(p.ingredients,'')='', cpdb.nut_missing(p.nutrition) FROM cpdb.products p WHERE p.name IS NOT NULL").fetchall()
+    sq = [(squeeze(n) + "|" + squeeze(b)) for _, n, b, _, _ in prods]
+    by = collections.defaultdict(list); st = collections.Counter(pages=len(pages))
+    for name, link, ing, nut in pages:
+        l, b, s = split_title(name)
+        if b and len(squeeze(b)) >= 3 and l:
+            by[squeeze(b)].append((l, b, name, link, ing, nut))
+    out = []
+    for q, pg in by.items():
+        idx = [i for i, t in enumerate(sq) if q in t]
+        for i in idx:
+            ean, pname, pb, no_ing, no_nut = prods[i]
+            want = line(pname, pg[0][1])
+            hits = [p for p in pg if want and line(p[0], p[1]) == want and not process_conflict(pname, p[2])]
+            if not hits:
+                continue
+            st["same product"] += 1; ps = sizes(pname)
+            hits.sort(key=lambda p: (not (ps & sizes(p[2])), not p[5], p[3]))
+            t = [table(p[5]) for p in hits]; full = [x for x in t if x]
+            if len({x["per_100"]["energy_kcal"] for x in full}) > 1 and not (ps & sizes(hits[0][2])):
+                st["pages disagree"] += 1; continue
+            if not (no_ing or no_nut):
+                st["already complete"] += 1; continue
+            p, x = hits[0], t[0] or {}
+            r = {"ean": ean, "urls": [p[3]], "match": "yes", "src": "store-page:fithub", "ingredients": p[4], "note": "", **x}
+            out.append(r); st["needs data"] += 1; st["with table"] += bool(x); st["with list"] += bool(p[4])
+            if len(out) <= show or len(out) % 25 == 0:
+                print("PAIR", ean, "|", pname, "|", pb, "<-", p[2], "|", x.get("per_100"), "|", (p[4] or "")[:80], flush=True)
+    with open(sys.argv[1], "w", encoding="utf-8") as f:
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in out)
+    print("FM", dict(st))
+
+
+if __name__ == "__main__":
+    main()
