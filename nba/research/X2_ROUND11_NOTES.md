@@ -255,6 +255,10 @@
 ## RANK12 (PrizePicks part) - done 12-30. NO CHANGE. Leg ROI by rank, regular lines, stored p_win: 24-25 top 10 +0.1/+3.6/+0.4 (ranks 1-3/4-6/7-10), 11-20 -1.6/-2.7; 25-26 +5.7/+4.9/+5.7 v -0.2/-1.2; 26-27 -2.1/+1.7/-0.6 v +6.7/+8.0 (se 5-7).
 - This season's inversion is not in the two large seasons and is within noise; part of it was built without prices (from 11-22). Keep ranks 1-10. Fliff: raw pool only looked at, not the live rule, so no conclusion.
 - QUERY TRAP: x2_final2_v has null p_win rows; ORDER BY ... DESC puts them first. Always filter p_win>0 and p_win<1.
+## Q1ODDS - live recorder from 12-30 (owner's yes 08:52 Bogota). nba/x2_q1_odds.py + nba-x2-q1-odds.yml, starts beside P3, cap 24 credits a day, tables nba_research.x2_q1_odds, _runs. Nothing live reads it.
+- One-game check 13:56 UTC (Pistons home game): 1 credit; only FanDuel, only Q1 points, 8 players, both sides. No Q1 rebounds or assists at that hour. Q1 rebounds are most of the Underdog Q1 board, so the use may be small. Look again at pick time.
+- Judge after 3-4 weeks: does the Q1 points price beat our number on Q1 points legs, then slips. Owner's rule 12-30: live only if clearly positive and nothing gets worse.
+- Off switch: disable the workflow or delete the workflow_run trigger.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -322,5 +326,5 @@
 63. PRICEGAP12 on legs with a sportsbook price: does our probability still add once the price is known, per season and app; and does it add more where the books are wide or few? If not, rank priced legs by price and unpriced by model (search notes first) - CLOSED: mix right; missing price costs about 2.5 pts a leg (NOPRICE13)
 64. RANK12 PrizePicks part CLOSED (no change); Fliff with its live rule - OPEN
 65. NEARMISS12 legs lost by exactly half a point: share by stat and app against expected, to find stats where our line or push handling is biased - OPEN (search notes first)
-66. PERIODPRICE quarter-1 sportsbook prices (points, rebounds, assists): look first whether books return them (up to 3 credits a game), then record forward; up to ~24 credits on an 8-game night. No history in our DB. - needs owner OK (shared credits)
+66. PERIODPRICE quarter-1 prices: RECORDING from 12-30 (see Q1ODDS); judge after 3-4 weeks
 67. ONESIDE12/13 one-sided prices - CLOSED (no gain)
