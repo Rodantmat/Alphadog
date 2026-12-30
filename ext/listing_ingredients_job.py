@@ -268,6 +268,30 @@ def check_field(v, name="", domain="food"):
     return None, "few_items"
 
 
+# Text a shop typed itself or that a crawler cut out of a page (key ingredients_text; Makro "Componentes o ingredientes"). These fields were never read
+# before 2026-12-30 unless the text itself began with "Ingredientes". Some are a buyer's summary ("..., saborizantes, colorantes"), so the rule is harder:
+# an additive or flavour group without its names refuses the list whatever its length, and so does any "check the pack" wording.
+SHOP_KEY = re.compile(r"(?i)^ *(?:ingredients_text|componentes o ingredientes) *:? *$")
+CHECK_PACK = re.compile(r"verificar|solicitar|proveedor|ficha tecnica|segun|autorizad|otros componentes|dependiendo|cumplimiento|resolucion|\by/o frutas|habituales|ver mas|\.\.\.|procuramos|nsa-?\d.*nsa-?\d")
+GROUPS = r"saboriz\w+|sabor(?:es)?|aromas?|aromatizantes?|conserva\w+|colorantes?|estabiliza\w+|emulsi\w+|especias|vitaminas|edulcorantes?|condimentos?|acidulantes?|espesantes?|leudantes?|antioxidantes?|minerales|sales minerales|acentuador\w*(?: de sabor)?|potenciador\w*(?: de sabor)?|reguladores? de(?: la)? acidez|grasa vegetal|aceites? vegetal(?:es)?|enzimas?"
+UNNAMED = re.compile(r"(?:^|[,;(]|\by\b)\s*(?:" + GROUPS + r")(?:\s+(?:natural|artificial|identic\w+|al|y|e|vegetal|frutal|variad)\w*)*\s*(?=$|[,;.)]|\by\b)")
+
+
+def check_shop(v, name="", domain="food"):
+    f = fold(html_to_text(v) if "<" in v else v)
+    if CHECK_PACK.search(f):
+        return None, "summary"
+    got, why = check_field(re.sub(r"[\s.]*\b(?:NSA|RSA|INVIMA)\S*\d\S*\s*$", "", v), name, domain)
+    if not got:
+        return got, why
+    bad = [m.group(0) for m in UNNAMED.finditer(fold(got))]
+    flav = [b for b in bad if re.search(r"sabor|aroma", b) and re.search(r"natural|artificial|identic", b)]     # "sabor artificial" alone is how labels print it
+    n = len(split_items(got))
+    if domain in ("food", "alcohol", "supplement", "pet", "") and (len(bad) - len(flav) >= 2 or len(bad) > len(flav) and n < 8 or n < 3 and why != "ok"):
+        return None, "summary"
+    return got, "ok"
+
+
 def toks(s):
     return set(re.findall(r"[a-z]{3,}", fold(s)))
 
@@ -289,6 +313,12 @@ def best_per_ean(rows):
                 continue
             got, reason = check_field(v, r.get("name") or "", r.get("domain") or "")
             why["field:" + reason] += 1
+            if got:
+                by[r["ean"]].append((got, r["source"], r["k"]))
+            continue
+        if SHOP_KEY.match(r["k"]) and not HEAD.search(fold(v)):
+            got, reason = check_shop(v, r.get("name") or "", r.get("domain") or "")
+            why["shop:" + reason] += 1
             if got:
                 by[r["ean"]].append((got, r["source"], r["k"]))
             continue
@@ -318,7 +348,7 @@ CROSS JOIN LATERAL (
   FROM jsonb_each(CASE WHEN jsonb_typeof(l.specs) = 'object' THEN l.specs ELSE '{}' END) e
   WHERE jsonb_typeof(e.value) IN ('string', 'array') AND e.key <> 'labels') x
 WHERE coalesce(p.ingredients, '') = '' AND coalesce(l.specs->>'matched_by', '') = ''
-  AND (x.v ~* 'ingredient|inci' OR x.k ~* '^ *(componentes|ingredientes?|composici[oó]n|inci) *:? *$')
+  AND (x.v ~* 'ingredient|inci' OR x.k ~* '^ *(ingredients_text|componentes o ingredientes|componentes|ingredientes?|composici[oó]n|inci) *:? *$')
 """
 
 
