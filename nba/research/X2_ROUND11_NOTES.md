@@ -259,6 +259,10 @@
 - One-game check 13:56 UTC (Pistons home game): 1 credit; only FanDuel, only Q1 points, 8 players, both sides. No Q1 rebounds or assists at that hour. Q1 rebounds are most of the Underdog Q1 board, so the use may be small. Look again at pick time.
 - Judge after 3-4 weeks: does the Q1 points price beat our number on Q1 points legs, then slips. Owner's rule 12-30: live only if clearly positive and nothing gets worse.
 - Off switch: disable the workflow or delete the workflow_run trigger.
+## STATBIAS12 (replaces backlog 65) - rule written 12-30 14:0x UTC before outcomes. Live-pool top 20 (UD Under, PP regular; p_win/be, one leg a player), claimed minus hit by stat, 24-25 / 25-26 / 26-27. A stat counts only with the same sign in all three seasons and pooled |t| > 3 (~25 cells looked at). Then a drop test on slips.
+- RESULT: NO GAIN, no stat passes on either app. Underdog big stats (points, PRA, rebounds, reb+ast, assists, pts+ast, pts+reb, threes; n 700-1,400 each) pooled gap within +-1.4 pts: claims are honest by stat.
+- Closest: Underdog steals Under, same sign in all three seasons (-5.9 / -9.9 / -6.1), pooled -6.7, t -2.5, n 338 (261 this season), leg ROI -2.7. Fails the t > 3 rule; 1 of ~40 cells. PAPER watch only: re-read once at n >= 600, no other look.
+- PrizePicks: signs flip between seasons everywhere (e.g. assists Under +4.5 / -2.1 / -10.5; rebounds Over -1.2 / +8.7 / -16.1). Nothing to act on.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -325,6 +329,6 @@
 62. AGREE11 two rankers agree - CLOSED (no gain)
 63. PRICEGAP12 on legs with a sportsbook price: does our probability still add once the price is known, per season and app; and does it add more where the books are wide or few? If not, rank priced legs by price and unpriced by model (search notes first) - CLOSED: mix right; missing price costs about 2.5 pts a leg (NOPRICE13)
 64. RANK12 PrizePicks part CLOSED (no change); Fliff with its live rule - OPEN
-65. NEARMISS12 legs lost by exactly half a point: share by stat and app against expected, to find stats where our line or push handling is biased - OPEN (search notes first)
+65. NEARMISS12 -> STATBIAS12 - CLOSED (no gain); Underdog steals Under on paper watch, re-read at n >= 600
 66. PERIODPRICE quarter-1 prices: RECORDING from 12-30 (see Q1ODDS); judge after 3-4 weeks
 67. ONESIDE12/13 one-sided prices - CLOSED (no gain)
