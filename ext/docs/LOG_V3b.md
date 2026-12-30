@@ -372,3 +372,10 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - Photos marked "no label text": 30 products checked by eye, 1 had a label. The verdict is right; those foods need a new source.
 - 12 agents search the web as text for 480 best sellers without a table (/tmp/pk/web, batches g_).
 - About 150 razors, body oils, toothpastes and towels sat among the foods: rule and tests in flags.py.
+
+## 2026-12-29 night: Open Food Facts nutrition was coming in empty; web text search; release
+- Since OFF schema 1003 the dump has no "nutriments"; values are in nutrition.input_sets. Our importer stored {} for 19,362 of 23,109 records. New ext/off_nutrition.py (tests), weekly in the autopilot. Of 8,296 records we need, 3,693 have a typed table.
+- Gates: same barcode, no store-internal codes, shared name word, light/sugar-free must agree, columns must agree, energy inside the product type range, then the label gates. Against labels read by eye: Colombian records 13% differ on 2+ values, foreign records 19% -> Colombian stored, 804 foreign ones held (flag --abroad, owner decision).
+- 12 web text agents, 480 best sellers: 214 pages certain, about 97 usable tables, 39 lists (batches g_). 79 of them came from Open Food Facts, which is how the leak was found. Paid Parallel search credit is used up.
+- Released with the owner's yes (20:32 local): server deploy run 52655503188, iPhone 1.2.1 build 9 (native run 52655505757).
+- To improve: better options for Oreo start with a pancake mix (product type too wide).

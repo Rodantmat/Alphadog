@@ -62,3 +62,5 @@ Zooming into the table was tested and did not help (same misses): not used.
 **L43 – Full ingredient lists refused for harmless words.** See BENIGN in listing_ingredients_job.py; tests in test_store_fields_gate.py.
 
 **L44 – Toiletries counted as food.** A nutrition line or "naranja" in the name was enough. Fix: NOT_EATEN / HOUSE_ITEM in flags.py.
+
+**L45 – A source changed its file layout and we stored empty tables.** Open Food Facts moved nutrition to a new field; the importer reported success with {} for 84% of the records, and the log said "fully synced". Fix: off_nutrition.py. Rule: an import must report how many records carry a table and a list, and stop when the share falls.

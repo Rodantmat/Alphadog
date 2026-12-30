@@ -212,6 +212,13 @@ jobs:
           if [ $(( $(date -u +%s) - $(date -u -d "${last:-2020-01-01}" +%s) )) -ge 86400 ]; then
             gh workflow run cpdb-ocr.yml -R "$R" -f max_products=1500 -f shards=2 -f lanes=own && echo "never-read pictures started" >> $GITHUB_STEP_SUMMARY
           fi
+      - name: Nutrition from the current Open Food Facts file, weekly
+        run: |
+          . "$RUNNER_TEMP/due.sh"
+          if due offnut-auto 168; then
+            gh workflow run cpdb-crawl.yml -R "$R" -f job=run -f id=offnut-auto -f cmd="pip install -q opencv-python-headless numpy pytesseract; python ../ext/off_nutrition.py scan /tmp/o.gz && python ../ext/off_nutrition.py fill /tmp/o.gz --apply"
+            echo "Open Food Facts nutrition started" >> $GITHUB_STEP_SUMMARY
+          fi
       - name: Official maker pages with full tables, weekly (Coca-Cola Colombia drinks)
         run: |
           . "$RUNNER_TEMP/due.sh"

@@ -9,6 +9,7 @@ KEY = {"energy-kcal": "energy_kcal", "fat": "fat_g", "saturated-fat": "saturated
        "sugars": "sugars_g", "added-sugars": "added_sugars_g", "proteins": "protein_g", "sodium": "sodium_mg", "polyols": "polyols_g"}
 UNIT = {"kg": 1000.0, "g": 1.0, "mg": 1e-3, "µg": 1e-6, "mcg": 1e-6}
 SOURCE = "openfoodfacts"
+FLAGS = sys.argv[1:]
 
 
 def variants(e):
@@ -187,6 +188,8 @@ def fill(path, apply):
                     print("OFFN differs", r["ean"], name[:40], off, {k: (a[k], b[k]) for k in off}, "derived" if nut["derived_from_serving"] else "", flush=True)
         if not (nut and miss):
             continue
+        if strata[0] == "abroad" and "--abroad" not in FLAGS:      # 19% differ from the label (13% for Colombian records): held, 2026-12-29
+            st["held, foreign record"] += 1; continue
         st["can fill"] += 1; st[" ".join(strata)] += 1
         nut.update(source=SOURCE, url=r["url"])
         if shown["x"] < 12 and hash(r["ean"]) % 60 == 0:
