@@ -443,6 +443,13 @@ FOOD_LEAD2_NOT = re.compile(r"shampoo|champu|jabon|corporal|capilar|cabello|faci
                             r"\bbra\b|unas|esmalte|labial|\bgel\b|tinte|planta|matera|semillas? de siembra|suplement|capsul|tablet|scent|candle|\bbody\b|\bhair\b|\blip\b|decora|taza|plato|peluche|vibrador|afrodis|dispenser|bote|estuche|cortador|separador|cocedor|hervidor|vape|smok|nicot|mg/ml|\bmg\b|exfoliante|bienestar|\biso ?100\b|\bwhey\b|\bprote[iy]n|nitro ?tech|\blibras?\b|\blbs?\b|roll|\bcaps\b|colagen|collagen|jarabe para|drogam|miel de rosas|probiotic")
 
 
+# 2026-12-29: 150 body oils, razors, toothpastes and towels sat among the foods (a nutrition line, a "chocolate" or "naranja" in the name)
+NOT_EATEN = re.compile(r"\b(?:aceite corporal|crema corporal|crema dental|pasta de dentes?|gillette|barber(?:blad\w*|gel|hovel)|oral b|strepsils cepillo|enjuague bucal|shampoo|champu|mascarilla (?:capilar|facial|corporal|hidratante|de arcilla|intensiva|tono)|"
+                       r"(?:cuchillas?|espuma|gel|repuestos?|maquina) (?:de|para) afeitar|desodorante|talco|enzimoterapia|protector solar|toallas? humedas?)\b|^(?:talco|cepillo de dientes)\b")
+HOUSE_ITEM = re.compile(r"^(?:juego (?:x )?\d+ )?(?:toallas? (?:de |para )?(?:cuerpo|manos|bano|cocina)|papel higienico|servilletas?|baberos?|aditivo|lapiz cejas)\b")
+NOT_EATEN_NOT = re.compile(r"^(?:dulces?|chicles?|caramelos?|chupetas?|pan|miel|galletas?|gomitas)\b|\b(?:perros?|gatos?|mascotas?|canin\w*|felin\w*|dogs?|cats?)\b")
+
+
 def domain_of(p):
     g = (p.get("invima_group") or "").upper()
     name = norm(p.get("name") or "")
@@ -450,6 +457,10 @@ def domain_of(p):
         return "pet"
     if BUN.search(name):
         return "food"
+    if NOT_EATEN.search(name) and not NOT_EATEN_NOT.search(name):
+        return "personal_care"
+    if HOUSE_ITEM.search(name) and not NOT_EATEN_NOT.search(name):
+        return "other"
     if PET_NAME.search(name):
         return "pet"
     if re.search(r"^(?:kotex|nosotras|toallas? (?:higienicas?|ultrafinas?|femeninas?)|protectores diarios)\b", name):

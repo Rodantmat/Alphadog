@@ -361,3 +361,14 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - Leak fixed: page_crawl and four other crawlers asked robots.txt only for our own name. New ext/robots_rules.py (tests); 2,558 shops re-checked, 7 more refuse -> blocked.
 - Waiting for the owner's yes: server deploy (better options speed, USDA text, types, sizes) and iPhone release.
 - Leak: 58 products had a piece of the nutrition table as their ingredient list (Arroz Diana: "NUTRICIONAL Composicion por porcion"); the cleaner had no rule for lists that START as a table and was never on a schedule. Rule + test added, now daily with identity-auto. About 180 lists hidden (table pieces and cut-off lists), 7 trimmed; old text kept in ingredients_fill_log.
+
+## 2026-12-29 evening: data we held but had not read (owner: "a lot of data that are useful but we did not parse properly")
+- Label photos in our own storage never read: 2,483 products read by 21 careful readers (24 of 24 random checks equal to the label) -> 858 tables, 406 ingredient lists (batches e_000-e_062).
+- Store "Componentes" fields: the gate refused full lists for harmless words ("<1%", "58% min", "para saborizar"). BENIGN rule only for lists of 8+ known words with all brackets closed; shortened lists stay out (tests) -> 68 lists.
+- OFF/USDA tables: a part of a whole that is 0 is 0, sodium = salt/2.5, only when the energy agrees with the macros -> 179 tables completed.
+- Jumbo portion fields: NOT used. Against careful label readings of the same barcode the fields themselves differ in about 1 of 3 (arveja 25 vs 90 kcal, sardines 109 vs 172), whatever the basis.
+- Tables 15,198 -> 16,233 foods; widely sold with table 4,137 -> 4,331, complete 2,416 -> 2,574.
+- 35,580 pictures of 14,422 foods without a table were never read by the machine reader: it dropped the first picture of every listing and gave up on shops that refuse us although we hold a copy. ocr_batch mode "own" reads them (run started 23:4x UTC, 10 shards). After it: label_pack + careful readers.
+- Photos marked "no label text": 30 products checked by eye, 1 had a label. The verdict is right; those foods need a new source.
+- 12 agents search the web as text for 480 best sellers without a table (/tmp/pk/web, batches g_).
+- About 150 razors, body oils, toothpastes and towels sat among the foods: rule and tests in flags.py.

@@ -56,3 +56,9 @@ Zooming into the table was tested and did not help (same misses): not used.
 **L40 – The shop checks had not run since Dec 28.** `whole_lines()` used gzip without importing it; every shop ended in "STORE FAILED NameError" and its raw file loaded unchecked (this, not the time limit, is the main cause of L38). Fix: `store_gate.py` judge() is the one gate, used by discovery_loop.py and as an audit of loaded shops; a shop that fails the gate is not loaded and is crawled again; a pyflakes test refuses undefined names. Audit of 1,200 shops: 10,543 products to quarantine (Spanish perfume shop 4,022, records 3,228, US supermarket 1,883...), 19,073 foreign-currency prices to cpdb.price_removed. The old adult rule matched "artesanal"; fixed, no shop had been blocked by it.
 
 **L41 – A database restart ended long jobs.** 'terminating connection due to administrator command' about 08:35-08:50 UTC: two discovery and three label-reading runs lost. `db_retry.Conn` reconnects; used by discovery_loop.py, ocr_batch.py, store_gate.py.
+
+**L42 – Pictures we hold were never read.** The reader asked only the shop; when the shop refused us the picture counted as unreachable although our copy was in storage, and the first picture of every store listing was skipped. Fix: ocr_batch `own_copy` + mode `own`; label_pack looks in our storage first.
+
+**L43 – Full ingredient lists refused for harmless words.** See BENIGN in listing_ingredients_job.py; tests in test_store_fields_gate.py.
+
+**L44 – Toiletries counted as food.** A nutrition line or "naranja" in the name was enough. Fix: NOT_EATEN / HOUSE_ITEM in flags.py.
