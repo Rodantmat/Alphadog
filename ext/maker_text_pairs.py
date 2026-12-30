@@ -1,4 +1,3 @@
-"""How the maker pages of 2026-12-30 were paired with our barcodes (page address -> words the product name must and must not have). Works on the files of maker_pages.py; paths are of the working copy."""
 import json,glob,re,collections,sys
 sys.path.insert(0,'/tmp/hs/ext')
 from fithub_match import line
@@ -27,9 +26,11 @@ def ing(t):
     m=re.search(r'(?s)Valores nutricionales\nPrevious\nNext\n(.{30,2500}?)(?=\nContiene|\nProducto elaborado|\n?Contiene leche)',t)
     if m: x=m[1].replace('\n',' ')
     else:
-        m=re.search(r'(?im)^\W*ingredientes?\W*[:\n]\s*(.{8,2500})$',t)
-        if not m: return None
-        x=re.split(r'(?i)\s*(?:al[eé]rgenos?\s*:|\bcontiene\b|puede contener|elaborado en|\bpuede tener|\*\s?DSM)',m[1])[0]
+        x=None
+        for m in re.finditer(r'(?im)^\W*(?:ingredientes?|composici[oó]n)(?: principales)?\W*[:\n]\s*(.{8,2500})$',t):
+            y=re.split(r'(?i)\s*(?:al[eé]rgenos?\s*:|\bcontiene\b|puede contener|elaborado en|\bpuede tener|\*\s?DSM|presentaci[oó]n comercial)',m[1])[0].strip()
+            if ',' in y and not re.search(r'(?i)entre otr|informaci[oó]n nutri|seleccionad|sumérgete|disfruta|cucharad|\btazas?\b|en su punto',y) and len(y)<2400: x=y; break
+        if not x: return None
     x=re.split(r'\.?\s*INGREDIENTS\s*:',x)[0]
     x=re.sub(r'[¹²³⁴´\u200b®]|\((?:1|2)\)(?:,\(2\))?','',x)
     x=re.sub(r'(?<=[a-zñáéíóú]{3}) ?(?:1,2|[1234])(?=[ ,)(])',' ',x)
