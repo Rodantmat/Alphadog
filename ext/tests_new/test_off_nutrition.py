@@ -42,3 +42,10 @@ def test_type_range():
     assert O.outside_type({"per_100": {"energy_kcal": 250}}, "chocolatina", R)
     assert O.outside_type({"per_100": {"energy_kcal": 540}}, "chocolatina", R) is None
     assert O.outside_type({"per_100": {"energy_kcal": 540}}, "otro", R) == "type unknown"
+
+
+def test_label_photos():
+    p = {"code": "3222471110478", "lang": "fr", "images": {"selected": {"nutrition": {"fr": {"rev": "12"}}}, "ingredients_es": {"rev": 3}, "1": {}}}
+    assert O.label_photos(p) == {"nutrition": "https://images.openfoodfacts.org/images/products/322/247/111/0478/nutrition_fr.12.full.jpg",
+                                 "ingredients": "https://images.openfoodfacts.org/images/products/322/247/111/0478/ingredients_es.3.full.jpg"}
+    assert O.label_photos({"code": "1", "images": None}) == {}

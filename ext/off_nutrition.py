@@ -60,6 +60,23 @@ def columns(p):
     return r or None
 
 
+def label_photos(p):
+    """Links of the photos people marked as nutrition table and ingredient list (Spanish and English first, then the record's own language)."""
+    code = str(p.get("code") or ""); c13 = code.zfill(13) if len(code) <= 13 else code
+    folder = "/".join([c13[:3], c13[3:6], c13[6:9], c13[9:]]) if len(code) > 8 else code
+    im = p.get("images") or {}; out = {}
+    if not isinstance(im, dict):
+        return out
+    for kind in ("nutrition", "ingredients"):
+        pool = dict((im.get("selected") or {}).get(kind) or {})
+        pool.update({k[len(kind) + 1:]: v for k, v in im.items() if k.startswith(kind + "_") and isinstance(v, dict)})
+        for lang in ["es", "en", str(p.get("lang") or "")] + sorted(pool):
+            v = pool.get(lang)
+            if isinstance(v, dict) and v.get("rev"):
+                out[kind] = f"https://images.openfoodfacts.org/images/products/{folder}/{kind}_{lang}.{v['rev']}.full.jpg"; break
+    return out
+
+
 def conflict(r):
     """The two typed columns must tell the same story."""
     h, ps, sg = r.get("per_100"), r.get("per_serving"), r.get("serving_g")
@@ -138,12 +155,15 @@ def scan(out):
             if not e:
                 continue
             st["ours"] += 1
-            r = columns(p)
-            if not r:
-                st["no typed table"] += 1; continue
+            r, ph = columns(p), label_photos(p)
+            if ph:
+                st["with label photo"] += 1; st["photo but no typed table"] += not r
+            if not r and not ph:
+                st["nothing"] += 1; continue
+            r = dict(r or {}, photos=ph)
             r.update(ean=e, name=p.get("product_name_es") or p.get("product_name"), brand=p.get("brands"), quantity=p.get("quantity"), co="en:colombia" in (p.get("countries_tags") or []),
                      url="https://world.openfoodfacts.org/product/" + str(p["code"]))
-            f.write(json.dumps(r, ensure_ascii=False) + "\n"); st["with typed table"] += 1
+            f.write(json.dumps(r, ensure_ascii=False) + "\n"); st["with typed table"] += bool(r.get("per_100") or r.get("per_serving"))
     print("OFFN scan", json.dumps(st), flush=True)
 
 
@@ -154,7 +174,7 @@ def fill(path, apply):
     names = {}; ranges = type_ranges(con); types = {}
     st, why, val = collections.Counter(), collections.Counter(), collections.Counter()
     careful = {e: (r, u) for e, r, u in con.execute("SELECT ean, result, 1 FROM cpdb.vision_reads WHERE result->>'match'='yes'").fetchall()}
-    rows = [json.loads(l) for l in gzip.open(path, "rt", encoding="utf-8")]
+    rows = [r for r in (json.loads(l) for l in gzip.open(path, "rt", encoding="utf-8")) if r.get("per_100") or r.get("per_serving")]
     E = [r["ean"] for r in rows]
     for i in range(0, len(E), 2000):
         for e, n, miss, b in con.execute("SELECT ean, name, cpdb.nut_missing(nutrition), brand FROM cpdb.products WHERE ean = ANY(%s)", (E[i:i + 2000],)).fetchall():
