@@ -6,13 +6,14 @@ vis = lambda h: re.sub(r"\s+", " ", re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>|
 import os, psycopg, unicodedata
 from shop_queue_deny import DENY
 with psycopg.connect(os.environ["DATABASE_URL"], options="-c default_transaction_read_only=on -c statement_timeout=600000") as c:
-    B = c.execute("SELECT lower(brand), count(*) FROM cpdb.products p JOIN cpdb.product_flags f USING(ean) WHERE f.domain='food' AND brand IS NOT NULL AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition)) GROUP BY 1 HAVING count(*) >= 6 ORDER BY 2 DESC LIMIT 1500").fetchall()
+    B = c.execute("""SELECT lower(brand), count(*) FROM cpdb.products p JOIN cpdb.product_flags f USING(ean) WHERE brand IS NOT NULL AND ((f.domain='food' AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition))) OR (f.domain IN ('personal_care','cleaning','pet','supplement') AND p.ingredients IS NULL)) GROUP BY 1 HAVING count(*) >= 2 ORDER BY 2 DESC""").fetchall()
+    DONE = {re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", b).encode("ascii", "ignore").decode()) for (b,) in c.execute("SELECT lower(brand) FROM cpdb.products p JOIN cpdb.product_flags f USING(ean) WHERE f.domain='food' AND brand IS NOT NULL AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition)) GROUP BY 1 HAVING count(*) >= 6").fetchall()}
     BAD = {h for (h,) in c.execute("SELECT host FROM cpdb.refused_hosts")} | {h for (h,) in c.execute("SELECT domain FROM cpdb.domain_registry WHERE status='blocked'")}
-G = collections.Counter()
+import sys; K, N = map(int, sys.argv[1].split('/')); G = collections.Counter()
 for b, n in B:
     k = re.sub(r"[^a-z0-9]", "", unicodedata.normalize("NFKD", b).encode("ascii", "ignore").decode())
-    if len(k) >= 4: G[k] += n
-C = [k + t for k, n in G.most_common(1200) for t in (".com.co", ".co", ".com")]
+    if len(k) >= 4 and k not in DONE: G[k] += n
+C = [k + t for k, n in [x for n, x in enumerate(G.most_common()) if n % N == K] for t in (".com.co", ".co", ".com")]
 C = [d for d in C if d not in BAD and "www." + d not in BAD and not DENY.search(d)]
 print("LOOK brands", len(G), "addresses", len(C), flush=True)
 def one(d):
@@ -46,4 +47,4 @@ def one(d):
         if not (ing or nut or pic) or not re.search(r"(?i)colombia|bogot|medell|\bcali\b|\+57|invima|[.]com[.]co", h.text): return
         print("LOOK", G[d.split(".")[0]], d, h.url, "urls", len(L), "prod-like", len(P), dirs, "| read", len(S), "ing", ing, "nut", nut, "pic", pic, px, "|", ex[:330] or S[:2], flush=True)
     except Exception: return
-with ThreadPoolExecutor(60) as ex: list(ex.map(one, C))
+with ThreadPoolExecutor(100) as ex: list(ex.map(one, C))
