@@ -8,10 +8,10 @@ SQL = """WITH s AS MATERIALIZED (SELECT f.game_date,f.app,n.name_key,p.prop,f.li
   JOIN nba_research.x2_final2_names n USING (nk_id) JOIN nba_research.x2_final2_props p USING (prop_id)
   WHERE f.game_date>='{a}' AND f.game_date<'{b}' AND f.app IN (0,1) AND f.anchor='P'),
  q AS MATERIALIZED (SELECT game_date,app,name_key,prop,line::real line,side,p_strict FROM nba_research.x2_strict_price WHERE game_date>='{a}' AND game_date<'{b}' AND app IN ('prizepicks','underdog') AND p_strict IS NOT NULL),
- l AS MATERIALIZED (SELECT game_date,app,name_key,prop,line::real line,side,won,void,n_books,mult FROM nba_research.x2_legs WHERE game_date>='{a}' AND game_date<'{b}' AND app IN ('prizepicks','underdog') AND playable IS NOT FALSE AND won IS NOT NULL AND void IS NOT TRUE)
- SELECT s.game_date::text d,s.app,s.name_key nk,s.prop,s.line::float8 line,s.side,s.p_win::float8 pw,s.p_base::float8 pb,q.p_strict::float8 px,l.won::int y,coalesce(l.n_books,0)::int nb,s.break_even::float8 be
- FROM s JOIN q ON q.game_date=s.game_date AND q.app=(CASE s.app WHEN 1 THEN 'underdog' ELSE 'prizepicks' END) AND q.name_key=s.name_key AND q.prop=s.prop AND q.line=s.line AND q.side=s.side
- JOIN l ON l.game_date=s.game_date AND l.app=q.app AND l.name_key=s.name_key AND l.prop=s.prop AND l.line=s.line AND l.side=s.side"""
+ l AS MATERIALIZED (SELECT game_date,app,name_key,prop,line::real line,side,won,void,n_books,p_mkt FROM nba_research.x2_legs WHERE game_date>='{a}' AND game_date<'{b}' AND app IN ('prizepicks','underdog') AND playable IS NOT FALSE AND won IS NOT NULL AND void IS NOT TRUE)
+ SELECT s.game_date::text d,s.app,s.name_key nk,s.prop,s.line::float8 line,s.side,s.p_win::float8 pw,s.p_base::float8 pb,coalesce(q.p_strict,CASE WHEN s.game_date<'2026-08-01' THEN l.p_mkt END)::float8 px,l.won::int y,coalesce(l.n_books,0)::int nb,s.break_even::float8 be
+ FROM s LEFT JOIN q ON q.game_date=s.game_date AND q.app=(CASE s.app WHEN 1 THEN 'underdog' ELSE 'prizepicks' END) AND q.name_key=s.name_key AND q.prop=s.prop AND q.line=s.line AND q.side=s.side
+ JOIN l ON l.game_date=s.game_date AND l.app=(CASE s.app WHEN 1 THEN 'underdog' ELSE 'prizepicks' END) AND l.name_key=s.name_key AND l.prop=s.prop AND l.line=s.line AND l.side=s.side"""
 lg = lambda p: np.log(np.clip(p, .005, .995) / (1 - np.clip(p, .005, .995)))
 ll = lambda y, p: -(y * np.log(np.clip(p, .005, .995)) + (1 - y) * np.log(1 - np.clip(p, .005, .995)))
 
@@ -37,7 +37,7 @@ def main():
         for a in pd.date_range(a0, b0, freq="10D"):
             b = min(a + pd.Timedelta(days=10), pd.Timestamp(b0)); cur = c.execute(SQL.format(a=a.date(), b=b.date())); out += [pd.DataFrame(cur.fetchall(), columns=[x.name for x in cur.description])]
         log(a0, "rows so far", sum(map(len, out)))
-    D = pd.concat(out).dropna(subset=["pw", "pb", "px"]); D = D.sort_values("side", ascending=False).drop_duplicates(["d", "app", "nk", "prop", "line"])
+    D = pd.concat(out).dropna(subset=["pw", "pb", "px", "be"]); D[["pw", "pb", "px", "be", "line"]] = D[["pw", "pb", "px", "be", "line"]].astype(float); D["nb"] = D.nb.astype(int); D["app"] = D.app.astype(int); D["y"] = D.y.astype(int); D = D.sort_values("side", ascending=False).drop_duplicates(["d", "app", "nk", "prop", "line"])
     D["s"] = np.where(D.d < "2025-08", "24-25", np.where(D.d < "2026-08", "25-26", "26-27"))
     for ap, nm in ((1, "UD"), (0, "PP")):
         for s in ("24-25", "25-26", "26-27", "all"):
