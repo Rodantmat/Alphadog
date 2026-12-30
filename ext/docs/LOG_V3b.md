@@ -407,3 +407,13 @@ Gemini: free budget only (directive 50); all cpdb workflows read GEMINI_FREE_KEY
 - Pictures in AVIF need pillow-avif-plugin (17 pictures looked broken).
 - Foods 54,465; tables 18,756; lists 15,349; both 10,547. Sold in 3+ shops 7,320: table 4,823, complete 3,125.
 - Next: same question for brands with 2 to 5 incomplete foods and for personal care, cleaning and pet brands; adro lists; barcode shops whose table picture hides on the page only.
+
+## 2026-12-30 12:05-15:20 local: photos nobody had read, same recipe in another size, junk lists out
+Order: "No! Mine and scrape data and image! There are tons of them, just find the proper way" (no e-mails to makers).
+- Contact sheets (sheet_pack.py) -> a reader points at label photos -> full size (sheet_full.py, now also takes the shop's own larger file) -> second reader copies the label (RULES.md, TASKF/TASKI). Foods sold in 3+ shops (2,788 products) and in 2 shops, then personal care / pet / supplement / cleaning sold in 6+ shops (3,293).
+- Direct route: ING_TEXT mode of sheet_full.py = photos where our text reader saw "ingredientes" while the product has no list.
+- Stored: vision batches sheetf, sheetg, sheetb, makerp3, sheeta, sheetp, sheetc; makerw3 (62 lists). Every batch checked by eye against the photos, no difference found.
+- LESSON: of 1,302 label photos 851 tables were good but only 62 were new: best sellers mostly miss the INGREDIENT LIST. Picks now only take photos that can fill what is missing.
+- recipe_twin.py: same maker + same name words + identical 7-value table. Lists agree in ~98 % of 613 pairs (remaining differences are wording). 253 lists filled, source 'same-recipe'.
+- ing_edit.py: 8,383 suspicious stored lists read one by one; adverts, recipes, other products' lists and broken readings hidden, tails trimmed. Old text in cpdb.ingredients_fill_log (source clean, key hidden:read:* / read:cut).
+- DB trigger zy_keep_hidden_text: a hidden text never comes back; generic pet text and "naturales que..." starts are refused at the door.
