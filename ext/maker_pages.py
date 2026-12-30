@@ -38,7 +38,7 @@ def pictures(html, base):
 def one(d, out):
     import requests, robots_rules as rr
     T = requests.Session(); T.headers["User-Agent"] = rr.UA; b = "https://" + d; rule = re.compile(SITES[d][1])
-    def g(u): time.sleep(1); return T.get(u, timeout=40)
+    def g(u): time.sleep(1); return T.get(u, timeout=15)
     try:
         q = g(b + "/robots.txt"); rp = rr.parse(q.text if q.status_code == 200 and "<html" not in q.text[:400].lower() else "")
         maps = re.findall(r"(?i)sitemap:\s*(\S+)", q.text) or [b + "/sitemap.xml", b + "/sitemap_index.xml"]; L, seen = [], set()
@@ -53,7 +53,7 @@ def one(d, out):
         home = g(b + "/"); q = [urljoin(home.url, v) for v in re.findall(r'href=["\']([^"\'#?]+)', home.text)]; L += q
         todo = list(dict.fromkeys(v for v in L if urlsplit(v).netloc.replace("www.", "") == d.replace("www.", "") and rule.search(urlsplit(v).path) and rr.allowed(rp, v))); rows, i = [], 0
         t0 = time.time()
-        while i < len(todo) and i < 500 and time.time() - t0 < 1500:                      # one slow site must not hold the others
+        while i < len(todo) and i < 500 and time.time() - t0 < 900:                      # one slow site must not hold the others
             u = todo[i]; i += 1
             try: x = g(u)
             except Exception: continue
