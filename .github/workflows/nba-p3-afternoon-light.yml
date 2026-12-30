@@ -285,6 +285,24 @@ jobs:
       # A6 late scratch and A9 suspension come from the SAME injury-report scrape above - they are
       # statuses within it, not separate sources.
 
+      # 1b) LIVE SPORTSBOOK PLAYER PROPS - the market read of every leg (owner 2026-11-22 00:31 PT: the Odds API, key in secret ODDS2_API_KEY,
+      #     "wire it to be used daily"). Same source, markets, region and row shape as the history (nba/backfill_board_snapshots.py), written to
+      #     nba_market.board_snapshots as 'window'. ~20 credits a game. Soft: the boards and the pick never depend on it.
+      #     MUST STAY BEFORE EVERY APP BOARD CAPTURE (2026-12-28): the X2 strict price rule keeps a book price only when it is stamped at or
+      #     before the leg's own board; run after the boards, every PrizePicks / Underdog / Sleeper / Fliff sportsbook price was dropped
+      #     from 11-22. Bounded to 4 min (normal about 1 min) so a slow API cannot hold the boards back.
+      - name: Live sportsbook props (Odds API) - the market read
+        id: soft_props
+        if: ${{ github.event.inputs.skip_scrape != 'true' }}
+        continue-on-error: true
+        timeout-minutes: 4
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ODDS2_API_KEY: ${{ secrets.ODDS2_API_KEY }}
+          OP_LABEL: window
+          OP_DATE: ${{ steps.d.outputs.asof }}
+        run: python -u nba/capture_odds_props.py
+
       # 2) THE BOARD: what is actually offered today, across every app.
       # PrizePicks FIRST - it is the app the owner actually plays, and its producer lives at the repo
       # root (main.py, league_id 7 for NBA) rather than in nba/. Leaving it out would score against a
