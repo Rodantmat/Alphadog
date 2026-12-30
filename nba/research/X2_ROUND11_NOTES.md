@@ -228,6 +228,12 @@
 - Win on price and baseline together, UD 3 seasons: price t 37, baseline t 6.8; PP 26-27: price t 5.6, baseline t 2.0. p_win log loss beats price alone (UD -4.8e-4) and baseline alone (-141e-4). Same for few or many books. Claimed-edge 2%+ UD legs: claimed .550, hit .550.
 - NOPRICE12 (upper bound of a missing price, baseline only): UD top 10 -5.3 pts a leg [3.4,7.2], all 3 seasons; PP -1.5 [-0.3,3.3].
 - NOPRICE13 (exact live code, price blank, other apps' lines kept, 482 slates) running from 01:59 UTC 12-30.
+## NOPRICE13 - done 12-30 03:3x UTC (coordinator, rule first, nba/research_x2_noprice13.py). THE MISSING PRICE COSTS PICKS
+- Exact live code on 456 slates before 11-22-26 (99.8% equal to stored p_win), same legs, strict price present or blank, other apps' lines kept. Top 10 a day, edge = hit - break-even:
+  UD Unders +2.7 with, +0.2 without: diff +2.5 [+0.7,+4.2], +2.6 / +2.4 / +2.4 by season. PP regular +1.9 with, -0.5 without: +2.4 [+0.6,+4.3], +2.7 / +2.3 / +0.7. Top 20: UD +1.7 [+0.5,+2.9], PP +2.2 [+0.9,+3.5].
+- Without the price the claims are too high (UD claimed .583, hit .523). Nearly all of our leg edge comes with the price.
+- Fits EVAL11 (five weeks, -0.5 [-9.5,+8.7] ROI points: too short to see it). REPLACES the "coin flip" reading of the price repair. Limits: plain top-10 lists, not the live slip rules; PP before 26-27 is a proxy (PROXY11); more other-app lines this season may soften the loss (26-27 alone 32 slates, wide).
+- Action: tell the owner once with these numbers; fix prepared in repair/ (applies cleanly to the live workflow 12-30). His decision.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -292,6 +298,6 @@
 60. TEAM11 team exposure across all slips of a day: several legs of one team on different slips, effect on losing days and drawdown; replay, no new data - CLOSED (no gain)
 61. REPEAT11 repeat picks, and last pick won or lost - CLOSED (no gain)
 62. AGREE11 two rankers agree - CLOSED (no gain)
-63. PRICEGAP12 on legs with a sportsbook price: does our probability still add once the price is known, per season and app; and does it add more where the books are wide or few? If not, rank priced legs by price and unpriced by model (search notes first) - OPEN
+63. PRICEGAP12 on legs with a sportsbook price: does our probability still add once the price is known, per season and app; and does it add more where the books are wide or few? If not, rank priced legs by price and unpriced by model (search notes first) - CLOSED: mix right; missing price costs about 2.5 pts a leg (NOPRICE13)
 64. RANK12 edge by single rank 1..20 for PP and Fliff live rankers, 26-27, against UD's shape - OPEN (search notes first)
 65. NEARMISS12 legs lost by exactly half a point: share by stat and app against expected, to find stats where our line or push handling is biased - OPEN (search notes first)
