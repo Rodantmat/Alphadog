@@ -1,15 +1,16 @@
-"""Analysis only."""
+"""Analysis only: what a Makro list page already carries, and what a rendered Fithub page shows."""
 import re, requests, time, json, robots_rules as rr
 S = requests.Session(); S.headers["User-Agent"] = rr.UA
 g = lambda u: (time.sleep(1), S.get(u, timeout=40))[1]
-M = "https://tienda.makro.com.co"
-def prods(t):
-    u = t.replace('\\"', '"'); return sorted(set(re.findall(r'"slug":"([a-z0-9-]+-\d{5,7})"', u)))
-for x in ("/ca/bebidas/CP_03", "/c/bebidas/CP_03", "/bebidas/CP_03", "/ca/bebidas/cervezas-vinos-y-licores/CP_03/CP_03_02", "/ca/despensa/CP_01", "/ca/despensa/CP_01?page=2", "/search?name=galletas", "/search?name=galletas&page=2"):
-    r = g(M + x); q = prods(r.text); m = re.search(r'"total(?:Count|Items|Products|)":\s*(\d+)', r.text.replace('\\"', '"')); print("LOOK mk", x, r.status_code, len(q), m and m.group(0), q[:2], q[-1:])
-sm = g(M + "/sitemap.xml"); print("LOOK sm2", sm.headers.get("content-type"), sm.text[:300].replace("\n", " "))
-p = g(M + "/p/gomas-trululu-fresitas-100g-159284").text.replace('\\"', '"')
-print("LOOK ean", [p[max(0, m.start()-60):m.start()+60] for m in re.finditer(r"7702993053133", p)][:3])
-h = g(M + "/").text.replace('\\"', '"'); c = sorted(set(re.findall(r'"slug":"([a-z0-9/-]*(?:CP|CT)_[\w/]+)"', h))); print("LOOK cats", len(c), c)
-F = "https://fithub.com.co"; print("LOOK llms", g(F + "/llms.txt").text[:6000].replace("\n", " | "))
-f = g(F + "/p/mostaza-clasica-hacienda-gourmet-x-380-g/").text; print("LOOK fhld", [x[:1500] for x in re.findall(r'(?s)<script type="application/ld\+json">(.*?)</script>', f)])
+h = g("https://tienda.makro.com.co/ca/mercado-y-alimentos/despensa/CP_01/CP_01_02").text.replace('\\"', '"')
+i = h.find('"ean":['); print("LOOK n ean", len(set(re.findall(r'"ean":\["(\d+)', h)))); print("LOOK ctx", h[max(0, i - 1500):i + 700].replace("\n", " "))
+print("LOOK desc", len(re.findall("omponentes o ingredientes", h)))
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch(); c = b.new_context(user_agent=rr.UA); pg = c.new_page()
+    for u in ("mostaza-clasica-hacienda-gourmet-x-380-g", "waffle-tradicional-bakers-x-216-g", "cereal-de-vainilla-malu-pops-x-210-g"):
+        try:
+            pg.goto("https://fithub.com.co/p/" + u + "/", wait_until="networkidle", timeout=45000); t = pg.inner_text("body"); q = pg.content()
+            print("LOOK FH", u, len(t), "ean", re.findall(r"\b77\d{11}\b", q)[:3], re.sub(r"\s+", " ", t)[:3000])
+        except Exception as e: print("LOOK FH ERR", u, str(e)[:200])
+        time.sleep(1)
