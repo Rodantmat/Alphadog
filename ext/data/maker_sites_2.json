@@ -1,0 +1,294 @@
+{
+"www.delipavo.com": [
+"delipavo",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.milo.com.co": [
+"milo",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.gourmet.com.co": [
+"gourmet",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"delalba.com.co": [
+"del ?alba",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"pasco.com.co": [
+"pasco",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"sketos.co": [
+"sketos",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"pesqueradelmar.com": [
+"pesquera del mar",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.rama.com.co": [
+"\\brama\\b",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"alfresco.com.co": [
+"al ?fresco",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"elzarzal.com": [
+"zarzal",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"monterojo.co": [
+"monterojo|monte rojo|uau",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"mccain.com.co": [
+"mc ?cain",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"lascaseritas.com": [
+"caseritas",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"konfyt.com": [
+"k[oó]nfyt",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"colmans.co": [
+"colman",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"pavosdelcampo.co": [
+"pavos? del campo",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.ponymalta.com.co": [
+"pony ?malta",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.alcaguete.com": [
+"alcag[uü]ete",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"cacaohunters.com": [
+"cacao ?hunters",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"granunion.com": [
+"gran ?uni[oó]n",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"karavansay.com": [
+"karavan",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"fazan.com.co": [
+"faz[aá]n|faizan",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.cafequindio.com.co": [
+"caf[eé] quind[ií]o",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.diety.com.co": [
+"diety",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"catalan.com.co": [
+"catal[aá]n",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"sabyi.com": [
+"sabyi",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"boydorr.com": [
+"boydorr|proklein|proenfat|enterex|enterol|enter-?peptid|immunex",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"naturela.com": [
+"naturela",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"adro.com.co": [
+"adro|ch[eé]rir",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"gracol.com.co": [
+"gracol",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"tomacol.co": [
+"tomacol",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"bucatti.co": [
+"bucatti",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"castanuela.com.co": [
+"casta[nñ]uela",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.yayote.co": [
+"yayote",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.gransoli.com": [
+"gransoli",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"elfortin.co": [
+"fort[ií]n",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.elhacendado.com.co": [
+"hacendado",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.dinardi.co": [
+"di ?nardi",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"donaleche.com": [
+"do[nñ]a ?leche",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"3castillos.com": [
+"3 castillos|tres castillos",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"bayternutrition.com": [
+"bayter",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.colsabila.com": [
+"colsabila",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"mama-ia.com": [
+"mam+a ?i?a",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"cafequipe.com.co": [
+"quipe",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.juanchoconat.com": [
+"juan ?choconat",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.avellano.com.co": [
+"avellano",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"borojodecolombia.co": [
+"boroj[oó]",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.globalgourmetmarket.com": [
+"global gourmet",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"puroverde.co": [
+"puro ?verde",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"sinutrenti.com": [
+"sinutrenti",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"ahumadostoto.co": [
+"ahumados toto|\\btoto\\b",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"quinoaclub.com": [
+"quinoa club",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"colorisa.com.co": [
+"colorisa",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"chuculat.com": [
+"chuculat",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"dicomer.co": [
+"dicomer",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"krima.com.co": [
+"krima",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.frutalia.com.co": [
+"frutalia",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"cosmolac.com.co": [
+"cosmolac",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"siraj.com.co": [
+"siraj|stash",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"apetei.co": [
+"apetei",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"adecoco.co": [
+"ade ?coco",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"amira.com.co": [
+"amira",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.aymaria.com.co": [
+"aymar[ií]a",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"fitjuice.com.co": [
+"fit ?juice",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"mariapilera.com": [
+"mar[ií]a pilera",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"dulcesflower.com": [
+"flower",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"gumar.com.co": [
+"gumar",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"bio-stevia.com": [
+"erbadolce|biostevia|bio stevia",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"equiori.com": [
+"equiori",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"anclayviento.com": [
+"ancla",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"www.lateresita.co": [
+"teresita",
+"/(?:[a-z]{2}/)?(?:productos?|products?|tienda|shop|para-tu-casa|portafolio)/."
+],
+"alamar.co": [
+"alamar",
+"/."
+],
+"lafina.com.co": [
+"la fina",
+"/"
+]
+}
