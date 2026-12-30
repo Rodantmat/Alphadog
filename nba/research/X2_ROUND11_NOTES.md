@@ -234,6 +234,12 @@
 - Without the price the claims are too high (UD claimed .583, hit .523). Nearly all of our leg edge comes with the price.
 - Fits EVAL11 (five weeks, -0.5 [-9.5,+8.7] ROI points: too short to see it). REPLACES the "coin flip" reading of the price repair. Limits: plain top-10 lists, not the live slip rules; PP before 26-27 is a proxy (PROXY11); more other-app lines this season may soften the loss (26-27 alone 32 slates, wide).
 - Action: tell the owner once with these numbers; fix prepared in repair/ (applies cleanly to the live workflow 12-30). His decision.
+## NOPRICE14 - done 12-30 05:12 UTC (rule first; slip level, exact live code, 488 slates to 12-28, one slate lost to a timeout). GO
+- ROI with / without the price, plain top 10 a day, every combination: UD 2-pick +10.6 / -0.1 (diff +10.7 [3.5,17.9]); UD 4-flex +19.6 / -0.5 (+20.2 [6.7,33.7]); PP 3-power +10.5 / -6.7 (+17.3 [6.0,28.3]). PP 4-flex is the same number by arithmetic (6x / 1.5x equals the average of its 3-sets), so it is not a separate test. Better in each of 3 seasons; since 11-22 (32 slates) +15 / +30 / +22, intervals include 0. Months better: 14, 13, 16 of 21.
+## PRICE REPAIR - DEPLOYED 12-30 05:43 UTC (owner "Do it" 12-29 22:36 Bogota, after "be sure"; replaces his 12-28 no to items 4 and 5)
+- nba-p3-afternoon-light.yml: odds step moved from after the boards to just before the PrizePicks board, timeout 10 -> 4 min (commits f0fa7687, b26cbc18; live file sha256 f56ad63c... equals the tested file). Rollback: revert both commits.
+- History: p_strict restored from x2_legs.p_mkt, 11-22..12-29: x2_strict_price 207,617 rows, x2_final2_price 38,821 rows; check: 0 missing, 0 different. Backups x2_repair11_strict_bak, x2_repair11_f2price_bak. Undo: repair/cleanup_rollback.sql (run by date ranges; the one-shot update of the big table is too slow).
+- First live use: P3 of 12-30. Expect price_used = price_available in x2_daily_final2 for UD and PP.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
