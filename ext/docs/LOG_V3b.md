@@ -435,3 +435,8 @@ Order: "No! Mine and scrape data and image! There are tons of them, just find th
 - **Not a food**: ~360 products (hot-water bags, baby bottles, desks, notebooks, chocolate moulds, coffee machines, hair oils) were classed as food because of one word in the name. New rules OBJECT_LEAD / HAIR_SKIN in flags.py (14 new test cases), flags_job run.
 - Personal care, pet, supplement, cleaning in 2 shops: 651 sheets, 666 products with a label photo, 655 read: 198 lists, 6 tables stored (batch sheets_1231). Garbled lists second pass: 18 replaced, 2 trimmed (221 flagged, only 37 had an own label photo; most of the rest are correct Spanish INCI or shop texts).
 - Counts 21:45: foods 54,325: table 19,259, list 16,008, both 11,353; best sellers 7,325: list 4,137, both 3,352. Lists: personal care 9,151, pet 3,172, supplement 1,101, cleaning 401.
+
+## Dec 30, 23:35 local
+- **New angle: importers abroad.** EU law makes web shops publish ingredients and nutrition values. Checked: jotajotafoods.com (best source, one data sheet per product, but it serves a bot check: blocked, left alone), latinbodeguitas.com (robots.txt 403: blocked), latinando.de (open; barcode, but German text and few Colombian products: not worth it), latinoshop.fr (no ingredients), mundofoods.com (barcode and name only), latinocravings.ca and thelatinchoice.co.uk (ingredient text, no barcode). Result: nothing usable for best sellers.
+- **Soft bot checks**: a page "One moment, please..." with status 200 is now a refusal for every shop crawler (robots_rules.is_challenge), also when it comes back in place of robots.txt.
+- Sheets of non-food products sold in 1 shop have the lowest yield so far (483 label photos in ~3,700 products; 2 shops: 666 in ~3,900). Shards 3-7 are low priority.

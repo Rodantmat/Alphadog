@@ -35,7 +35,7 @@ def get(u):
             r = S.get(u, timeout=40)
             time.sleep(1.0)
             STATUS[r.status_code] = STATUS.get(r.status_code, 0) + 1
-            if r.status_code in (403, 429):
+            if r.status_code in (403, 429) or ("html" in r.headers.get("content-type", "") and robots_rules.is_challenge(r.text)):
                 BLOCKS[0] += 1; return None
             if r.status_code == 200:
                 BLOCKS[0] = 0

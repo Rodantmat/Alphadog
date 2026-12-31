@@ -7,6 +7,7 @@ every write is logged with the old value in cpdb.ingredients_fill_log.
   python ext/petbrand_job.py [--dry]                (DATABASE_URL)
 """
 import collections, html, json, os, re, sys, time, unicodedata, urllib.robotparser
+import robots_rules
 import requests
 
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
@@ -67,7 +68,7 @@ def get(s, rp, u):
     except requests.RequestException:
         return None
     time.sleep(1.0)
-    if r.status_code in (403, 429) or "<title>Just a moment" in r.text[:3000]:
+    if r.status_code in (403, 429) or "<title>Just a moment" in r.text[:3000] or robots_rules.is_challenge(r.text):
         raise Blocked(f"HTTP {r.status_code}")
     return r if r.status_code == 200 else None
 

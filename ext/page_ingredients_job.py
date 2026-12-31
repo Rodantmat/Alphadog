@@ -97,7 +97,7 @@ def crawl(src, links):
                 break
             continue
         time.sleep(1)
-        if r.status_code in (403, 429) or "cf-challenge" in r.text[:5000]:
+        if r.status_code in (403, 429) or robots_rules.is_challenge(r.text):
             c["blocked_%d" % r.status_code] += 1
             break
         if r.status_code != 200:

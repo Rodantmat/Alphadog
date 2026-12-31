@@ -41,7 +41,7 @@ def look(dom):
             r = S.get(u, timeout=25); time.sleep(1)
         except requests.RequestException:
             return None
-        if r.status_code in (403, 429) or "cf-chl" in r.text[:4000] or "Just a moment" in r.text[:4000]:
+        if r.status_code in (403, 429) or "cf-chl" in r.text[:4000] or "Just a moment" in r.text[:4000] or robots_rules.is_challenge(r.text):
             ref[0] += 1; return None
         return r if r.status_code == 200 else None
     out = {"d": dom}

@@ -7,6 +7,7 @@ Usage: python shop_queue.py <out_dir> [minutes=240] [parallel=5] [site_minutes=7
 "dead": Colombian domains the sitemap probe rejected may still be Shopify/WooCommerce stores (platform check only).
 """
 import gzip, html, json, os, re, subprocess, sys, time, urllib.robotparser
+import robots_rules
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import psycopg, requests
@@ -63,7 +64,7 @@ class Site:
                 time.sleep(1.0)
             except requests.RequestException:
                 time.sleep(5); continue
-            if r.status_code in (403, 429) or "cf-chl" in r.text[:3000] or "<title>Just a moment" in r.text[:3000]:
+            if r.status_code in (403, 429) or "cf-chl" in r.text[:3000] or "<title>Just a moment" in r.text[:3000] or robots_rules.is_challenge(r.text):
                 raise Blocked(f"HTTP {r.status_code}")
             return r
         return None
