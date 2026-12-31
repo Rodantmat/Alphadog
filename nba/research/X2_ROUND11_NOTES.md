@@ -271,6 +271,11 @@
 ## PRICESHARE12 - done 12-30. No fault. Same-line price on the regular main-stat board, sampled days: PP 61-78% in 25-26, 72-81% in 26-27; UD 98-99% in 25-26, but 13-82% in 26-27 because Underdog's ordinary board shrank (78-137 main-stat Unders and Overs on December nights) and what is left is lines books do not post.
 - Every stored price is used by the formula (P legs = legs with a price; under 1% exceptions, 367 of 50,000+).
 - So top picks are mostly unpriced by SELECTION: a price pulls a claimed edge down, so priced legs rarely reach the top 10. Expect the 12-29 repair to work mainly by REMOVING bad priced picks, not by filling the slips with priced ones.
+## 12-30 graded by itself 11:49 UTC: 8 slips, +1.81 at 1 (PP +3.00, 1 of 3; UD -2.81, 1 of 4, one leg void (Quickley out); Fliff +1.62, 1 of 1). First build with prices: strict = latest on all apps (UD 1,090, PP 2,098). Three nights: -5.76 on 32.
+## SWAP12 publish before the paper tracker: PUBSAME12 run 52848537332, 32 of 32 slips identical. NOT live: auto mode blocked scheduling it; asked the owner 12-30 evening. Files swap/new.yml, old.yml.
+## CROWD12 - rule written 12-31 12:4x UTC before outcomes. Live-pool top 10 (UD Under, PP regular, p_win/be, one leg a player): legs from a game giving 4+ of the 10 v the rest, slates with 5+ games, three seasons to 11-21-2026. Act only if lower in all three seasons and pooled gap > 3 se. 2 cells.
+- RESULT: rule not met, no harm from crowded games; the opposite on Underdog. Leg ROI (se) crowded v rest: UD 24-25 +18.5 (6.6) v +5.2; 25-26 +14.7 (6.0) v +5.9; 26-27 +47.8 (34) v +3.0. PP 24-25 +1.4 v -3.3; 25-26 +3.8 v +4.4; 26-27 +21.1 (15.9) v 0.0.
+- UD pooled gap about +13 pts, naive t about 2.6 (legs of one game are correlated, so really less); the direction was not predicted and PP does not confirm it. A LEAD, not a finding. Next: slip-level test of the UD one-game limit (now 34% of slips) at 50% and none, with losing days and drawdown. Rule before running: paired interval above 0 pooled, all three seasons positive, drawdown not worse.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -342,3 +347,4 @@
 67. ONESIDE12/13 one-sided prices - CLOSED (no gain)
 68. ANCHOR12 picks by price source - CLOSED (no gain)
 69. PRICESHARE12 why only ~6% of our top picks had a same-line price in Oct-Nov 2026 (82% before): feed, books, new markets or lines; what more could be covered at no cost - CLOSED (feed is fine)
+70. CROWD13 Underdog one-game limit 34% v 50% v none, slip level with drawdown - OPEN, next
