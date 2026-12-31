@@ -7,8 +7,12 @@ H = {"User-Agent": RR.UA}; B = "https://jotajotafoods.com"; out = sys.argv[1]; o
 rp = RR.parse(requests.get(B + "/robots.txt", headers=H, timeout=30).text); M = []
 for pg in range(1, 12):
     r = requests.get(B + f"/wp-json/wp/v2/media?per_page=100&page={pg}&mime_type=application/pdf&_fields=source_url,title,date", headers=H, timeout=60); time.sleep(1)
-    if r.status_code != 200: break
-    M += [(m["source_url"], m["title"]["rendered"], m["date"]) for m in r.json()]
+    if r.status_code != 200: print("JJ list", pg, r.status_code); break
+    try: J = r.json()
+    except ValueError:
+        i = r.text.find("[{"); print("JJ odd answer", pg, r.headers.get("content-type"), repr(r.text[:120])); J = json.loads(r.text[i:]) if i >= 0 else []
+        if not J: break
+    M += [(m["source_url"], m["title"]["rendered"], m["date"]) for m in J]
 print("JJ media", len(M), flush=True); R, st, cat = [], {}, 0
 for u, t, d in M:
     if re.search(r"(?i)cat[aá]logo", u):
