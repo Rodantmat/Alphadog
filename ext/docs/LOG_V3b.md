@@ -421,7 +421,7 @@ Order: "No! Mine and scrape data and image! There are tons of them, just find th
 - 15:15-17:00 local, second round: ING_TEXT with NEW_PHOTOS=1 (photos not yet seen by a reader, also of products already seen), sheets for personal care/pet/supplement/cleaning in 4-5 shops; batches sheetn (105 lists), sheetd (187 lists); recipe_twins2 (107 lists). Random read of stored lists: about 2 bad in 115 looked at.
 - Best-selling foods without a list had 11,096 photo links never opened by our reader; two thirds sit at refused hosts (not asked), the rest were first pictures the picker drops. The allowed ones are queued in cpdb.label_images (run_id unread_1230); the reader takes them first.
 
-## Dec 30, 17:50 - 20:00 local: one-shop foods, garbled lists repaired
+## Dec 30, 17:50 - 19:10 local: one-shop foods, garbled lists repaired
 - **Foods sold in 0-1 shops**: 1,320 sheets looked at, 1,474 products with a useful label photo read full size (batches sheetk, sheetl, sheeto): 245 tables and 372 lists stored. Personal care, pet, supplement, cleaning in 3 shops (sheetj): 151 lists. Photos whose text had 3+ nutrition words (new NUT_TEXT mode of sheet_full.py; sheeth) and new "ingredientes" photos (sheeti): 65 tables, 35 lists.
 - **Garbled lists**: `ing_garbled.py` (reads the pack of ing_dump.py) finds stored lists with misread or glued words. 501 found outside personal care; 264 had a label photo of their own, read again by careful readers (REREAD mode of sheet_full.py): 181 replaced, 24 hidden (junk or another product's photo). Not covered yet: ~200 personal care lists and ~235 whose text came from a shop page.
 - recipe_twin again: 25 + 16 lists. Never take a source list that ing_garbled.py flags.
