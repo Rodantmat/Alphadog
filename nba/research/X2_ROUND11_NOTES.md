@@ -276,6 +276,13 @@
 ## CROWD12 - rule written 12-31 12:4x UTC before outcomes. Live-pool top 10 (UD Under, PP regular, p_win/be, one leg a player): legs from a game giving 4+ of the 10 v the rest, slates with 5+ games, three seasons to 11-21-2026. Act only if lower in all three seasons and pooled gap > 3 se. 2 cells.
 - RESULT: rule not met, no harm from crowded games; the opposite on Underdog. Leg ROI (se) crowded v rest: UD 24-25 +18.5 (6.6) v +5.2; 25-26 +14.7 (6.0) v +5.9; 26-27 +47.8 (34) v +3.0. PP 24-25 +1.4 v -3.3; 25-26 +3.8 v +4.4; 26-27 +21.1 (15.9) v 0.0.
 - UD pooled gap about +13 pts, naive t about 2.6 (legs of one game are correlated, so really less); the direction was not predicted and PP does not confirm it. A LEAD, not a finding. Next: slip-level test of the UD one-game limit (now 34% of slips) at 50% and none, with losing days and drawdown. Rule before running: paired interval above 0 pooled, all three seasons positive, drawdown not worse.
+## EARLY12 - 12-31 early slate (first tip 18:00 UTC). Published 17:53:48, 22.5 min after P3 started (17:31:16), 6 min to spare. 7 slips: PP 4, Fliff 3. MISSING: UV2, UVF4 (Underdog) and F3.
+- Cause: day baseline (layer D) absent. P2B took 107 min and was cut in "Refit the confidence deduction model" (15 min in; 75-86 min on 12-29/30). nba-x2-baseline-v2 waited 15 min for it (16:51 run: deferred_pipeline_running), then at 17:29 stood aside for P3 (deferred_p3_about_to_start). Built 17:55:16 in 7 s, too late: a rerun needs about 14 min, publisher closes at the first tip.
+- Fix prepared, NOT live (needs the owner's yes): swap/bv_new.py (sha bd4b0ab3; live = bv_old.py 8993e012). DAY build runs at once inside 45 min before P3. Replay of clocks: both failed runs today would have built; evening, morning and C+D cases unchanged.
+- With swap/new.yml (publish before the tracker): tracker took 17:49:40-17:53:19, so 3.6 min more margin today.
+- Playability step: 338 s today (17:44-17:49), 15 times the scoring itself. Look at it: backlog 71.
+- Q1 recorder: 8 games, 8 credits, FanDuel points only. Pages: audit after publish. Texts sent 17:53.
+- Next early slates: 01-02 (18:00 UTC, 10 games), 01-10, 01-14, 01-16, 01-17 (15:30 UTC), 01-18, 01-24, 01-30, 01-31.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -348,3 +355,4 @@
 68. ANCHOR12 picks by price source - CLOSED (no gain)
 69. PRICESHARE12 why only ~6% of our top picks had a same-line price in Oct-Nov 2026 (82% before): feed, books, new markets or lines; what more could be covered at no cost - CLOSED (feed is fine)
 70. CROWD13 Underdog one-game limit 34% v 50% v none, slip level with drawdown - OPEN, next
+71. PLAYSLOW playability step takes 5-6 min before publishing: why, and can it run faster with the same output - OPEN
