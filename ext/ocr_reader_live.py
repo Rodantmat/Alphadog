@@ -235,6 +235,18 @@ STOP = r"(contiene\b|puede contener|registro|reg\.? san|notificaci|fabricado|ela
        r"informacion nutricional|nutrition|modo de|preparaci|lote|vence|industria colombiana|mantengase|advertencia|ingredients:)"
 
 
+def stop_at(rx, low):
+    """First real end of a list. "contiene" inside an open bracket or before the flour vitamins belongs to the list:
+    "harina de trigo fortificada [contiene niacina, ...], azucar, ..." was stored as "harina de trigo fortificada [" (2026-12-31)."""
+    for e in re.finditer(rx, low):
+        pre = low[:e.start()]
+        if e.group().startswith("contiene") and (pre.count("(") + pre.count("[") + pre.count("{") > pre.count(")") + pre.count("]") + pre.count("}")
+                                                 or re.match(r"contiene\W{0,3}(?:gluten,? )?(?:niacina|tiamina|hierro|vitamina|acido folico|riboflavina|fumarato)", low[e.start():])):
+            continue
+        return e
+    return None
+
+
 def parse_text(txt):
     raw = " ".join(txt.split())
     t = strip_acc(raw).lower()
@@ -242,7 +254,7 @@ def parse_text(txt):
     m = re.search(r"(?:^|[^a-z])[il1|]?ngredient(?:e?s)?\s*[:;.]?\s*", t)
     if m:
         rest = raw[m.end():m.end() + 1500]
-        e = re.search(STOP, strip_acc(rest).lower())
+        e = stop_at(STOP, strip_acc(rest).lower())
         ing = rest[:e.start()] if e else rest[:600]
         ing = ing.strip(" .,:;")
         if len(ing) >= 8:
