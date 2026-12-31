@@ -86,13 +86,15 @@ def main():
     total = min(MAXP, sum(budget.values()))
     if not total:
         print("nothing to do"); return
-    rows = q("""select ean, name, coalesce(category,'') from cpdb.products p left join cpdb.price_summary ps using (ean)
+    rows = q("""select ean, name, coalesce(category,''), ingredients is null from cpdb.products p left join cpdb.price_summary ps using (ean)
         where ean ~ '^\\d{8,14}$' and length(coalesce(name,'')) >= 6
           and (ingredients is null or cpdb.nut_missing(nutrition))
           and not exists (select 1 from cpdb.img_search_log s where s.ean = p.ean)
           and not exists (select 1 from cpdb.source_finder f where f.ean = p.ean)
           and not exists (select 1 from cpdb.listings l where l.ean = p.ean and l.source in ('img_search','img_api','web_found'))
-        order by (category ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|congelad|panader|carnes|bebe|despensa|pasabocas'
+        -- 2026-12-31: 3,100 best-selling foods without an ingredient list had never been searched: they go first
+        order by (coalesce(ps.n_stores,0) >= 3 and ingredients is null and name !~* '\\m(huevos?|escritorio|silla|bolsa protex)\\M' and exists (select 1 from cpdb.product_flags g where g.ean = p.ean and g.domain = 'food')) desc,
+                 (category ~* 'aliment|bebida|lacteo|despensa|snack|galleta|dulce|cereal|congelad|panader|carnes|bebe|despensa|pasabocas'
                   or name ~* 'leche|yogur|queso|galleta|cereal|jugo|salsa|arroz|pasta|chocolat|cafe|atun|avena|harina|bebida|gaseosa|snack|papas|mani|arequipe|mermelada|aceite|frijol|lenteja|salchich|jamon|mantequilla|helado|te |agua|cerveza|suero|vitamina|proteina|compota|formula') desc,
                  coalesce(ps.n_stores, 0) desc, n_sources desc, ean limit %s""", (total,)).fetchall()
     order = [p for p in ("serper", "brave", "serpapi") if budget.get(p)]
@@ -101,13 +103,13 @@ def main():
     stats = {p: [0, 0] for p in order}
     errs = {}
     with gzip.open(OUT, "wt", encoding="utf-8") as f:
-        for ean, name, cat in rows:
+        for ean, name, cat, no_ing in rows:
             order = [p for p in order if budget[p] > 0]
             if not order:
                 break
             p = max(order, key=lambda x: budget[x] / PROV[x][1])   # spread over providers by share of their per-run budget
             name_c = re.sub(r"\s+", " ", re.sub(r"[|—–]+.*$", "", name)).strip()
-            qtext = f"{name_c} {'tabla nutricional' if FOODISH.search(cat + ' ' + name) else 'ingredientes'}"
+            qtext = f"{name_c} {'ingredientes' if no_ing or not FOODISH.search(cat + ' ' + name) else 'tabla nutricional'}"
             gap = PROV[p][4] - (time.time() - last[p])
             if gap > 0: time.sleep(gap)
             last[p] = time.time()

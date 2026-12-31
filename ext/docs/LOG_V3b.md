@@ -428,3 +428,7 @@ Order: "No! Mine and scrape data and image! There are tons of them, just find th
 - Queue of 4,644 unread photos: ~42 % read, almost all are fronts (4 with an ingredient text). Low value, runs in the background only.
 - 775 foods lack a table only because of a small portion (448) or 1-3 missing values (327): needs the owner's decision (option C).
 - Counts: foods with table 19,258 (+315), list 15,982 (+440), both 11,330 (+386); best sellers with list 4,122, both 3,344. Personal care lists 8,986, pet 3,129, supplement 1,082, cleaning 351.
+
+## Dec 30, 21:10 local
+- **Image search (Jan 1)**: `api_image_search.py` now takes best-selling foods without an ingredient list first (3,100 of 3,210 never searched) and searches "<name> ingredientes". Earlier searches gave a photo with readable text for 20 % (Brave) to 45 % (SerpApi) of products. Free budget: 900 + 240 a month.
+- **Tried and dropped**: `recipe_ocr_twin.py` (take the list of another size when the partly readable text on the own label matches it). Even with 90 % of the words matching, only 78-80 % of the pairs had the same list, and it would fill fewer than 20 products. Do not use.
