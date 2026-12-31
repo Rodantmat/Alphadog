@@ -485,7 +485,27 @@ HOUSE_ITEM = re.compile(r"^(?:juego (?:x )?\d+ )?(?:toallas? (?:de |para )?(?:cu
 NOT_EATEN_NOT = re.compile(r"^(?:dulces?|chicles?|caramelos?|chupetas?|pan|miel|galletas?|gomitas)\b|\b(?:perros?|gatos?|mascotas?|canin\w*|felin\w*|dogs?|cats?)\b")
 
 
+# 2026-12-31: hot-water bags, baby bottles, desks, notebooks, moulds and coffee machines were food because of one word in the name ("agua", "cafe", "chocolate")
+OBJECT_LEAD = re.compile(r"^(?:(?:set|kit|combo|juego|pack|par|mini|\d+|x|de) )*(?:bolsas? (?:de |para )?agua (?:caliente|mediana|grande|pequena|con accesorios|sin accesorios|termica|de caucho)|bolsas? (?:para |de )(?:basura|hielo|vacio|cierre|regalo)|"
+                         r"teteros?|biberon(?:es)?|chupos?|escritorios?|sillas?|cuadernos?|cafeteras?|moldes? (?:para|de|en)|dispensador(?:es)?|ollas?|sarten(?:es)?|licuadoras?|tostadoras?|freidoras?|neveras?|nevecon|"
+                         r"vasos? (?:anti|termicos?|entrenador|plasticos?|tetero|bebe|para bebe|con pitillo|portable)|termos? (?:de|para|bebe|infantil|acero)|jarra (?:de|para|pitillo|vidrio|plastica)|platos? (?:corona|hondos?|llanos?|para|de ceramica|bebe|desechables?)|"
+                         r"cucharas? (?:para|de|medidora|bebe)|tenedores|mugs?|colador(?:es)?|rallador(?:es)?|exprimidor(?:es)?|cepillo electrico|cepillos? (?:dental|para)|bote aero)\b")
+OBJECT_NOT = re.compile(r"\b(?:gratis|relleno|rellena|comestible|dulce|gomitas?|masmelos?|mermelada|repuesto de cafe)\b|^chupos? chup|\b\d+ ?(?:g|gr|grs)\b")
+HAIR_SKIN = re.compile(r"^(?!.*\b(?:perros?|gatos?|mascotas?|cepillo|gorro)\b)(?:aceite|oleo|tratamiento|coctel|ampolla)\b.*\b(?:capilar|cabello|reductor|corporal|masajes?|para bebes?|bebe|arrurru|estrias)\b|^aceite arrurru|^facial mask\b")
+
+
 def domain_of(p):
+    d = _domain_of(p)
+    if d in ("food", "alcohol", "supplement", "medicine", "other"):
+        name = norm(p.get("name") or "")
+        if HAIR_SKIN.search(name) and not (d == "medicine" and "minoxidil" in name):
+            return "personal_care"
+        if d != "other" and OBJECT_LEAD.search(name) and not OBJECT_NOT.search(name) and not p.get("nutrition"):
+            return "other"
+    return d
+
+
+def _domain_of(p):
     g = (p.get("invima_group") or "").upper()
     name = norm(p.get("name") or "")
     if re.search(r"^(?:alimento )?(?:whiskas|pedigree|felix|cat chow|dog chow|gatsy|chunky|purina|royal canin|dogourmet|ringo|oh maigat|monello)\b", name):

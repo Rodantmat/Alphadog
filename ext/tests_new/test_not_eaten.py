@@ -17,3 +17,13 @@ def test_not_food(n, d):
                                "Miel de Abejas Panal El Mana x 510 ml", "Aceite de Coco extra virgen 500 ml"])
 def test_food_stays(n):
     assert F.domain_of({"name": n, "category": "Alimentos", "nutrition": {"kcal": 1}}) == "food"
+
+
+@pytest.mark.parametrize("n,d", [
+    ("Bolsa de Agua Caliente 1 Litro - First", "other"), ("Escritorio Estelar Plus, Café Claro y Blanco", "other"), ("Chupo De Frutas 3P Violeta", "other"),
+    ("Molde para Chocolate Cuernos de Unicornio X 15 Cavidades BWB", "other"), ("Cafetera moka 2 tazas – 100 ml", "other"), ("Aceite De Naranja Reductor 250 Ml Athos", "personal_care"),
+    ("TRATAMIENTO CAPILAR PROKPILx40g CHOCOLATE", "personal_care"), ("Aceite Para Bebe De Calendula Valentina 60Ml", "personal_care"),
+    ("Pan Olimpica Integral Molde 540 G", "food"), ("Agua Cristal bolsa 6 L", "food"), ("Aceite de Coco extra virgen 500 ml", "food"), ("Chupo chups fresa 12 g", "food"),
+    ("JUGOSO AL SARTEN MAGGI AJO CEBOLLA 23.4G UND", "food"), ("Barquillo PIAZZA x10und + termo (117 gr)", "food")])
+def test_objects_are_not_food(n, d):
+    assert F.domain_of({"name": n, "category": "Alimentos"}) == d
