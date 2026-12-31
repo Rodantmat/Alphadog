@@ -440,3 +440,11 @@ Order: "No! Mine and scrape data and image! There are tons of them, just find th
 - **New angle: importers abroad.** EU law makes web shops publish ingredients and nutrition values. Checked: jotajotafoods.com (best source, one data sheet per product, but it serves a bot check: blocked, left alone), latinbodeguitas.com (robots.txt 403: blocked), latinando.de (open; barcode, but German text and few Colombian products: not worth it), latinoshop.fr (no ingredients), mundofoods.com (barcode and name only), latinocravings.ca and thelatinchoice.co.uk (ingredient text, no barcode). Result: nothing usable for best sellers.
 - **Soft bot checks**: a page "One moment, please..." with status 200 is now a refusal for every shop crawler (robots_rules.is_challenge), also when it comes back in place of robots.txt.
 - Sheets of non-food products sold in 1 shop have the lowest yield so far (483 label photos in ~3,700 products; 2 shops: 666 in ~3,900). Shards 3-7 are low priority.
+
+## Dec 31, 08:00 - 09:00 local: lists that were only a piece
+- **Cut lists**: `ing_truncated.py` compares every stored list with the text on the product's own label. 30,833 lists checked (7,065 with label text), 813 candidates, 500 after removing bilingual labels. 428 photos read again by careful readers: 166 lists completed (101 best sellers, mostly Colombina, Zenu, Hill's), 172 were already full, the rest unreadable or another flavour.
+- Hidden because nobody could complete them: 47 stubs (stubs_1231), 7 (cut_1231), 11 that still ended at an open bracket; 2 + 3 trimmed. Old texts are in cpdb.ingredients_fill_log.
+- **Cause fixed at the source**: ocr_reader.py and ocr_reader_live.py ended a list at the word "contiene", also inside "[contiene niacina, ...]". New stop_at(); tests_new/test_list_end.py. The live app Worker is not touched by this.
+- The database refuses a list that ends at an open bracket (trigger zy_keep_hidden_text).
+- Other sizes of the same recipe: 8 lists (recipe_twins5, recipe_twins6). One salmon fillet taken back: the names were not the same (wrong candidate number typed; check the names in the file before --apply).
+- Labels: 59 lists/tables from sheetv and sheetw (Dec 31 batches).
