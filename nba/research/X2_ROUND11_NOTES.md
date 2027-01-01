@@ -283,6 +283,13 @@
 - Playability step: 338 s today (17:44-17:49), 15 times the scoring itself. Look at it: backlog 71.
 - Q1 recorder: 8 games, 8 credits, FanDuel points only. Pages: audit after publish. Texts sent 17:53.
 - Next early slates: 01-02 (18:00 UTC, 10 games), 01-10, 01-14, 01-16, 01-17 (15:30 UTC), 01-18, 01-24, 01-30, 01-31.
+## 12-31 graded by itself 11:48 UTC: 7 slips, +4.47 at 1 (PP +3.50, 2 of 4, one leg void; Fliff +0.97, 1 of 3). Four nights -1.29 on 39 (PP -0.50, UD -3.07, Fliff +2.28).
+## Monthly refit 2027-01: player models stored 11:58 UTC by the morning run; the price-mix settings (final2_month, 3.72m legs, 11 min) were waiting for the late GitHub cron, so the same task was dispatched 13:51, done 14:03. Coefficients close to December. First refit on restored prices. x2_daily_params (PrizePicks pool, x2_daily_final) has no refit job and stays at 2026-12: backlog 72.
+## CROWD13 - done 01-01. Underdog one-game limit 34% (live) v 50% v none. 487 slates to 12-22, live UV pool, live builder, 100 draws (crowd13/live.py). NO ADOPT; a volume option.
+- UV2 at $1 a slip: 34% ROI +11.4, 2.61 slips, profit +145, drawdown 35, losing days 46%. 50%: +11.1 (diff -0.3 [-3.3,+2.5]), 3.60 slips, +194, 39, 53%. None: +9.7 (diff -1.7 [-5.3,+1.8]), 4.21, +198, 41, 53%.
+- By season 50% v 34%: -1.4 / -0.5 / +3.7. UVF4: 50% changes nothing; none +30.7 v +36.2 (diff -5.5 [-18.1,+7.5]).
+- The leg-level lead of CROWD12 does not turn into slip ROI. 50% gives about a third more profit for about a third more stake, more losing days and slightly more drawdown: fails the owner's rule of 12-30 (nothing worse).
+- A first run on lowcnt/X.pkl was wrong (low-count stats only, not the live list) and is discarded.
 
 # Forever backlog (coordinator). Status: OPEN / RUNNING / CLOSED
 1 DISC11 count-shape pricing: discreteness, integer vs half lines, zero inflation, skew, mean vs median - CLOSED (no gain; two PAPER)
@@ -354,5 +361,6 @@
 67. ONESIDE12/13 one-sided prices - CLOSED (no gain)
 68. ANCHOR12 picks by price source - CLOSED (no gain)
 69. PRICESHARE12 why only ~6% of our top picks had a same-line price in Oct-Nov 2026 (82% before): feed, books, new markets or lines; what more could be covered at no cost - CLOSED (feed is fine)
-70. CROWD13 Underdog one-game limit 34% v 50% v none, slip level with drawdown - OPEN, next
+70. CROWD13 - CLOSED (ROI same; 50% is a volume option for the owner)
 71. PLAYSLOW playability step takes 5-6 min before publishing: why, and can it run faster with the same output - OPEN
+72. PPPARAMS PrizePicks pool settings (x2_daily_params) have no monthly refit: does an older month cost anything - OPEN
