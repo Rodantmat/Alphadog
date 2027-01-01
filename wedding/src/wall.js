@@ -9,13 +9,15 @@ const putJson = (env, k, v) => env.MEDIA.put(k, JSON.stringify(v), { httpMetadat
 const b64 = buf => { const a = new Uint8Array(buf); let s = ""; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, "0")).join("");
 
+const VIDEO = /\.(mp4|mov|m4v|webm)$/i;
+
 const noul = t => ({ type: "noul", instructions: t });
 const QUESTIONS = {
   blurry: noul("Is the main subject of this photo blurry, out of focus or smeared by movement?"),
   eyes: noul("Does any main person in this photo have their eyes closed or caught mid-blink? Sunglasses and happy squinting while laughing do not count."),
   cut: noul("Is any main person badly cut off by the edge of the photo, for example part of the head or face is outside the frame?"),
   bad: noul("Is this a bad or accidental photo: very dark, washed out, a finger over the lens, the floor, or a strange unflattering moment?"),
-  private: noul("Would this photo be inappropriate or embarrassing on a family TV at a wedding (nudity, vomiting, toilet, someone passed out)?"),
+  private: noul("Would this photo be inappropriate or embarrassing on a family TV at a wedding (nudity, vomiting, toilet, someone passed out)? Swimwear or bare chests at the beach, pool or while cooking on holiday are fine."),
   edge: noul("Is any person's head or face very close to the top or bottom edge of the photo?"),
   kind: { type: "choice", instructions: "What is this photo mainly of?", criteria: {
     people: "People: portraits, groups, dancing, smiles, celebration", scenery: "Landscape, beach, sea, sunset, mountains, town views",
@@ -68,7 +70,7 @@ export function knowPeople(faces, people, refs) {
 const unit = v => { const n = Math.hypot(...v) || 1; return v.map(x => Math.round(x / n * 127)); };
 export const cosine = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return d / (Math.sqrt(x * y) || 1); };
 // "If it looks alike at all, don't show it": near-identical by the numbers, or the judge says it is the same shot again.
-const SURE = 0.9, ASK = 0.70;
+const SURE = 0.955, ASK = 0.70;
 async function looksLike(env, me, dataUri, others) {
   const near = others.map(o => ({ o, c: cosine(me.vec, o.vec) })).filter(x => x.c >= ASK).sort((a, b) => b.c - a.c).slice(0, 4);
   if (!near.length) return { twin: null, near: 0 };
@@ -98,6 +100,12 @@ const oneAtATime = f => (queue = queue.catch(() => {}).then(f));
 
 async function look(env, f) {
   const base = { src: f.key, at: new Date(f.at).getTime(), user: f.key.split("/")[1] || "" };
+  if (VIDEO.test(f.key)) { // videos go up as they are; the photo checks can't read them
+    if (f.size > 200 * MB) return { ...base, ok: false, why: "video over 200 MB" };
+    const v = await env.MEDIA.get(f.key); if (!v) return null;
+    const id = hex(10); await env.MEDIA.put("wall/" + id, v.body, { httpMetadata: { contentType: "video/mp4" } });
+    return { ...base, id, video: true, ok: true, why: "", kind: "video" };
+  }
   if (f.size > 20 * MB) return { ...base, ok: false, why: "file over 20 MB" };
   const obj = await env.MEDIA.get(f.key); if (!obj) return null;
   const file = await obj.arrayBuffer(), taken = takenAt(file.slice(0, 512 * 1024));
@@ -126,16 +134,16 @@ export async function processUploads(env, list, budgetMs = 45000) {
     const idx = await getJson(env, "private/photos.json", []), fails = await getJson(env, "private/photo-fails.json", {});
     const have = new Set(idx.map(x => x.src));
     const people = await getJson(env, "private/people.json", []), refs = await getJson(env, "private/refs.json", {});
-    const todo = (await list(env, "uploads/")).filter(f => PHOTO.test(f.key) && !have.has(f.key) && (fails[f.key] || 0) < 5).sort((a, b) => new Date(a.at) - new Date(b.at));
+    const todo = (await list(env, "uploads/")).filter(f => (PHOTO.test(f.key) || VIDEO.test(f.key)) && !have.has(f.key) && (fails[f.key] || 0) < 5).sort((a, b) => new Date(a.at) - new Date(b.at));
     status.waiting = todo.length;
     while (todo.length && Date.now() - t0 < budgetMs) {
       const got = await Promise.all(todo.splice(0, 4).map(f => look(env, f).catch(e => { fails[f.key] = (fails[f.key] || 0) + 1; status.error = String(e.message).slice(0, 200); return null; })));
       for (const p of got.filter(Boolean).sort((a, b) => (b.score || 0) - (a.score || 0))) {
-        if (p.ok) {
+        if (p.ok && !p.video) {
           const jpg = await env.MEDIA.get("wall/" + p.id);
           try {
             const uri = "data:image/jpeg;base64," + b64(await jpg.arrayBuffer());
-            const { twin, near } = await looksLike(env, p, uri, idx.filter(x => x.ok));
+            const { twin, near } = await looksLike(env, p, uri, idx.filter(x => x.ok && x.vec));
             p.near = +near.toFixed(3);
             if (twin) {
               const old = p.n && dayStart(p.at) === dayStart(twin.at) ? await env.MEDIA.get("wall/" + twin.id) : null;
@@ -165,8 +173,8 @@ export const takenAt = bytes => { const all = new TextDecoder("latin1").decode(b
 export function choose(photos, over, now = Date.now()) {
   const since = dayStart(now), on = photos.filter(p => p.id && (over[p.id] ?? p.ok) && p.user !== "TEST" && !(p.at < WEDDING_FROM)); // only what guests upload for this wedding
   const fresh = on.filter(p => p.at >= since).sort((a, b) => a.at - b.at);
-  if (fresh.length >= 5) return fresh;
-  const seed = since / 36e5, older = on.filter(p => p.at < since).sort((a, b) => rank(a.id, seed) - rank(b.id, seed)).slice(0, 30);
+  if (fresh.length >= HAND) return fresh;
+  const seed = since / 36e5, older = on.filter(p => p.at < since).sort((a, b) => rank(a.id, seed) - rank(b.id, seed)).slice(0, HAND - fresh.length);
   return [...older, ...fresh];
 }
 
@@ -181,7 +189,7 @@ export function playlist(pool, max = 240, repeat = 3, shown = {}) {
     const recent = out.slice(out.length - gap).map(p => p.id);
     // nothing comes round again while other photos are still waiting; Rodo and Jessi's may be one turn ahead
     const least = Math.min(...pool.map(p => uses.get(p.id) || 0));
-    const may = (k, strict) => by[k].filter(p => (uses.get(p.id) || 0) < (k === "us" ? 8 : repeat) && !recent.includes(p.id) && (!strict || (uses.get(p.id) || 0) <= (k === "us" ? Math.min(least + 1, ...by.us.map(q => uses.get(q.id) || 0)) : least)));
+    const may = (k, strict) => by[k].filter(p => (uses.get(p.id) || 0) < (k === "us" && repeat > 1 ? 8 : repeat) && !recent.includes(p.id) && (!strict || (uses.get(p.id) || 0) <= (k === "us" ? Math.min(least + 1, ...by.us.map(q => uses.get(q.id) || 0)) : least)));
     const strict = Object.keys(by).some(k => may(k, true).length), free = k => may(k, strict);
     const open = Object.keys(by).filter(k => free(k).length); if (!open.length) break;
     const prev = out[out.length - 1], due = k => (given[k] || 0) / MIX[k];
@@ -193,7 +201,8 @@ export function playlist(pool, max = 240, repeat = 3, shown = {}) {
     const alike = p => Math.max(0, ...last3.map(q => p.vec && q.vec ? cosine(p.vec, q.vec) : 0));          // similar scene just now
     const again = p => prev ? guests(p).filter(w => (prev.who || []).includes(w)).length + (p.user && p.user === prev.user ? 1 : 0) : 0; // same guest or same camera
     const cost = p => (uses.get(p.id) || 0) * 1000 + (shown[p.id] || 0) * 100 + guests(p).reduce((s, w) => s + (seen[w] || 0), 0) / Math.max(1, guests(p).length) + alike(p) * 20 + again(p) * 8;
-    const p = free(k).sort((a, b) => cost(a) - cost(b) || b.at - a.at)[0];
+    let p = null, low = Infinity;
+    for (const q of free(k)) { const c = cost(q); if (c < low || (c === low && q.at > p.at)) { p = q; low = c; } }
     out.push(p); uses.set(p.id, (uses.get(p.id) || 0) + 1); given[k] = (given[k] || 0) + 1; for (const w of guests(p)) seen[w] = (seen[w] || 0) + 1;
     if (Object.keys(by).every(x => by[x].every(q => uses.get(q.id)))) if (out.length >= Math.min(max, 60)) break; // every photo has had a turn
   }
@@ -203,7 +212,7 @@ export function playlist(pool, max = 240, repeat = 3, shown = {}) {
 }
 // The TVs get one hand of photos at a time, about 5 minutes of it. Every 5 minutes, or when new photos arrive,
 // a new hand is dealt that favours photos not shown yet today.
-export const SLOT = 300000, HAND = 34;
+export const SLOT = 300000, HAND = 300;
 export async function rebuild(env, now = Date.now()) {
   const [photos, over] = await Promise.all([getJson(env, "private/photos.json", []), getJson(env, "private/override.json", {})]);
   const day = dayStart(now), slot = Math.floor(now / SLOT), pool = choose(photos, over, now);
@@ -212,12 +221,15 @@ export async function rebuild(env, now = Date.now()) {
   if (same && before.slot === slot && before.sig === sig) return;
   const shown = same ? before.shown || {} : {};
   if (same && before.slot !== slot) for (const id of new Set(before.items.map(x => x.id))) shown[id] = (shown[id] || 0) + 1;
-  const items = playlist(pool, HAND, 3, shown).map(p => ({ id: p.id, user: p.user === "Guest" ? "" : p.user, fill: !!p.fill, at: p.at }));
+  // every photo once per round; a video every few photos
+  const videos = pool.filter(p => p.video).sort((a, b) => b.at - a.at), list = playlist(pool.filter(p => !p.video), HAND, 1, shown);
+  videos.slice(0, 60).forEach((v, i) => list.splice(Math.min(list.length, 4 + i * 7), 0, v));
+  const items = list.map(p => ({ id: p.id, user: p.user === "Guest" ? "" : p.user, fill: !!p.fill, at: p.at, video: !!p.video }));
   await putJson(env, "private/show.json", { day, slot, sig, shown, items });
 }
 export async function wallItems(env) {
   const s = await getJson(env, "private/show.json", { items: [] });
-  return { hint: "", items: s.items };
+  return { v: 2, hint: "", items: s.items };
 }
 // A photo of Rodo or Jessi alone teaches the wall what they look like.
 // A tag that no longer matches its samples goes back to being an ordinary person.
