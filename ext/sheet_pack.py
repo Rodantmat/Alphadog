@@ -34,7 +34,12 @@ def different(ims, d=14):
 def main():
     out, (k, n), lo, hi = sys.argv[1], map(int, sys.argv[2].split("/")), int(sys.argv[3]), int(sys.argv[4])
     os.makedirs(out, exist_ok=True); con = Conn(); lp.ob.load_refused(con)
-    rows = con.execute(SQL, (os.environ.get("DOMAINS", "food").split(","), lo, hi)).fetchall()[k::n]
+    if os.environ.get("FOUND"):          # only the pictures the image search found since this date, straight from its log (no waiting for the text reader)
+        rows = con.execute("""SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS NULL, cpdb.nut_missing(p.nutrition), coalesce(s.n_stores,0) st, array_agg(DISTINCT u) FROM cpdb.img_search_log g JOIN cpdb.products p USING(ean)
+          LEFT JOIN cpdb.price_summary s USING(ean) JOIN cpdb.listings l ON l.ean=p.ean AND l.source='img_api' CROSS JOIN LATERAL jsonb_array_elements_text(to_jsonb(l.images)) u
+          WHERE g.searched_at >= %s::timestamptz AND g.n_kept > 0 AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition)) GROUP BY 1,2,3,4,5,6,7 ORDER BY st DESC, p.ean""", (os.environ["FOUND"],)).fetchall()[k::n]
+    else:
+        rows = con.execute(SQL, (os.environ.get("DOMAINS", "food").split(","), lo, hi)).fetchall()[k::n]
     shared = {u for (u,) in con.execute("SELECT image_url FROM cpdb.label_reads WHERE image_url = ANY(%s) GROUP BY 1 HAVING count(DISTINCT ean) > 3", (sorted({u for r in rows for u in r[7]}),)).fetchall()}
     print("SHEET products", len(rows), "photos", sum(len(r[7]) for r in rows), flush=True)
     st = {"one photo": 0, "kept": 0, "photos": 0}; meta, row = [], []
@@ -64,7 +69,7 @@ def main():
 
     with cf.ThreadPoolExecutor(24) as ex:
         for r, n_im, th in ex.map(work, rows):
-            if len(th) < 2:
+            if len(th) < (1 if os.environ.get("FOUND") else 2):
                 st["one photo"] += 1; continue
             st["kept"] += 1; st["photos"] += len(th); row.append((r, th))
             if len(row) == PER: flush()
