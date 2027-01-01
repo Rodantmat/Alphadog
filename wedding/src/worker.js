@@ -147,6 +147,7 @@ export default {
       if (p[0] === "admin" && p[1] === "api") return await adminApi(req, env, url, p[2]);
       if (p[0] === "admin" || p[0] === "setup") return html(adminPage(env.NAMES));
       if (p[0] === "tv") return html(tvPage(env.NAMES));
+      if (p[0] === "app") { const a = await env.MODELS.fetch("https://models/wall.apk"); return a.ok ? new Response(a.body, { headers: { "content-type": "application/vnd.android.package-archive", "content-disposition": "attachment; filename=jessirodo-wall.apk", "cache-control": "no-store" } }) : new Response("not built", { status: 404 }); }
       if (p[0] === "mover") return await mover(req, env, url, p[1]);
       if (p[0] === "w" && /^[0-9a-f]{20}$/.test(p[1] || "")) return serve(req, env, "wall/" + p[1], "private, max-age=86400");
       if (p[0] === "robots.txt") return new Response("User-agent: *\nDisallow: /\n");
