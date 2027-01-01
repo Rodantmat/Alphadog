@@ -220,11 +220,21 @@ export function playlist(pool, max = 240, repeat = 3, shown = {}) {
 }
 // The TVs get one hand of photos at a time, about 5 minutes of it. Every 5 minutes, or when new photos arrive,
 // a new hand is dealt that favours photos not shown yet today.
+// Portrait photos with people may lose a strip of empty top or bottom so they show bigger. Returns [top, bottom] as parts of the height.
+export function trim(p) {
+  const f = p.faces || [];
+  if (!f.length || !(p.h > p.w) || p.w < 750 || p.h < 1200) return null;
+  const size = f.map(x => x.box[3] - x.box[1]), big = Math.max(...size);
+  if (big > 0.3 || (p.raw && prob(p.raw.edge) > 0.3)) return null; // already close up
+  const head = Math.min(...f.map((x, i) => x.box[1] - size[i])), feet = 1 - Math.max(...f.map((x, i) => x.box[3] + size[i] * 2.5));
+  const top = Math.max(0, Math.min(0.08, head)), bottom = big >= 0.11 ? Math.max(0, Math.min(0.07, feet)) : 0; // small faces mean whole bodies: keep the feet
+  return top + bottom >= 0.03 ? [+top.toFixed(3), +bottom.toFixed(3)] : null;
+}
 export const SLOT = 300000, HAND = 300;
 export async function rebuild(env, now = Date.now()) {
   const [photos, over] = await Promise.all([getJson(env, "private/photos.json", []), getJson(env, "private/override.json", {})]);
   const day = dayStart(now), slot = Math.floor(now / SLOT), pool = choose(photos, over, now);
-  const sig = pool.map(p => p.id + (p.who || []).join("")).sort().join();
+  const sig = pool.map(p => p.id + (p.who || []).join("")).sort().join() + "/trim1";
   const before = await getJson(env, "private/show.json", null), same = before && before.day === day;
   if (same && before.slot === slot && before.sig === sig) return;
   const shown = same ? before.shown || {} : {};
@@ -232,7 +242,7 @@ export async function rebuild(env, now = Date.now()) {
   // every photo once per round; a video every few photos
   const videos = pool.filter(p => p.video).sort((a, b) => b.at - a.at), list = playlist(pool.filter(p => !p.video), HAND, 1, shown);
   videos.slice(0, 60).forEach((v, i) => list.splice(Math.min(list.length, 4 + i * 7), 0, v));
-  const items = list.map(p => ({ id: p.id, user: p.user === "Guest" ? "" : p.user, fill: !!p.fill, at: p.at, video: !!p.video }));
+  const items = list.map(p => ({ id: p.id, user: p.user === "Guest" ? "" : p.user, crop: trim(p), at: p.at }));
   await putJson(env, "private/show.json", { day, slot, sig, shown, items });
 }
 const pageVersion = env => [...tvPage(env.NAMES)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
