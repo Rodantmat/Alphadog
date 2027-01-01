@@ -1477,10 +1477,10 @@
       "from_year": "2012",
       "to_year": "2026",
       "player_code": "anthony_davis",
-      "team_id": 1610612764,
-      "team_city": "Washington",
-      "team_name": "Wizards",
-      "team_abbreviation": "WAS"
+      "team_id": 1610612744,
+      "team_city": "Golden State",
+      "team_name": "Warriors",
+      "team_abbreviation": "GSW"
     },
     {
       "id": 201942,
@@ -2309,10 +2309,10 @@
       "from_year": "2012",
       "to_year": "2026",
       "player_code": "draymond_green",
-      "team_id": 1610612744,
-      "team_city": "Golden State",
-      "team_name": "Warriors",
-      "team_abbreviation": "GSW"
+      "team_id": 1610612764,
+      "team_city": "Washington",
+      "team_name": "Wizards",
+      "team_abbreviation": "WAS"
     },
     {
       "id": 1630224,
@@ -4285,10 +4285,10 @@
       "from_year": "2021",
       "to_year": "2026",
       "player_code": "moses_moody",
-      "team_id": 1610612744,
-      "team_city": "Golden State",
-      "team_name": "Warriors",
-      "team_abbreviation": "GSW"
+      "team_id": 1610612764,
+      "team_city": "Washington",
+      "team_name": "Wizards",
+      "team_abbreviation": "WAS"
     },
     {
       "id": 1631457,
@@ -4974,10 +4974,10 @@
       "from_year": "2015",
       "to_year": "2026",
       "player_code": "kristaps_porzingis",
-      "team_id": 1610612744,
-      "team_city": "Golden State",
-      "team_name": "Warriors",
-      "team_abbreviation": "GSW"
+      "team_id": 1610612764,
+      "team_city": "Washington",
+      "team_name": "Wizards",
+      "team_abbreviation": "WAS"
     },
     {
       "id": 1642366,
