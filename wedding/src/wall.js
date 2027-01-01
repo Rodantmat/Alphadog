@@ -221,7 +221,7 @@ export async function rebuild(env, now = Date.now()) {
 }
 export async function wallItems(env) {
   const s = await getJson(env, "private/show.json", { items: [] });
-  return { v: 3, hint: "", items: s.items };
+  return { v: 4, hint: "", items: s.items };
 }
 // A photo of Rodo or Jessi alone teaches the wall what they look like.
 // A tag that no longer matches its samples goes back to being an ordinary person.

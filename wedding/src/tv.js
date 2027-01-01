@@ -8,9 +8,10 @@ try{KEY=KEY||localStorage.getItem("wallword")||(prompt("Type the wall word")||""
 async function load(){try{const r=await fetch("/api/wall?k="+encodeURIComponent(KEY),{cache:"no-store"});if(r.status===403){try{localStorage.removeItem("wallword")}catch{}return}if(!r.ok)return;const d=await r.json();if(ver&&d.v!==ver){location.reload();return}ver=d.v;items=d.items;fresh(items);const t=d.hint||"";$("h").textContent=items.length?t:"";$("ep").textContent=t;if(!ready){ready=true}}catch{}}
 // play the server's order (it holds the mix); photos that just arrived jump in every other turn
 let ver=0,queue=[],newest=null,jumped=false,seen=new Set();
+try{seen=new Set(JSON.parse(localStorage.getItem("seen")||"[]"))}catch{}
 function fresh(list){const ids=new Set(list.map(x=>x.id));if(newest!==null)for(const x of list)if(x.at>newest&&!queue.some(q=>q.id===x.id))queue.push(x);newest=Math.max(newest||0,...list.map(x=>x.at||0));queue=queue.filter(q=>ids.has(q.id))}
 // nothing comes back until everything on the list has had a turn, even when the list is reshuffled
-function next(){if(!items.length)return null;let it;if(queue.length&&!jumped){jumped=true;it=queue.shift()}else{jumped=false;it=items.find(x=>!seen.has(x.id));if(!it){seen.clear();it=items.find(x=>x.id!==last)||items[0]}}seen.add(it.id);return it}
+function next(){if(!items.length)return null;let it;if(queue.length&&!jumped){jumped=true;it=queue.shift()}else{jumped=false;it=items.find(x=>!seen.has(x.id));if(!it){seen.clear();it=items.find(x=>x.id!==last)||items[0]}}seen.add(it.id);try{localStorage.setItem("seen",JSON.stringify([...seen]))}catch{}return it}
 async function step(){const it=next();if(!it){S.forEach(s=>s.classList.remove("on"));$("e").hidden=false;$("e").style.display="";$("u").textContent="";return setTimeout(step,4000)}
  const n=S[1-cur],im=n.querySelector("img"),bg=n.querySelector(".b"),src="/w/"+it.id;if(it.id===last&&S[cur].classList.contains("on"))return setTimeout(step,4000);
  let vid=null;if(it.video){vid=document.createElement("video");vid.muted=true;vid.playsInline=true;vid.preload="auto";vid.src=src}
