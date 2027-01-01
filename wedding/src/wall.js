@@ -1,5 +1,6 @@
 // TV wall made from guests' uploads: each photo is turned into a sharp TV copy, judged, and compared with what is already on the wall.
 import { facesIn } from "./faces.js";
+import { tvPage } from "./tv.js";
 const MB = 1024 * 1024;
 const PHOTO = /\.(jpe?g|png|gif|webp|avif|heic|heif)$/i;
 const NOON_UTC = 17;                                  // 12:00 in Taganga (UTC-5, no summer time)
@@ -24,6 +25,7 @@ const QUESTIONS = {
   awkward: noul("Would a person in this photo be unhappy to see it on a big screen: a weird face, a strange or forced smile, mouth open mid-word or chewing, or an awkward pose?"),
   shop: noul("Is this mainly goods on sale in a shop or display case: price tags, shelves, packaging or a store aisle?"),
   paper: noul("Is this a phone screenshot, chat messages, a receipt, a ticket, a menu or a page of text, instead of a camera photo of people, a place, food or decorations? A wedding sign or a cake with writing does not count."),
+  pix: noul("Is the picture quality very poor: visibly pixelated, broken into blocks, smeared or mushy, as if very low resolution or digitally zoomed in a lot? Ordinary night-photo grain does not count."),
   nice: { type: "score", instructions: "How good would this look on a big screen as a wedding memory?", criteria: ["poor", "fair", "good", "great"] },
 };
 const prob = a => typeof a === "number" ? a : a == null ? 0 : typeof a.noul === "number" ? a.noul : typeof a.probability === "number" ? a.probability : typeof a.value === "number" ? a.value : 0;
@@ -34,12 +36,14 @@ const clef = async (env, images, state, questions) => {
   return (r.result || r).answers;
 };
 
+const POOR = 0.6, POOR_WHY = "too low resolution or zoomed in";
 export function verdict(a) {
   const kind = picked(a.kind);
   if (prob(a.private) > 0.6) return "not for the family TV";
   if (prob(a.shop) > 0.5) return "a shop display, not a wedding moment";
   if (kind === "screenshot" || prob(a.paper) > 0.5) return "screenshot or text";
   if (prob(a.blurry) > 0.6) return "blurry";
+  if (prob(a.pix) > POOR) return POOR_WHY;
   if (prob(a.eyes) > 0.7) return "eyes closed";
   if (prob(a.cut) > 0.7) return "someone is cut off";
   if (prob(a.bad) > 0.7) return "bad or accidental shot";
@@ -114,7 +118,7 @@ async function look(env, f) {
   const id = hex(10); await env.MEDIA.put("wall/" + id, jpg, { httpMetadata: { contentType: "image/jpeg" } });
   const why = Math.min(w, h) < 600 ? "too small to be sharp on a TV" : faces.sharp != null && faces.sharp < MIN_FACE_SHARP ? "blurry faces" : verdict(a), kind = picked(a.kind);
   return { ...base, id, w, h, kind, why, ok: !why, score: +scored(a.nice).toFixed(2), fill: w / h >= 1.25 && !(kind === "people" && prob(a.edge) > 0.4),
-    vec: unit((e.result || e).data[0].embedding), raw: a, n: faces.count, faces: faces.faces, sharp: faces.sharp };
+    vec: unit((e.result || e).data[0].embedding), pix: +prob(a.pix).toFixed(2), raw: a, n: faces.count, faces: faces.faces, sharp: faces.sharp };
 }
 
 export async function processUploads(env, list, budgetMs = 45000) {
@@ -150,6 +154,18 @@ export async function processUploads(env, list, budgetMs = 45000) {
       await putJson(env, "private/photos.json", idx); await putJson(env, "private/people.json", people);
     }
     status.waiting = todo.length;
+    // photos judged before a newer check existed get that check too, a few at a time
+    const unchecked = idx.filter(x => x.ok && x.id && !x.video && x.pix === undefined);
+    for (let i = 0; i < unchecked.length && Date.now() - t0 < budgetMs; i += 6) {
+      await Promise.all(unchecked.slice(i, i + 6).map(async p => {
+        try {
+          const o = await env.MEDIA.get("wall/" + p.id); if (!o) return;
+          const a = await clef(env, ["data:image/jpeg;base64," + b64(await o.arrayBuffer())], "A photo a guest took at a wedding by the sea.", { pix: QUESTIONS.pix });
+          p.pix = +prob(a.pix).toFixed(2); if (p.pix > POOR) { p.ok = false; p.why = POOR_WHY; }
+        } catch (e) { status.error = String(e.message).slice(0, 200); }
+      }));
+      await putJson(env, "private/photos.json", idx);
+    }
     await putJson(env, "private/photo-fails.json", fails);
     await putJson(env, "private/wall-status.json", status);
     await rebuild(env);
@@ -219,9 +235,10 @@ export async function rebuild(env, now = Date.now()) {
   const items = list.map(p => ({ id: p.id, user: p.user === "Guest" ? "" : p.user, fill: !!p.fill, at: p.at, video: !!p.video }));
   await putJson(env, "private/show.json", { day, slot, sig, shown, items });
 }
+const pageVersion = env => [...tvPage(env.NAMES)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 export async function wallItems(env) {
   const s = await getJson(env, "private/show.json", { items: [] });
-  return { v: 4, hint: "", items: s.items };
+  return { v: pageVersion(env), hint: "", items: s.items };
 }
 // A photo of Rodo or Jessi alone teaches the wall what they look like.
 // A tag that no longer matches its samples goes back to being an ordinary person.
