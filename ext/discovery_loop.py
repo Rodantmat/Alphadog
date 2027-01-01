@@ -30,8 +30,8 @@ MAX_CRAWL = int(sys.argv[3]) if len(sys.argv) > 3 else 8
 PAGES = int(sys.argv[4]) if len(sys.argv) > 4 else 6000
 HERE = os.path.dirname(os.path.abspath(__file__))
 # never crawled: terms forbid it, they block bots, or they are not product sources
-DENY = re.compile(r"sex-?shop|lovestore|erotic|juguetesex|placer|rappi|mercadolibre|mlstatic|amazon|facebook|instagram|tiktok|youtube|pinterest|twitter|x\.com|google|gstatic|"
-                  r"googleapis|bing|wikipedia|fitia|farmatodo|drogueriasanjorge|incibeauty|openfoodfacts|vtexassets|vteximg|"
+DENY = re.compile(r"sex-?shop|lovestore|erotic|juguetesex|placer|rappi|mercadolibre|mlstatic|amazon|facebook|instagram|tiktok|youtube|pinterest|twitter|(?:^|[/.])x\.com(?![.\w])|google|gstatic|"
+                  r"googleapis|(?:^|[/.])bing\.com|wikipedia|fitia|farmatodo|drogueriasanjorge|incibeauty|openfoodfacts|vtexassets|vteximg|"
                   r"cloudfront|shopify\.com|wp\.com|uber\.com|walmartimages|cdn\.|lookaside|reddit|scribd|pdfcoffee|exito\.com|"
                   r"carulla\.com|zapatoca|comapan|pidecolanta|netsuite\.com", re.I)
 

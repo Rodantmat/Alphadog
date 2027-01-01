@@ -15,7 +15,7 @@ MAXQ = int(sys.argv[1]) if len(sys.argv) > 1 else 120
 UA = {"User-Agent": "Mozilla/5.0 (compatible; AlphaDogSaludBot/1.0; +https://github.com/Rodantmat/Alphadog)",
       "Accept-Language": "es-CO,es;q=0.9"}
 SKIP = re.compile(r"(^|\.)(brave\.com|bing\.com|microsoft\.com|live\.com|bingparachute\.com|w3\.org|schema\.org|google\.|gstatic|"
-                  r"googleapis|youtube|facebook|instagram|tiktok|twitter|x\.com|pinterest|wikipedia|reddit|linkedin|scribd|studocu|"
+                  r"googleapis|youtube|facebook|instagram|tiktok|twitter|(?:^|[/.])x\.com(?![.\w])|pinterest|wikipedia|reddit|linkedin|scribd|studocu|"
                   r"pdfcoffee|slideshare|calameo|issuu|academia\.edu|researchgate|blogspot|wordpress\.com|amazon\.|ebay\.|aliexpress|"
                   r"mercadolibre|mlstatic|rappi|openfoodfacts)", re.I)
 

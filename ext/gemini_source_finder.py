@@ -19,7 +19,7 @@ MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
 UA = "Mozilla/5.0 (compatible; colombia-product-db/1.0; +https://github.com/Rodantmat/colombia-product-db)"
 S = requests.Session(); S.headers.update({"User-Agent": UA})
 now = datetime.now(timezone.utc).isoformat(timespec="seconds")
-BLOCK = re.compile(r"rappi|mercadolibre|amazon\.|facebook|instagram|tiktok|youtube|pinterest|twitter|x\.com|fitia|farmatodo|drogueriasanjorge|openfoodfacts|incibeauty|vtexassets|vteximg", re.I)
+BLOCK = re.compile(r"rappi|mercadolibre|amazon\.|facebook|instagram|tiktok|youtube|pinterest|twitter|(?:^|[/.])x\.com(?![.\w])|fitia|farmatodo|drogueriasanjorge|openfoodfacts|incibeauty|vtexassets|vteximg", re.I)
 robots = {}
 
 

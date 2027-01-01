@@ -19,8 +19,8 @@ WORDS = re.compile(r"\b(leche|yogur\w*|queso|mantequilla|galletas?|chocolat\w*|c
 
 
 # same list as discovery_loop.py: terms forbid it, they block bots, or they are not product sources
-DENY = re.compile(r"sex-?shop|lovestore|erotic|juguetesex|placer|rappi|mercadolibre|mlstatic|amazon|facebook|instagram|tiktok|youtube|pinterest|twitter|x\.com|google|gstatic|"
-                  r"googleapis|bing|wikipedia|fitia|farmatodo|drogueriasanjorge|incibeauty|openfoodfacts|vtexassets|vteximg|"
+DENY = re.compile(r"sex-?shop|lovestore|erotic|juguetesex|placer|rappi|mercadolibre|mlstatic|amazon|facebook|instagram|tiktok|youtube|pinterest|twitter|(?:^|[/.])x\.com(?![.\w])|google|gstatic|"
+                  r"googleapis|(?:^|[/.])bing\.com|wikipedia|fitia|farmatodo|drogueriasanjorge|incibeauty|openfoodfacts|vtexassets|vteximg|"
                   r"cloudfront|shopify\.com|wp\.com|uber\.com|walmartimages|cdn\.|lookaside|reddit|scribd|pdfcoffee|exito\.com|"
                   r"carulla\.com|zapatoca|comapan|pidecolanta|netsuite\.com", re.I)
 NOT_OURS = re.compile(r"erotic|sex|moto|biker|hotel|inmobil|muebles|ferrete|autopart|repuesto|zapat|calzado|ropa|joyer|libro|blogspot|wordpress")
