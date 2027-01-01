@@ -454,3 +454,10 @@ Order: "No! Mine and scrape data and image! There are tons of them, just find th
 - New mode `FOUND=<date>` in sheet_pack.py: contact sheets straight from the found pictures. 300 searches -> 55 products with a label photo -> 41 read full size -> 12 stored (sheety_0101: 3 tables, 7 lists; sheetz_0101: 2 tables, 3 lists). That is 4 %: low, most found pictures are fronts. 8 doubtful reads (most of them infant formulas: stage or product not proven by the photo) not stored.
 - Skip rule fixed (see L62); discovery-x started with the fixed rule.
 - One cpdb-ocr shard and one autopilot tick failed in the day (runner lost; GitHub answered 500). Later runs passed.
+
+## Jan 1 2027, 08:00 - 08:50 local
+- Shops skipped by the x.com rule: villamax.com.co crawled (4,867 products, 345 foods, 11 foods nobody else had; its "Ingredientes" texts are selling text and are refused). dismedex, plastimax, tiendabitex, supermix.com.do: little. Others dead or blocked (mayoristahorroplus.com and supermercadoslacanasta.com refuse robots: left alone; superlosmontes.com has no product list).
+- Found by the image search: distribucionesarrierovirtual.com (312 foods, 81 new), massnacks.com (291, 90 new), mercalatino.com, autoserviciolosportales.caxtor.co. mercasur.caxtor.co repeats mercasur.com.co.
+- New platform_hosts.py: sub-addresses of a store platform from public archives. caxtor.co + merkahorro + elsuper: 11 new addresses handed to discovery, few of them food.
+- Image search round 3 (Brave 150): 147 with pictures, 5 label photos fetched, 1 list stored (sheetaa_0101). Yield over 450 searches: 13 products. 450 searches left this month. To test before spending them: page search ("name + tabla nutricional") against picture search on the same 30 products.
+- ing_clean_stored / listing_ingredients_job fixed (L63).
