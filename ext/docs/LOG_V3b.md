@@ -448,3 +448,9 @@ Order: "No! Mine and scrape data and image! There are tons of them, just find th
 - The database refuses a list that ends at an open bracket (trigger zy_keep_hidden_text).
 - Other sizes of the same recipe: 8 lists (recipe_twins5, recipe_twins6). One salmon fillet taken back: the names were not the same (wrong candidate number typed; check the names in the file before --apply).
 - Labels: 59 lists/tables from sheetv and sheetw (Dec 31 batches).
+
+## Dec 31, 19:30 - 20:15 local: image search with the January credits
+- imgapi-auto would only have run next morning (24 h timer): started by hand twice. Brave 300 searches (600 of the 900 monthly cap left), pictures found for 282 products. SerpApi answered 429 (its month has not renewed yet), Serper 400 (probably out of its free credits).
+- New mode `FOUND=<date>` in sheet_pack.py: contact sheets straight from the found pictures. 300 searches -> 55 products with a label photo -> 41 read full size -> 12 stored (sheety_0101: 3 tables, 7 lists; sheetz_0101: 2 tables, 3 lists). That is 4 %: low, most found pictures are fronts. 8 doubtful reads (most of them infant formulas: stage or product not proven by the photo) not stored.
+- Skip rule fixed (see L62); discovery-x started with the fixed rule.
+- One cpdb-ocr shard and one autopilot tick failed in the day (runner lost; GitHub answered 500). Later runs passed.
