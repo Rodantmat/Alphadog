@@ -38,15 +38,15 @@ const clef = async (env, images, state, questions) => {
 
 export function verdict(a) {
   const kind = picked(a.kind);
-  if (prob(a.private) > 0.4) return "not for the family TV";
+  if (prob(a.private) > 0.6) return "not for the family TV";
   if (prob(a.shop) > 0.5) return "a shop display, not a wedding moment";
   if (kind === "screenshot" || prob(a.paper) > 0.5) return "screenshot or text";
-  if (prob(a.blurry) > 0.5) return "blurry";
-  if (prob(a.eyes) > 0.55) return "eyes closed";
-  if (prob(a.cut) > 0.55) return "someone is cut off";
-  if (prob(a.bad) > 0.55) return "bad or accidental shot";
-  if (prob(a.awkward) > 0.55 || prob(a.weirdFace) > 0.6) return "awkward face or pose";
-  if (prob(a.shutEyes) > 0.55) return "eyes closed";
+  if (prob(a.blurry) > 0.6) return "blurry";
+  if (prob(a.eyes) > 0.7) return "eyes closed";
+  if (prob(a.cut) > 0.7) return "someone is cut off";
+  if (prob(a.bad) > 0.7) return "bad or accidental shot";
+  if (prob(a.awkward) > 0.7 || prob(a.weirdFace) > 0.75) return "awkward face or pose";
+  if (prob(a.shutEyes) > 0.7) return "eyes closed";
   if (kind === "other") return "no people, view, food or wedding detail";
   return "";
 }
@@ -70,7 +70,7 @@ export function knowPeople(faces, people, refs) {
 const unit = v => { const n = Math.hypot(...v) || 1; return v.map(x => Math.round(x / n * 127)); };
 export const cosine = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return d / (Math.sqrt(x * y) || 1); };
 // "If it looks alike at all, don't show it": near-identical by the numbers, or the judge says it is the same shot again.
-const SURE = 0.955, ASK = 0.70;
+const SURE = 0.97, ASK = 0.85;
 async function looksLike(env, me, dataUri, others) {
   const near = others.map(o => ({ o, c: cosine(me.vec, o.vec) })).filter(x => x.c >= ASK).sort((a, b) => b.c - a.c).slice(0, 4);
   if (!near.length) return { twin: null, near: 0 };
@@ -78,8 +78,8 @@ async function looksLike(env, me, dataUri, others) {
   for (const n of near) {
     const o = await env.MEDIA.get("wall/" + n.o.id); if (!o) continue;
     const a = await clef(env, [dataUri, "data:image/jpeg;base64," + b64(await o.arrayBuffer())], "Two photos from the same wedding.", {
-      same: noul("Do these two photos look alike: the same people in a similar pose or place, the same view, or the same dish or object, so that showing both on a slideshow would feel repeated?") });
-    if (prob(a.same) > 0.35) return { twin: n.o, near: n.c };
+      same: noul("Are these two photos near-duplicates: almost the same shot taken twice, with the same people in almost the same pose, or the same view from the same spot? Different poses, different people or a different moment are not duplicates.") });
+    if (prob(a.same) > 0.65) return { twin: n.o, near: n.c };
   }
   return { twin: null, near: near[0].c };
 }
@@ -94,7 +94,7 @@ async function firstIsBetter(env, first, second) {
   return ((a.first || 0) + (b.second || 0)) / 2 > 0.55;
 }
 
-const MIN_FACE_SHARP = 12;
+const MIN_FACE_SHARP = 9;
 let queue = Promise.resolve(); // the face models take one photo at a time
 const oneAtATime = f => (queue = queue.catch(() => {}).then(f));
 
