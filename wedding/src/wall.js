@@ -9,8 +9,6 @@ const putJson = (env, k, v) => env.MEDIA.put(k, JSON.stringify(v), { httpMetadat
 const b64 = buf => { const a = new Uint8Array(buf); let s = ""; for (let i = 0; i < a.length; i += 0x8000) s += String.fromCharCode.apply(null, a.subarray(i, i + 0x8000)); return btoa(s); };
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, "0")).join("");
 
-const VIDEO = /\.(mp4|mov|m4v|webm)$/i;
-
 const noul = t => ({ type: "noul", instructions: t });
 const QUESTIONS = {
   blurry: noul("Is the main subject of this photo blurry, out of focus or smeared by movement?"),
@@ -100,12 +98,6 @@ const oneAtATime = f => (queue = queue.catch(() => {}).then(f));
 
 async function look(env, f) {
   const base = { src: f.key, at: new Date(f.at).getTime(), user: f.key.split("/")[1] || "" };
-  if (VIDEO.test(f.key)) { // videos go up as they are; the photo checks can't read them
-    if (f.size > 200 * MB) return { ...base, ok: false, why: "video over 200 MB" };
-    const v = await env.MEDIA.get(f.key); if (!v) return null;
-    const id = hex(10); await env.MEDIA.put("wall/" + id, v.body, { httpMetadata: { contentType: "video/mp4" } });
-    return { ...base, id, video: true, ok: true, why: "", kind: "video" };
-  }
   if (f.size > 20 * MB) return { ...base, ok: false, why: "file over 20 MB" };
   const obj = await env.MEDIA.get(f.key); if (!obj) return null;
   const file = await obj.arrayBuffer(), taken = takenAt(file.slice(0, 512 * 1024));
@@ -134,7 +126,7 @@ export async function processUploads(env, list, budgetMs = 45000) {
     const idx = await getJson(env, "private/photos.json", []), fails = await getJson(env, "private/photo-fails.json", {});
     const have = new Set(idx.map(x => x.src));
     const people = await getJson(env, "private/people.json", []), refs = await getJson(env, "private/refs.json", {});
-    const todo = (await list(env, "uploads/")).filter(f => (PHOTO.test(f.key) || VIDEO.test(f.key)) && !have.has(f.key) && (fails[f.key] || 0) < 5).sort((a, b) => new Date(a.at) - new Date(b.at));
+    const todo = (await list(env, "uploads/")).filter(f => PHOTO.test(f.key) && !have.has(f.key) && (fails[f.key] || 0) < 5).sort((a, b) => new Date(a.at) - new Date(b.at));
     status.waiting = todo.length;
     while (todo.length && Date.now() - t0 < budgetMs) {
       const got = await Promise.all(todo.splice(0, 4).map(f => look(env, f).catch(e => { fails[f.key] = (fails[f.key] || 0) + 1; status.error = String(e.message).slice(0, 200); return null; })));
@@ -171,7 +163,7 @@ export const WEDDING_FROM = Date.parse("2026-12-22T00:00:00-05:00");
 // newest date the camera wrote into the file, if it wrote any
 export const takenAt = bytes => { const all = new TextDecoder("latin1").decode(bytes).match(/(?:19|20)\d\d:[01]\d:[0-3]\d [0-2]\d:[0-5]\d:[0-5]\d/g) || []; return all.length ? Math.max(...all.map(d => Date.parse(d.slice(0, 10).replace(/:/g, "-") + "T" + d.slice(11) + "-05:00") || 0)) : 0; };
 export function choose(photos, over, now = Date.now()) {
-  const since = dayStart(now), on = photos.filter(p => p.id && (over[p.id] ?? p.ok) && p.user !== "TEST" && !(p.at < WEDDING_FROM)); // only what guests upload for this wedding
+  const since = dayStart(now), on = photos.filter(p => p.id && (over[p.id] ?? p.ok) && !p.video && p.user !== "TEST" && !(p.at < WEDDING_FROM)); // only what guests upload for this wedding
   const fresh = on.filter(p => p.at >= since).sort((a, b) => a.at - b.at);
   if (fresh.length >= HAND) return fresh;
   const seed = since / 36e5, older = on.filter(p => p.at < since).sort((a, b) => rank(a.id, seed) - rank(b.id, seed)).slice(0, HAND - fresh.length);
@@ -229,7 +221,7 @@ export async function rebuild(env, now = Date.now()) {
 }
 export async function wallItems(env) {
   const s = await getJson(env, "private/show.json", { items: [] });
-  return { v: 2, hint: "", items: s.items };
+  return { v: 3, hint: "", items: s.items };
 }
 // A photo of Rodo or Jessi alone teaches the wall what they look like.
 // A tag that no longer matches its samples goes back to being an ordinary person.
