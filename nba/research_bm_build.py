@@ -31,7 +31,7 @@ CFG.update({"pra": ("full", "exp", 10.0), "pts_reb": ("mid", "hl6", 100.0), "pts
 
 def comp_bh(prop):
     comps, _ = COMP[prop]
-    bh = pd.read_sql("select game_date::date gd, player_id::text pid, game_id::text gid, anchor::float anchor from nba_score.baseline_history_v2 where ladder_offset=0 and period='FULL' and prop=%s", conn, params=(prop,))
+    bh = pd.read_sql("select game_date::date gd, player_id::text pid, game_id::text gid, anchor::float anchor from nba_score.baseline_history where ladder_offset=0 and period='FULL' and prop=%s", conn, params=(prop,))
     for cp, mult in comps:
         c = pd.read_sql("select player_id::text pid, game_id::text gid, proj_min::float pm, rate36::float r36 from nba_score.baseline_history_v2 where ladder_offset=0 and period='FULL' and prop=%s and proj_min is not null and rate36 is not null", conn, params=(cp,))
         c = c.drop_duplicates(["pid", "gid"]).rename(columns={"pm": "pm_" + cp, "r36": "r_" + cp})
