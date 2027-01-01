@@ -100,7 +100,9 @@ async function look(env, f) {
   const base = { src: f.key, at: new Date(f.at).getTime(), user: f.key.split("/")[1] || "" };
   if (f.size > 20 * MB) return { ...base, ok: false, why: "file over 20 MB" };
   const obj = await env.MEDIA.get(f.key); if (!obj) return null;
-  const jpg = await (await env.IMAGES.input(obj.body).transform({ width: 1920, height: 1440, fit: "scale-down" }).output({ format: "image/jpeg", quality: 90 })).response().arrayBuffer();
+  const file = await obj.arrayBuffer(), taken = takenAt(file.slice(0, 512 * 1024));
+  if (taken && taken < WEDDING_FROM) return { ...base, ok: false, why: "taken before the wedding" };
+  const jpg = await (await env.IMAGES.input(new Blob([file]).stream()).transform({ width: 1920, height: 1440, fit: "scale-down" }).output({ format: "image/jpeg", quality: 90 })).response().arrayBuffer();
   const { width: w, height: h } = await env.IMAGES.info(new Blob([jpg]).stream());
   const uri = "data:image/jpeg;base64," + b64(jpg);
   const [a, e] = await Promise.all([
@@ -157,8 +159,11 @@ export async function processUploads(env, list, budgetMs = 45000) {
 
 // the same order all day, so the TVs don't see a "new" list every time they ask
 const rank = (id, seed) => { let h = seed >>> 0; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
+export const WEDDING_FROM = Date.parse("2026-12-22T00:00:00-05:00");
+// newest date the camera wrote into the file, if it wrote any
+export const takenAt = bytes => { const all = new TextDecoder("latin1").decode(bytes).match(/(?:19|20)\d\d:[01]\d:[0-3]\d [0-2]\d:[0-5]\d:[0-5]\d/g) || []; return all.length ? Math.max(...all.map(d => Date.parse(d.slice(0, 10).replace(/:/g, "-") + "T" + d.slice(11) + "-05:00") || 0)) : 0; };
 export function choose(photos, over, now = Date.now()) {
-  const since = dayStart(now), on = photos.filter(p => p.id && (over[p.id] ?? p.ok));
+  const since = dayStart(now), on = photos.filter(p => p.id && (over[p.id] ?? p.ok) && p.user !== "TEST" && !(p.at < WEDDING_FROM)); // only what guests upload for this wedding
   const fresh = on.filter(p => p.at >= since).sort((a, b) => a.at - b.at);
   if (fresh.length >= 5) return fresh;
   const seed = since / 36e5, older = on.filter(p => p.at < since).sort((a, b) => rank(a.id, seed) - rank(b.id, seed)).slice(0, 30);
@@ -212,7 +217,7 @@ export async function rebuild(env, now = Date.now()) {
 }
 export async function wallItems(env) {
   const s = await getJson(env, "private/show.json", { items: [] });
-  return { hint: "Scan the QR code to add your photos", items: s.items };
+  return { hint: "", items: s.items };
 }
 // A photo of Rodo or Jessi alone teaches the wall what they look like.
 // A tag that no longer matches its samples goes back to being an ordinary person.

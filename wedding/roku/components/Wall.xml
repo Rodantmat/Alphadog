@@ -8,6 +8,7 @@
     <Label id="empty" translation="[0,480]" width="1920" horizAlign="center" font="font:LargeBoldSystemFont" text="Jessi &amp; Rodo" />
     <Label id="user" translation="[80,1000]" width="860" font="font:MediumBoldSystemFont" />
     <Label id="hint" translation="[960,1000]" width="880" horizAlign="right" font="font:MediumSystemFont" />
+    <Poster id="qr" uri="pkg:/images/qr.png" translation="[1650,45]" width="225" height="225" />
     <Animation id="fade" duration="1.2">
       <FloatFieldInterpolator id="fin" key="[0,1]" keyValue="[0,1]" />
       <FloatFieldInterpolator id="fout" key="[0,1]" keyValue="[1,0]" />
