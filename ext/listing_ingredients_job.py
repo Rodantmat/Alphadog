@@ -365,6 +365,9 @@ WHERE coalesce(p.ingredients, '') = '' AND coalesce(l.specs->>'matched_by', '') 
 """
 
 
+INTERNAL = re.compile(r"0*(?:2\d{7}|2\d{11,12})$|^0\d{7}$")      # store-internal codes
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true")
@@ -403,9 +406,13 @@ def main():
                     continue
                 if con.execute("SELECT 1 FROM cpdb.ingredients_fill_log WHERE ean=%s AND (source_key LIKE 'revert%%' OR source_key LIKE 'hidden:%%') AND old_ingredients=%s LIMIT 1", (ean, ing)).fetchone():
                     continue
+                if src in ("off", "obf", "opf", "opff", "usda") and INTERNAL.match(ean):
+                    continue                                 # a shop's own code: abroad the same digits are another product (chicken got a cereal's list)
+                got = con.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s RETURNING ingredients", (ing, ean)).fetchone()
+                if not got or not got[0]:
+                    continue                                 # refused by the database lock: not a fill, so not in the log
                 con.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key) VALUES (%s,%s,%s,%s,%s)",
                             (ean, old[0], ing, src, key))
-                con.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s", (ing, ean))
                 applied += 1
             con.commit()
     print(f"listing-ingredients: applied {applied}", flush=True)

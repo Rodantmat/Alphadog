@@ -52,9 +52,15 @@ def main():
             print("CLEAN", v, ean, (name or "")[:30], "||", (new or ing)[-150:].replace("\n", " "), flush=True)
         if "--apply" in sys.argv and v in ("trim", "hide"):
             with con.transaction():
-                if con.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s AND ingredients=%s", (new, ean, ing)).rowcount:
+                # the database refuses a text that was read and hidden before; then the broken original must not stay on screen either (2027-01-01)
+                got = con.execute("UPDATE cpdb.products SET ingredients=%s, updated_at=now() WHERE ean=%s AND ingredients=%s RETURNING ingredients", (new, ean, ing)).fetchone()
+                how = "trim" if v == "trim" else "hidden:cut_off"
+                if got and new is not None and got[0] == ing and new != ing:
+                    con.execute("UPDATE cpdb.products SET ingredients=NULL, updated_at=now() WHERE ean=%s AND ingredients=%s", (ean, ing))
+                    new, how = None, "hidden:read:broken text, its clean part was refused"
+                if got:
                     con.execute("INSERT INTO cpdb.ingredients_fill_log (ean, old_ingredients, new_ingredients, source, source_key, applied_at) VALUES (%s,%s,%s,'clean',%s,now())",
-                                (ean, ing, new, "trim" if v == "trim" else "hidden:cut_off"))
+                                (ean, ing, new, how))
     print("CLEAN total", len(rows), n, "applied" if "--apply" in sys.argv else "dry", flush=True)
 
 
