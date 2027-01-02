@@ -126,6 +126,14 @@ def section_all(t, head_rx, n):
     return s if len(s) >= 10 else None
 
 
+def own_photos(gal, first):
+    """PrestaShop pages also carry the photos of "related products" (chamomile tea got a cheese sauce, 2027-01-02). All photos of ONE product share
+    the file name (/10493-large_default/NAME.jpg, /10494-large_default/NAME.jpg): keep those with the name of the page's main photo."""
+    base = lambda x: x.split("?")[0].rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()
+    own = {base(x) for x in first if x}
+    return [x for x in gal if "_default/" not in x or base(x) in own]
+
+
 def products(html):
     for m in re.finditer(r'<script[^>]+application/ld\+json[^>]*>(.*?)</script>', html, re.S | re.I):
         try:
@@ -190,6 +198,7 @@ with gzip.open(out, "wt", encoding="utf-8") as f:
         m = re.search(r'(?is)(?:&quot;|")images(?:&quot;|")\s*:\s*\[(.{0,20000})', h) if "prestashop" in h[:60000].lower() else None
         gal += re.findall(r'https?:[^"&\s]+?-large_default/[^"&\s]+?\.(?:jpe?g|png|webp)', m.group(1).replace("\\/", "/")) if m else []
         gal += re.findall(r'/web/image/product\.(?:image|product|template)/\d+/image_(?:1024|1920)[^"\'\s)]*', h)[:12]
+        gal = own_photos(gal, og or imgs)
         seen, allimg = set(), []
         for x in imgs + og + gal:
             if not x:

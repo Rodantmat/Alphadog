@@ -18,6 +18,10 @@ def gallery(t, u):
     m = re.search(r'"images"\s*:\s*(\[(?:"[^"]*",?)+\])', t)
     if m: got += re.findall(r'"([^"]+)"', m.group(1).replace("\\/", "/"))
     got += re.findall(r'<meta[^>]+og:image"[^>]+content="([^"]+)"', t)
+    og = re.findall(r'<meta[^>]+og:image"[^>]+content="([^"]+)"', t)
+    base = lambda x: x.split("?")[0].rsplit("/", 1)[-1].rsplit(".", 1)[0].lower()
+    own = {base(x) for x in og}                                 # PrestaShop: related products are on the page too; one product = one file name
+    got = [x for x in got if "_default/" not in x or base(x) in own]
     return list(dict.fromkeys(urljoin(u, H.unescape(x)) for x in got if not re.search(r"logo|placeholder|\.svg|^data:", x, re.I)))[:12]
 
 
