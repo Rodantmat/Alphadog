@@ -461,3 +461,12 @@ Order: "No! Mine and scrape data and image! There are tons of them, just find th
 - New platform_hosts.py: sub-addresses of a store platform from public archives. caxtor.co + merkahorro + elsuper: 11 new addresses handed to discovery, few of them food.
 - Image search round 3 (Brave 150): 147 with pictures, 5 label photos fetched, 1 list stored (sheetaa_0101). Yield over 450 searches: 13 products. 450 searches left this month. To test before spending them: page search ("name + tabla nutricional") against picture search on the same 30 products.
 - ing_clean_stored / listing_ingredients_job fixed (L63).
+
+## Jan 1 2027, 20:00 - 20:50 local
+- **Search test** (query_test.py, 30 best sellers without a list, 120 Brave searches): A "<name> ingredientes" pictures 29 products matched, B "informacion nutricional ingredientes tabla" 26, C barcode 11, D web pages 27 (1 clean list, of another product). Label photos: pictures alone A 2 products, B 2, C 1; **galleries of the pages behind the pictures: 5**. None of the six labels was complete enough to store (small photos, other sizes).
+- So: the query stays, and the search now opens the pages behind its matching pictures (found_pages.py, called by api_image_search.py; robots, refused hosts and bot checks respected). First round: 60 searches, 158 pages opened, 114 proven, 191 more photos; 9 products with a label photo, 2 stored (sheetac_0102: Tosh granola table, Cafe Quindio caramels list + table).
+- Brave: 630 of the 900 monthly cap used. Serper and SerpApi gave nothing.
+- **Dead sites**: 6,841 of 9,645 "dead" sites only lacked a sitemap. Second look running for the dead sites outside .co (rpo0..5, DOMSET=other; only sites that mention Colombia are read beyond the home page). NEXT: read rpo*.json, set the good ones to status 'crawl'.
+- crawlmb (mercaboy.com, by its links) and crawlsb (web.superboom.net, Odoo) running.
+- Furniture out of food: flags run moved 402 food, 229 personal care, 123 cleaning, 39 alcohol listings to other. Food total goes down by about 400 for that reason.
+- merkahorro copacabana/medellin: no shop there. Toning draws its pages by script and prints prepared-drink tables: nothing to take.
