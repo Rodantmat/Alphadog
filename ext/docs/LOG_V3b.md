@@ -470,3 +470,10 @@ Order: "No! Mine and scrape data and image! There are tons of them, just find th
 - crawlmb (mercaboy.com, by its links) and crawlsb (web.superboom.net, Odoo) running.
 - Furniture out of food: flags run moved 402 food, 229 personal care, 123 cleaning, 39 alcohol listings to other. Food total goes down by about 400 for that reason.
 - merkahorro copacabana/medellin: no shop there. Toning draws its pages by script and prints prepared-drink tables: nothing to take.
+
+## Jan 1 23:45 - Jan 2 00:50 local
+- **Second look at dead sites outside .co** (rpo0..5, 6,395 sites): about 1,700 read, 38 shops set back to status 'crawl' (superlosmontes, inverpos, saludsabor, droguerianueva, drogueriasunisanar, drogueriasfarmavida, drogueriaeldorado, ceragro, plazacampo, en1ya, detalshop, wohlpet, nutrition shops...). rpo0 and rpo3 hung past their limit and were stopped.
+- **mercaboy.com**: 2,499 products, 2,490 with barcode; 452 foods without a list. Its second photo is the BACK of the pack. 315 foods read by four careful readers (sheetmb_0102): 64 lists and 30 tables stored, 84 products. 34 unsure dropped, 6 tables of the prepared drink/soup dropped. New mode SRC=<source> in sheet_pack.py. Full crawl (crawlmb2, 14,000 cap) and superlosmontes (crawllm) running.
+- **Own mistake, repaired**: see L68. 153 products showed a wrong 2nd/3rd photo for about 3.5 hours; 7,148 readings moved to cpdb.label_reads_wrong_product; no list or table had been filled from them.
+- page_crawl found no links on bebidasinn.com, fuxiorganicanutricion.com, farmaserdecolombia.com, donvillasnacks.com and no products on colombina.com (54 pages): look at why.
+- NEXT: label photos of the rest of mercaboy, also personal care (89), cleaning (70), supplements (8): SRC=dl_mercaboy_com DOMAINS=personal_care,cleaning,supplement. Look for other shops whose second photo is the back of the pack.

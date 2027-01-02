@@ -88,3 +88,4 @@ Zooming into the table was tested and did not help (same misses): not used.
 - **L65** PrestaShop (ean13, &quot;-encoded; /123-large_default/ photos) and Odoo (o_wsale_product_page, /web/image/product.*) pages lost their barcode and gallery in page_crawl; Odoo pages were skipped as "not a product". Fixed.
 - **L66** The picture search kept the photo and threw the page away. The gallery behind it has the back of the pack more often than the search itself.
 - **L67** Furniture counted as food ("Cafe Claro", "Chocolate" are colours). FURNITURE rules in flags.py, test_furniture.py.
+- **L68** PrestaShop pages also carry the photos of "related products": the gallery rule of Jan 1 gave a chamomile tea the photo of a cheese sauce. All photos of one product share the file name: own_photos() in page_crawl.py, same rule in found_pages.py, test_own_photos.py. Rule: a new gallery rule is checked by eye on 10 products before the crawl is loaded.
