@@ -34,7 +34,11 @@ def different(ims, d=14):
 def main():
     out, (k, n), lo, hi = sys.argv[1], map(int, sys.argv[2].split("/")), int(sys.argv[3]), int(sys.argv[4])
     os.makedirs(out, exist_ok=True); con = Conn(); lp.ob.load_refused(con)
-    if os.environ.get("FOUND"):          # only the pictures the image search found since this date, straight from its log (no waiting for the text reader)
+    if os.environ.get("SRC"):            # the photos ONE shop has (after its first one), for its foods still missing something
+        rows = con.execute("""SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS NULL, cpdb.nut_missing(p.nutrition), coalesce(s.n_stores,0) st, (SELECT array_agg(u ORDER BY o) FROM unnest(l.images) WITH ORDINALITY x(u,o) WHERE o>=3)
+          FROM cpdb.listings l JOIN cpdb.products p USING(ean) JOIN cpdb.product_flags f USING(ean) LEFT JOIN cpdb.price_summary s USING(ean)
+          WHERE l.source=%s AND cardinality(l.images)>=3 AND f.domain = ANY(%s) AND (p.ingredients IS NULL OR (f.domain='food' AND cpdb.nut_missing(p.nutrition))) ORDER BY st DESC, p.ean""", (os.environ["SRC"], os.environ.get("DOMAINS", "food").split(","))).fetchall()[k::n]
+    elif os.environ.get("FOUND"):          # only the pictures the image search found since this date # only the pictures the image search found since this date, straight from its log (no waiting for the text reader)
         rows = con.execute("""SELECT p.ean, p.name, p.brand, p.quantity, p.ingredients IS NULL, cpdb.nut_missing(p.nutrition), coalesce(s.n_stores,0) st, array_agg(DISTINCT u) FROM cpdb.img_search_log g JOIN cpdb.products p USING(ean)
           LEFT JOIN cpdb.price_summary s USING(ean) JOIN cpdb.listings l ON l.ean=p.ean AND l.source='img_api' CROSS JOIN LATERAL jsonb_array_elements_text(to_jsonb(l.images)) u
           WHERE g.searched_at >= %s::timestamptz AND g.n_kept > 0 AND (p.ingredients IS NULL OR cpdb.nut_missing(p.nutrition)) GROUP BY 1,2,3,4,5,6,7 ORDER BY st DESC, p.ean""", (os.environ["FOUND"],)).fetchall()[k::n]
@@ -69,7 +73,7 @@ def main():
 
     with cf.ThreadPoolExecutor(24) as ex:
         for r, n_im, th in ex.map(work, rows):
-            if len(th) < (1 if os.environ.get("FOUND") else 2):
+            if len(th) < (1 if os.environ.get("FOUND") or os.environ.get("SRC") else 2):
                 st["one photo"] += 1; continue
             st["kept"] += 1; st["photos"] += len(th); row.append((r, th))
             if len(row) == PER: flush()
