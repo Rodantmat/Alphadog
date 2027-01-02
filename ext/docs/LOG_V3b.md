@@ -464,7 +464,7 @@ Order: "No! Mine and scrape data and image! There are tons of them, just find th
 
 ## Jan 1 2027, 20:00 - 20:50 local
 - **Search test** (query_test.py, 30 best sellers without a list, 120 Brave searches): A "<name> ingredientes" pictures 29 products matched, B "informacion nutricional ingredientes tabla" 26, C barcode 11, D web pages 27 (1 clean list, of another product). Label photos: pictures alone A 2 products, B 2, C 1; **galleries of the pages behind the pictures: 5**. None of the six labels was complete enough to store (small photos, other sizes).
-- So: the query stays, and the search now opens the pages behind its matching pictures (found_pages.py, called by api_image_search.py; robots, refused hosts and bot checks respected). First round: 60 searches, 158 pages opened, 114 proven, 191 more photos; 9 products with a label photo, 2 stored (sheetac_0102: Tosh granola table, Cafe Quindio caramels list + table).
+- So: the query stays, and the search now opens the pages behind its matching pictures (found_pages.py, called by api_image_search.py; robots, refused hosts and bot checks respected). First round: 60 searches, 158 pages opened, 114 proven, 191 more photos; 9 products with a label photo, 1 stored (sheetac_0102: Cafe Quindio caramels, list; the two tables read added nothing new).
 - Brave: 630 of the 900 monthly cap used. Serper and SerpApi gave nothing.
 - **Dead sites**: 6,841 of 9,645 "dead" sites only lacked a sitemap. Second look running for the dead sites outside .co (rpo0..5, DOMSET=other; only sites that mention Colombia are read beyond the home page). NEXT: read rpo*.json, set the good ones to status 'crawl'.
 - crawlmb (mercaboy.com, by its links) and crawlsb (web.superboom.net, Odoo) running.
