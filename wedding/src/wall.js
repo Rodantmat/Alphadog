@@ -230,11 +230,18 @@ export function trim(p) {
   const top = Math.max(0, Math.min(0.08, head)), bottom = big >= 0.11 ? Math.max(0, Math.min(0.07, feet)) : 0; // small faces mean whole bodies: keep the feet
   return top + bottom >= 0.03 ? [+top.toFixed(3), +bottom.toFixed(3)] : null;
 }
+// every photo on the wall has a short number that never changes, so one can be named and taken off
+export async function numbers(env, ids = []) {
+  const n = await getJson(env, "private/nums.json", {}); let top = Math.max(0, ...Object.values(n)), added = false;
+  for (const id of ids) if (!n[id]) { n[id] = ++top; added = true; }
+  if (added) await putJson(env, "private/nums.json", n);
+  return n;
+}
 export const SLOT = 300000, HAND = 300;
 export async function rebuild(env, now = Date.now()) {
   const [photos, over] = await Promise.all([getJson(env, "private/photos.json", []), getJson(env, "private/override.json", {})]);
   const day = dayStart(now), slot = Math.floor(now / SLOT), pool = choose(photos, over, now);
-  const sig = pool.map(p => p.id + (p.who || []).join("")).sort().join() + "/trim1";
+  const sig = pool.map(p => p.id + (p.who || []).join("")).sort().join() + "/trim1/ids";
   const before = await getJson(env, "private/show.json", null), same = before && before.day === day;
   if (same && before.slot === slot && before.sig === sig) return;
   const shown = same ? before.shown || {} : {};
@@ -243,6 +250,7 @@ export async function rebuild(env, now = Date.now()) {
   const videos = pool.filter(p => p.video).sort((a, b) => b.at - a.at), list = playlist(pool.filter(p => !p.video), HAND, 1, shown);
   videos.slice(0, 60).forEach((v, i) => list.splice(Math.min(list.length, 4 + i * 7), 0, v));
   const items = list.map(p => ({ id: p.id, user: p.user === "Guest" ? "" : p.user, crop: trim(p), at: p.at }));
+  const nums = await numbers(env, items.map(x => x.id)); for (const x of items) x.num = nums[x.id];
   await putJson(env, "private/show.json", { day, slot, sig, shown, items });
 }
 const pageVersion = env => [...tvPage(env.NAMES)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
