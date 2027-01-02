@@ -78,7 +78,7 @@ def main():
         if not os.environ.get(env):
             print("no key", p, flush=True); continue
         since = "date_trunc('month', now())" if period == "month" else "'2000-01-01'"
-        used = q(f"select count(*) from cpdb.img_search_log where provider=%s and searched_at >= {since}", (p,)).fetchone()[0]
+        used = q(f"select count(*) from cpdb.img_search_log where provider like %s and searched_at >= {since}", (p + '%',)).fetchone()[0]
         budget[p] = max(0, min(per_run, cap - used))
         print(p, "used", used, "this run", budget[p], flush=True)
     if os.environ.get("ONLY"):
