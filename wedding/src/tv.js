@@ -13,16 +13,16 @@ function fresh(list){const ids=new Set(list.map(x=>x.id));if(newest!==null)for(c
 // nothing comes back until everything on the list has had a turn, even when the list is reshuffled
 function next(){if(!items.length)return null;let it;if(queue.length&&!jumped){jumped=true;it=queue.shift()}else{jumped=false;it=items.find(x=>!seen.has(x.id));if(!it){seen.clear();it=items.find(x=>x.id!==last)||items[0]}}seen.add(it.id);try{localStorage.setItem("seen",JSON.stringify([...seen]))}catch{}return it}
 // left and right on the remote go back and forward; after that the photo stays a while before the show goes on
-let hist=[],at=-1,turn=0,timer=0;
+let hist=[],at=-1,turn=0,timer=0;const spot={};
 const later=ms=>{clearTimeout(timer);timer=setTimeout(()=>step(1),ms)};
-function pick(dir){const live=id=>items.find(x=>x.id===id);let i=at+dir;while(i>=0&&i<hist.length){const it=live(hist[i]);if(it&&it.id!==last){at=i;return it}i+=dir}if(dir<0)return null;const it=next();if(it){hist.push(it.id);if(hist.length>300)hist.shift();at=hist.length-1}return it}
+function pick(dir){const live=id=>items.find(x=>x.id===id);let i=at+dir;while(i>=0&&i<hist.length){const it=live(hist[i]);if(it&&it.id!==last){at=i;return it}i+=dir}if(dir<0)return null;const it=next();if(it){spot[it.id]=items.filter(x=>seen.has(x.id)).length;hist.push(it.id);if(hist.length>300)hist.shift();at=hist.length-1}return it}
 async function step(dir,manual){const mine=++turn;clearTimeout(timer);const it=pick(dir);
  if(!it){if(items.length)return later(HOLD);S.forEach(s=>s.classList.remove("on"));last=null;$("e").hidden=false;$("e").style.display="";$("u").textContent="";return later(4000)}
  if(it.id===last)return later(4000);
  const src="/w/"+it.id,ok=await new Promise(r=>{const p=new Image();p.onload=()=>r(1);p.onerror=()=>r(0);p.src=src;setTimeout(()=>r(0),2e4)});if(mine!==turn)return;if(!ok)return later(1500);
  const n=S[1-cur],im=n.querySelector("img");im.src=src;n.querySelector(".b").style.backgroundImage="url("+src+")";n.classList.add("on");S[cur].classList.remove("on");cur=1-cur;last=it.id;$("e").style.display="none";
  const c=it.crop,h=c?100/(1-c[0]-c[1]):100;im.style.height=h+"%";im.style.top=c?-c[0]*h+"%":"0";
- $("u").textContent=(it.user?"Photo: "+it.user:"")+(it.num?(it.user?"\n":"")+"ID "+it.num:"");later(manual?30e3:HOLD)}
+ $("u").textContent=(it.user?"Photo: "+it.user:"")+(it.user?"\n":"")+(it.num?"ID "+it.num+" - ":"")+(spot[it.id]||1)+"/"+items.length;later(manual?30e3:HOLD)}
 document.addEventListener("keydown",e=>{const d=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;if(d&&items.length){e.preventDefault();step(d,true)}});
 load().then(()=>step(1));setInterval(load,15e3);setInterval(()=>{if(navigator.onLine)fetch(location.pathname,{method:"HEAD"}).then(r=>r.ok&&location.reload()).catch(()=>{})},6*36e5);
 // stop the stick from going to sleep
