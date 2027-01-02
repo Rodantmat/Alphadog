@@ -200,7 +200,7 @@ with gzip.open(out, "wt", encoding="utf-8") as f:
                 seen.add(k); allimg.append(x)
         ing = section(t, ING_HEAD)
         nut = section_all(t, r"informaci[oó]n nutricional|tabla nutricional|nutrition facts|supplement facts|datos nutricionales", 1200)
-        if not ps and not code and not ing and not nut:   # an article or an "about us" page is not a product
+        if not ps and not code and not ing and not nut and not re.search(r'o_wsale_product_page|property="og:type"[^>]+content="(?:og:)?product|itemtype="https?://schema.org/Product"|id="product-details"', h):   # an article or an "about us" page is not a product
             skipped += 1
             continue
         br = p.get("brand"); br = br.get("name") if isinstance(br, dict) else br
