@@ -17,6 +17,10 @@ PLAT = {"instaleap": r"instaleap|ProductsRow_productsGrid", "vtex": r"vtexassets
 PROD = re.compile(r"(?i)/(p|ca|producto|productos|product|products|tienda|shop|catalogo|marcas?|linea|portafolio|item|detalle)(/|$)|/p$|\d{5,}|-\d+-?(g|gr|ml|kg|l|und)\b")
 
 
+OTHER = os.environ.get("DOMSET") == "other"                   # 2027-01-02: dead sites outside .co (mercaboy.com: no sitemap, 0 pages seen, hundreds of label photos)
+COL = re.compile(r"(?i)\bcolombia\b|\bCOP\b|bogot[aá]|medell[ií]n|(?<!\d)770\d{10}(?!\d)|\+57\b|wa\.me/57|phone=\+?57")
+
+
 def visible(h):
     return re.sub(r"\s+", " ", re.sub(r"(?is)<(script|style|noscript)[^>]*>.*?</\1>|<[^>]+>", " ", h))
 
@@ -41,7 +45,7 @@ def look(dom):
             r = S.get(u, timeout=25); time.sleep(1)
         except requests.RequestException:
             return None
-        if r.status_code in (403, 429) or "cf-chl" in r.text[:4000] or "Just a moment" in r.text[:4000] or robots_rules.is_challenge(r.text):
+        if r.status_code in (403, 429) or "cf-chl" in r.text[:4000] or "Just a moment" in r.text[:4000] or rr.is_challenge(r.text):
             ref[0] += 1; return None
         return r if r.status_code == 200 else None
     out = {"d": dom}
@@ -53,6 +57,8 @@ def look(dom):
         return {**out, "why": "refused" if ref[0] else "no answer"}
     host = urlsplit(h.url).netloc; base = f"https://{host}"; out["host"] = host
     out["plat"] = [k for k, v in PLAT.items() if re.search(v, h.text, re.I)]; out["home"] = signals(h.text)
+    if OTHER and not COL.search(h.text):                      # not a .co address: only sites that say Colombia are read further
+        return {**out, "why": "not colombian"}
     links = {urljoin(h.url, x) for x in re.findall(r'href=["\']([^"\'#]+)', h.text)}
     maps = re.findall(r"(?im)^\s*sitemap:\s*(\S+)", r.text if r is not None else "") or [base + "/sitemap.xml"]
     sm, q, n = [], maps[:3], 0
@@ -86,7 +92,7 @@ def look(dom):
 def main():
     i, n = map(int, sys.argv[2].split("/")); end = time.time() + 60 * float(sys.argv[3] if len(sys.argv) > 3 else 200)
     with psycopg.connect(os.environ["DATABASE_URL"]) as c:
-        doms = [d for (d,) in c.execute("SELECT domain FROM cpdb.domain_registry WHERE status='dead' AND domain ~ ('[.]co' || chr(36)) "
+        doms = [d for (d,) in c.execute("SELECT domain FROM cpdb.domain_registry WHERE status='dead' AND domain " + ("!~" if OTHER else "~") + " ('[.]co' || chr(36)) "
                                         "AND domain NOT IN (SELECT host FROM cpdb.refused_hosts) ORDER BY md5(domain)").fetchall()]
     doms = [d for d in doms if not DENY.search(d)][i::n]; print("sites", len(doms), flush=True); L = threading.Lock(); done = []
 

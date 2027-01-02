@@ -9,6 +9,8 @@ Usage: python api_image_search.py <out.jsonl.gz> [max_products=500]"""
 import os, re, sys, json, gzip, time, datetime, unicodedata
 from urllib.parse import urlparse
 import requests, psycopg
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from found_pages import enrich  # noqa: E402
 
 OUT = sys.argv[1]
 MAXP = int(sys.argv[2]) if len(sys.argv) > 2 else 500
@@ -101,7 +103,7 @@ def main():
     last = {p: 0.0 for p in order}
     now = datetime.datetime.now(datetime.timezone.utc).isoformat()
     stats = {p: [0, 0] for p in order}
-    errs = {}
+    errs, got = {}, {}
     with gzip.open(OUT, "wt", encoding="utf-8") as f:
         for ean, name, cat, no_ing in rows:
             order = [p for p in order if budget[p] > 0]
@@ -124,10 +126,10 @@ def main():
                     print("stop", p, st, flush=True); budget[p] = 0
                 continue
             errs[p] = 0
-            imgs, hosts = [], set()
+            imgs, hosts, pgs = [], set(), []
             for title, img, page, w, h in res or []:
                 if keep(ean, name, title or "", img or "", page or "", w, h):
-                    imgs.append(img); hosts.add(urlparse(page or img).netloc.lower())
+                    imgs.append(img); hosts.add(urlparse(page or img).netloc.lower()); pgs.append(page or "")
             imgs = list(dict.fromkeys(imgs))[:8]
             q("""insert into cpdb.img_search_log (ean, provider, n_results, n_kept, status) values (%s,%s,%s,%s,%s)
                  on conflict do nothing""", (ean, p, len(res or []), len(imgs), st))
@@ -137,10 +139,16 @@ def main():
                          on conflict (domain) do update set hits = cpdb.found_domains.hits + 1""", (hst,))
             if imgs:
                 stats[p][1] += 1
-                f.write(json.dumps({"source": "img_api", "source_sku_id": ean, "source_product_id": ean, "ean": ean, "name": name,
-                    "brand": None, "categories": [], "link": None, "images": imgs, "description": None,
-                    "specs": {"found_by": f"image_search:{p}"}, "measurement_unit": None, "unit_multiplier": None,
-                    "price_cop": None, "seller": None, "crawled_at": now}, ensure_ascii=False) + "\n")
+                got[ean] = {"name": name, "images": imgs, "pages": [u for u in dict.fromkeys(pgs) if u.startswith("http")][:8], "by": p}
+        try:                                                    # the pages behind the pictures: their galleries hold the back of the pack
+            print("pages", enrich(con, got, lambda e, n, t: keep(e, n, t, "x", "", 999, 999)), flush=True)
+        except Exception as e:                                  # the pictures are kept whatever happens to the pages
+            print("pages failed", type(e).__name__, str(e)[:150], flush=True)
+        for ean, g in got.items():
+            f.write(json.dumps({"source": "img_api", "source_sku_id": ean, "source_product_id": ean, "ean": ean, "name": g["name"],
+                "brand": None, "categories": [], "link": None, "images": g["images"], "description": None,
+                "specs": {"found_by": f"image_search:{g['by']}"}, "measurement_unit": None, "unit_multiplier": None,
+                "price_cop": None, "seller": None, "crawled_at": now}, ensure_ascii=False) + "\n")
     print(json.dumps({"searched_and_matched": stats}), flush=True)
 
 

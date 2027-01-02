@@ -33,7 +33,7 @@ inv AS (
   FROM cpdb.product_invima pi LEFT JOIN cpdb.invima i ON i.expediente = pi.expediente GROUP BY pi.ean)
 SELECT p.ean, p.name, p.category, p.ingredients,
        lr.claims, lr.allergens, off.specs, inv.grupo,
-       to_jsonb(n) AS nutr, to_jsonb(s) AS seals, rv.ean IS NOT NULL AS reverted
+       to_jsonb(n) AS nutr, to_jsonb(s) AS seals, rv.ean IS NOT NULL AS reverted, p.brand
 FROM cpdb.products p
 LEFT JOIN lr USING (ean) LEFT JOIN rv USING (ean) LEFT JOIN off USING (ean) LEFT JOIN inv USING (ean)
 LEFT JOIN cpdb.nutrition_100 n USING (ean) LEFT JOIN cpdb.seals_final s USING (ean)
@@ -81,7 +81,7 @@ def main():
         rd.itersize = 5000
         rd.execute(Q)
         with cur.copy("COPY pf_stage (ean, domain, has_ingredients, claims, flags, version) FROM STDIN") as cp:
-            for ean, name, cat, ingr, claims, lal, specs, grupo, nutr, seals, reverted in rd:
+            for ean, name, cat, ingr, claims, lal, specs, grupo, nutr, seals, reverted, brand in rd:
                 specs = specs or {}
                 # a list rejected on review must not come back through the raw Open*Facts text
                 ing = ingr or (None if reverted else specs.get("ingredients_text"))
@@ -90,7 +90,7 @@ def main():
                     nu = {k: (float(v) if isinstance(v, (int, float)) or (isinstance(v, str) and v.replace('.', '', 1).isdigit()) else v)
                           for k, v in nutr.items() if k != "ean"}
                 o = flags.compute({
-                    "ean": ean, "name": name, "category": cat, "ingredients": ing, "invima_group": grupo,
+                    "ean": ean, "name": name, "brand": brand, "category": cat, "ingredients": ing, "invima_group": grupo,
                     "claims": tolist(claims), "label_allergens": tolist(lal),
                     "off_allergens": tolist(specs.get("allergens")), "off_traces": tolist(specs.get("traces")),
                     "off_labels": tolist(specs.get("labels")), "off_analysis": tolist(specs.get("analysis")),

@@ -173,7 +173,7 @@ with gzip.open(out, "wt", encoding="utf-8") as f:
         if not code:
             flat = " ".join(t.split())
             m = re.search(r"(?:EAN|GTIN|UPC|C[oó]digo de barras|C[oó]digo EAN)\W{0,20}(\d{8,14})\b", flat, re.I) \
-                or re.search(r'"(?:gtin13|gtin|ean|EAN|barcode)"\s*:\s*"?(\d{8,14})', h)
+                or re.search(r'(?:"|&quot;)(?:gtin13|gtin|ean13|ean|EAN|barcode)(?:"|&quot;)\s*:\s*(?:"|&quot;)?(\d{8,14})', h)
             code = m.group(1) if m else ""
         name = p.get("name")
         if not name:
@@ -185,12 +185,17 @@ with gzip.open(out, "wt", encoding="utf-8") as f:
         imgs = [x.get("url") if isinstance(x, dict) else x for x in imgs]
         og = re.findall(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', h)
         gal = re.findall(r'(?:https?:)?//[^"\'\s)]+?/(?:media/catalog/product|wp-content/uploads|cdn/shop/(?:files|products)|arquivos/ids)/[^"\'\s)?]+?\.(?:jpe?g|png|webp)', h, re.I)
+        # PrestaShop (/6630-large_default/name.jpg) and Odoo (/web/image/product.image/12/...) galleries (2027-01-02)
+        gal += re.findall(r'data-(?:image-large-src|zoom-image|large_image|full-size-image-url)=["\']([^"\']+)', h)
+        m = re.search(r'(?is)(?:&quot;|")images(?:&quot;|")\s*:\s*\[(.{0,20000})', h) if "prestashop" in h[:60000].lower() else None
+        gal += re.findall(r'https?:[^"&\s]+?-large_default/[^"&\s]+?\.(?:jpe?g|png|webp)', m.group(1).replace("\\/", "/")) if m else []
+        gal += re.findall(r'/web/image/product\.(?:image|product|template)/\d+/image_(?:1024|1920)[^"\'\s)]*', h)[:12]
         seen, allimg = set(), []
         for x in imgs + og + gal:
             if not x:
                 continue
             x = urljoin(u, "https:" + x if x.startswith("//") else x)
-            k = re.sub(r"-\d+x\d+(?=\.\w+$)", "", x.rsplit("/", 1)[-1].lower())
+            k = x.lower() if "/web/image/" in x or "_default/" in x else re.sub(r"-\d+x\d+(?=\.\w+$)", "", x.rsplit("/", 1)[-1].lower())
             if k not in seen and "logo" not in k:
                 seen.add(k); allimg.append(x)
         ing = section(t, ING_HEAD)

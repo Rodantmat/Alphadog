@@ -493,9 +493,17 @@ OBJECT_LEAD = re.compile(r"^(?:(?:set|kit|combo|juego|pack|par|mini|\d+|x|de) )*
 OBJECT_NOT = re.compile(r"\b(?:gratis|relleno|rellena|comestible|dulce|gomitas?|masmelos?|mermelada|repuesto de cafe)\b|^chupos? chup|\b\d+ ?(?:g|gr|grs)\b")
 HAIR_SKIN = re.compile(r"^(?!.*\b(?:perros?|gatos?|mascotas?|cepillo|gorro)\b)(?:aceite|oleo|tratamiento|coctel|ampolla)\b.*\b(?:capilar|cabello|reductor|corporal|masajes?|para bebes?|bebe|arrurru|estrias)\b|^aceite arrurru|^facial mask\b")
 
+# 2027-01-02: ~300 pieces of furniture were "food" ("Alacena ..., Cafe Claro", "Tocador Zaha, Chocolate"): colour names read as food words
+FURNITURE = re.compile(r"^(?:(?:set|kit|combo|juego|de) )*(?:alacenas?|gabinetes?|zapater[oa]s?|tocador(?:es)?|closets?|repisas?|muebles?|mesas? (?:de noche|auxiliar|para|de centro|de comedor|plegable)|barra de cocina|cajoner[oa]s?|rack para|"
+                       r"butac[oa]s?|griferias?|congelador(?:es)?|sobrecamas?|comedor(?:es)?|armarios?|bibliotecas?|centro de entretenimiento|estanteria|lampara|anturio|cubrelecho|sofa)\b|\bincluye (?:una |un )?(?:mesa|comedor)\b|\b(?:puertas?|entrepanos?|cajones) (?:abatibles?|batientes?|deslizables?|multiples|organizador)\b")
+FURNITURE_BRAND = re.compile(r"^(?:rta (?:design|muebles)|virtual muebles.*|tuhome.*|gio home|electrolux|zak designs|vm hogar|prodehogar|maximuebles.*)$")
+
 
 def domain_of(p):
     d = _domain_of(p)
+    if d in ("food", "alcohol", "supplement", "medicine", "personal_care", "cleaning") and not p.get("nutrition") and not p.get("ingredients") \
+            and (FURNITURE_BRAND.search(norm(p.get("brand") or "").strip()) or FURNITURE.search(norm(p.get("name") or "")) and not OBJECT_NOT.search(norm(p.get("name") or ""))):
+        return "other"
     if d in ("food", "alcohol", "supplement", "medicine", "other"):
         name = norm(p.get("name") or "")
         if HAIR_SKIN.search(name) and not (d == "medicine" and "minoxidil" in name):
