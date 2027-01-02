@@ -40,7 +40,6 @@ const POOR = 0.6, POOR_WHY = "too low resolution or zoomed in";
 export function verdict(a) {
   const kind = picked(a.kind);
   if (prob(a.private) > 0.6) return "not for the family TV";
-  if (prob(a.shop) > 0.5) return "a shop display, not a wedding moment";
   if (kind === "screenshot" || prob(a.paper) > 0.5) return "screenshot or text";
   if (prob(a.blurry) > 0.6) return "blurry";
   if (prob(a.pix) > POOR) return POOR_WHY;
@@ -49,7 +48,6 @@ export function verdict(a) {
   if (prob(a.bad) > 0.7) return "bad or accidental shot";
   if (prob(a.awkward) > 0.7 || prob(a.weirdFace) > 0.75) return "awkward face or pose";
   if (prob(a.shutEyes) > 0.7) return "eyes closed";
-  if (kind === "other") return "no people, view, food or wedding detail";
   return "";
 }
 
@@ -72,7 +70,10 @@ export function knowPeople(faces, people, refs) {
 const unit = v => { const n = Math.hypot(...v) || 1; return v.map(x => Math.round(x / n * 127)); };
 export const cosine = (a, b) => { let d = 0, x = 0, y = 0; for (let i = 0; i < a.length; i++) { d += a[i] * b[i]; x += a[i] * a[i]; y += b[i] * b[i]; } return d / (Math.sqrt(x * y) || 1); };
 // "If it looks alike at all, don't show it": near-identical by the numbers, or the judge says it is the same shot again.
-const SURE = 0.97, ASK = 0.85;
+export const SURE = 0.975, ASK = SURE; // only all-but-identical shots count as repeats
+// photos turned down by the older, stricter rules come back without being judged again
+export const shows = p => !!(p.ok || (p.why === "looks like one already on the wall" && p.near < SURE) ||
+  (["a shop display, not a wedding moment", "no people, view, food or wedding detail"].includes(p.why) && !verdict(p.raw || {}) && !(p.pix > POOR)));
 async function looksLike(env, me, dataUri, others) {
   const near = others.map(o => ({ o, c: cosine(me.vec, o.vec) })).filter(x => x.c >= ASK).sort((a, b) => b.c - a.c).slice(0, 4);
   if (!near.length) return { twin: null, near: 0 };
@@ -139,7 +140,7 @@ export async function processUploads(env, list, budgetMs = 45000) {
           const jpg = await env.MEDIA.get("wall/" + p.id);
           try {
             const uri = "data:image/jpeg;base64," + b64(await jpg.arrayBuffer());
-            const { twin, near } = await looksLike(env, p, uri, idx.filter(x => x.ok && x.vec));
+            const { twin, near } = await looksLike(env, p, uri, idx.filter(x => x.vec && shows(x)));
             p.near = +near.toFixed(3);
             if (twin) {
               const old = p.n && dayStart(p.at) === dayStart(twin.at) ? await env.MEDIA.get("wall/" + twin.id) : null;
@@ -173,17 +174,12 @@ export async function processUploads(env, list, budgetMs = 45000) {
   return status;
 }
 
-// the same order all day, so the TVs don't see a "new" list every time they ask
-const rank = (id, seed) => { let h = seed >>> 0; for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return h; };
 export const WEDDING_FROM = Date.parse("2026-12-22T00:00:00-05:00");
 // newest date the camera wrote into the file, if it wrote any
 export const takenAt = bytes => { const all = new TextDecoder("latin1").decode(bytes).match(/(?:19|20)\d\d:[01]\d:[0-3]\d [0-2]\d:[0-5]\d:[0-5]\d/g) || []; return all.length ? Math.max(...all.map(d => Date.parse(d.slice(0, 10).replace(/:/g, "-") + "T" + d.slice(11) + "-05:00") || 0)) : 0; };
-export function choose(photos, over, now = Date.now()) {
-  const since = dayStart(now), on = photos.filter(p => p.id && (over[p.id] ?? p.ok) && !p.video && p.user !== "TEST" && !(p.at < WEDDING_FROM)); // only what guests upload for this wedding
-  const fresh = on.filter(p => p.at >= since).sort((a, b) => a.at - b.at);
-  if (fresh.length >= HAND) return fresh;
-  const seed = since / 36e5, older = on.filter(p => p.at < since).sort((a, b) => rank(a.id, seed) - rank(b.id, seed)).slice(0, HAND - fresh.length);
-  return [...older, ...fresh];
+export function choose(photos, over) { // only what guests upload for this wedding; past HAND, the oldest make room for new ones
+  const on = photos.filter(p => p.id && (over[p.id] ?? shows(p)) && !p.video && p.user !== "TEST" && !(p.at < WEDDING_FROM));
+  return on.sort((a, b) => a.at - b.at).slice(-HAND);
 }
 
 // The order the TVs play: about 35% Rodo and Jessi, 40% groups, 17% one or two people, 8% views, food and details,
@@ -237,10 +233,10 @@ export async function numbers(env, ids = []) {
   if (added) await putJson(env, "private/nums.json", n);
   return n;
 }
-export const SLOT = 300000, HAND = 300;
+export const SLOT = 300000, HAND = 250;
 export async function rebuild(env, now = Date.now()) {
   const [photos, over] = await Promise.all([getJson(env, "private/photos.json", []), getJson(env, "private/override.json", {})]);
-  const day = dayStart(now), slot = Math.floor(now / SLOT), pool = choose(photos, over, now);
+  const day = dayStart(now), slot = Math.floor(now / SLOT), pool = choose(photos, over);
   const sig = pool.map(p => p.id + (p.who || []).join("")).sort().join() + "/trim1/ids";
   const before = await getJson(env, "private/show.json", null), same = before && before.day === day;
   if (same && before.slot === slot && before.sig === sig) return;
